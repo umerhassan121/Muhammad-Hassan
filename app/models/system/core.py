@@ -7,6 +7,7 @@ from django.db.models import Sum
 from django.contrib.auth.models import User
 import hashlib
 from app.utils.email_helper import send_notification_email
+from app.utils import notification_rules as nr
 from django.conf import settings
 import logging
 
@@ -168,14 +169,8 @@ class Notification(models.Model):
         ('payment', '💰 Payment Received'),
     ]
     
-    NOTIFICATION_CATEGORIES = [
-        ('all', 'All Notifications'),
-        ('sales', 'Sales'),
-        ('payments', 'Payments'),
-        ('installments', 'Installments'),
-        ('stock', 'Stock Alerts'),
-        ('system', 'System'),
-    ]
+    NOTIFICATION_CATEGORIES = [(cid, name) for cid, name, _icon in nr.CATEGORIES]
+    PRIORITIES = nr.PRIORITIES
     
     title = models.CharField(max_length=200)
     message = models.TextField()
@@ -185,6 +180,14 @@ class Notification(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notifications', null=True, blank=True)
     link = models.CharField(max_length=200, blank=True, null=True, help_text="URL to redirect when clicked")
     created_at = models.DateTimeField(auto_now_add=True)
+    # Professional features: priority, pin/archive/snooze, grouping, event (template ka naam)
+    priority = models.CharField(max_length=10, choices=nr.PRIORITIES, default='normal', db_index=True)
+    is_pinned = models.BooleanField(default=False)
+    is_archived = models.BooleanField(default=False)
+    snoozed_until = models.DateTimeField(null=True, blank=True, help_text="Is waqt tak bell se chhupi rahegi")
+    group_key = models.CharField(max_length=80, blank=True, default='', db_index=True)
+    group_count = models.PositiveIntegerField(default=1)
+    event = models.CharField(max_length=40, blank=True, default='')
     
     class Meta:
         verbose_name_plural = "Notifications"
@@ -193,6 +196,7 @@ class Notification(models.Model):
             models.Index(fields=['category']),
             models.Index(fields=['is_read']),
             models.Index(fields=['created_at']),
+            models.Index(fields=['is_archived'], name='notif_is_archived_idx'),
         ]
     
     def __str__(self):
@@ -210,7 +214,8 @@ class Notification(models.Model):
 
     @classmethod
     def send(cls, user, title, message, notification_type='info', category='all', link=None,
-             push_kind=None, push_actions=None, dedupe_seconds=DEDUPE_SECONDS):
+             push_kind=None, push_actions=None, dedupe_seconds=DEDUPE_SECONDS,
+             priority='normal', group_key='', event=''):
         """Create in-app notification and trigger email dispatch via email_helper.
         Ek hi event do dafa trigger ho (signal + view) to doosri dafa kuch nahi banta (dedupe_seconds=0 = band)."""
         existing = cls.recent_duplicate(user, title, message, dedupe_seconds)
@@ -223,7 +228,10 @@ class Notification(models.Model):
             message=message,
             notification_type=notification_type,
             category=category,
-            link=link
+            link=link,
+            priority=priority if priority in nr.PRIORITY_KEYS else 'normal',
+            group_key=group_key or '',
+            event=event or '',
         )
         
         # Web Push (phone/browser popup): keys na hon to chupchap skip; commit ke baad jata ha
@@ -258,6 +266,35 @@ class Notification(models.Model):
 
         return notification
     
+    @classmethod
+    def notify(cls, event, user, ctx=None, link=None, **overrides):
+        """Template se notification (app/utils/notification_rules.py ka TEMPLATES).
+
+        Grouping: template mein 'group' ho aur isi user ki wohi group_key wali UNREAD notification pichhle
+        window (30 min) mein maujood ho to nayi nahi banti - wohi update hoti hai ("5 new orders"), upar aati hai
+        aur dobara unread ho jati hai. overrides: priority / category / notification_type / title / message."""
+        from datetime import timedelta
+        data = nr.render_event(event, ctx)
+        data.update({k: v for k, v in overrides.items() if k in data and v})
+        gk = data['group_key']
+        if user is not None and gk:
+            since = now() - timedelta(minutes=nr.group_window_minutes(event))
+            existing = (cls.objects.filter(user=user, group_key=gk, is_read=False, is_archived=False,
+                                           created_at__gte=since).order_by('-created_at').first())
+            if existing is not None:
+                count = existing.group_count + 1
+                title, message = nr.group_text(event, count, ctx)
+                existing.title, existing.message, existing.group_count = title, message, count
+                existing.created_at = now()           # upar aa jaye
+                existing.snoozed_until = None
+                if link:
+                    existing.link = normalize_link(link)
+                existing.save(update_fields=['title', 'message', 'group_count', 'created_at', 'snoozed_until', 'link'])
+                return existing
+        return cls.send(user=user, title=data['title'], message=data['message'],
+                        notification_type=data['notification_type'], category=data['category'],
+                        link=link, priority=data['priority'], group_key=gk, event=event)
+
     @classmethod
     def send_to_all(cls, title, message, notification_type='info', category='all', link=None):
         """Send notification to all active staff users and email their saved addresses."""

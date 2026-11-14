@@ -25,11 +25,21 @@
 
                 <div class="notification-categories" role="tablist" aria-label="Notification categories">
                     <button type="button" class="category-btn active" data-category="all"><i class="bi bi-bell" aria-hidden="true"></i> All</button>
-                    <button type="button" class="category-btn" data-category="sales"><i class="bi bi-cart" aria-hidden="true"></i> Sales</button>
+                    <button type="button" class="category-btn" data-category="orders"><i class="bi bi-bag-check" aria-hidden="true"></i> Orders</button>
+                    <button type="button" class="category-btn" data-category="vendors"><i class="bi bi-shop" aria-hidden="true"></i> Vendors</button>
+                    <button type="button" class="category-btn" data-category="riders"><i class="bi bi-bicycle" aria-hidden="true"></i> Riders</button>
+                    <button type="button" class="category-btn" data-category="disputes"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Disputes</button>
                     <button type="button" class="category-btn" data-category="payments"><i class="bi bi-currency-rupee" aria-hidden="true"></i> Payments</button>
+                    <button type="button" class="category-btn" data-category="sales"><i class="bi bi-cart" aria-hidden="true"></i> Sales</button>
                     <button type="button" class="category-btn" data-category="installments"><i class="bi bi-calendar" aria-hidden="true"></i> Installments</button>
                     <button type="button" class="category-btn" data-category="stock"><i class="bi bi-box" aria-hidden="true"></i> Stock</button>
+                    <button type="button" class="category-btn" data-category="security"><i class="bi bi-shield-lock" aria-hidden="true"></i> Security</button>
+                    <button type="button" class="category-btn" data-category="marketing"><i class="bi bi-megaphone" aria-hidden="true"></i> Marketing</button>
                     <button type="button" class="category-btn" data-category="system"><i class="bi bi-gear" aria-hidden="true"></i> System</button>
+                </div>
+                <div class="notification-tools">
+                    <label class="notif-unread-toggle"><input type="checkbox" id="notifUnreadOnly"> Unread only</label>
+                    <input type="search" id="notifSearch" class="notif-search" placeholder="Search..." aria-label="Search notifications" autocomplete="off">
                 </div>
 
                 <div id="notificationList" class="notification-scroll">
@@ -136,6 +146,22 @@
     .notification-view-all { color: #667eea; text-decoration: none; font-size: 12px; }
     .notification-view-all:hover { text-decoration: underline; }
     .notification-item { cursor: pointer; }
+    .notification-categories { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: thin; }
+    .category-btn { white-space: nowrap; flex-shrink: 0; }
+    .notification-tools { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #e9ecef; background: #fff; }
+    .notif-unread-toggle { font-size: 11px; color: #495057; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0; cursor: pointer; }
+    .notif-search { flex: 1; min-width: 0; border: 1px solid #dee2e6; border-radius: 14px; padding: 3px 10px; font-size: 12px; }
+    .notification-item.prio-critical { border-left: 4px solid #dc2626; }
+    .notification-item.prio-critical.unread { background: rgba(220,38,38,0.08); }
+    .notification-item.prio-high { border-left: 4px solid #f59e0b; }
+    .notification-item.prio-low .notification-title { font-weight: 500; opacity: .8; }
+    .notif-badge { display: inline-block; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 0 6px; margin-left: 4px; vertical-align: middle; }
+    .notif-badge.count { background: #1f2937; color: #fff; }
+    .notif-badge.crit { background: #dc2626; color: #fff; }
+    .notif-toast { position: fixed; top: 70px; right: 16px; max-width: 320px; z-index: 2000; background: #fff; border-left: 5px solid #dc2626; box-shadow: 0 8px 30px rgba(0,0,0,.2); border-radius: 10px; padding: 10px 14px; cursor: pointer; font-size: 13px; }
+    .notif-toast b { display: block; margin-bottom: 2px; }
+    .notification-bell.ring { animation: notifRing .8s ease; }
+    @keyframes notifRing { 0%,100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-6deg); } }
     /* Poora message dikhao (pehle 100 harf par kat jata tha): 3 line, phir "Show more" */
     .notification-message { white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .notification-item.expanded .notification-message { display: block; -webkit-line-clamp: unset; overflow: visible; }
@@ -147,8 +173,11 @@
 (function () {
     'use strict';
 
-    var POLL_MS = 60000;                  // refresh unread count every 60s
+    var POLL_MS = 15000;                  // live: har 15s (tab chhupa ho to ruk jata hai)
     var currentCategory = 'all';
+    var unreadOnly = false, searchText = '', searchTimer = null;
+    var lastSeenId = null;                 // pehli dafa sirf yaad rakhta hai, toast nahi dikhata
+    var baseTitle = document.title.replace(/^\(\d+\+?\)\s*/, '');
     var els = {
         bell: document.getElementById('notificationBell'),
         dropdown: document.getElementById('notificationDropdown'),
@@ -206,11 +235,14 @@
         els.list.innerHTML = items.map(function (n) {
             var msg = String(n.message || '');
             var type = escapeHtml(n.notification_type);
-            return '<div class="notification-item ' + (n.is_read ? '' : 'unread') + '" role="button" tabindex="0"' +
+            var prio = escapeHtml(n.priority || 'normal');
+            var badges = (n.group_count > 1 ? '<span class="notif-badge count">\u00d7' + n.group_count + '</span>' : '') +
+                         (n.priority === 'critical' ? '<span class="notif-badge crit">Critical</span>' : '');
+            return '<div class="notification-item prio-' + prio + ' ' + (n.is_read ? '' : 'unread') + '" role="button" tabindex="0"' +
                 ' data-id="' + escapeHtml(n.id) + '" data-link="' + escapeHtml(safeLink(n.link)) + '">' +
                 '<div class="notification-icon ' + type + '">' + (ICONS[n.notification_type] || '\uD83D\uDD14') + '</div>' +
                 '<div class="notification-content">' +
-                '<div class="notification-title">' + escapeHtml(n.title) + '</div>' +
+                '<div class="notification-title">' + (n.is_pinned ? '\uD83D\uDCCC ' : '') + escapeHtml(n.title) + badges + '</div>' +
                 '<div class="notification-message">' + escapeHtml(msg) + '</div>' +
                 ((msg.length > 110 || msg.split('\n').length > 3) ? '<button type="button" class="notification-more" aria-expanded="false">Show more</button>' : '') +
                 '<div class="notification-time">' + escapeHtml(n.time_ago) + '</div>' +
@@ -219,7 +251,9 @@
     }
 
     function loadNotifications() {
-        api('/api/notifications/?category=' + encodeURIComponent(currentCategory))
+        var qs = '?category=' + encodeURIComponent(currentCategory) +
+                 (unreadOnly ? '&unread=1' : '') + (searchText ? '&q=' + encodeURIComponent(searchText) : '');
+        api('/api/notifications/' + qs)
             .then(function (data) {
                 renderNotifications(data.notifications);
                 updateBadge(data.unread_count);
@@ -231,8 +265,34 @@
 
     function loadUnreadCount() {
         api('/api/notifications/unread-count/')
-            .then(function (d) { updateBadge(d.unread_count); })
+            .then(function (d) {
+                updateBadge(d.unread_count);
+                var n = Number(d.unread_count) || 0;
+                document.title = (n > 0 ? '(' + (n > 99 ? '99+' : n) + ') ' : '') + baseTitle;
+                var latest = Number(d.latest_id) || 0;
+                if (lastSeenId !== null && latest > lastSeenId) onNewNotifications(d);
+                lastSeenId = Math.max(lastSeenId || 0, latest);
+            })
             .catch(function () { /* silent: badge keeps last value */ });
+    }
+
+    // Nayi notification aayi: panel khula ho to list taaza; Critical/High ho to bell hilao + toast
+    function onNewNotifications(d) {
+        if (els.dropdown.classList.contains('show')) loadNotifications();
+        if (!(d.critical_unread > 0 || d.high_unread > 0)) return;
+        els.bell.classList.remove('ring'); void els.bell.offsetWidth; els.bell.classList.add('ring');
+        api('/api/notifications/?unread=1').then(function (r) {
+            var top = (r.notifications || []).filter(function (n) { return n.priority === 'critical' || n.priority === 'high'; })[0];
+            if (!top) return;
+            var old = document.querySelector('.notif-toast'); if (old) old.remove();
+            var t = document.createElement('div');
+            t.className = 'notif-toast';
+            t.setAttribute('role', 'alert');
+            t.innerHTML = '<b>' + escapeHtml(top.title) + '</b>' + escapeHtml(String(top.message || '').substring(0, 120));
+            t.addEventListener('click', function () { t.remove(); openDropdown(); });
+            document.body.appendChild(t);
+            setTimeout(function () { if (t.parentNode) t.remove(); }, 8000);
+        }).catch(function () {});
     }
 
     function openDropdown() {
@@ -292,6 +352,12 @@
     document.getElementById('markAllReadLink').addEventListener('click', function (e) { e.preventDefault(); markAllRead(); });
     document.querySelectorAll('.category-btn').forEach(function (btn) {
         btn.addEventListener('click', function () { filterNotifications(btn.getAttribute('data-category')); });
+    });
+    var unreadBox = document.getElementById('notifUnreadOnly'), searchBox = document.getElementById('notifSearch');
+    if (unreadBox) unreadBox.addEventListener('change', function () { unreadOnly = unreadBox.checked; loadNotifications(); });
+    if (searchBox) searchBox.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () { searchText = searchBox.value.trim(); loadNotifications(); }, 300);
     });
     els.list.addEventListener('click', function (e) {
         var item = e.target.closest('.notification-item');

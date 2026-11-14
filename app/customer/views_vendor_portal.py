@@ -441,12 +441,11 @@ def vendor_register(request):
 
         # Admin ko alert (kabhi register nahi rokta)
         try:
-            from ..utils.admin_alerts import alert_admins
-            alert_admins('🏢 New vendor registered',
-                         f'{business_name} ({city}), {owner_name}: '
-                         + ('auto-approved.' if approved else 'waiting for approval.'),
-                         link=reverse('vendor_approvals') + '?tab=accounts&status=pending',
-                         category='vendors')
+            from ..utils.admin_alerts import notify_admins
+            notify_admins('vendor_registered',
+                          {'business': business_name, 'city': city, 'owner': owner_name,
+                           'status': 'auto-approved' if approved else 'waiting for approval'},
+                          link=reverse('vendor_approvals') + '?tab=accounts&status=pending')
         except Exception:
             logger.exception('vendor register admin alert failed')
 
@@ -670,20 +669,14 @@ def _alert_admins_pending_products(profile, count=1, product_name=''):
     """Naye / dobara review ke liye gaye vendor products par admin ko alert.
     Link seedha Vendor Products (Pending) page kholta hai. Product save kabhi nahi rokta."""
     try:
-        from ..utils.admin_alerts import alert_admins
-        shop = profile.business_name
+        from ..utils.admin_alerts import notify_admins
+        ctx = {'business': profile.business_name, 'store_id': profile.pk}
+        link = reverse('vendor_approvals') + '?tab=products&status=pending'
         if product_name:
-            title = '📦 Vendor product changed'
-            message = f'{shop} changed "{product_name}": waiting for approval.'
-        elif count == 1:
-            title = '📦 New vendor product'
-            message = f'{shop} added 1 product: waiting for approval.'
+            notify_admins('vendor_product_changed', dict(ctx, product=product_name), link=link)
         else:
-            title = '📦 New vendor products'
-            message = f'{shop} added {count} products: waiting for approval.'
-        alert_admins(title, message,
-                     link=reverse('vendor_approvals') + '?tab=products&status=pending',
-                     kind='info', category='vendors')
+            notify_admins('vendor_product_pending',
+                          dict(ctx, what='1 product' if count == 1 else f'{count} products'), link=link)
     except Exception:
         logger.exception('vendor product admin alert failed')
 

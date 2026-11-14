@@ -83,6 +83,13 @@ def vendor_documents(request):
                     pass
             else:
                 VendorDocument.objects.create(store=store, kind=kind, file=f, **fields)
+        try:                                   # admin ko alert (kabhi upload nahi rokta)
+            from django.urls import reverse
+            from ..utils.admin_alerts import notify_admins
+            notify_admins('vendor_docs_uploaded', {'business': store.business_name, 'document': label, 'store_id': store.pk},
+                          link=reverse('vendor_documents_review', args=[store.pk]))
+        except Exception:
+            pass
         messages.success(request, f'✅ {label} uploaded. Our team will review it.')
         return redirect('vendor_documents')
 

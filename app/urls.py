@@ -204,6 +204,7 @@ urlpatterns = [
     path('api/notifications/<int:pk>/mark-read/', views_frontend.mark_notification_read, name='mark_notification_read'),
     path('api/notifications/mark-all-read/', views_frontend.mark_all_notifications_read, name='mark_all_read'),
     path('api/notifications/mark-category-read/', views_frontend.mark_category_read, name='mark_category_read'),
+    path('api/notifications/bulk/', views_frontend.notification_bulk_action, name='notification_bulk_action'),
     path('api/notifications/unread-count/', views_frontend.get_unread_count, name='unread_count'),
     path('api/notifications/categories/', views_frontend.get_notification_categories, name='notification_categories'),
     path('notifications/', views_frontend.notification_list_page, name='notification_list'),

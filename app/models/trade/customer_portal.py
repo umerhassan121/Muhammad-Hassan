@@ -311,19 +311,10 @@ class CustomerOTP(models.Model):
             
             # Security: phone / email / token / verify link / OTP notification mein NAHI jate (har admin ke bell mein
             # dikhte the). Poori detail sirf OTP management page par hai (uske apne permission ke saath).
-            title = f"🔐 OTP requested - {purpose_display.get(purpose, purpose)}"
-            message = f"Customer: {customer_name or 'Unknown'}. Open OTP management for details."
+            ctx = {'purpose': purpose_display.get(purpose, purpose), 'customer': customer_name or 'Unknown'}
             for admin in admin_users:
-                if Notification.recent_duplicate(admin, title, message, seconds=600):
-                    continue          # ek customer ke baar baar OTP maangne par bell na bhare
-                Notification.objects.create(
-                    user=admin,
-                    title=title,
-                    message=message,
-                    notification_type='info',
-                    category='system',
-                    link=f'/otp-management/{otp.id}/'
-                )
+                # Template + grouping: ek customer baar baar OTP maange to ek card ("requested 3 OTPs")
+                Notification.notify('otp_requested', admin, ctx, link=f'/otp-management/{otp.id}/')
         except Exception as e:
             logger.error(f"⚠️ Admin notification failed: {e}")
         
