@@ -56,7 +56,8 @@ def _money(value):
 
 def _send(user, title, body, product):
     from .store_orders import _notify
-    _notify(user, title, body, link=f'/shop/product/{product.pk}/', kind='info')
+    _notify(user, title, body, link=f'/shop/product/{product.pk}/', kind='info',
+            category='marketing', priority='low')
 
 
 def _store_label(product):

@@ -329,16 +329,38 @@ def order_cash_due(order):
     return max(order_payable_total(order) - (getattr(order, 'wallet_paid', None) or ZERO), ZERO)
 
 
-def _notify(user, title, message, link=None, kind='info', push_kind=None, push_actions=None):
+def _notify(user, title, message, link=None, kind='info', push_kind=None, push_actions=None,
+            category='sales', priority='normal'):
     if not user:
         return
     try:
         from ..models import Notification
         Notification.send(user=user, title=title, message=message,
-                          notification_type=kind, category='sales', link=link,
-                          push_kind=push_kind, push_actions=push_actions)
+                          notification_type=kind, category=category, link=link,
+                          push_kind=push_kind, push_actions=push_actions, priority=priority)
     except Exception as exc:  # notification se order kabhi na rukey
         logger.error("Notification error: %s", exc)
+
+
+def _notify_event(user, event, ctx=None, link=None, push_kind=None, push_actions=None, **overrides):
+    """Template wali notification (app/utils/notification_rules.py). Order kabhi nahi rukta: error sirf log hota hai."""
+    if not user:
+        return None
+    try:
+        from ..models import Notification
+        return Notification.notify(event, user, ctx, link=link, push_kind=push_kind,
+                                   push_actions=push_actions, **overrides)
+    except Exception as exc:
+        logger.error("Notification error (%s): %s", event, exc)
+        return None
+
+
+def _notify_admin_event(event, ctx=None, link=None, **overrides):
+    try:
+        from ..utils.admin_alerts import notify_admins
+        notify_admins(event, ctx, link=link, **overrides)
+    except Exception as exc:
+        logger.error("Admin notification error (%s): %s", event, exc)
 
 
 def _customer_user(order):
@@ -366,12 +388,13 @@ def notify_vendor_new_order(order):
     for target in notify_users(prof):          # owner (branch ho to us ka owner) + active staff
         _notify(
             target,
-            f'🛒 Naya order #{order.order_no}' + (' (schedule)' if when else '') + (f' [{prof.branch_name}]' if prof.parent_id else ''),
+            f'🛒 New order #{order.order_no}' + (' (scheduled)' if when else '') + (f' [{prof.branch_name}]' if prof.parent_id else ''),
             (f'{order.customer.name} - {items} item(s)\n'
              f'Total: Rs. {order_payable_total(order):,.0f}{when}\n'
-             f'Dashboard mein Accept ya Reject karein.'),
+             f'Open the dashboard to Accept or Reject.'),
             link='/shop/vendor/orders/',
             kind='sale',
+            category='orders', priority='high',
             push_kind='vendor',
             push_actions=_vendor_buttons(target, order),     # notification se seedha Accept / Reject
         )
@@ -396,10 +419,10 @@ def try_auto_accept(order, prof):
         order.prep_minutes = locked.prep_minutes
         from .vendor_access import notify_users
         for target in notify_users(prof):
-            _notify(target, f'✅ Order #{order.order_no} auto-accept ho gaya' + (f' [{prof.branch_name}]' if prof.parent_id else ''),
+            _notify(target, f'✅ Order #{order.order_no} auto-accepted' + (f' [{prof.branch_name}]' if prof.parent_id else ''),
                     f'{order.customer.name} - Rs. {order_payable_total(order):,.0f}\n'
-                    'Auto-accept chalu hai. Tayyar hone par Ready dabayein.',
-                    link='/shop/vendor/orders/?tab=active', kind='sale')   # push_kind nahi: auto-accept par ring nahi bajni chahiye
+                    'Auto-accept is on. Tap Ready when the order is prepared.',
+                    link='/shop/vendor/orders/?tab=active', kind='sale', category='orders')   # push_kind nahi: auto-accept par ring nahi bajni chahiye
         return True
     except Exception as exc:
         logger.error('Auto-accept error (order %s): %s', getattr(order, 'pk', '?'), exc)
@@ -483,7 +506,7 @@ def refund_note(order):
     """Reject par paisa ka message. COD mein kuch kata hi nahi hota."""
     if (order.payment_method or 'cod') == 'cod':
         return 'It was Cash on Delivery, so no money was taken from you.'
-    return ('Aap ne online payment ki thi to poori raqam wapas ki jayegi. '
+    return ('You paid online, so the full amount will be refunded. '
             'If there is a problem with the refund, please contact us.')
 
 
@@ -595,51 +618,51 @@ def after_vendor_action(order, action, user):
     from . import whatsapp_auto
     whatsapp_auto.notify(order, action)      # WhatsApp (settings mein on ho to); ghalti order nahi rokti
 
+    def _status(emoji, status_text, detail, kind):
+        _notify_event(cust_user, 'order_status_customer',
+                      {'order_no': order.order_no, 'emoji': emoji, 'status_text': status_text,
+                       'store': shop, 'detail': detail}, link, notification_type=kind)
+
     if action == 'accept':
-        eta = f'\nTayyar hone mein ~{order.prep_minutes} minute.' if order.prep_minutes else ''
-        _notify(cust_user, f'✅ Order #{order.order_no} qubool ho gaya',
-                f'{shop} ne aap ka order qubool kar liya.{eta}', link, 'success')
+        eta = f' Ready in about {order.prep_minutes} minutes.' if order.prep_minutes else ''
+        _status('✅', 'accepted', f'{shop} accepted your order.{eta}', 'success')
     elif action == 'ready':
-        _notify(cust_user, f'📦 Order #{order.order_no} tayyar hai',
-                f'{shop} ka maal tayyar hai.', link, 'info')
+        _status('📦', 'is ready', 'Your order is prepared and waiting for the rider.', 'info')
     elif action == 'delivered':
-        _notify(cust_user, f'🎉 Order #{order.order_no} deliver ho gaya',
-                f'{shop} ka order aap tak pahunch gaya. Shukriya!', link, 'success')
+        _status('🎉', 'delivered', 'Your order has arrived. Enjoy!', 'success')
         try:
             from django.contrib.auth.models import User
             for admin in User.objects.filter(is_superuser=True, is_active=True):
-                _notify(admin, f'✅ Order #{order.order_no} deliver ho gaya',
-                        f'{shop} ne order deliver mark kiya. Rs. {order_payable_total(order):,.0f} '
+                _notify(admin, f'✅ Order #{order.order_no} delivered',
+                        f'{shop} marked the order delivered. Rs. {order_payable_total(order):,.0f} '
                         f'({(order.payment_method or "cod").upper()}). '
-                        + ('Invoice khud ban gaya.' if order.converted_to_sale_id else 'Ab invoice bana sakte hain.'),
-                        f'/orders/sale/{order.id}/', 'success')
+                        + ('Invoice created automatically.' if order.converted_to_sale_id else 'You can create the invoice now.'),
+                        f'/orders/sale/{order.id}/', 'success', category='orders', priority='low')
         except Exception as exc:
             logger.error("Delivered notify error: %s", exc)
     elif action in ('reject', 'expire'):
         if action == 'expire':
-            _notify(cust_user, f'⏰ Order #{order.order_no} cancel ho gaya',
-                    f'{shop} ne waqt par jawab nahi diya.\n{refund_note(order)}\nDoosre store se order kar sakte hain.',
-                    link, 'warning')
+            _notify_event(cust_user, 'order_cancelled_customer',
+                          {'order_no': order.order_no, 'store': shop,
+                           'reason': 'The store did not respond in time. You can order from another store.',
+                           'refund_note': refund_note(order)}, link)
             prof = get_store_profile(order.vendor_id)
-            _notify(getattr(prof, 'user', None), f'⏰ Order #{order.order_no} miss ho gaya',
-                    f'Aap ne {accept_timeout_minutes()} minute mein jawab nahi diya, order khud cancel ho gaya. '
-                    'Naye orders par jaldi Accept ya Reject karein.',
-                    '/shop/vendor/orders/?tab=done', 'warning')
+            _notify_event(getattr(prof, 'user', None), 'order_missed_vendor',
+                          {'order_no': order.order_no, 'minutes': accept_timeout_minutes()},
+                          '/shop/vendor/orders/?tab=done')
         else:
-            _notify(cust_user, f'❌ Order #{order.order_no} reject ho gaya',
-                    f'{shop} ne order qubool nahi kiya.\nWajah: {order.reject_reason}\n{refund_note(order)}',
-                    link, 'warning')
+            _notify_event(cust_user, 'order_cancelled_customer',
+                          {'order_no': order.order_no, 'store': shop,
+                           'reason': f'The store could not accept your order. Reason: {order.reject_reason}',
+                           'refund_note': refund_note(order)}, link)
         # Online payment ho to admin ko refund yaad dilao
         if (order.payment_method or 'cod') != 'cod':
-            try:
-                from django.contrib.auth.models import User
-                for admin in User.objects.filter(is_superuser=True, is_active=True):
-                    _notify(admin, f'💰 Refund karna hai - #{order.order_no}',
-                            f'{shop} ne order reject kiya ({order.reject_reason}).\n'
-                            f'Payment: {order.payment_method}, Rs. {order_payable_total(order):,.0f}',
-                            f'/orders/sale/{order.id}/', 'warning')
-            except Exception as exc:
-                logger.error("Refund notify error: %s", exc)
+            _notify_admin_event('refund_due',
+                                {'order_no': order.order_no, 'store': shop,
+                                 'reason': order.reject_reason or ('no response' if action == 'expire' else 'rejected'),
+                                 'method': order.payment_method,
+                                 'total': f'Rs. {order_payable_total(order):,.0f}'},
+                                link=f'/orders/sale/{order.id}/')
 
 
 

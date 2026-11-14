@@ -304,13 +304,12 @@ def _assign(order, di, rider, user):
     di.created_by = user
     di.save()
     _track(order, 'rider_assigned', 'Rider Assigned', f'Rider: {rider.name} ({rider.phone})', user, rider)
-    store_orders._notify(store_orders._customer_user(order),
-                         f'🏍️ Order #{order.order_no}: rider mil gaya',
-                         f'Rider {rider.name} ({rider.phone}) aap ka order lene aa raha hai.',
-                         f'/shop/order/{order.id}/', 'info')
-    store_orders._notify(_vendor_user(order), f'🏍️ Order #{order.order_no}: rider {rider.name} aa raha hai',
-                         f'{rider.name} ({rider.phone}) maal lene aa raha hai.',
-                         '/shop/vendor/orders/?tab=active', 'info')
+    store_orders._notify_event(store_orders._customer_user(order), 'rider_assigned_customer',
+                               {'order_no': order.order_no, 'rider': rider.name, 'phone': rider.phone},
+                               f'/shop/order/{order.id}/')
+    store_orders._notify(_vendor_user(order), f'🏍️ Order #{order.order_no}: rider {rider.name} is coming',
+                         f'{rider.name} ({rider.phone}) is on the way to pick up the order.',
+                         '/shop/vendor/orders/?tab=active', 'info', category='riders')
 
 
 # ============================================
@@ -668,9 +667,9 @@ def rider_order_action(request, pk, action):
                        f'Rider {rider.name} ne {shop} se maal le liya.', request.user, rider)
                 from . import whatsapp_auto
                 whatsapp_auto.notify(order, 'pickup', rider=rider)
-                store_orders._notify(cust, f'🛵 Order #{order.order_no} raaste mein hai',
-                                     f'Rider {rider.name} ({rider.phone}) aap ka order le kar nikal chuka hai.',
-                                     f'/shop/order/{order.id}/', 'info')
+                store_orders._notify_event(cust, 'rider_on_way_customer',
+                                           {'order_no': order.order_no, 'rider': rider.name},
+                                           f'/shop/order/{order.id}/')
                 messages.success(request, f'📦 Order #{order.order_no}: items picked up. Now go to the customer.')
             else:
                 if di.status not in ('picked_up', 'in_transit') or order.status != 'ready':
@@ -693,10 +692,10 @@ def rider_order_action(request, pk, action):
                 store_orders.apply_vendor_action(order, 'delivered', user=request.user)
                 _track(order, 'delivered', 'Delivered',
                        f'Rider {rider.name} ne order deliver kar diya.', request.user, rider)
-                store_orders._notify(_vendor_user(order), f'🎉 Order #{order.order_no} deliver ho gaya',
-                                     f'Rider {rider.name} ne deliver kar diya.'
-                                     + (f' COD Rs. {total:,.0f} rider ke paas hai.' if is_cod else ''),
-                                     '/shop/vendor/orders/?tab=done', 'success')
+                store_orders._notify(_vendor_user(order), f'🎉 Order #{order.order_no} delivered',
+                                     f'Rider {rider.name} delivered the order.'
+                                     + (f' COD Rs. {total:,.0f} is with the rider.' if is_cod else ''),
+                                     '/shop/vendor/orders/?tab=done', 'success', category='orders', priority='low')
                 msg = f'🎉 Order #{order.order_no} deliver ho gaya. Kamai: Rs. {rider.per_delivery_fee:,.0f}.'
                 for kind, amt in _award_goal_bonuses(rider):
                     msg += f' 🏆 {"Daily" if kind == "daily" else "Weekly"} goal poora! Bonus: Rs. {amt:,.0f}.'
@@ -731,9 +730,9 @@ def vendor_assign_rider(request, pk):
             if di.status in ('picked_up', 'in_transit', 'delivered'):
                 raise store_orders.OrderActionError('The rider has already picked up the order, so it cannot be changed now.')
             _assign(order, di, rider, request.user)
-            store_orders._notify(rider.user, f'🏍️ Naya order #{order.order_no}',
-                                 f'{store_orders.store_name(order.vendor_id)} se maal uthana hai.',
-                                 reverse('rider_home'), 'info')
+            store_orders._notify_event(rider.user, 'rider_offer',
+                                       {'order_no': order.order_no, 'store': store_orders.store_name(order.vendor_id)},
+                                       reverse('rider_home'), push_kind='rider')
     except store_orders.OrderActionError as exc:
         messages.error(request, f'❌ {exc}')
         return redirect(f"{reverse('vendor_orders')}?tab=active")

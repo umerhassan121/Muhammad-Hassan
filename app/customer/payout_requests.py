@@ -207,6 +207,18 @@ def cancel_request(profile, pk):
 
 
 # ---------------------------------------------------------------- admin side
+def _tell_vendor(req, event, ctx):
+    """Vendor (owner) ko payout ka natija batao. Notification ki galti payout nahi rokti."""
+    try:
+        from app.models import Notification, VendorProfile
+        prof = VendorProfile.objects.filter(vendor_id=req.vendor_id).select_related('user').first()
+        if prof and prof.user:
+            Notification.notify(event, prof.user, ctx, link='/shop/vendor/')
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('payout notify failed')
+
+
 def mark_paid(request_id, admin_user, reference_no):
     """Admin ne paise bhej diye: VendorPayout banao aur request ko 'paid' karo (ek hi transaction me)."""
     from app.models import VendorPayout, VendorPayoutRequest, VendorProfile
@@ -232,7 +244,8 @@ def mark_paid(request_id, admin_user, reference_no):
         req.reviewed_by = admin_user
         req.reviewed_at = timezone.now()
         req.save(update_fields=['status', 'payout', 'reviewed_by', 'reviewed_at'])
-        return req
+    _tell_vendor(req, 'payout_paid', {'amount': f'Rs. {req.amount:,.0f}', 'reference': reference_no})
+    return req
 
 
 def reject(request_id, admin_user, reason):
@@ -249,4 +262,5 @@ def reject(request_id, admin_user, reason):
         req.reviewed_by = admin_user
         req.reviewed_at = timezone.now()
         req.save(update_fields=['status', 'reject_reason', 'reviewed_by', 'reviewed_at'])
-        return req
+    _tell_vendor(req, 'payout_rejected', {'reason': reason})
+    return req

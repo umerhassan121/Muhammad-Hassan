@@ -47,19 +47,19 @@ def order_late_reason(stage, age_min, prep_min=None, has_rider=False,
     hone se ab tak (pata ho to), warna age_min se kaam chalta hai."""
     if stage == STAGE_NEW:
         if age_min is not None and age_min >= NEW_LATE_MIN:
-            return f'Vendor ne {int(age_min)}m se jawab nahi diya'
+            return f'Vendor has not responded for {int(age_min)}m'
     elif stage == STAGE_PREPARING:
         limit = (prep_min or PREP_DEFAULT_MIN) + PREP_GRACE_MIN
         if age_min is not None and age_min >= limit:
-            return f'Tayyari mein {int(age_min)}m (wada {int(prep_min or PREP_DEFAULT_MIN)}m)'
+            return f'Preparing for {int(age_min)}m (promised {int(prep_min or PREP_DEFAULT_MIN)}m)'
     elif stage == STAGE_READY:
         waited = since_ready_min if since_ready_min is not None else age_min
         if not has_rider and waited is not None and waited >= READY_NO_RIDER_MIN:
-            return f'Rider nahi mila ({int(waited)}m se)'
+            return f'No rider found ({int(waited)}m waiting)'
     elif stage == STAGE_ON_WAY:
         t = since_pickup_min if since_pickup_min is not None else age_min
         if t is not None and t >= TRANSIT_LATE_MIN:
-            return f'Raste mein {int(t)}m se'
+            return f'On the way for {int(t)}m'
     return None
 
 

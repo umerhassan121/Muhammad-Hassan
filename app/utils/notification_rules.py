@@ -95,6 +95,162 @@ TEMPLATES = {
         'type': 'danger', 'category': 'riders', 'priority': 'critical',
         'group': 'rider_needed:{order_no}',
     },
+
+    # ---------- Orders: vendor / customer / admin ----------
+    'order_cancelled_vendor': {
+        'title': '❌ Order #{order_no} cancelled',
+        'body': '{reason}',
+        'type': 'warning', 'category': 'orders', 'priority': 'high',
+    },
+    'order_missed_vendor': {
+        'title': '⏰ Order #{order_no} missed',
+        'body': 'You did not respond within {minutes} minutes, so the order was cancelled. Accept or reject new orders faster.',
+        'type': 'warning', 'category': 'orders', 'priority': 'high',
+    },
+    'order_cancelled_customer': {
+        'title': '❌ Order #{order_no} cancelled',
+        'body': '{store}: {reason}\n{refund_note}',
+        'type': 'warning', 'category': 'orders', 'priority': 'high',
+    },
+    'order_status_customer': {
+        'title': '{emoji} Order #{order_no} {status_text}',
+        'body': '{store}: {detail}',
+        'type': 'info', 'category': 'orders', 'priority': 'normal',
+    },
+    'rider_assigned_customer': {
+        'title': '🏍️ Order #{order_no}: rider assigned',
+        'body': 'Rider {rider} ({phone}) is on the way to pick up your order.',
+        'type': 'info', 'category': 'orders', 'priority': 'normal',
+    },
+    'rider_on_way_customer': {
+        'title': '🛵 Order #{order_no} is on the way',
+        'body': 'Your rider {rider} picked up the order and is heading to you.',
+        'type': 'success', 'category': 'orders', 'priority': 'high',
+    },
+    'refund_due': {
+        'title': '💰 Refund due - order #{order_no}',
+        'body': '{store}: {reason}. Payment: {method}, {total}.',
+        'type': 'warning', 'category': 'payments', 'priority': 'high',
+        'group': 'refund:{order_no}',
+    },
+
+    # ---------- Escalation: vendor not responding ----------
+    'order_unanswered_manager': {
+        'title': '⏰ Order #{order_no} still waiting ({minutes} min)',
+        'body': '{store}: the vendor has not accepted this order yet. Please check the orders screen now.',
+        'type': 'danger', 'category': 'orders', 'priority': 'critical',
+        'group': 'unanswered_mgr:{order_no}',
+    },
+    'order_unanswered_admin': {
+        'title': '🚨 Order #{order_no} unanswered for {minutes} min',
+        'body': '{store} has not responded. Call the store or reassign / cancel the order.',
+        'type': 'danger', 'category': 'orders', 'priority': 'critical',
+        'group': 'unanswered_adm:{order_no}',
+    },
+
+    # ---------- Vendor alerts ----------
+    'vendor_doc_expiring': {
+        'title': '📄 {document} expires {when}',
+        'body': 'Upload a renewed {document} before {date} to keep your store open.',
+        'type': 'warning', 'category': 'vendors', 'priority': 'high',
+        'group': 'vdoc_exp:{store_id}:{kind}:{milestone}:{date_key}',
+    },
+    'vendor_doc_expired': {
+        'title': '⛔ {document} has expired',
+        'body': 'Your {document} expired on {date}. Upload a new one - your store may be paused until it is approved.',
+        'type': 'danger', 'category': 'vendors', 'priority': 'critical',
+        'group': 'vdoc_exp:{store_id}:{kind}:x:{date_key}',
+    },
+    'admin_vendor_doc_expiring': {
+        'title': '📄 {business}: {document} expires {when}',
+        'body': 'Expiry date {date}. The vendor has been reminded.',
+        'type': 'info', 'category': 'vendors', 'priority': 'normal',
+    },
+    'admin_vendor_doc_expired': {
+        'title': '⛔ {business}: {document} expired',
+        'body': 'Expired on {date}. Review the store before it keeps taking orders.',
+        'type': 'danger', 'category': 'vendors', 'priority': 'high',
+    },
+    'payout_paid': {
+        'title': '💸 Payout sent: {amount}',
+        'body': 'Your payout request was paid. Reference: {reference}.',
+        'type': 'success', 'category': 'payments', 'priority': 'high',
+    },
+    'payout_rejected': {
+        'title': '❌ Payout request rejected',
+        'body': 'Reason: {reason}. You can submit a new request.',
+        'type': 'warning', 'category': 'payments', 'priority': 'high',
+    },
+    'commission_changed': {
+        'title': '📊 Your commission changed to {percent}%',
+        'body': 'The new rate applies to new orders. Previous rate: {old_percent}%.',
+        'type': 'info', 'category': 'payments', 'priority': 'high',
+    },
+    'store_paused': {
+        'title': '⏸️ Your store is paused',
+        'body': '{reason}',
+        'type': 'warning', 'category': 'vendors', 'priority': 'high',
+    },
+
+    # ---------- Rider alerts ----------
+    'rider_offer': {
+        'title': '🏍️ New order #{order_no}',
+        'body': 'Pick up from {store}.',
+        'type': 'sale', 'category': 'riders', 'priority': 'critical',
+    },
+    'rider_shift_reminder': {
+        'title': '🗓️ Your shift starts in {minutes} min',
+        'body': '{start}-{end}{zone}. Go online when you are ready.',
+        'type': 'info', 'category': 'riders', 'priority': 'high',
+        'group': 'shift_rem:{shift_id}',
+    },
+    'rider_doc_expiring': {
+        'title': '📄 {document} expires {when}',
+        'body': 'Upload a renewed {document} before {date} or you cannot go online.',
+        'type': 'warning', 'category': 'riders', 'priority': 'high',
+        'group': 'rdoc_exp:{rider_id}:{kind}:{milestone}:{date_key}',
+    },
+    'rider_doc_expired': {
+        'title': '⛔ {document} has expired',
+        'body': 'Expired on {date}. Upload a new one to keep delivering.',
+        'type': 'danger', 'category': 'riders', 'priority': 'critical',
+        'group': 'rdoc_exp:{rider_id}:{kind}:x:{date_key}',
+    },
+    'rider_cash_warn': {
+        'title': '💵 Cash in hand is near your limit',
+        'body': 'You hold {cash} of {limit}. Hand the cash in soon.',
+        'type': 'warning', 'category': 'riders', 'priority': 'high',
+        'group': 'rider_cash:{rider_id}',
+    },
+    'rider_cash_over': {
+        'title': '🛑 Cash limit reached',
+        'body': 'You hold {cash}, over your limit of {limit}. Hand the cash in before taking new orders.',
+        'type': 'danger', 'category': 'riders', 'priority': 'critical',
+        'group': 'rider_cash:{rider_id}',
+    },
+    'admin_rider_cash_over': {
+        'title': '🛑 Rider {rider} is over the cash limit',
+        'body': '{rider} holds {cash} (limit {limit}). Collect the cash.',
+        'type': 'danger', 'category': 'riders', 'priority': 'high',
+        'group': 'admin_rider_cash:{rider_id}',
+    },
+
+    # ---------- Customer alerts ----------
+    'wallet_topup_ok': {
+        'title': '💳 Payment confirmed',
+        'body': '{detail}',
+        'type': 'success', 'category': 'payments', 'priority': 'normal',
+    },
+    'wallet_topup_rejected': {
+        'title': '💳 Wallet request not approved',
+        'body': '{detail}',
+        'type': 'warning', 'category': 'payments', 'priority': 'normal',
+    },
+    'promo': {
+        'title': '🎁 {title}',
+        'body': '{body}',
+        'type': 'info', 'category': 'marketing', 'priority': 'low',
+    },
 }
 
 

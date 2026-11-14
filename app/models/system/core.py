@@ -267,7 +267,7 @@ class Notification(models.Model):
         return notification
     
     @classmethod
-    def notify(cls, event, user, ctx=None, link=None, **overrides):
+    def notify(cls, event, user, ctx=None, link=None, push_kind=None, push_actions=None, dedupe_seconds=DEDUPE_SECONDS, **overrides):
         """Template se notification (app/utils/notification_rules.py ka TEMPLATES).
 
         Grouping: template mein 'group' ho aur isi user ki wohi group_key wali UNREAD notification pichhle
@@ -293,7 +293,8 @@ class Notification(models.Model):
                 return existing
         return cls.send(user=user, title=data['title'], message=data['message'],
                         notification_type=data['notification_type'], category=data['category'],
-                        link=link, priority=data['priority'], group_key=gk, event=event)
+                        link=link, priority=data['priority'], group_key=gk, event=event,
+                        push_kind=push_kind, push_actions=push_actions, dedupe_seconds=dedupe_seconds)
 
     @classmethod
     def send_to_all(cls, title, message, notification_type='info', category='all', link=None):

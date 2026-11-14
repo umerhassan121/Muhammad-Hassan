@@ -73,7 +73,8 @@ def sweep(now=None):
                 label = plan.store_name or 'your store'
                 _notify(user, 'Time to reorder?',
                         f'{label}: {plan.summary or "your usual order"} - tap to add it to your cart.',
-                        link=f'/shop/repeat/?due={plan.pk}', kind='info')
+                        link=f'/shop/repeat/?due={plan.pk}', kind='info',
+                        category='marketing', priority='low')
                 sent += 1
         except Exception:
             logger.exception('Repeat plan %s reminder failed', plan.pk)

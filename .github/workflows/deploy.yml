@@ -842,9 +842,12 @@ jobs:
           if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] \
              && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
             echo "Signing secrets found -> release build."
+            # Keystore pehle decode karo (galat secret ho to build se pehle hi fail, 1m+ zaya na ho)
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d ' \r\n\t"' | base64 -d > "$RUNNER_TEMP/release.jks" \
+              || { echo "ERROR: ANDROID_KEYSTORE_BASE64 valid base64 nahi hai. 'base64 -w 0 my-release.jks' se dobara banao."; exit 1; }
+            [ -s "$RUNNER_TEMP/release.jks" ] || { echo "ERROR: decode ke baad keystore khali hai."; exit 1; }
             ./gradlew --no-daemon assembleRelease
             BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             UNSIGNED=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
             "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
             "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" \

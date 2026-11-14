@@ -233,9 +233,17 @@ def vendor_commission_update(request, pk):
             messages.error(request, f'❌ Commission 0 se {MAX_COMMISSION}% ke darmiyan hona chahiye.')
             return _redirect_back(request, 'accounts')
 
+    old_pct = commission_percent(profile)
     profile.commission_percent = pct_value
     profile.save(update_fields=['commission_percent'])
     pct = commission_percent(profile)
+    if pct != old_pct and profile.user_id:
+        try:
+            from ...models import Notification
+            Notification.notify('commission_changed', profile.user,
+                                {'percent': pct, 'old_percent': old_pct}, link='/shop/vendor/')
+        except Exception:
+            pass
 
     failed = []
     for product in Product.objects.filter(vendor=profile.vendor):

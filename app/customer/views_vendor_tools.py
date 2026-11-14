@@ -57,6 +57,17 @@ def vendor_pause(request):
         profile.save(update_fields=['paused_until'])
         messages.success(request, f'⏸️ Busy mode: new orders paused for {minutes} minutes '
                                   f'({profile.paused_until_text} par khud khul jayega).')
+        try:
+            from .vendor_access import notify_users
+            from ..models import Notification
+            for target in notify_users(profile):
+                if target.pk != request.user.pk:
+                    Notification.notify('store_paused', target,
+                                        {'reason': f'{request.user.get_full_name() or request.user.username} turned on busy mode '
+                                                   f'for {minutes} minutes. New orders resume at {profile.paused_until_text}.'},
+                                        link='/shop/vendor/orders/')
+        except Exception:
+            pass
     else:
         messages.error(request, '❌ Invalid time')
     return redirect('vendor_orders' if request.POST.get('next') == 'orders' else 'vendor_dashboard')

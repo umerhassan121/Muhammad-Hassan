@@ -173,10 +173,11 @@ def dispatch_board_assign(request):
 
         old_rider = di.rider if di.rider_id else None
         vrp._assign(order, di, rider, request.user)
-        store_orders._notify(rider.user, f'🏍️ Naya order #{order.order_no}',
-                             f'{store_orders.store_name(order.vendor_id)} se maal uthana hai.',
-                             reverse('rider_home'), 'info')
+        store_orders._notify_event(rider.user, 'rider_offer',
+                                   {'order_no': order.order_no, 'store': store_orders.store_name(order.vendor_id)},
+                                   reverse('rider_home'), push_kind='rider')
         if old_rider and old_rider.user_id:
-            store_orders._notify(old_rider.user, f'Order #{order.order_no} ab aap ke paas nahi',
-                                 'Admin ne ye order kisi aur rider ko de diya.', reverse('rider_home'), 'info')
+            store_orders._notify(old_rider.user, f'Order #{order.order_no} reassigned',
+                                 'Admin gave this order to another rider.', reverse('rider_home'), 'info',
+                                 category='riders')
     return JsonResponse({'ok': True, 'message': f'Order #{order.order_no} → {rider.name}'})

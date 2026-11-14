@@ -2165,11 +2165,27 @@ def cancel_order_customer(request, order_id):
                     title=f'❌ Order Cancelled - #{order.order_no}',
                     message=f'Customer: {customer.name}\nReason: {reason}',
                     notification_type='warning',
-                    category='sales',
+                    category='orders',
+                    priority='low',
                 )
         except Exception:
             pass
-        
+
+        # Vendor ko bhi batao (pehle sirf admin ko jata tha): order ab na banayen
+        try:
+            if order.vendor_id:
+                from . import store_orders as _so
+                prof = _so.get_store_profile(order.vendor_id)
+                if prof:
+                    from .vendor_access import notify_users
+                    for target in notify_users(prof):
+                        _so._notify_event(target, 'order_cancelled_vendor',
+                                          {'order_no': order.order_no,
+                                           'reason': f'The customer cancelled before you accepted. Reason: {reason}'},
+                                          '/shop/vendor/orders/?tab=done')
+        except Exception as exc:
+            logger.error('Cancel vendor notify error: %s', exc)
+
         return JsonResponse({
             'success': True,
             'message': f'Order #{order.order_no} cancelled',

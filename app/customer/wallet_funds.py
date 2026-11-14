@@ -84,9 +84,9 @@ def _customer_user(customer):
     return getattr(portal, 'user', None)
 
 
-def _notify(customer, title, message):
-    from .store_orders import _notify as send
-    send(_customer_user(customer), title, message, link='/shop/wallet/', kind='info')
+def _notify(customer, event, detail):
+    from .store_orders import _notify_event
+    _notify_event(_customer_user(customer), event, {'detail': detail}, link='/shop/wallet/')
 
 
 def create_request(customer, kind, amount, method, reference, recipient_name='', message=''):
@@ -135,7 +135,7 @@ def approve(req, user=None, note=''):
             body = f'Your Rs. {req.amount:,.0f} gift card is ready. Code: {card.code}'
         req.status, req.reviewed_by, req.reviewed_at, req.admin_note = 'approved', user, timezone.now(), (note or '')[:200]
         req.save()
-    _notify(req.customer, 'Payment confirmed', body)
+    _notify(req.customer, 'wallet_topup_ok', body)
     return True, body
 
 
@@ -147,7 +147,7 @@ def reject(req, user=None, note=''):
             return False, 'Already reviewed.'
         req.status, req.reviewed_by, req.reviewed_at, req.admin_note = 'rejected', user, timezone.now(), (note or '')[:200]
         req.save()
-    _notify(req.customer, 'Wallet request not approved',
+    _notify(req.customer, 'wallet_topup_rejected',
             f'We could not verify your payment of Rs. {req.amount:,.0f}.' + (f' {req.admin_note}' if req.admin_note else ''))
     return True, 'Rejected.'
 
