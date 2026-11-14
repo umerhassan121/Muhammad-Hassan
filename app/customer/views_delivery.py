@@ -57,6 +57,31 @@ def delivery_settings_view(request):
                     '2-4 working days'
                 )
                 
+                # PLATFORM RIDERS (jin stores ne "Platform riders" chuna unki fee/time)
+                def _dec(name, default, places='0.01'):
+                    try:
+                        d = Decimal((request.POST.get(name) or '').strip() or default)
+                        if d < 0:
+                            raise ValueError
+                        return d.quantize(Decimal(places))
+                    except Exception:
+                        return Decimal(default).quantize(Decimal(places))
+
+                def _mins(name, default):
+                    try:
+                        v = int((request.POST.get(name) or '').strip() or default)
+                        return v if 5 <= v <= 600 else default
+                    except ValueError:
+                        return default
+
+                settings_obj.platform_delivery_fee = _dec('platform_delivery_fee', '50')
+                settings_obj.platform_fee_per_km = _dec('platform_fee_per_km', '0')
+                settings_obj.platform_free_radius_km = _dec('platform_free_radius_km', '0', '0.1')
+                p_min, p_max = _mins('platform_time_min', 30), _mins('platform_time_max', 45)
+                if p_min > p_max:
+                    p_min, p_max = p_max, p_min
+                settings_obj.platform_time_min, settings_obj.platform_time_max = p_min, p_max
+
                 # EXPRESS DELIVERY
                 settings_obj.express_delivery_enabled = (
                     request.POST.get('express_delivery_enabled') == 'on'
@@ -108,6 +133,7 @@ def delivery_settings_view(request):
                 
                 # ✅ Clear cache
                 cache.delete('delivery_settings')
+                cache.delete('platform_delivery')
                 
                 messages.success(
                     request, 

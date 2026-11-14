@@ -71,18 +71,25 @@
     <textarea name="p{{ row.id }}-description" rows="2" maxlength="2000">{{ v.description }}</textarea>
   </div>
 
-  <div class="pf-row3">
+  <div class="pf-row">
     <div class="pf-group">
       <label>Selling Price (Rs.) <span class="pf-req">*</span></label>
       <input type="number" name="p{{ row.id }}-price" data-price min="0.01" step="0.01" required value="{{ v.price|stringformat:'s' }}">
     </div>
     <div class="pf-group">
+      <label>Stock Qty <span class="pf-req">*</span></label>
+      <input type="number" name="p{{ row.id }}-stock" min="0" step="any" required value="{{ v.stock|stringformat:'s' }}">
+    </div>
+  </div>
+  <div class="pf-row">
+    <div class="pf-group">
       <label>Discount %</label>
       <input type="number" name="p{{ row.id }}-discount_percentage" data-disc min="0" max="90" step="0.01" value="{{ v.discount_percentage|stringformat:'s' }}">
     </div>
     <div class="pf-group">
-      <label>Stock Qty <span class="pf-req">*</span></label>
-      <input type="number" name="p{{ row.id }}-stock" min="0" step="any" required value="{{ v.stock|stringformat:'s' }}">
+      <label>Discount amount (Rs.)</label>
+      <input type="number" name="p{{ row.id }}-discount_amount" data-disc-amt min="0" step="0.01" value="{{ v.discount_amount|stringformat:'s' }}">
+      <input type="hidden" name="p{{ row.id }}-discount_mode" data-disc-mode value="{{ v.discount_mode|default:'percent' }}">
     </div>
   </div>
 

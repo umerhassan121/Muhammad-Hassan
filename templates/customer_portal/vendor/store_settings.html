@@ -122,26 +122,44 @@
         </details>
 
         <div class="ss-sec">Delivery</div>
-        <div class="ss-row">
-          <div class="ss-group"><label>Minimum order (Rs.)</label><input type="number" name="min_order_amount" min="0" step="0.01" value="{{ profile.min_order_amount|stringformat:'s' }}"></div>
-          <div class="ss-group"><label>Delivery fee (Rs.)</label><input type="number" name="delivery_fee" min="0" step="0.01" value="{{ profile.delivery_fee|stringformat:'s' }}"></div>
+        <div class="ss-group"><label>Who delivers your orders?</label>
+          <select name="delivery_by" id="deliveryBy">
+            <option value="vendor" {% if profile.delivery_by != 'platform' %}selected{% endif %}>Own delivery (my riders)</option>
+            <option value="platform" {% if profile.delivery_by == 'platform' %}selected{% endif %}>Platform riders</option>
+          </select>
+          <div class="ss-help" id="platformInfo" style="display:none">{% t "Platform riders deliver your orders. The delivery fee and time are set by the admin, so you do not need to enter them." %} <b>Rs. {{ platform_delivery.fee|floatformat:0 }} &middot; {{ platform_delivery.time_min }}-{{ platform_delivery.time_max }} min</b></div>
         </div>
+        <div class="ss-group"><label>Minimum order (Rs.)</label><input type="number" name="min_order_amount" min="0" step="0.01" value="{{ profile.min_order_amount|stringformat:'s' }}"></div>
+        <div id="ownDelivery">
+        <div class="ss-group"><label>Delivery fee (Rs.)</label><input type="number" name="delivery_fee" min="0" step="0.01" value="{{ profile.delivery_fee|stringformat:'s' }}"></div>
         {% if distance_fee_on %}
         <div class="ss-row">
           <div class="ss-group"><label>Fee per km (Rs.)</label><input type="number" name="fee_per_km" min="0" step="0.01" value="{{ profile.fee_per_km|stringformat:'s' }}"></div>
           <div class="ss-group"><label>Free radius (km)</label><input type="number" name="free_radius_km" min="0" step="0.1" value="{{ profile.free_radius_km|stringformat:'s' }}"></div>
         </div>
-        <div class="ss-group"><label>Max delivery distance (km)</label><input type="number" name="max_delivery_km" min="0" step="0.1" value="{{ profile.max_delivery_km|default_if_none:''|stringformat:'s' }}" placeholder="Empty = no limit">
-          <div class="ss-help">{% t "Fee = the delivery fee above + the per-km fee for every km beyond the free radius. Distance is measured from the customer’s map pin to your store location, so your store location must be set." %}{% if not profile.lat %} <b>{% t "(not set yet)" %}</b>{% endif %} {% t "If per-km is 0, only the fixed fee applies." %}</div></div>
         {% else %}
         <input type="hidden" name="fee_per_km" value="{{ profile.fee_per_km|stringformat:'s' }}">
         <input type="hidden" name="free_radius_km" value="{{ profile.free_radius_km|stringformat:'s' }}">
-        <input type="hidden" name="max_delivery_km" value="{{ profile.max_delivery_km|default_if_none:''|stringformat:'s' }}">
         {% endif %}
         <div class="ss-row">
           <div class="ss-group"><label>Delivery time - min (minutes)</label><input type="number" name="delivery_time_min" min="5" max="600" value="{{ profile.delivery_time_min }}"></div>
           <div class="ss-group"><label>Delivery time - max (minutes)</label><input type="number" name="delivery_time_max" min="5" max="600" value="{{ profile.delivery_time_max }}"></div>
         </div>
+        </div>
+        {% if distance_fee_on %}
+        <div class="ss-group"><label>Max delivery distance (km)</label><input type="number" name="max_delivery_km" min="0" step="0.1" value="{{ profile.max_delivery_km|default_if_none:''|stringformat:'s' }}" placeholder="Empty = no limit">
+          <div class="ss-help">{% t "Fee = the delivery fee above + the per-km fee for every km beyond the free radius. Distance is measured from the customer’s map pin to your store location, so your store location must be set." %}{% if not profile.lat %} <b>{% t "(not set yet)" %}</b>{% endif %} {% t "If per-km is 0, only the fixed fee applies." %}</div></div>
+        {% else %}
+        <input type="hidden" name="max_delivery_km" value="{{ profile.max_delivery_km|default_if_none:''|stringformat:'s' }}">
+        {% endif %}
+        <script>
+        (function(){
+          var sel=document.getElementById('deliveryBy'), own=document.getElementById('ownDelivery'), info=document.getElementById('platformInfo');
+          if(!sel||!own) return;
+          function sync(){ var plat=sel.value==='platform'; own.style.display=plat?'none':''; if(info) info.style.display=plat?'':'none'; }
+          sel.addEventListener('change',sync); sync();
+        })();
+        </script>
 
         <div class="ss-group">
           <label>Delivery areas</label>
@@ -183,7 +201,7 @@
             <input type="file" name="cover_image" accept="image/*">
           </div>
         </div>
-        <div class="ss-help">JPG/PNG/WEBP, up to 5 MB.</div>
+        <div class="ss-help">JPG/PNG/WEBP, up to 5 MB. Logo: square image (e.g. 512&times;512). Cover photo: wide photo of your food/shop (e.g. 1200&times;400), not the logo, otherwise it gets cropped.</div>
 
         <button type="submit" class="ss-btn">Save Store Settings</button>
       </form>

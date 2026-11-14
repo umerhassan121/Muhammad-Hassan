@@ -107,7 +107,8 @@ def auto_place_order(request, customer):
                 return None, "Cart is empty"
             
             # Step 2: Warehouse
-            warehouse = Warehouse.objects.first()
+            from ..utils.default_warehouse import get_default_warehouse
+            warehouse = get_default_warehouse()
             if not warehouse:
                 return None, "There is no warehouse"
             

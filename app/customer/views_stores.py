@@ -147,7 +147,11 @@ def store_list(request):
             Q(vendor__in=live.filter(q_any(['name'], search)).values('vendor'))      # Urdu / Roman Urdu / English
         )
     if free_only:
-        stores = stores.filter(delivery_fee=0)
+        from ..utils.platform_delivery import get_platform_delivery
+        free_q = Q(delivery_by='vendor', delivery_fee=0)
+        if get_platform_delivery()['fee'] == 0:
+            free_q |= Q(delivery_by='platform')
+        stores = stores.filter(free_q)
 
     # Deals: jin stores ke live products par discount chal raha hai (store card par "Up to N% off")
     deal_map = dict(live.filter(discount_percentage__gt=0).values('vendor')
@@ -226,7 +230,7 @@ def store_list(request):
     sort_keys = {
         'recommended': lambda s: (STATUS_ORDER[s.status], 0 if s.sponsored else 1, s.business_name.lower()),
         'rating': lambda s: (STATUS_ORDER[s.status], -(s.rating_avg or 0), -s.rating_count, s.business_name.lower()),
-        'fastest': lambda s: (STATUS_ORDER[s.status], s.delivery_time_min, s.delivery_time_max),
+        'fastest': lambda s: (STATUS_ORDER[s.status], s.eff_time_min, s.eff_time_max),
         'fee': lambda s: (STATUS_ORDER[s.status], s.fee_now or 0),
         'min_order': lambda s: (STATUS_ORDER[s.status], s.min_order_amount or 0),
     }

@@ -22,7 +22,7 @@ import json
 import logging
 import re
 from datetime import time as dtime
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.conf import settings
 from .vendor_access import accessible_profiles, get_vendor_profile, vendor_role
@@ -43,6 +43,8 @@ from django.views.decorators.http import require_POST
 
 from ..decorators import vendor_login_required
 from ..utils.phone_utils import find_by_phone
+from ..utils.platform_delivery import get_platform_delivery
+from ..utils.default_warehouse import get_default_warehouse
 from ..shop_flags import flag_required, shop_flag
 from ..vendor_commission import (
     base_commission_percent, commission_percent, expire_promos, on_vendor_approved, promo_active, reprice_open_batches, vendor_earnings,
@@ -114,8 +116,8 @@ def _login_key(phone, ip):
 
 
 def _stock_warehouse():
-    """Shop jis warehouse se stock check karti hai (customer flow wali)."""
-    return Warehouse.objects.first()
+    """Shop jis warehouse se stock check karti hai (customer flow wali). Na ho to "Main Warehouse" ban jata hai."""
+    return get_default_warehouse()
 
 
 def _read_stock(product, warehouse):
@@ -206,13 +208,32 @@ def _clean_product_form(request, editing=False, prefix=''):
         price = None
         errors.append('Enter a valid price (more than 0)')
 
-    try:
-        discount = Decimal(post.get(prefix + 'discount_percentage', '').strip() or '0')
-        if discount < 0 or discount > 90:
-            raise InvalidOperation
-    except InvalidOperation:
+    # Discount: percentage ya amount (Rs.). Mode 'amount' ho to amount se percentage nikalta hai
+    # (database me hamesha discount_percentage hi save hota hai, is liye commission/stock ka hisab nahi badalta).
+    discount_mode = post.get(prefix + 'discount_mode', 'percent')
+    amount_raw = post.get(prefix + 'discount_amount', '').strip()
+    if discount_mode == 'amount' and amount_raw:
         discount = Decimal('0')
-        errors.append('Discount 0 se 90 ke darmiyan hona chahiye')
+        try:
+            amount = Decimal(amount_raw)
+            if amount < 0 or (price is not None and amount >= price):
+                raise InvalidOperation
+        except InvalidOperation:
+            amount = None
+            errors.append('Discount amount must be less than the price')
+        if amount is not None and price is not None:
+            discount = (amount / price * 100).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            if discount > 90:
+                discount = Decimal('0')
+                errors.append('Discount amount cannot be more than 90% of the price')
+    else:
+        try:
+            discount = Decimal(post.get(prefix + 'discount_percentage', '').strip() or '0')
+            if discount < 0 or discount > 90:
+                raise InvalidOperation
+        except InvalidOperation:
+            discount = Decimal('0')
+            errors.append('Discount 0 se 90 ke darmiyan hona chahiye')
 
     try:
         stock = float(post.get(prefix + 'stock', '').strip() or '0')
@@ -245,7 +266,7 @@ def _form_context(request, product=None, data=None):
     if data is not None:
         v = {k: data.get(k, '') for k in
              ('name', 'description', 'category', 'brand', 'unit', 'price',
-              'discount_percentage', 'stock')}
+              'discount_percentage', 'discount_amount', 'discount_mode', 'stock')}
     elif product is not None:
         base_price = product.original_price if product.original_price and product.original_price > 0 else product.price
         v = {
@@ -256,11 +277,15 @@ def _form_context(request, product=None, data=None):
             'unit': str(product.unit_id or ''),
             'price': base_price,
             'discount_percentage': product.discount_percentage,
+            'discount_amount': (
+                (Decimal(base_price) * Decimal(product.discount_percentage) / Decimal(100)).quantize(Decimal('0.01'))
+                if base_price and product.discount_percentage else ''),
+            'discount_mode': 'percent',
             'stock': '',
         }
     else:
         v = {k: '' for k in ('name', 'description', 'category', 'brand', 'unit',
-                              'price', 'discount_percentage', 'stock')}
+                              'price', 'discount_percentage', 'discount_amount', 'discount_mode', 'stock')}
     return {
         'page_title': 'Edit Product' if product else 'Add Product',
         'product': product,
@@ -585,7 +610,7 @@ def vendor_dashboard(request):
 
 MAX_BULK_ROWS = 20                # ek submit mein itne products tak
 _ROW_FIELDS = ('name', 'description', 'category', 'brand', 'unit', 'price',
-               'discount_percentage', 'stock')
+               'discount_percentage', 'discount_amount', 'discount_mode', 'stock')
 
 
 def _blank_values():
@@ -641,6 +666,28 @@ def _save_new_product(request, profile, warehouse, data):
     return product
 
 
+def _alert_admins_pending_products(profile, count=1, product_name=''):
+    """Naye / dobara review ke liye gaye vendor products par admin ko alert.
+    Link seedha Vendor Products (Pending) page kholta hai. Product save kabhi nahi rokta."""
+    try:
+        from ..utils.admin_alerts import alert_admins
+        shop = profile.business_name
+        if product_name:
+            title = '📦 Vendor product changed'
+            message = f'{shop} changed "{product_name}": waiting for approval.'
+        elif count == 1:
+            title = '📦 New vendor product'
+            message = f'{shop} added 1 product: waiting for approval.'
+        else:
+            title = '📦 New vendor products'
+            message = f'{shop} added {count} products: waiting for approval.'
+        alert_admins(title, message,
+                     link=reverse('vendor_approvals') + '?tab=products&status=pending',
+                     kind='info', category='vendors')
+    except Exception:
+        logger.exception('vendor product admin alert failed')
+
+
 @vendor_login_required
 @flag_required('vendor_can_add_products')
 def vendor_product_add(request):
@@ -694,6 +741,7 @@ def vendor_product_add(request):
                 messages.success(request, f'✅ {what} listed in the shop!')
             else:
                 messages.success(request, f'✅ {what} submitted. They will appear in the shop after admin approval.')
+                _alert_admins_pending_products(profile, saved)      # admin ko ek hi alert (chahe kitne products hon)
 
         if failed:
             messages.error(
@@ -785,6 +833,7 @@ def vendor_product_edit(request, pk):
             return redirect('vendor_product_edit', pk=pk)
 
         if resubmitted:
+            _alert_admins_pending_products(profile, product_name=product.name)
             messages.success(request, '✅ Updated. The change has been sent for admin review again.')
         else:
             messages.success(request, '✅ Product updated.')
@@ -951,6 +1000,10 @@ def vendor_store_settings(request):
             elif d_open and d_close:
                 day_rows[i] = (False, d_open, d_close)
 
+        # Hybrid delivery: vendor apni delivery kare ya platform riders (fee/time admin ke)
+        delivery_by = post.get('delivery_by') or profile.delivery_by
+        if delivery_by not in ('vendor', 'platform'):
+            delivery_by = profile.delivery_by
         min_order = _parse_money(post.get('min_order_amount'), 'Minimum order', errors)
         fee = _parse_money(post.get('delivery_fee'), 'Delivery fee', errors)
         fee_per_km = _parse_money(post.get('fee_per_km'), 'Fee per km', errors)
@@ -1024,9 +1077,14 @@ def vendor_store_settings(request):
             profile.store_description = description
             profile.store_category = store_category
             profile.opens_at, profile.closes_at = opens_at, closes_at
-            profile.min_order_amount, profile.delivery_fee = min_order, fee
-            profile.fee_per_km, profile.free_radius_km, profile.max_delivery_km = fee_per_km, free_radius, max_km
-            profile.delivery_time_min, profile.delivery_time_max = t_min, t_max
+            profile.delivery_by = delivery_by
+            profile.min_order_amount = min_order
+            profile.max_delivery_km = max_km
+            if delivery_by == 'vendor':
+                # Platform riders par fee/time admin ki settings se lagte hain; vendor ki purani values mehfooz rehti hain
+                profile.delivery_fee = fee
+                profile.fee_per_km, profile.free_radius_km = fee_per_km, free_radius
+                profile.delivery_time_min, profile.delivery_time_max = t_min, t_max
             profile.auto_accept, profile.auto_accept_prep_minutes = auto_accept, auto_prep
             profile.hide_sold_out, profile.low_stock_level = hide_sold_out, low_level
             profile.delivery_areas = ', '.join(area_list)
@@ -1056,6 +1114,7 @@ def vendor_store_settings(request):
         'my_cuisine_ids': set(profile.cuisines.values_list('id', flat=True)),
         'day_rows': _day_rows_for_form(profile, request.POST if request.method == 'POST' else None),
         'distance_fee_on': shop_flag('shop_distance_fee_enabled'),
+        'platform_delivery': get_platform_delivery(),
         'cuisines_on': shop_flag('shop_cuisines_enabled'),
         'company_name': _company_name(),
         **_area_context(profile),

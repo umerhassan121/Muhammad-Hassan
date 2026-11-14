@@ -126,6 +126,21 @@
         pay.textContent = rs(net); fee.textContent = rs(f); you.textContent = rs(net - f);
     }
 
+    // Discount % aur amount (Rs.) ek doosre se live sync; mode batata hai ke vendor ne kaunsa likha
+    function syncDisc(row, source) {
+        var price = parseFloat(row.querySelector('[data-price]').value) || 0;
+        var pctEl = row.querySelector('[data-disc]'), amtEl = row.querySelector('[data-disc-amt]'), modeEl = row.querySelector('[data-disc-mode]');
+        if (source === 'pct') modeEl.value = 'percent';
+        else if (source === 'amt') modeEl.value = 'amount';
+        if (modeEl.value === 'amount') {
+            var a = parseFloat(amtEl.value) || 0;
+            pctEl.value = (price > 0 && a > 0) ? (Math.round(a / price * 10000) / 100) : '';
+        } else {
+            var d = parseFloat(pctEl.value) || 0;
+            amtEl.value = (price > 0 && d > 0) ? (Math.round(price * d) / 100).toFixed(2) : '';
+        }
+    }
+
     function refresh() {
         var rows = rowsBox.querySelectorAll('[data-row]');
         rows.forEach(function (r, i) {
@@ -168,7 +183,12 @@
     });
 
     rowsBox.addEventListener('input', function (e) {
-        if (e.target.matches('[data-price], [data-disc]')) calc(e.target.closest('[data-row]'));
+        var row = e.target.closest('[data-row]');
+        if (!row) return;
+        if (e.target.matches('[data-disc]')) syncDisc(row, 'pct');
+        else if (e.target.matches('[data-disc-amt]')) syncDisc(row, 'amt');
+        else if (e.target.matches('[data-price]')) syncDisc(row, 'price');
+        if (e.target.matches('[data-price], [data-disc], [data-disc-amt]')) calc(row);
     });
 
     form.addEventListener('submit', function () {

@@ -826,7 +826,7 @@
        ================================================================ */
     :root { --primary: #2563eb; --secondary: #7c3aed; --brand-soft: #e8edff; }
     body { background: #fff; }
-    .shop-container { padding: 0 0 90px 0; max-width: 1100px; }
+    .shop-container { padding: 0 0 16px 0; max-width: 1100px; }   /* bottom nav ki jagah ab footer ke neeche (niche CSS dekhein) */
     .app-section { padding: 0 14px; }
 
     /* Header (location + search) */
@@ -846,9 +846,13 @@
     .app-search .search-action-btn { border: 0; background: transparent; color: #2563eb; width: 34px; height: 34px;
         border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
     .app-search .search-action-btn:hover { background: var(--brand-soft); }
+    /* Clear (X) button: khali search par chhupa rahe (pehle shop.html ki rule base wali rule ko override kar deti thi) */
+    .app-search .search-action-btn.clear-btn { display: none; }
+    .app-search .search-action-btn.clear-btn.show { display: inline-flex; }
 
     /* Category tiles */
-    .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0 6px; }
+    /* Kam categories hon to tiles beech me barabar dikhein (pehle aadhi row khali rehti thi) */
+    .cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 110px)); justify-content: center; gap: 10px; margin: 16px 0 6px; }
     .cat-tile { background: #eef1fd; border-radius: 18px; padding: 12px 4px 10px; text-align: center;
         text-decoration: none; color: #1f1f1f; position: relative; transition: transform .15s, box-shadow .15s; }
     .cat-tile:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(37, 99, 235,.15); color:#1f1f1f; }
@@ -906,6 +910,12 @@
         -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
     .deal-price { font-size: 13px; margin: 0 2px; color: #2563eb; font-weight: 800; }
     .deal-price s { color: #9a9a9a; font-weight: 500; margin-left: 4px; }
+
+    /* Mobile polish: bars screen ke kinaron tak nahi phailni chahiye; footer bottom nav ke neeche na chhupe */
+    @media (max-width: 991.98px) {
+        .live-visitors-banner, .shop-top-bar, .recently-viewed-section { margin-left: 12px; margin-right: 12px; }
+        .shop-footer { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+    }
 
     /* Info strip */
     .info-strip { display: flex; gap: 8px; overflow-x: auto; padding: 14px 14px 0; scrollbar-width: none; }
@@ -1171,7 +1181,7 @@
         <form action="{% url 'shop_home' %}" method="GET" id="navbarSearchForm" role="search">
             <div class="app-search search-input-group" id="searchInputGroup">
                 <i class="bi bi-search search-icon"></i>
-                <input type="text" name="search" id="liveSearchInput" placeholder="Search for products, groceries &amp; more"
+                <input type="text" name="search" id="liveSearchInput" placeholder="Search products &amp; more"
                        aria-label="Search products" enterkeyhint="search" value="{{ search|default:'' }}" autocomplete="off">
                 <div class="search-actions">
                     <button type="button" class="voice-lang-btn" data-voice-lang-btn onclick="toggleVoiceLang()" title="Voice language: English / اردو" aria-label="Voice language">EN</button>
@@ -1233,7 +1243,6 @@
         <div class="cat-grid">
             {% for cat in categories|slice:":7" %}
             <a href="?category={{ cat.id }}#products-section" class="cat-tile c{{ forloop.counter }}">
-                {% if forloop.first and delivery_settings.free_enabled %}<span class="cat-tag">Free delivery</span>{% endif %}
                 <span class="cat-icon"><i class="bi {% cycle 'bi-basket2-fill' 'bi-cup-hot-fill' 'bi-bag-heart-fill' 'bi-capsule-pill' 'bi-flower1' 'bi-phone-fill' 'bi-house-heart-fill' %}"></i></span>
                 <span class="cat-name">{{ cat.name }}</span>
             </a>
@@ -1288,7 +1297,7 @@
 
     <!-- ========== INFO STRIP ========== -->
     <div class="info-strip">
-        <div class="info-chip"><i class="bi bi-clock-history"></i> {{ delivery_settings.standard_time|default:"Fast delivery" }}</div>
+        <div class="info-chip"><i class="bi bi-clock-history"></i> {% if store_eta %}{{ store_eta }}{% else %}{{ delivery_settings.standard_time|default:"Fast delivery" }}{% endif %}</div>
         {% if delivery_settings.pickup_enabled %}<div class="info-chip"><i class="bi bi-bag-check-fill"></i> Store pickup</div>{% endif %}
         <div class="info-chip"><i class="bi bi-cash-coin"></i> Cash on delivery</div>
         <div class="info-chip"><i class="bi bi-headset"></i> 24/7 support</div>
@@ -1302,7 +1311,7 @@
         <a href="{% url 'store_detail' st.pk %}" class="store-card {% if st.status == 'closed' %}is-closed{% endif %}">
             <div class="store-cover"{% if st.cover_image %} style="background-image:url('{{ st.cover_image.url }}')"{% endif %}>
                 {% if st.status == 'closed' %}<span class="store-flag flag-closed">Closed</span>
-                {% elif st.delivery_fee == 0 %}<span class="store-flag flag-free"><i class="bi bi-bicycle"></i> Free delivery</span>
+                {% elif st.eff_delivery_fee == 0 %}<span class="store-flag flag-free"><i class="bi bi-bicycle"></i> Free delivery</span>
                 {% elif st.status == 'busy' %}<span class="store-flag flag-busy">Busy</span>{% endif %}
                 <span class="store-logo">{% if st.logo %}<img src="{{ st.logo|thumb:160 }}" alt="{{ st.business_name }}" loading="lazy">{% else %}{{ st.business_name|slice:":1"|upper }}{% endif %}</span>
             </div>
@@ -1311,8 +1320,8 @@
                 <div class="store-name">{{ st.business_name }}</div>
                 <div class="store-meta">
                     {% if st.rating_avg %}<span style="color:#b45309;"><i class="bi bi-star-fill" style="color:#f59e0b;"></i> {{ st.rating_avg }} <small>({{ st.rating_count }})</small></span>{% endif %}
-                    <span><i class="bi bi-clock"></i> {{ st.delivery_time_min }}-{{ st.delivery_time_max }} min</span>
-                    <span><i class="bi bi-bicycle"></i> {% if st.delivery_fee > 0 %}Rs {{ st.delivery_fee|floatformat:0 }}{% else %}Free{% endif %}</span>
+                    <span><i class="bi bi-clock"></i> {{ st.eff_time_min }}-{{ st.eff_time_max }} min</span>
+                    <span><i class="bi bi-bicycle"></i> {% if st.eff_delivery_fee > 0 %}Rs {{ st.eff_delivery_fee|floatformat:0 }}{% else %}Free{% endif %}</span>
                 </div>
             </div>
         </a>
@@ -1404,10 +1413,10 @@
     <!-- Top Bar (FIX: id moved here for proper anchor scroll) -->
     <div class="shop-top-bar" id="products-section">
         <span class="results-count" id="topResultsCount">
-            <strong>{{ total_products }}</strong> products found
+            <strong>{{ total_products }}</strong> {% if total_products == 1 %}product{% else %}products{% endif %} found
         </span>
         
-        {% if search or selected_category or selected_brand or selected_sort %}
+        {% if search or selected_category or selected_brand or selected_sort and selected_sort != 'newest' %}
         <div class="active-filters">
             {% if search %}
             <a href="?{% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_brand %}brand={{ selected_brand }}&{% endif %}{% if selected_sort %}sort={{ selected_sort }}{% endif %}" 
@@ -1659,7 +1668,6 @@
                 <i class="bi bi-clock-history"></i> 
                 Recently Viewed
             </h5>
-            <small class="text-muted">You See</small>
         </div>
         <div class="recently-viewed-scroll">
             {% for product in recently_viewed %}
@@ -1965,14 +1973,59 @@ function getCookie(name) {
     }
     var dots=document.querySelectorAll('#promoDots span');
     if(tr && dots.length){
-        tr.addEventListener('scroll',function(){
-            var i=Math.round(tr.scrollLeft/(tr.firstElementChild.offsetWidth+12));
+        var slides=Array.prototype.slice.call(tr.children);
+        var AUTO_MS=5000, IDLE_MS=7000, lastTouch=0, visible=true, ticking=false;
+        var reduce=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // Jo slide track ke beech ke sab se qareeb ho (LTR aur Urdu/RTL dono me sahi)
+        function current(){
+            var tb=tr.getBoundingClientRect(), mid=tb.left+tb.width/2, best=0, bestD=1e9;
+            slides.forEach(function(sl,k){
+                var r=sl.getBoundingClientRect(), d=Math.abs(r.left+r.width/2-mid);
+                if(d<bestD){bestD=d;best=k;}
+            });
+            return best;
+        }
+        function paint(){
+            var i=current();
             dots.forEach(function(d,k){d.classList.toggle('on',k===i);});
+        }
+        // Slide k ko exact beech me laata hai (scrollLeft += delta har direction me theek chalta hai)
+        function goTo(k,smooth){
+            var sl=slides[k]; if(!sl) return;
+            var tb=tr.getBoundingClientRect(), r=sl.getBoundingClientRect();
+            var delta=(r.left+r.width/2)-(tb.left+tb.width/2);
+            tr.scrollTo({left: tr.scrollLeft+delta, behavior: smooth?'smooth':'auto'});
+        }
+        tr.addEventListener('scroll',function(){
+            if(ticking) return; ticking=true;
+            requestAnimationFrame(function(){ticking=false; paint();});
         },{passive:true});
-        setInterval(function(){
-            var w=tr.firstElementChild.offsetWidth+12, max=tr.scrollWidth-tr.clientWidth;
-            tr.scrollTo({left: tr.scrollLeft+w>max+4?0:tr.scrollLeft+w, behavior:'smooth'});
-        },4500);
+
+        // User chhoo/ghumaye to auto-slide ruk jaye, kuch der baad dobara chale
+        function touched(){ lastTouch=Date.now(); }
+        ['touchstart','pointerdown','mousedown','wheel','keydown','focusin'].forEach(function(ev){
+            tr.addEventListener(ev,touched,{passive:true});
+        });
+        tr.addEventListener('mouseenter',touched);
+        dots.forEach(function(d,k){
+            d.addEventListener('click',function(){touched(); goTo(k,true);});
+        });
+
+        // Jab banner screen par na ho ya tab chhupa ho to na chale
+        if('IntersectionObserver' in window){
+            new IntersectionObserver(function(es){visible=es[0].isIntersecting;},{threshold:0.3}).observe(tr);
+        }
+        if(!reduce && slides.length>1){
+            setInterval(function(){
+                if(document.hidden || !visible) return;
+                if(Date.now()-lastTouch<IDLE_MS) return;
+                var i=current(), last=slides.length-1;
+                if(i>=last) goTo(0,false);        // akhir par seedha pehle slide par (saare slides tezi se guzarte nahi)
+                else goTo(i+1,true);
+            },AUTO_MS);
+        }
+        paint();
     }
 })();
 </script>

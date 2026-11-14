@@ -954,7 +954,19 @@ def shop_home(request):
     if not shop_flag('shop_stores_enabled'):
         featured_stores = []
 
+    # Info pill: stores ki asli delivery time (hybrid: vendor ki apni ya platform riders ki). Store card se takrao nahi hoga.
+    store_eta = ''
+    try:
+        _open = [st for st in featured_stores if st.status != 'closed'] or featured_stores
+        if _open:
+            _lo = min(st.eff_time_min for st in _open)
+            _hi = max(st.eff_time_max for st in _open)
+            store_eta = f'{_lo}-{_hi} min' if _lo != _hi else f'{_lo} min'
+    except Exception:
+        store_eta = ''
+
     context = {
+        'store_eta': store_eta,
         'banners': banners,
         'club_cards': _club_cards(),
         'reco': _home_reco(request, search, category_id, brand_id),
@@ -1658,7 +1670,8 @@ def place_order(request):
             messages.error(request, 'Cart is empty!')
             return redirect('shop_home')
         
-        warehouse = Warehouse.objects.first()
+        from ..utils.default_warehouse import get_default_warehouse
+        warehouse = get_default_warehouse()
         if not warehouse:
             messages.error(request, 'There is no warehouse!')
             return redirect('shop_home')

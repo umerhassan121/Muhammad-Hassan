@@ -107,7 +107,7 @@
                 {% for st in suggested_stores %}
                 <a href="{% url 'store_detail' st.pk %}" class="btn btn-outline-primary text-start">
                     <i class="bi bi-shop"></i> {{ st.business_name }}
-                    <span class="small text-muted">&middot; {% t "{}-{} min" st.delivery_time_min st.delivery_time_max %}{% if st.min_order_amount > 0 %} &middot; {% t "Min Rs. {}" st.min_order_amount|floatformat:0 %}{% endif %}</span>
+                    <span class="small text-muted">&middot; {% t "{}-{} min" st.eff_time_min st.eff_time_max %}{% if st.min_order_amount > 0 %} &middot; {% t "Min Rs. {}" st.min_order_amount|floatformat:0 %}{% endif %}</span>
                 </a>
                 {% endfor %}
             </div>

@@ -31,7 +31,7 @@ MAX_BRANCHES = 20
 COPY_FIELDS = (
     'store_category', 'store_description', 'logo', 'cover_image', 'commission_percent',
     'payout_method', 'payout_account_title', 'payout_account_no',
-    'min_order_amount', 'delivery_fee', 'fee_per_km', 'free_radius_km', 'max_delivery_km',
+    'min_order_amount', 'delivery_by', 'delivery_fee', 'fee_per_km', 'free_radius_km', 'max_delivery_km',
     'delivery_time_min', 'delivery_time_max', 'opens_at', 'closes_at',
     'hide_sold_out', 'low_stock_level',
 )

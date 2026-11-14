@@ -252,7 +252,7 @@
     {% for s in stores %}
     <a class="st-card {% if s.status == 'closed' %}closed{% endif %}" href="{% url 'store_detail' s.pk %}">
       <div class="st-cover" {% if s.cover_image %}style="background-image:url('{{ s.cover_image.url }}')"{% endif %}>
-        {% if s.status == 'closed' %}<div class="st-cover-overlay">CLOSED</div>{% else %}<span class="st-eta"><i class="bi bi-lightning-charge-fill"></i> {{ s.delivery_time_min }}-{{ s.delivery_time_max }} min</span>{% endif %}
+        {% if s.status == 'closed' %}<div class="st-cover-overlay">CLOSED</div>{% else %}<span class="st-eta"><i class="bi bi-lightning-charge-fill"></i> {{ s.eff_time_min }}-{{ s.eff_time_max }} min</span>{% endif %}
       </div>
       {% if s.is_free_delivery %}<span class="st-free">Free delivery</span>{% endif %}
       {% if favorites_on %}<button type="button" class="fav-btn {% if s.is_fav %}on{% endif %}" style="position:absolute;top:48px;right:10px;z-index:3;width:34px;height:34px;font-size:17px;"
@@ -269,7 +269,7 @@
         <div class="st-meta">
           {% if s.rating_avg %}<span style="background:#fff7e6;color:#b45309;font-weight:700;padding:1px 8px;border-radius:10px;"><i class="bi bi-star-fill" style="color:#f59e0b;"></i> {{ s.rating_avg }} <small style="font-weight:500;">({{ s.rating_count }})</small></span>
           {% else %}<span style="background:#eef2ff;color:#4338ca;font-weight:700;padding:1px 8px;border-radius:10px;">New</span>{% endif %}
-          <span><i class="bi bi-clock"></i> {{ s.delivery_time_min }}-{{ s.delivery_time_max }} min</span>
+          <span><i class="bi bi-clock"></i> {{ s.eff_time_min }}-{{ s.eff_time_max }} min</span>
           <span><i class="bi bi-bicycle"></i> {% if s.is_free_delivery %}<span class="free">Free</span>{% else %}{{ currency }} {{ s.fee_now|floatformat:0 }}{% endif %}{% if s.distance_km is not None %} <small style="color:#777">&middot; {{ s.distance_km }} km</small>{% endif %}</span>
           {% if s.too_far %}<span style="color:#b91c1c;font-weight:700"><i class="bi bi-geo-alt"></i> Too far</span>{% endif %}
           {% if s.min_order_amount > 0 %}<span><i class="bi bi-basket"></i> {% t "Min {} {}" currency s.min_order_amount|floatformat:0 %}</span>{% endif %}

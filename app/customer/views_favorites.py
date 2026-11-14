@@ -120,7 +120,7 @@ def favorites_page(request):
             for f in fav_qs:
                 st = f.store
                 st.status = st.status_label
-                st.is_free_delivery = (st.delivery_fee or 0) == 0
+                st.is_free_delivery = (st.eff_delivery_fee or 0) == 0
                 _r = ratings.get(st.vendor_id)
                 st.rating_avg = _r['avg'] if _r else None
                 st.rating_count = _r['count'] if _r else 0

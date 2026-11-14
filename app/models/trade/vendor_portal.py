@@ -168,6 +168,13 @@ class VendorProfile(models.Model):
     opens_at = models.TimeField(null=True, blank=True, help_text="Khali = hamesha khula (status ke mutabiq)")
     closes_at = models.TimeField(null=True, blank=True)
     min_order_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    DELIVERY_BY_CHOICES = [
+        ('vendor', 'Own delivery (my riders)'),
+        ('platform', 'Platform riders'),
+    ]
+    delivery_by = models.CharField(
+        max_length=10, choices=DELIVERY_BY_CHOICES, default='vendor', verbose_name="Delivery by",
+        help_text="Own delivery = fee aur time vendor khud set karta hai. Platform riders = fee aur time admin ki settings se lagte hain.")
     delivery_fee = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     fee_per_km = models.DecimalField(
         max_digits=8, decimal_places=2, default=0, verbose_name="Fee per km",
@@ -219,6 +226,39 @@ class VendorProfile(models.Model):
     @property
     def delivery_area_list(self):
         return self.clean_areas(self.delivery_areas)
+
+    # ---- Hybrid delivery (Talabat jaisa): vendor ki apni delivery ya platform riders ----
+    @property
+    def uses_platform_delivery(self):
+        return self.delivery_by == 'platform'
+
+    def _platform(self):
+        from ...utils.platform_delivery import get_platform_delivery
+        return get_platform_delivery()
+
+    @property
+    def eff_delivery_fee(self):
+        return self._platform()['fee'] if self.uses_platform_delivery else self.delivery_fee
+
+    @property
+    def eff_fee_per_km(self):
+        return self._platform()['per_km'] if self.uses_platform_delivery else self.fee_per_km
+
+    @property
+    def eff_free_radius_km(self):
+        return self._platform()['free_radius_km'] if self.uses_platform_delivery else self.free_radius_km
+
+    @property
+    def eff_time_min(self):
+        return self._platform()['time_min'] if self.uses_platform_delivery else self.delivery_time_min
+
+    @property
+    def eff_time_max(self):
+        return self._platform()['time_max'] if self.uses_platform_delivery else self.delivery_time_max
+
+    @property
+    def eff_time_text(self):
+        return f"{self.eff_time_min}-{self.eff_time_max} min"
 
     # ---- Timings: har din ka alag waqt (VendorDayHours), warna opens_at/closes_at roz ke liye ----
     DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']

@@ -2646,6 +2646,9 @@
             display: inline-flex; align-items: center; gap: 8px;
         }
         .shop-footer .footer-links a:hover { color: #fff; padding-left: 3px; }
+        /* Lambi email/links wrap hon (pehle mobile par screen se bahar nikal jati thi) */
+        .shop-footer .footer-links li { min-width: 0; }
+        .shop-footer .footer-links a { max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
         .shop-footer .footer-links i { color: var(--primary); font-size: 0.95rem; }
         .shop-footer .footer-bottom {
             border-top: 1px solid rgba(255,255,255,0.08);

@@ -141,7 +141,7 @@
 
     <div class="sd-stats">
       <div class="sd-stat"><div class="k">Rating</div><div class="v">{% if reviews.summary.avg %}<a href="#reviews" style="color:inherit;"><i class="bi bi-star-fill" style="color:#f59e0b;"></i> {{ reviews.summary.avg }} <small>({{ reviews.summary.count }})</small></a>{% else %}New{% endif %}</div></div>
-      <div class="sd-stat"><div class="k">Delivery time</div><div class="v"><i class="bi bi-clock"></i>{{ store.delivery_time_min }}-{{ store.delivery_time_max }} min</div></div>
+      <div class="sd-stat"><div class="k">Delivery time</div><div class="v"><i class="bi bi-clock"></i>{{ store.eff_time_min }}-{{ store.eff_time_max }} min</div></div>
       <div class="sd-stat"><div class="k">Delivery fee</div>
         <div class="v {% if fee_now <= 0 %}free{% endif %}"><i class="bi bi-bicycle"></i>{% if fee_now > 0 %}{{ currency }} {{ fee_now|floatformat:0 }}{% else %}Free{% endif %}{% if fee_distance_km is not None %} <small>&middot; {{ fee_distance_km }} km</small>{% endif %}</div>
         {% if fee_too_far %}<div style="color:#b91c1c;font-size:12.5px;font-weight:700;margin-top:2px">{{ fee_range_message }}</div>{% endif %}</div>

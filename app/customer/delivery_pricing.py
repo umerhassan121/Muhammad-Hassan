@@ -49,7 +49,7 @@ def quote(prof, request=None, area_pre=None):
     """Store `prof` ke liye abhi ki delivery fee.
     area_pre = (extra, naam) pehle se nikala hua ho (list page par har store ke liye dobara query na ho).
     Lautata hai: {'fee', 'distance_km', 'area_extra', 'area_name', 'out_of_range', 'message', 'dynamic'}"""
-    base = Decimal(prof.delivery_fee or 0)
+    base = Decimal(prof.eff_delivery_fee or 0)      # hybrid: vendor ki apni ya platform riders ki fee
     out = {'fee': base, 'distance_km': None, 'area_extra': ZERO, 'area_name': '',
            'out_of_range': False, 'message': '', 'dynamic': False}
     from ..module_config.shop_flags import shop_flag
@@ -61,7 +61,7 @@ def quote(prof, request=None, area_pre=None):
     if request is None:
         return out
 
-    per_km = Decimal(prof.fee_per_km or 0)
+    per_km = Decimal(prof.eff_fee_per_km or 0)
     max_km = prof.max_delivery_km
     distance = None
     if prof.lat is not None and prof.lng is not None and (per_km > 0 or max_km):
@@ -78,6 +78,6 @@ def quote(prof, request=None, area_pre=None):
 
     extra, area_name = area_pre if area_pre is not None else _area_extra(request)
     out['area_extra'], out['area_name'] = extra, area_name
-    out['fee'] = compute_fee(base, per_km, prof.free_radius_km, distance, extra)
+    out['fee'] = compute_fee(base, per_km, prof.eff_free_radius_km, distance, extra)
     out['dynamic'] = distance is not None or extra > 0
     return out

@@ -143,7 +143,7 @@ def cart_store_rules(cart, subtotal):
         'min_ok': subtotal >= min_order,
         'short_by': max(min_order - subtotal, ZERO),
         'is_open': prof.is_open_now,
-        'time_text': f"{prof.delivery_time_min}-{prof.delivery_time_max} min",
+        'time_text': prof.eff_time_text,
     })
     if not prof.is_open_now:
         rules['closed_message'] = f'{prof.business_name} abhi band hai, baad mein order karein.'

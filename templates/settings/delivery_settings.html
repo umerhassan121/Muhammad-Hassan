@@ -487,6 +487,55 @@
             </div>
             
             <!-- ============================================ -->
+            <!-- PLATFORM RIDERS (hybrid delivery)             -->
+            <!-- ============================================ -->
+            <div class="settings-card">
+                <h3>
+                    <div class="icon-box primary">
+                        <i class="bi bi-bicycle"></i>
+                    </div>
+                    Platform Riders (Store Delivery)
+                </h3>
+                <p style="color:#64748b;font-size:0.85rem;margin:0 0 12px;">
+                    Jin vendor stores ne "Platform riders" chuna hai, unki delivery fee aur time yahan se lagta hai.
+                    "Own delivery" wale stores apni fee aur time khud set karte hain.
+                </p>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Delivery Fee (Rs.)</label>
+                        <input type="number" name="platform_delivery_fee"
+                               value="{{ settings.platform_delivery_fee|floatformat:'-2'|default:'50' }}"
+                               min="0" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Fee per km (Rs.)</label>
+                        <input type="number" name="platform_fee_per_km"
+                               value="{{ settings.platform_fee_per_km|floatformat:'-2'|default:'0' }}"
+                               min="0" step="0.01">
+                        <small>0 = sirf fixed fee (distance fee switch ON ho tab kaam karta hai)</small>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Free radius (km)</label>
+                        <input type="number" name="platform_free_radius_km"
+                               value="{{ settings.platform_free_radius_km|floatformat:'-1'|default:'0' }}"
+                               min="0" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>Delivery time (minutes)</label>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="number" name="platform_time_min"
+                                   value="{{ settings.platform_time_min|default:'30' }}" min="5" max="600">
+                            <span>-</span>
+                            <input type="number" name="platform_time_max"
+                                   value="{{ settings.platform_time_max|default:'45' }}" min="5" max="600">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================ -->
             <!-- FREE DELIVERY                                 -->
             <!-- ============================================ -->
             <div class="settings-card">

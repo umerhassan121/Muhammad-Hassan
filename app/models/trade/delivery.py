@@ -65,6 +65,20 @@ class DeliverySettings(models.Model):
         help_text='Format: {"karachi": 100, "lahore": 120, "other": 200}'
     )
     
+    # Platform riders (jin stores ne "Platform riders" chuna) - fee/time admin set karta hai
+    platform_delivery_fee = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('50.00'),
+        verbose_name="Platform rider delivery fee (Rs.)")
+    platform_fee_per_km = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('0.00'),
+        verbose_name="Platform fee per km (Rs.)",
+        help_text="Free radius ke baad har extra km par. 0 = sirf fixed fee.")
+    platform_free_radius_km = models.DecimalField(
+        max_digits=5, decimal_places=1, default=Decimal('0.0'),
+        verbose_name="Platform free radius (km)")
+    platform_time_min = models.PositiveSmallIntegerField(default=30, verbose_name="Platform delivery time - min (minutes)")
+    platform_time_max = models.PositiveSmallIntegerField(default=45, verbose_name="Platform delivery time - max (minutes)")
+
     # Meta
     is_active = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -81,6 +95,12 @@ class DeliverySettings(models.Model):
         if self.is_active:
             DeliverySettings.objects.exclude(pk=self.pk).update(is_active=False)
         super().save(*args, **kwargs)
+        try:
+            from django.core.cache import cache
+            cache.delete('delivery_settings')
+            cache.delete('platform_delivery')
+        except Exception:
+            pass
 
 
 class RiderProfile(models.Model):

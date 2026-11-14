@@ -49,8 +49,8 @@
           <div class="fv-body">
             <div class="fv-name">{{ s.business_name }}</div>
             <div class="fv-sub">
-              {% if s.rating_avg %}⭐ {{ s.rating_avg }} ({{ s.rating_count }}) · {% endif %}{{ s.delivery_time_min }}-{{ s.delivery_time_max }} min ·
-              {% if s.is_free_delivery %}Free delivery{% else %}{{ currency }} {{ s.delivery_fee|floatformat:0 }}{% endif %}
+              {% if s.rating_avg %}⭐ {{ s.rating_avg }} ({{ s.rating_count }}) · {% endif %}{{ s.eff_time_min }}-{{ s.eff_time_max }} min ·
+              {% if s.is_free_delivery %}Free delivery{% else %}{{ currency }} {{ s.eff_delivery_fee|floatformat:0 }}{% endif %}
             </div>
             <div class="fv-sub">{% if s.status == 'open' %}🟢 Open{% elif s.status == 'busy' %}🟠 Busy{% else %}🔴 Closed{% endif %}</div>
           </div>
