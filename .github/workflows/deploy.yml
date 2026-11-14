@@ -710,7 +710,7 @@ jobs:
   # - Kab banta hai: (a) Actions > Run workflow > build_apk = true, ya (b) commit message mein [apk] likho.
   #   Normal push / auto-restart par APK NAHI banta (APK sirf live site ka wrapper hai, code badalne par
   #   dobara banane ki zaroorat nahi hoti).
-  # - Download: run page > Artifacts > rider-apk-<number>  (zip khol kar rider.apk phone mein install karo).
+  # - Download: run page > Artifacts > rider-apk-<number> aur admin-apk-<number>  (zip khol kar rider.apk phone mein install karo).
   # - Update install ke liye SAME signing key chahiye. Secrets set karo (warna debug APK banti hai jis ki key
   #   har run par badal jati hai, yani purani APK ke upar update install nahi hoti):
   #     ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
@@ -720,12 +720,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     continue-on-error: true   # APK fail ho to server wale run ko red na kare
+    # Ek hi job do APK banata hai: Rider + Admin (parallel). Admin ka URL neeche matrix mein badlo.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: rider
+            app_name: "Rider"
+            app_id: "store.uqn88.rider"
+            url: "https://kwl.uqn88.store/shop/rider/"
+          - name: admin
+            app_name: "Admin"
+            app_id: "store.uqn88.admin"
+            url: "https://kwl.uqn88.store/admin/"
 
     env:
-      APK_SITE_URL: "https://kwl.uqn88.store/shop/rider/"
+      APK_SITE_URL: ${{ matrix.url }}
       APK_HOST: "kwl.uqn88.store"
-      APK_APP_ID: "store.uqn88.rider"
-      APK_APP_NAME: "Rider"
+      APK_APP_ID: ${{ matrix.app_id }}
+      APK_APP_NAME: ${{ matrix.app_name }}
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -867,7 +880,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: rider-apk-${{ github.run_number }}
+          name: ${{ matrix.name }}-apk-${{ github.run_number }}
           path: rider-app/rider.apk
           retention-days: 30
           if-no-files-found: error
