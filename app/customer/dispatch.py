@@ -16,6 +16,7 @@ WINDOW_SECONDS = 20          # har agle rider ko itne second baad offer
 OPEN_AFTER_SECONDS = 90      # is ke baad sab ko dikhe
 MAX_RANKED = 5
 SEEN_FRESH_SECONDS = 120     # rider itne second mein active hona chahiye
+PUSH_REACHABLE_SECONDS = 4 * 3600   # APK wala online rider (app band) itni der tak push se reachable
 LOCATION_FRESH_SECONDS = 180
 LOAD_PENALTY_KM = 1.0        # har active order = itne km door ke barabar
 
@@ -88,10 +89,15 @@ def _compute_ranking(order, max_active, active_statuses):
     from django.utils import timezone
     from ..models import RiderProfile
     now = timezone.now()
+    # App band ho to poll nahi hota (last_seen_at purana). Lekin online rider jiske phone mein APK
+    # (FCM token) hai usse push se offer mil sakta hai, is liye usse ranking se na nikalo.
     riders = (RiderProfile.objects
-              .filter(is_active=True, is_online=True, approval_status='approved',
-                      last_seen_at__gte=now - timedelta(seconds=SEEN_FRESH_SECONDS))
-              .annotate(active_n=Count('deliveries', filter=Q(deliveries__status__in=active_statuses))))
+              .filter(is_active=True, is_online=True, approval_status='approved')
+              .filter(Q(last_seen_at__gte=now - timedelta(seconds=SEEN_FRESH_SECONDS)) |
+                      Q(user__fcm_devices__isnull=False,
+                        last_seen_at__gte=now - timedelta(seconds=PUSH_REACHABLE_SECONDS)))
+              .distinct()
+              .annotate(active_n=Count('deliveries', filter=Q(deliveries__status__in=active_statuses), distinct=True)))
     cands = []
     for r in riders:
         if r.active_n >= max_active:

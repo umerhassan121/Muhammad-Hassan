@@ -120,6 +120,7 @@ BG.removeWatcher({id:id}).then(done,done);}catch(e){}})();
     if(!force && window.__pwaAlertAt && Date.now()-window.__pwaAlertAt<20000) return;   // push ki ring abhi baji hai
     try{
       audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state!=='running'){ audioCtx.resume(); }   // lock/background ke baad context suspend ho jata hai
       [0,.25,.5].forEach(function(t){
         var o=audioCtx.createOscillator(), g=audioCtx.createGain();
         o.frequency.value=880; o.connect(g); g.connect(audioCtx.destination);
@@ -130,7 +131,9 @@ BG.removeWatcher({id:id}).then(done,done);}catch(e){}})();
   }
   function toast(t){var el=document.getElementById('toast');el.textContent=t;el.style.display='block';setTimeout(function(){el.style.display='none'},5000);}
   // browser awaaz tab chalne deta hai jab user ne page ko ek dafa touch kiya ho
-  document.addEventListener('touchstart',function(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();}catch(e){}},{once:true});
+  function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state!=='running')audioCtx.resume();}catch(e){}}
+  ['touchstart','click'].forEach(function(ev){document.addEventListener(ev,unlockAudio,{passive:true});});   // har touch par (pehle sirf ek dafa)
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)unlockAudio();});
   // ---------- full-screen offer alert ----------
   var CSRF = "{{ csrf_token }}", seen = {}, queue = [], cur = null, tick = null, ring = null;
   try{ seen = JSON.parse(sessionStorage.getItem('riderAlertSeen') || '{}'); }catch(e){}

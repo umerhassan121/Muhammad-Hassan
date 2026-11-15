@@ -113,6 +113,16 @@ def unlock_account(username, by_user):
         is_success=True, failure_reason=f"Unlocked by admin {by_user.get_username()}"[:100],
     )
     cache.delete(f"acct_lock_alert:{username.lower()}")
+    # django-axes ka lock bhi saath khol do (alag lock hai: 5 galat koshish = 1 ghanta)
+    try:
+        from axes.utils import reset
+        reset(username=username)
+    except Exception:
+        try:
+            from axes.models import AccessAttempt
+            AccessAttempt.objects.filter(username__iexact=username).delete()
+        except Exception:
+            pass
 
 
 def list_locked_accounts():
