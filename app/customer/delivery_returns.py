@@ -180,6 +180,8 @@ def redispatch(failure_id, user):
         di.rider_name = di.rider_contact = di.rider_vehicle = None
         di.status = 'pending'
         di.picked_up_at = None
+        di.peak_bonus = 0
+        di.arrived_store_at = di.arrived_customer_at = None
         di.save()
         DispatchAttempt.objects.filter(sale_order=f.sale_order).delete()
     return f

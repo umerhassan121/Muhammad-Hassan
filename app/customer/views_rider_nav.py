@@ -194,7 +194,11 @@ def rider_batch_pickup(request):
     still = set(DeliveryInfo.objects.filter(rider=rider, sale_order_id__in=mine, status='assigned')
                 .values_list('sale_order_id', flat=True))
     if still:
-        return JsonResponse({'success': False, 'message': 'Pickup could not be confirmed. Open the order and try again.',
+        from ..shop_flags import shop_flag
+        msg = ('The store pickup code is on. Open each order and enter its 4-digit code from the store.'
+               if shop_flag('rider_pickup_code_required') else
+               'Pickup could not be confirmed. Open the order and try again.')
+        return JsonResponse({'success': False, 'message': msg,
                              'pending': sorted(still)}, status=409)
     cache.delete(f'rider_nav_rl:b:{rider.pk}')      # agla route foran mil jaye
     return JsonResponse({'success': True, 'picked': sorted(mine)})

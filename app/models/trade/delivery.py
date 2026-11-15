@@ -285,6 +285,70 @@ class DeliveryFailure(models.Model):
         return f"Order {self.sale_order_id}: {self.reason} ({self.status})"
 
 
+class StoreIssue(models.Model):
+    """Rider store par pohancha lekin masla hai (order tayyar nahi / store band / item kam).
+    resolved_at khali = masla abhi khula hai. Pickup ya order wapis karne par band ho jata hai."""
+    REASONS = [('not_ready', 'Order is not ready yet'), ('closed', 'Store is closed'),
+               ('missing_items', 'Items are missing in the order'), ('other', 'Other')]
+    delivery = models.ForeignKey('DeliveryInfo', on_delete=models.CASCADE, related_name='store_issues')
+    sale_order = models.ForeignKey('SaleOrder', on_delete=models.CASCADE, related_name='store_issues')
+    rider = models.ForeignKey(RiderProfile, on_delete=models.CASCADE, related_name='store_issues')
+    reason = models.CharField(max_length=15, choices=REASONS)
+    note = models.CharField(max_length=200, blank=True, default='')
+    reported_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-reported_at']
+        verbose_name_plural = "🏪 Store issues"
+
+    def __str__(self):
+        return f"Order {self.sale_order_id}: {self.reason}"
+
+
+class RiderSOS(models.Model):
+    """Rider ka SOS / emergency alert. open = admin ne abhi dekha nahi / masla chal raha hai; resolved = admin ne band kiya."""
+    STATUS = [('open', 'Open'), ('resolved', 'Resolved')]
+    rider = models.ForeignKey(RiderProfile, on_delete=models.CASCADE, related_name='sos_alerts')
+    delivery = models.ForeignKey('DeliveryInfo', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    lat = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    lng = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    location_source = models.CharField(max_length=10, blank=True, default='',
+                                       help_text="live = abhi phone se, last = rider ki aakhri maloom jagah")
+    note = models.CharField(max_length=200, blank=True, default='')
+    status = models.CharField(max_length=10, choices=STATUS, default='open', db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    admin_note = models.CharField(max_length=200, blank=True, default='')
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = "🆘 Rider SOS"
+
+    def __str__(self):
+        return f"SOS {self.rider_id} ({self.status})"
+
+
+class RiderPeakWindow(models.Model):
+    """Peak hour: is waqt jo order rider accept kare us par extra_amount milta hai (har delivery par).
+    days khali = har din; warna '0,1,4' (0=Mon ... 6=Sun). end < start ho to raat ke paar (jaise 22:00-02:00)."""
+    name = models.CharField(max_length=60)
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    days = models.CharField(max_length=20, blank=True, default='')
+    extra_amount = models.DecimalField(max_digits=8, decimal_places=2)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['start_time', 'id']
+        verbose_name_plural = "🔥 Peak hours"
+
+    def __str__(self):
+        return f"{self.name} {self.start_time:%H:%M}-{self.end_time:%H:%M} +{self.extra_amount}"
+
+
 class RiderPayoutRequest(models.Model):
     """Rider ki 'meri kamai do' ki darkhwast. Paid karne par ek RiderSettlement(payout) banti hai."""
     METHODS = [('bank', 'Bank transfer (IBAN)'), ('benefitpay', 'BenefitPay'), ('cash', 'Cash')]
@@ -425,6 +489,10 @@ class DeliveryInfo(models.Model):
     # Timing
     assigned_at = models.DateTimeField(null=True, blank=True)
     picked_up_at = models.DateTimeField(null=True, blank=True)
+    peak_bonus = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+                                     help_text="Peak-hour extra jo order lete waqt tay hua (rider_fee mein shamil hota hai)")
+    arrived_store_at = models.DateTimeField(null=True, blank=True, help_text="Rider store par pohanch gaya")
+    arrived_customer_at = models.DateTimeField(null=True, blank=True, help_text="Rider customer ke darwaze par pohanch gaya")
     delivered_at = models.DateTimeField(null=True, blank=True)
     expected_delivery = models.DateTimeField(null=True, blank=True)
     

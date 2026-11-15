@@ -17,6 +17,8 @@ from app.customer import views_rider_portal
 from app.customer import views_rider_onboarding
 from app.customer import views_rider_payouts
 from app.customer import views_rider_returns
+from app.customer import views_rider_sos
+from app.customer import views_rider_peak
 from app.customer import views_rider_support
 from app.customer import views_vendor_documents
 from app.customer import views_rider_password_reset
@@ -1242,6 +1244,9 @@ urlpatterns = [
      path('shop/rider/manage/support/<int:pk>/messages/', views_rider_support.rider_support_thread_messages, name='rider_support_thread_messages'),
      path('shop/rider/manage/support/<int:pk>/send/', views_rider_support.rider_support_thread_send, name='rider_support_thread_send'),
      path('shop/rider/manage/returns/', views_rider_returns.rider_returns_admin, name='rider_returns_admin'),
+     path('shop/rider/manage/sos/', views_rider_sos.rider_sos_admin, name='rider_sos_admin'),
+     path('shop/rider/manage/peak/', views_rider_peak.rider_peak_admin, name='rider_peak_admin'),
+     path('shop/rider/sos/', views_rider_sos.rider_sos_send, name='rider_sos_send'),
      path('shop/order/<int:order_id>/rider-ready/', views_rider_returns.customer_ready_for_rider, name='customer_ready_for_rider'),
      path('shop/rider/manage/shifts/', views_rider_onboarding.rider_shift_admin, name='rider_shift_admin'),
      path('shop/rider/manage/<int:pk>/review/', views_rider_onboarding.rider_review, name='rider_review'),

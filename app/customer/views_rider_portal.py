@@ -40,6 +40,7 @@ from . import demand
 from . import goals
 from . import rider_gate
 from . import rider_nav
+from . import rider_peak
 from .views_reviews import rider_rating
 from .views_customer_auth import get_client_ip, is_valid_phone, normalize_phone, safe_login
 
@@ -106,7 +107,7 @@ def _D(v):
 def rider_balances(rider):
     """Cash jo rider ke paas hai aur kamai jo usay milni hai."""
     d = DeliveryInfo.objects.filter(rider=rider, status='delivered').aggregate(
-        cash=Sum('cash_collected'), earned=Sum('rider_fee'), n=Count('id'))
+        cash=Sum('cash_collected'), earned=Sum('rider_fee'), peak=Sum('peak_bonus'), n=Count('id'))
     st = {r['kind']: _D(r['t']) for r in rider.settlements.values('kind').annotate(t=Sum('amount'))}
     cash, fees = _D(d['cash']), _D(d['earned'])
     bonus = _D(rider.bonuses.aggregate(t=Sum('amount'))['t'])
@@ -116,7 +117,7 @@ def rider_balances(rider):
     fees += ffees
     earned = fees + bonus + tips
     return {
-        'bonus': bonus, 'fees': fees, 'tips': tips,
+        'bonus': bonus, 'fees': fees, 'tips': tips, 'peak': _D(d['peak']),
         'deliveries': d['n'] or 0,
         'cash_collected': cash,
         'cash_deposited': st.get('cash_in', Decimal('0')),
@@ -235,12 +236,14 @@ def _card(di):
     digits = ''.join(ch for ch in phone if ch.isdigit())
     cust_addr = getattr(cust, 'address', '') or ''
     nav_leg, nav = _nav_for_leg(di, o, store_addr, cust_addr)
-    from . import delivery_returns
+    from . import delivery_returns, store_issues
     fail = delivery_returns.open_failure(di) if di.status in ('picked_up', 'in_transit') else None
     fail_left = delivery_returns.seconds_left(fail) if fail else 0
     return {
         'fail': fail, 'fail_min': -(-fail_left // 60), 'fail_left': fail_left,
         'fail_reasons': delivery_returns.REASONS,
+        'store_issue': store_issues.open_issue(di) if di.status == 'assigned' else None,
+        'issue_reasons': store_issues.reasons(),
         'nav_leg': nav_leg, 'nav': nav,
         'nav_inapp': rider_nav.leg_dest(di)['lat'] is not None,
         'di': di, 'order': o, 'items': list(o.items.all()),
@@ -292,6 +295,7 @@ BATCH_LABELS = {
 
 def _offer_card(o, rider, actives=None):
     cust = o.customer
+    _peak = rider_peak.bonus_now()
     store_addr = getattr(o.vendor, 'address', '') if o.vendor_id else ''
     return {
         'order': o, 'items_count': sum(1 for _ in o.items.all()),
@@ -299,7 +303,8 @@ def _offer_card(o, rider, actives=None):
         'cust_addr': getattr(cust, 'address', '') or '',
         'total': store_orders.order_cash_due(o),
         'is_cod': (o.payment_method or 'cod') == 'cod',
-        'fee': rider.per_delivery_fee,
+        'fee': Decimal(rider.per_delivery_fee or 0) + _peak,
+        'peak': _peak,
         'dist_km': dispatch.distance_km(o, rider),
         'batch': BATCH_LABELS.get(batching.match_offer(_batch_info(o), actives or [])),
     }
@@ -314,6 +319,7 @@ def _assign(order, di, rider, user):
     di.rider_vehicle = rider.vehicle
     di.status = 'assigned'
     di.assigned_at = now()
+    di.peak_bonus = rider_peak.bonus_now()
     di.created_by = user
     di.save()
     _track(order, 'rider_assigned', 'Rider Assigned', f'Rider: {rider.name} ({rider.phone})', user, rider)
@@ -459,6 +465,11 @@ def _rider_ctx(request, nav, **extra):
         ctx['support_unread'] = unread_for_rider(rider)
     except Exception:
         ctx['support_unread'] = 0
+    ctx['unassign_reasons'] = UNASSIGN_REASONS
+    try:
+        ctx['peak_now'] = rider_peak.current()
+    except Exception:
+        ctx['peak_now'] = None
     ctx.update(extra)
     return ctx
 
@@ -758,12 +769,16 @@ def _clean_proof_photo(f):
     return f
 
 
+UNASSIGN_REASONS = [('vehicle', 'Vehicle problem'), ('emergency', 'Emergency'),
+                    ('far', 'Store is too far'), ('other', 'Other')]
+
+
 @rider_login_required
 @require_POST
 def rider_order_action(request, pk, action):
-    """action: pickup | deliver"""
+    """action: arrived_store | store_issue | unassign | pickup | arrived_customer | deliver | fail | return"""
     rider = request.user.rider_profile
-    if action not in ('pickup', 'deliver', 'fail', 'return'):
+    if action not in ('arrived_store', 'store_issue', 'unassign', 'pickup', 'arrived_customer', 'deliver', 'fail', 'return'):
         messages.error(request, '❌ Invalid action.')
         return redirect('rider_home')
 
@@ -774,12 +789,74 @@ def rider_order_action(request, pk, action):
             cust = store_orders._customer_user(order)
             shop = store_orders.store_name(order.vendor_id)
 
-            if action == 'pickup':
+            if action == 'arrived_store':
+                if di.status != 'assigned' or order.status in ('cancelled', 'delivered'):
+                    raise store_orders.OrderActionError('This order is no longer waiting for pickup.')
+                if not di.arrived_store_at:
+                    di.arrived_store_at = now()
+                    di.save(update_fields=['arrived_store_at', 'updated_at'])
+                    store_orders._notify(_vendor_user(order), f'🏍️ Rider arrived for #{order.order_no}',
+                                         f'Rider {rider.name} is at the store. Please hand over the order.',
+                                         '/shop/vendor/orders/', 'info', category='orders', priority='normal')
+                messages.success(request, f'📍 Order #{order.order_no}: store knows you have arrived.')
+            elif action == 'store_issue':
+                from . import store_issues
+                if order.status != 'ready':
+                    raise store_orders.OrderActionError('This order is no longer active.')
+                try:
+                    from django.contrib.auth.models import User
+                    store_issues.report(order, di, rider, request.POST.get('reason'), request.POST.get('note'),
+                                        _vendor_user(order), User.objects.filter(is_superuser=True, is_active=True))
+                except store_issues.IssueError as exc:
+                    raise store_orders.OrderActionError(str(exc))
+                messages.warning(request, f'⚠️ Order #{order.order_no}: the store was told. You can wait, '
+                                          'or tap "Can\'t take this order" to give it back.')
+            elif action == 'unassign':
+                if di.status != 'assigned' or order.status != 'ready':
+                    raise store_orders.OrderActionError('You can only give the order back before you pick it up.')
+                reason = dict(UNASSIGN_REASONS).get(request.POST.get('reason'), 'Other')
+                di.rider = None
+                di.rider_name = di.rider_contact = di.rider_vehicle = None
+                di.status = 'pending'
+                di.assigned_at = None
+                di.arrived_store_at = None
+                di.peak_bonus = 0
+                di.save()
+                from . import store_issues
+                store_issues.resolve(di)
+                dispatch.release(order, rider)
+                _track(order, 'ready_for_pickup', 'Rider changed',
+                       'The rider could not take this order. We are finding another rider.', request.user, None)
+                store_orders._notify(cust, f'🏍️ Finding a new rider for #{order.order_no}',
+                                     'Your previous rider could not take the order. A new rider will be assigned shortly.',
+                                     f'/shop/order/{order.id}/', 'info', category='orders')
+                store_orders._notify(_vendor_user(order), f'↩️ Rider {rider.name} gave back #{order.order_no}',
+                                     f'Reason: {reason}. The order is offered to other riders again.',
+                                     '/shop/vendor/orders/?tab=active', 'warning', category='riders')
+                messages.info(request, f'↩️ Order #{order.order_no} given back. It goes to other riders now.')
+            elif action == 'arrived_customer':
+                if di.status not in ('picked_up', 'in_transit') or order.status != 'ready':
+                    raise store_orders.OrderActionError('Please tap "Picked up" first.')
+                if not di.arrived_customer_at:
+                    di.arrived_customer_at = now()
+                    di.save(update_fields=['arrived_customer_at', 'updated_at'])
+                    store_orders._notify(cust, f'🏍️ Your rider has arrived (#{order.order_no})',
+                                         f'{rider.name} is at your door. Please be ready with the delivery code.',
+                                         f'/shop/order/{order.id}/', 'info', category='orders', priority='high')
+                messages.success(request, f'📍 Order #{order.order_no}: customer was told you have arrived.')
+            elif action == 'pickup':
                 if di.status != 'assigned' or order.status != 'ready':
                     raise store_orders.OrderActionError('This order is no longer ready for pickup.')
+                if shop_flag('rider_pickup_code_required'):
+                    from . import pickup_code
+                    ok, why = pickup_code.check(order, request.POST.get('pickup_code'))
+                    if not ok:
+                        raise store_orders.OrderActionError(why)
                 di.status = 'picked_up'
                 di.picked_up_at = now()
                 di.save()
+                from . import store_issues
+                store_issues.resolve(di)
                 _track(order, 'out_for_delivery', 'Out for Delivery',
                        f'Rider {rider.name} picked up the order from {shop}.', request.user, rider)
                 from . import whatsapp_auto
@@ -820,7 +897,7 @@ def rider_order_action(request, pk, action):
                 is_cod = (order.payment_method or 'cod') == 'cod'
                 di.status = 'delivered'
                 di.delivered_at = now()
-                di.rider_fee = rider.per_delivery_fee
+                di.rider_fee = Decimal(rider.per_delivery_fee or 0) + Decimal(di.peak_bonus or 0)
                 di.cash_collected = total if is_cod else Decimal('0')
                 di.delivery_notes = (f'COD cash rider ne liya: Rs. {total:,.0f}' if is_cod
                                      else 'Online payment - no cash collected')
@@ -834,7 +911,9 @@ def rider_order_action(request, pk, action):
                                      f'Rider {rider.name} delivered the order.'
                                      + (f' COD Rs. {total:,.0f} is with the rider.' if is_cod else ''),
                                      '/shop/vendor/orders/?tab=done', 'success', category='orders', priority='low')
-                msg = f'🎉 Order #{order.order_no} delivered. Earnings: Rs. {rider.per_delivery_fee:,.0f}.'
+                msg = f'🎉 Order #{order.order_no} delivered. Earnings: Rs. {di.rider_fee:,.0f}.'
+                if di.peak_bonus:
+                    msg += f' 🔥 Includes Rs. {di.peak_bonus:,.0f} peak bonus.'
                 for kind, amt in _award_goal_bonuses(rider):
                     msg += f' 🏆 {"Daily" if kind == "daily" else "Weekly"} goal poora! Bonus: Rs. {amt:,.0f}.'
                     store_orders._notify(request.user, '🏆 Goal bonus mila',
@@ -964,6 +1043,8 @@ def rider_manage(request):
         r.pending_payout = r.payout_requests.filter(status='pending').exists()
     from ..models import CustomerOTP, DeliveryFailure
     returns_n = DeliveryFailure.objects.filter(status__in=('waiting', 'returned')).count()
+    from ..models import RiderSOS
+    sos_n = RiderSOS.objects.filter(status='open').count()
     pending_resets = []
     by_phone = {r.phone: r for r in riders}
     for otp in CustomerOTP.objects.filter(purpose='rider_reset', is_used=False,
@@ -974,6 +1055,7 @@ def rider_manage(request):
     return render(request, 'customer_portal/rider/manage.html', {
         'pending_resets': pending_resets,
         'returns_n': returns_n,
+        'sos_n': sos_n,
         'support_n': _support_n(),
         'riders': riders,
         'total_cash': sum((r.bal['cash_in_hand'] for r in riders), Decimal('0')),

@@ -60,6 +60,10 @@
   @media (prefers-reduced-motion:no-preference){.oa .ring{animation:oapulse 1s ease-in-out infinite}@keyframes oapulse{50%{transform:scale(1.05)}}}
   .empty{text-align:center;color:var(--mut);padding:30px 10px}
   .fee{font-size:20px;font-weight:900;color:var(--ok)}
+  .sosfab{position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:60;width:46px;height:46px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-weight:900;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+  .sossheet{display:none;position:fixed;left:0;right:0;bottom:0;z-index:70;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px rgba(0,0,0,.35)}
+  .sossheet.open{display:block}
+  .sossheet a.call,.sossheet button.go{display:block;width:100%;text-align:center;padding:13px;border-radius:12px;font-weight:800;font-size:16px;border:0;margin-top:10px;text-decoration:none}
   .nav{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;border-top:1px solid #e5e7eb;padding-bottom:env(safe-area-inset-bottom,0)}
   .nav a{flex:1;text-align:center;padding:9px 0 8px;font-size:12px;color:var(--mut);font-weight:700;position:relative}
   .nav a span{display:block;font-size:22px}
@@ -87,6 +91,28 @@
 {% block body %}{% endblock %}
 
 <div class="toast" id="toast"></div>
+{% if SHOP.rider_sos_enabled and rider %}
+<button type="button" class="sosfab" aria-label="SOS" onclick="document.getElementById('sosSheet').classList.add('open')">SOS</button>
+<div class="sossheet" id="sosSheet">
+  <div style="font-weight:900;font-size:18px">🆘 Emergency</div>
+  <div style="font-size:14px;color:#4b5563;margin-top:4px">In danger? Call the emergency number first. Then tell the admin with one tap - they get your name, phone and location.</div>
+  <a class="call" href="tel:999" style="background:#fef2f2;color:#b91c1c;border:2px solid #dc2626">📞 Call emergency 999</a>
+  <form method="post" action="{% url 'rider_sos_send' %}" id="sosForm">{% csrf_token %}
+    <input type="hidden" name="lat" id="sosLat"><input type="hidden" name="lng" id="sosLng">
+    <button type="submit" class="go" id="sosGo" style="background:#dc2626;color:#fff">🆘 Alert the admin</button>
+  </form>
+  <button type="button" class="go" style="background:#e5e7eb;color:#111" onclick="document.getElementById('sosSheet').classList.remove('open')">Cancel</button>
+</div>
+<script>
+(function(){var f=document.getElementById('sosForm');if(!f)return;var sent=false;
+f.addEventListener('submit',function(e){if(sent)return;e.preventDefault();var b=document.getElementById('sosGo');b.disabled=true;b.textContent='Sending...';
+var done=function(){sent=true;f.submit();};
+if(!navigator.geolocation){done();return;}
+var t=setTimeout(done,4000);
+navigator.geolocation.getCurrentPosition(function(p){clearTimeout(t);document.getElementById('sosLat').value=p.coords.latitude;document.getElementById('sosLng').value=p.coords.longitude;done();},
+function(){clearTimeout(t);done();},{enableHighAccuracy:true,timeout:3500,maximumAge:15000});});})();
+</script>
+{% endif %}
 <nav class="nav">
   <a href="{% url 'rider_home' %}" class="{% if nav == 'orders' %}on{% endif %}"><span>🛵</span>Orders<i class="badge" id="navBadge"{% if not badge_count %} style="display:none"{% endif %}>{{ badge_count|default:0 }}</i></a>
   <a href="{% url 'rider_history' %}" class="{% if nav == 'history' %}on{% endif %}"><span>🧾</span>History</a>

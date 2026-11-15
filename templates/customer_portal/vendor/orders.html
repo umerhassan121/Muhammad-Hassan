@@ -170,6 +170,12 @@
                         🏍️ Rider: <b>{{ row.delivery.rider.name }}</b> ({{ row.delivery.rider.phone }}) —
                         {% if row.delivery.status == 'assigned' %}is coming to pick up the order{% else %}has the order and is on the way{% endif %}
                     </div>
+                    {% if row.pickup_code %}
+                    <div class="vo-note info" style="flex-basis:100%;">
+                        🔑 Pickup code: <b style="font-size:1.3em;letter-spacing:3px;">{{ row.pickup_code }}</b>
+                        — tell this code to the rider only when you hand over the order.
+                    </div>
+                    {% endif %}
                 {% endif %}
                 {% if not row.delivery or row.delivery.status == 'assigned' or not row.delivery.rider %}
                     {% if riders %}

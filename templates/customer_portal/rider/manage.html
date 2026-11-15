@@ -8,6 +8,8 @@
 {% block content %}
 <div class="container-fluid py-3">
   <div class="mb-2"><a class="btn btn-sm btn-outline-primary" href="{% url 'rider_shift_admin' %}">🗓️ Shifts</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'rider_peak_admin' %}">🔥 Peak hours</a>
+    <a class="btn btn-sm {% if sos_n %}btn-danger{% else %}btn-outline-secondary{% endif %}" href="{% url 'rider_sos_admin' %}">🆘 SOS{% if sos_n %} ({{ sos_n }}){% endif %}</a>
     <a class="btn btn-sm {% if returns_n %}btn-danger{% else %}btn-outline-secondary{% endif %}" href="{% url 'rider_returns_admin' %}">↩️ Failed deliveries{% if returns_n %} ({{ returns_n }}){% endif %}</a>
     <a class="btn btn-sm {% if support_n %}btn-danger{% else %}btn-outline-secondary{% endif %}" href="{% url 'rider_support_inbox' %}">💬 Support{% if support_n %} ({{ support_n }}){% endif %}</a></div>
   <div class="row g-3 mb-1">

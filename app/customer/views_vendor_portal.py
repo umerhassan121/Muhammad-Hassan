@@ -1129,6 +1129,16 @@ def _vendor_orders(vendor):
     return SaleOrder.objects.filter(vendor=vendor)
 
 
+def _pickup_code_for(order, delivery):
+    """Store ko dikhane wala pickup code: switch ON, rider assign ho aur abhi order le kar na gaya ho."""
+    if not shop_flag('rider_pickup_code_required'):
+        return ''
+    if order.status != 'ready' or not delivery or not delivery.rider_id or delivery.status != 'assigned':
+        return ''
+    from . import pickup_code
+    return pickup_code.code_for(order)
+
+
 @vendor_login_required
 @flag_required('vendor_can_manage_orders')
 def vendor_orders(request):
@@ -1182,6 +1192,7 @@ def vendor_orders(request):
             'show_address': show_address,
             'is_cod': (o.payment_method or 'cod') == 'cod',
             'delivery': delivery,
+            'pickup_code': _pickup_code_for(o, delivery),
             'accept_deadline': store_orders.accept_deadline(o),
         })
 

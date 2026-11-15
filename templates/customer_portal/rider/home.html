@@ -12,6 +12,8 @@
   {% for w in doc_warnings %}<div class="cash-alert warn">{{ w }} <a href="{% url 'rider_documents' %}"><b>Upload →</b></a></div>{% endfor %}
   {% if next_shift %}<div class="goal"><div class="row"><b>🗓️ {% if next_shift.live %}Shift in progress{% else %}Next shift{% endif %}</b>
     <small>{{ next_shift.start|date:"D d M" }} · {{ next_shift.start|time:"H:i" }}–{{ next_shift.end|time:"H:i" }}</small></div></div>{% endif %}
+  {% if peak_now %}<div class="goal" style="background:#fff7ed;border:1px solid #fdba74"><div class="row"><b>🔥 Peak hour: {{ peak_now.name }}</b><small>until {{ peak_now.until }}</small></div>
+    <div class="row"><span>Orders you accept now pay <b>+Rs. {{ peak_now.extra|floatformat:0 }}</b> extra per delivery</span></div></div>{% endif %}
   {% include 'customer_portal/rider/_goals.html' %}
 
   <h3>🛵 {% t "Meri deliveries ({}/{})" mine|length max_active %}</h3>
@@ -65,9 +67,22 @@
     {% if r.is_cod %}<div class="cod">💵 Cash on Delivery — {% t "collect Rs. {} from the customer" r.total|floatformat:0 %}</div>
     {% else %}<div class="paid">✅ Already paid — do not collect cash</div>{% endif %}
 
+    {% if r.di.status == 'assigned' %}
+      {% if r.di.arrived_store_at %}<div class="paid">📍 Arrived at store {{ r.di.arrived_store_at|time:"H:i" }}</div>
+      {% else %}<form method="post" action="{% url 'rider_order_action' r.order.id 'arrived_store' %}" style="margin-bottom:8px">{% csrf_token %}
+        <button class="btn l">📍 I arrived at the store</button></form>{% endif %}
+    {% elif r.di.status == 'picked_up' or r.di.status == 'in_transit' %}
+      {% if r.di.arrived_customer_at %}<div class="paid">📍 Arrived at customer {{ r.di.arrived_customer_at|time:"H:i" }}</div>
+      {% else %}<form method="post" action="{% url 'rider_order_action' r.order.id 'arrived_customer' %}" style="margin-bottom:8px">{% csrf_token %}
+        <button class="btn l">📍 I arrived at the customer</button></form>{% endif %}
+    {% endif %}
     <div class="acts">
       {% if r.di.status == 'assigned' %}
         <form method="post" action="{% url 'rider_order_action' r.order.id 'pickup' %}" style="flex:1">{% csrf_token %}
+          {% if SHOP.rider_pickup_code_required %}
+          <label class="proof-lbl">🔑 Pickup code <b style="color:#dc2626">*</b> <small>(ask the store)</small></label>
+          <input type="text" name="pickup_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required placeholder="4-digit code" class="proof-in">
+          {% endif %}
           <button class="btn o">📦 Picked up</button></form>
       {% else %}
         <form method="post" enctype="multipart/form-data" action="{% url 'rider_order_action' r.order.id 'deliver' %}" style="flex:1"
@@ -84,6 +99,30 @@
           <button class="btn">🎉 Delivered{% if r.is_cod %} / Cash collected{% endif %}</button></form>
       {% endif %}
     </div>
+    {% if r.di.status == 'assigned' %}
+    <div class="sep"></div>
+    {% if r.store_issue %}
+      <div class="cod">⚠️ Reported: <b>{{ r.store_issue.get_reason_display }}</b> ({{ r.store_issue.reported_at|time:"H:i" }}). The store was told. Wait for them, or give the order back.</div>
+    {% else %}
+      <details><summary class="btn l s" style="list-style:none;cursor:pointer">⚠️ Problem at the store</summary>
+        <form method="post" action="{% url 'rider_order_action' r.order.id 'store_issue' %}" style="margin-top:8px">{% csrf_token %}
+          <select name="reason" class="proof-in" required>
+            {% for k, label in r.issue_reasons %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+          </select>
+          <input type="text" name="note" maxlength="200" class="proof-in" placeholder="Note (required for Other)">
+          <button class="btn o">Tell the store</button>
+        </form></details>
+    {% endif %}
+    <div class="sep"></div>
+    <details><summary class="btn l s" style="list-style:none;cursor:pointer">↩️ Can't take this order</summary>
+      <form method="post" action="{% url 'rider_order_action' r.order.id 'unassign' %}" style="margin-top:8px"
+            onsubmit="return confirm('Give this order back? Another rider will get it.');">{% csrf_token %}
+        <select name="reason" class="proof-in" required>
+          {% for k, label in unassign_reasons %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+        </select>
+        <button class="btn o">Give back order</button>
+      </form></details>
+    {% endif %}
     {% if r.di.status == 'picked_up' or r.di.status == 'in_transit' %}
     <div class="sep"></div>
     {% if r.fail %}
@@ -119,6 +158,7 @@
     {% for o in offers %}
     <div class="card">
       <div class="row"><span class="no">#{{ o.order.order_no }}</span><span class="fee">Rs. {{ o.fee|floatformat:0 }}</span></div>
+      {% if o.peak %}<div class="row"><small>🔥 includes +Rs. {{ o.peak|floatformat:0 }} peak bonus</small></div>{% endif %}
       {% if o.batch %}<div class="batch-tag">{{ o.batch }}</div>{% endif %}
       <div class="row"><span>📍 <b>{{ o.store }}</b>{% if o.store_addr %}<br><small>{{ o.store_addr }}</small>{% endif %}</span></div>
       <div class="row"><span>🏠 {{ o.cust_addr|default:"—" }}</span></div>

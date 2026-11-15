@@ -151,3 +151,26 @@ def decline(order, rider):
             push_next_offer(order, rider.id)
         except Exception:
             pass
+
+
+def release(order, rider):
+    """Rider ne accept kiya hua order wapis kar diya (pickup se pehle): rider is order ke liye decline ho jata hai,
+    ranking se nikalta hai aur offer naye sire se baqi riders ko jata hai."""
+    from django.db import transaction
+    from django.utils import timezone
+    from ..models import DispatchAttempt
+    next_id = None
+    with transaction.atomic():
+        att = DispatchAttempt.objects.select_for_update().filter(sale_order=order).first()
+        if att:
+            att.declined = list(att.declined) + ([rider.id] if rider.id not in att.declined else [])
+            att.ranking = [r for r in att.ranking if r != rider.id]
+            att.started_at = timezone.now()
+            att.save(update_fields=['declined', 'ranking', 'started_at'])
+            next_id = att.ranking[0] if att.ranking else None
+    if next_id:
+        try:   # naye pehle rider ko foran push
+            from .push_actions import push_offer_to_rider
+            push_offer_to_rider(order, next_id)
+        except Exception:
+            pass
