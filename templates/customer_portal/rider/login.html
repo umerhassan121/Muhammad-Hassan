@@ -5,74 +5,141 @@
 <html lang="{{ LANG_CODE|default:'en' }}" dir="{{ LANG_DIR|default:'ltr' }}"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#ff5a00">
 <title>Rider Login - {{ company_name }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--primary:#2563eb;--secondary:#7c3aed;--ink:#1a1d2e;--muted:#64748b;--line:#e2e8f0}
+  :root{--brand:#ff5a00;--brand-dark:#e04e00;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f8fafc}
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
-  body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
-    font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
-    background:linear-gradient(135deg,var(--primary) 0%,var(--secondary) 100%);
-    padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-  .card{width:100%;max-width:420px;background:#fff;border-radius:24px;padding:clamp(20px,6vw,32px);box-shadow:0 20px 50px rgba(0,0,0,.25)}
-  .logo{width:64px;height:64px;margin:0 auto 12px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:32px;
-    background:linear-gradient(135deg,var(--primary),var(--secondary));box-shadow:0 8px 20px rgba(37,99,235,.35)}
-  h1{margin:0 0 6px;text-align:center;font-size:clamp(22px,6vw,26px);font-weight:800;line-height:1.2}
-  .sub{margin:0 0 20px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5}
-  .field{position:relative;margin-bottom:14px}
-  label{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:#334155}
-  input{display:block;width:100%;height:50px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:#f8fafc;
-    color:var(--ink);font:inherit;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
-  input:focus{border-color:var(--primary);background:#fff;box-shadow:0 0 0 4px rgba(37,99,235,.15)}
-  .pw input{padding-right:70px}
-  .toggle{position:absolute;right:6px;bottom:6px;height:38px;padding:0 12px;border:0;border-radius:10px;background:transparent;
-    color:var(--primary);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-  .btn{display:block;width:100%;height:52px;margin-top:6px;border:0;border-radius:14px;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;
-    background:linear-gradient(135deg,var(--primary),var(--secondary));box-shadow:0 8px 20px rgba(37,99,235,.35)}
-  .btn:active{transform:scale(.99)}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--brand)}
+  .hero{position:relative;flex:0 0 auto;padding:max(18px,env(safe-area-inset-top)) 24px 56px;text-align:center;color:#fff;
+    background:linear-gradient(160deg,#ff7a2e 0%,var(--brand) 55%,#e04000 100%);overflow:hidden}
+  .hero:before,.hero:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.08)}
+  .hero:before{width:220px;height:220px;top:-90px;right:-70px}
+  .hero:after{width:150px;height:150px;bottom:-60px;left:-40px}
+  .lang{position:relative;z-index:1;text-align:right;min-height:28px;color:#fff}
+  .logo{position:relative;z-index:1;width:84px;height:84px;margin:6px auto 14px;border-radius:24px;background:#fff;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(0,0,0,.18);overflow:hidden}
+  .logo img{width:100%;height:100%;object-fit:contain;padding:10px}
+  .logo svg{width:44px;height:44px}
+  .hero h2{position:relative;z-index:1;margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+  .hero p{position:relative;z-index:1;margin:4px 0 0;font-size:13px;opacity:.9}
+  .sheet{flex:1 0 auto;margin-top:-28px;background:#fff;border-radius:28px 28px 0 0;padding:28px 22px max(22px,env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;align-items:center;position:relative;z-index:2}
+  .box{width:100%;max-width:420px}
+  h1{margin:0 0 4px;font-size:clamp(22px,6vw,26px);font-weight:800;line-height:1.2}
+  .sub{margin:0 0 22px;color:var(--muted);font-size:14px;line-height:1.5}
   .m{margin-bottom:14px;padding:11px 13px;border-radius:12px;font-size:14px;font-weight:600;line-height:1.4}
   .error{background:#fee2e2;color:#991b1b}.success{background:#dcfce7;color:#166534}.warning,.info{background:#fef3c7;color:#92400e}
-  .alt{margin:18px 0 0;text-align:center;font-size:14px;color:var(--muted)}
-  .alt a,.back a{color:var(--primary);font-weight:700;text-decoration:none}
-  .back{margin:12px 0 0;text-align:center;font-size:13px;color:var(--muted)}
-  @media (max-width:360px){.card{border-radius:18px}.sub{font-size:13px}}
-  @media (max-height:560px) and (orientation:landscape){body{align-items:flex-start}}
+  label{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:#334155}
+  .field{margin-bottom:16px}
+  .in{position:relative}
+  .in svg.ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:#94a3b8;pointer-events:none;transition:color .15s}
+  .in:focus-within svg.ic{color:var(--brand)}
+  input{display:block;width:100%;height:54px;padding:0 14px 0 44px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);
+    color:var(--ink);font:inherit;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
+  input::placeholder{color:#a0aec0}
+  input:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 4px rgba(255,90,0,.14)}
+  .pw input{padding-right:52px}
+  .toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;border-radius:10px;background:transparent;
+    color:#94a3b8;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .toggle:hover{color:var(--brand)}
+  .toggle svg{width:20px;height:20px}
+  .forgot{text-align:right;margin:-6px 0 18px}
+  .forgot a{font-size:13.5px;font-weight:600;color:var(--brand);text-decoration:none}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;border:0;border-radius:14px;color:#fff;font:inherit;
+    font-size:16px;font-weight:700;cursor:pointer;background:var(--brand);box-shadow:0 8px 20px rgba(255,90,0,.32);transition:background .15s,transform .1s}
+  .btn:hover{background:var(--brand-dark)}
+  .btn:active{transform:scale(.99)}
+  .btn[disabled]{opacity:.75;cursor:default}
+  .spin{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;display:none}
+  .btn.busy .spin{display:inline-block}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .alt{margin:20px 0 0;text-align:center;font-size:14px;color:var(--muted)}
+  .alt a{color:var(--brand);font-weight:700;text-decoration:none}
+  .back{margin:14px 0 0;text-align:center;font-size:13px}
+  .back a{color:var(--muted);text-decoration:none;font-weight:600}
+  .foot{margin-top:auto;padding-top:22px;text-align:center;font-size:12px;color:#94a3b8}
+  @media (min-width:600px){
+    body{background:linear-gradient(160deg,#ff7a2e,#e04000);align-items:center;justify-content:center;padding:24px}
+    .hero{display:none}
+    .sheet{flex:0 0 auto;margin:0;border-radius:24px;padding:36px 32px;box-shadow:0 24px 60px rgba(0,0,0,.25);width:100%;max-width:460px}
+    .brand-d{display:flex!important}
+  }
+  .brand-d{display:none;align-items:center;gap:12px;margin-bottom:22px}
+  .brand-d .logo{margin:0;width:52px;height:52px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.12);border:1px solid var(--line)}
+  .brand-d .logo svg{width:28px;height:28px}
+  .brand-d b{font-size:16px}
+  @media (max-height:560px) and (orientation:landscape){.hero{padding-bottom:40px}.logo{width:56px;height:56px;margin-bottom:8px}}
 </style></head><body>
-<div style="text-align:center;padding:10px;color:#111">{% include 'components/lang_switch.html' %}</div>
-<div class="card">
-  <div class="logo">🏍️</div>
-  <h1>Rider Login</h1>
-  <p class="sub">{{ company_name }} &mdash; {% t "Enter your phone and password." %}</p>
-  {% for m in messages %}<div class="m {{ m.tags }}">{{ m }}</div>{% endfor %}
-  <form method="post" novalidate>{% csrf_token %}
-    <div class="field">
-      <label for="phone">Phone number</label>
-      <input id="phone" type="tel" name="phone" placeholder="03XX XXXXXXX" required autocomplete="username" inputmode="tel">
-    </div>
-    <div class="field pw">
-      <label for="password">Password</label>
-      <input id="password" type="password" name="password" placeholder="Password" required autocomplete="current-password">
-      <button type="button" class="toggle" aria-label="Show or hide password">Show</button>
-    </div>
-    <div style="text-align:right;margin:-4px 0 10px"><a href="{% url 'rider_forgot_password' %}" style="font-size:13.5px;font-weight:700;color:var(--primary);text-decoration:none">Forgot password?</a></div>
-    <button type="submit" class="btn">Login</button>
-  </form>
-  {% if SHOP.rider_register_enabled %}<p class="alt">{% t "Naye rider?" %} <a href="{% url 'rider_register' %}">Register as a Rider</a></p>{% endif %}
-  <p class="back"><a href="{% url 'shop_home' %}">&larr; Back to shop</a></p>
+
+<div class="hero">
+  <div class="lang">{% include 'components/lang_switch.html' %}</div>
+  <div class="logo">{% if company_logo %}<img src="{{ company_logo }}" alt="{{ company_name }}">{% else %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="#ff5a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M8 17h5l3-7h-4"/><path d="M16 10l1.5 4"/><path d="M5 12h4"/></svg>{% endif %}</div>
+  <h2>{{ company_name }}</h2>
+  <p>{% t "Delivery Partner App" %}</p>
 </div>
+
+<main class="sheet">
+  <div class="box">
+    <div class="brand-d"><div class="logo">{% if company_logo %}<img src="{{ company_logo }}" alt="{{ company_name }}">{% else %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ff5a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M8 17h5l3-7h-4"/><path d="M16 10l1.5 4"/><path d="M5 12h4"/></svg>{% endif %}</div>
+      <b>{{ company_name }}</b></div>
+
+    <h1>{% t "Welcome back" %}</h1>
+    <p class="sub">{% t "Sign in to start receiving delivery orders." %}</p>
+
+    {% for m in messages %}<div class="m {{ m.tags }}" role="alert">{{ m }}</div>{% endfor %}
+
+    <form method="post" id="loginForm" novalidate>{% csrf_token %}
+      <div class="field">
+        <label for="phone">Phone number</label>
+        <div class="in">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
+          <input id="phone" type="tel" name="phone" placeholder="03XX XXXXXXX" required autocomplete="username" inputmode="tel">
+        </div>
+      </div>
+      <div class="field pw">
+        <label for="password">Password</label>
+        <div class="in">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <input id="password" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+          <button type="button" class="toggle" aria-label="Show or hide password">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="forgot"><a href="{% url 'rider_forgot_password' %}">Forgot password?</a></div>
+      <button type="submit" class="btn" id="loginBtn"><span class="spin" aria-hidden="true"></span><span class="lbl">Login</span></button>
+    </form>
+
+    {% if SHOP.rider_register_enabled %}<p class="alt">{% t "Naye rider?" %} <a href="{% url 'rider_register' %}">Register as a Rider</a></p>{% endif %}
+    <p class="back"><a href="{% url 'shop_home' %}">&larr; Back to shop</a></p>
+  </div>
+  <div class="foot">&copy; {% now "Y" %} {{ company_name }}</div>
+</main>
+
 <script>
-  document.querySelectorAll('.toggle').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var i = b.parentNode.querySelector('input');
-      var show = i.type === 'password';
-      i.type = show ? 'text' : 'password';
-      b.textContent = show ? 'Hide' : 'Show';
+  (function () {
+    var t = document.querySelector('.toggle'), i = document.getElementById('password');
+    t.addEventListener('click', function () {
+      i.type = i.type === 'password' ? 'text' : 'password';
+      t.style.color = i.type === 'text' ? '#ff5a00' : '';
     });
-  });
+    var f = document.getElementById('loginForm'), b = document.getElementById('loginBtn');
+    f.addEventListener('submit', function () {
+      if (!f.phone.value.trim() || !f.password.value) return;
+      b.classList.add('busy'); b.disabled = true; b.querySelector('.lbl').textContent = 'Signing in…';
+    });
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted) { b.classList.remove('busy'); b.disabled = false; b.querySelector('.lbl').textContent = 'Login'; }
+    });
+  })();
 </script>
 <script src="{% static 'js/password_ui.js' %}" defer></script>
 {% include 'components/i18n.html' %}

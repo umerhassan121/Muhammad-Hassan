@@ -884,15 +884,43 @@ jobs:
           ws = os.environ['GITHUB_WORKSPACE']
           res = os.path.join(ws, 'rider-app', 'android', 'app', 'src', 'main', 'res')
 
-          # ---- launcher icon: repo root ki pehli image (PWA icon wali) ----
+          # ---- launcher icon: company ka logo (repo root). Pehle rider_icon / app_icon / logo / icon naam ki file, warna root ki pehli image ----
           exts = ('.png', '.jpg', '.jpeg', '.webp')
-          imgs = [os.path.join(ws, f) for f in sorted(os.listdir(ws)) if f.lower().endswith(exts)]
-          if imgs:
-              print('Icon source:', imgs[0])
-              img = Image.open(imgs[0]).convert('RGBA')
-              side = min(img.size)
-              l, t = (img.width - side) // 2, (img.height - side) // 2
-              img = img.crop((l, t, l + side, t + side))
+          root_imgs = [f for f in sorted(os.listdir(ws)) if f.lower().endswith(exts)]
+          pick = None
+          for pref in ('rider_icon', 'app_icon', 'logo', 'icon'):
+              for f in root_imgs:
+                  if os.path.splitext(f)[0].lower() == pref:
+                      pick = f
+                      break
+              if pick:
+                  break
+          if not pick and root_imgs:
+              pick = root_imgs[0]
+          if pick:
+              print('Icon source:', os.path.join(ws, pick))
+              from PIL import ImageDraw
+              img = Image.open(os.path.join(ws, pick)).convert('RGBA')
+              bbox = img.getchannel('A').getbbox()
+              if bbox:
+                  img = img.crop(bbox)          # transparent kinare hata do
+              S = 1024
+              def make(round_shape):
+                  # safed rounded-square par poora logo (crop nahi hota), 12% khali jagah
+                  canvas = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+                  mask = Image.new('L', (S, S), 0)
+                  d = ImageDraw.Draw(mask)
+                  if round_shape:
+                      d.ellipse([0, 0, S - 1, S - 1], fill=255)
+                  else:
+                      d.rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 0.22), fill=255)
+                  canvas.paste(Image.new('RGBA', (S, S), (255, 255, 255, 255)), (0, 0), mask)
+                  box = int(S * 0.76)
+                  r = min(box / img.width, box / img.height)
+                  fit = img.resize((max(1, int(img.width * r)), max(1, int(img.height * r))), Image.Resampling.LANCZOS)
+                  canvas.alpha_composite(fit, ((S - fit.width) // 2, (S - fit.height) // 2))
+                  return canvas
+              sq, rd = make(False), make(True)
               # adaptive icon xml hata do taa-ke neeche ki PNG har phone par use hon
               for d in glob.glob(os.path.join(res, 'mipmap-anydpi-v26')):
                   for f in os.listdir(d):
@@ -901,11 +929,11 @@ jobs:
               for name, px in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)]:
                   d = os.path.join(res, 'mipmap-' + name)
                   os.makedirs(d, exist_ok=True)
-                  out = img.resize((px, px), Image.Resampling.LANCZOS)
-                  for fn in ('ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png'):
-                      out.save(os.path.join(d, fn), 'PNG')
+                  sq.resize((px, px), Image.Resampling.LANCZOS).save(os.path.join(d, 'ic_launcher.png'), 'PNG')
+                  sq.resize((px, px), Image.Resampling.LANCZOS).save(os.path.join(d, 'ic_launcher_foreground.png'), 'PNG')
+                  rd.resize((px, px), Image.Resampling.LANCZOS).save(os.path.join(d, 'ic_launcher_round.png'), 'PNG')
           else:
-              print('Repo root mein icon image nahi mili - default icon rahega.')
+              print('Repo root mein logo image nahi mili - default icon rahega.')
 
           # ---- permissions (location, background location, foreground service, camera, notifications) ----
           mf = os.path.join(ws, 'rider-app', 'android', 'app', 'src', 'main', 'AndroidManifest.xml')
