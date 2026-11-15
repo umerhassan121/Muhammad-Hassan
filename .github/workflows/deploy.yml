@@ -841,6 +841,22 @@ jobs:
           for f in RiderMessagingService RiderActionReceiver; do
             sed -e "s#__PKG__#${APK_APP_ID}#g" -e "s#__BASE__#https://${APK_HOST}#g" "$SRC/$f.java.txt" > "$PKG_DIR/$f.java"
           done
+          # Capacitor plugin firebase-messaging ko 'implementation' se chhupata hai: app ke Java code ko RemoteMessage dikhane ke liye seedha jodo
+          PNG=node_modules/@capacitor/push-notifications/android/build.gradle
+          FMV=$(grep -oE "firebaseMessagingVersion[^'\"]*['\"][0-9]+\.[0-9]+\.[0-9]+['\"]" "$PNG" 2>/dev/null | grep -oE "[0-9]+\.[0-9]+\.[0-9]+" | head -n 1 || true)
+          FMV=${FMV:-24.1.0}
+          echo "firebase-messaging version: $FMV"
+          FMV="$FMV" python3 - <<'PYEOF'
+          import os, re
+          gp = 'android/app/build.gradle'
+          g = open(gp, encoding='utf-8').read()
+          dep = "    implementation 'com.google.firebase:firebase-messaging:%s'\n" % os.environ['FMV']
+          if 'com.google.firebase:firebase-messaging' not in g:
+              g, n = re.subn(r'(^dependencies\s*\{\n)', lambda m: m.group(1) + dep, g, count=1, flags=re.M)
+              assert n == 1, 'app/build.gradle mein dependencies block nahi mila'
+              open(gp, 'w', encoding='utf-8').write(g)
+          print('app/build.gradle: firebase-messaging added.')
+          PYEOF
           python3 - <<'PYEOF'
           import os
           mf = 'android/app/src/main/AndroidManifest.xml'
