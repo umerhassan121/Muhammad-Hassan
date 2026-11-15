@@ -209,7 +209,8 @@ def fcm_message_parts(title, body, url, prof):
     android = {
         'priority': 'high' if urgent else 'normal',
         'ttl_seconds': 600 if urgent else 3600,
-        'channel_id': 'orders' if urgent else 'general',
+        'channel_id': 'orders_v2' if urgent else 'general',   # orders_v2 = lambi ring (APK mein res/raw/order_ring.wav)
+        'sound': 'order_ring' if urgent else 'default',
         'tag': str(prof.get('tag') or '')[:100] or None,
     }
     return notification, data, android
@@ -237,7 +238,7 @@ def _deliver_fcm(devices, title, body, url, prof):
                         priority=android['priority'],
                         ttl=timedelta(seconds=android['ttl_seconds']),
                         notification=messaging.AndroidNotification(
-                            channel_id=android['channel_id'], sound='default', tag=android['tag']),
+                            channel_id=android['channel_id'], sound=android['sound'], tag=android['tag']),
                     ),
                 )
                 messaging.send(msg, app=app)

@@ -36,6 +36,9 @@
     try {
       PN.createChannel({id: 'orders', name: 'Naye orders', description: 'Naye order ka alert',
         importance: 5, visibility: 1, vibration: true, lights: true});
+      // orders_v2: lambi (~28 sec) ring, phone call jaisi (res/raw/order_ring.wav). Android channel ki awaaz baad mein badal nahi sakta, is liye nayi id.
+      PN.createChannel({id: 'orders_v2', name: 'Naye orders (ring)', description: 'Naye order par lambi ring',
+        importance: 5, visibility: 1, vibration: true, lights: true, sound: 'order_ring'});
       PN.createChannel({id: 'general', name: 'Aam notifications', description: 'Baqi updates',
         importance: 3, visibility: 1, vibration: true});
     } catch (e) {}
@@ -46,6 +49,10 @@
       var u = d && d.url ? String(d.url) : '';
       if (u.charAt(0) === '/' && u.charAt(1) !== '/') location.href = u;
     });
+    // App khulte hi (ya wapas aate hi) tray ki purani notifications saaf: icon ka laal badge (1, 2...) bhi khatam ho jata hai
+    function clearTray() { try { PN.removeAllDeliveredNotifications(); } catch (e) {} }
+    clearTray();
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) clearTray(); });
     return PN.register();
   }).catch(noop);
 })();

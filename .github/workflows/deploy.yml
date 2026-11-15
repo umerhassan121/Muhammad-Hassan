@@ -807,6 +807,17 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Rider ringtone (order_ring.wav -> res/raw)
+        if: ${{ matrix.name == 'rider' }}
+        run: |
+          if [ -f android_assets/order_ring.wav ]; then
+            mkdir -p rider-app/android/app/src/main/res/raw
+            cp android_assets/order_ring.wav rider-app/android/app/src/main/res/raw/order_ring.wav
+            echo "Ringtone copied to res/raw."
+          else
+            echo "WARNING: android_assets/order_ring.wav nahi mili -> default awaaz."
+          fi
+
       - name: Icon, permissions & version
         run: |
           pip install --quiet pillow

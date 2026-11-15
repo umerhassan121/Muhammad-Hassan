@@ -48,6 +48,8 @@
         if (muted) stopRing(); else startRing();
         label();
     };
+    // button ka apna tap "pehla tap" (firstTap) na ban-e, warna unlock ke foran baad click usay mute kar deta tha
+    btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     document.body.appendChild(btn);
     label();
     // Browser awaaz tab hi chalne deta hai jab page par kam az kam ek tap ho chuka ho
