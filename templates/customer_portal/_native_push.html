@@ -15,7 +15,7 @@
   function sendToken(token) {
     try { localStorage.setItem(KEY, token); } catch (e) {}
     return fetch('{% url "fcm_register" %}', {method: 'POST', credentials: 'same-origin', headers: hdr(),
-      body: JSON.stringify({token: token, app: 'rider'})}).catch(noop);
+      body: JSON.stringify({token: token, app: 'rider', act: /RiderActions/.test(navigator.userAgent) ? 1 : 0})}).catch(noop);
   }
   function forgetToken() {   // logout par: is phone par purane user ko push na aaye
     var t = ''; try { t = localStorage.getItem(KEY) || ''; } catch (e) {}

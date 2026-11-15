@@ -81,13 +81,15 @@ def fcm_register(request):
         data = json.loads(request.body or b'{}')
         token = str(data.get('token') or '').strip()
         app = str(data.get('app') or 'rider').strip().lower()
+        act = str(data.get('act') or '') == '1'     # APK mein Accept/Decline buttons wali service hai (WebView user-agent marker)
     except (ValueError, AttributeError):
         return JsonResponse({'success': False, 'message': 'Galat data.'}, status=400)
     if not (20 <= len(token) <= 4096) or app not in _FCM_APPS:
         return JsonResponse({'success': False, 'message': 'Galat token.'}, status=400)
     FcmDevice.objects.update_or_create(
         token_hash=FcmDevice.hash_token(token),
-        defaults={'user': request.user, 'token': token, 'app': app, 'platform': 'android'},
+        defaults={'user': request.user, 'token': token, 'app': app,
+                  'platform': 'android-act' if (act and app == 'rider') else 'android'},
     )
     return JsonResponse({'success': True})
 

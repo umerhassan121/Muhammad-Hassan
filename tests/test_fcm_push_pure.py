@@ -11,7 +11,7 @@ fcm_message_parts = _NS['fcm_message_parts']
 def test_urgent_order_uses_orders_channel_high_priority():
     prof = {'urgent': True, 'kind': 'rider', 'tag': 'rider-order-5'}
     n, d, a = fcm_message_parts('Naya order', 'Store se pickup', '/shop/rider/', prof)
-    assert a['channel_id'] == 'orders' and a['priority'] == 'high' and a['ttl_seconds'] == 600
+    assert a['channel_id'] == 'orders_v2' and a['priority'] == 'high' and a['ttl_seconds'] == 600
     assert a['tag'] == 'rider-order-5'
     assert d['url'] == '/shop/rider/' and d['kind'] == 'rider'
     assert n == {'title': 'Naya order', 'body': 'Store se pickup'}

@@ -200,6 +200,25 @@ def _fcm_app():
         return None
 
 
+def fcm_action_data(title, body, url, prof):
+    """Pure: sirf data wala FCM message (koi 'notification' block nahi) - APK ki RiderMessagingService isse
+    Accept / Decline buttons wali notification banati hai. Sirf unhi phones ko jate hain jin ki APK ye service rakhti hai."""
+    import json
+    acts = []
+    for a in (prof.get('actions') or [])[:2]:
+        if isinstance(a, dict) and a.get('token') and a.get('action') and a.get('title'):
+            acts.append({'action': str(a['action'])[:30], 'title': str(a['title'])[:30], 'token': str(a['token'])[:600]})
+    return {
+        'act': '1',
+        'title': str(title)[:120],
+        'body': str(body or '')[:300],
+        'url': str(url or '/shop/rider/')[:300],
+        'kind': str(prof.get('kind') or ''),
+        'tag': str(prof.get('tag') or '')[:100],
+        'actions': json.dumps(acts),
+    }
+
+
 def fcm_message_parts(title, body, url, prof):
     """Pure: (notification dict, data dict, android dict) - FCM message ke hisse (firebase ke bagair test ho sakta hai).
     urgent (naya order) -> 'orders' channel (high importance, awaaz) + ttl 10 min; baqi -> 'general' channel."""
@@ -229,20 +248,31 @@ def _deliver_fcm(devices, title, body, url, prof):
         if app is None:
             return
         notification, data, android = fcm_message_parts(title, body, url, prof)
+        # Naya order + signed token wale buttons: sirf data-only message (APK ki service buttons ke saath dikhati hai)
+        action_data = None
+        if prof.get('urgent') and prof.get('kind') == 'rider' and any(a.get('token') for a in (prof.get('actions') or [])):
+            action_data = fcm_action_data(title, body, url, prof)
         for d in devices:
             try:
-                msg = messaging.Message(
-                    token=d['token'],
-                    notification=messaging.Notification(title=notification['title'], body=notification['body']),
-                    data=data,
-                    android=messaging.AndroidConfig(
-                        priority=android['priority'],
-                        ttl=timedelta(seconds=android['ttl_seconds']),
-                        notification=messaging.AndroidNotification(
-                            channel_id=android['channel_id'], sound=android['sound'], tag=android['tag'],
-                            notification_count=android.get('notification_count')),
-                    ),
-                )
+                if action_data and d.get('platform') == 'android-act':
+                    msg = messaging.Message(
+                        token=d['token'],
+                        data=action_data,
+                        android=messaging.AndroidConfig(priority='high', ttl=timedelta(seconds=android['ttl_seconds'])),
+                    )
+                else:
+                    msg = messaging.Message(
+                        token=d['token'],
+                        notification=messaging.Notification(title=notification['title'], body=notification['body']),
+                        data=data,
+                        android=messaging.AndroidConfig(
+                            priority=android['priority'],
+                            ttl=timedelta(seconds=android['ttl_seconds']),
+                            notification=messaging.AndroidNotification(
+                                channel_id=android['channel_id'], sound=android['sound'], tag=android['tag'],
+                                notification_count=android.get('notification_count')),
+                        ),
+                    )
                 messaging.send(msg, app=app)
                 FcmDevice.objects.filter(pk=d['id']).update(last_success_at=timezone.now())
             except (messaging.UnregisteredError, messaging.SenderIdMismatchError):
@@ -269,7 +299,7 @@ def send_push(user, title, body='', url=None, kind=None, actions=None):
             return 0
         from app.models import FcmDevice, PushSubscription
         subs = list(PushSubscription.objects.filter(user=user).values('id', 'endpoint', 'p256dh', 'auth')) if web_ok else []
-        devices = list(FcmDevice.objects.filter(user=user).values('id', 'token')) if fcm_ok else []
+        devices = list(FcmDevice.objects.filter(user=user).values('id', 'token', 'platform')) if fcm_ok else []
         if not subs and not devices:
             return 0
         url = url or ('/notifications/' if getattr(user, 'is_staff', False) else '/shop/')   # link na ho to staff ko list

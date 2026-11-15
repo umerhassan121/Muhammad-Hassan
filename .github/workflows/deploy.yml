@@ -818,6 +818,46 @@ jobs:
             echo "WARNING: android_assets/order_ring.wav nahi mili -> default awaaz."
           fi
 
+      - name: Rider notification buttons (Accept / Decline on the order alert)
+        if: ${{ matrix.name == 'rider' }}
+        run: |
+          set -e
+          cd rider-app
+          SRC="$GITHUB_WORKSPACE/android_assets/rider_actions"
+          PN=node_modules/@capacitor/push-notifications/android/src/main/java/com/capacitorjs/plugins/pushnotifications/MessagingService.java
+          if [ ! -f "$SRC/RiderMessagingService.java.txt" ] || [ ! -f "$SRC/RiderActionReceiver.java.txt" ]; then
+            echo "WARNING: android_assets/rider_actions nahi mili -> notification mein Accept/Decline buttons nahi honge."
+            exit 0
+          fi
+          if [ ! -f "$PN" ] || ! grep -q 'class MessagingService' "$PN" || grep -qE 'final +class +MessagingService' "$PN"; then
+            echo "WARNING: Capacitor ki MessagingService extend nahi ho sakti -> buttons nahi honge (APK phir bhi banegi)."
+            exit 0
+          fi
+          # WebView user-agent mein marker: server isi se jaanta hai ke is phone par buttons chal sakte hain
+          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));c.android=Object.assign({},c.android,{appendUserAgent:'RiderActions/1'});fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2));"
+          npx cap sync android
+          PKG_DIR="android/app/src/main/java/$(echo "$APK_APP_ID" | tr . /)"
+          mkdir -p "$PKG_DIR"
+          for f in RiderMessagingService RiderActionReceiver; do
+            sed -e "s#__PKG__#${APK_APP_ID}#g" -e "s#__BASE__#https://${APK_HOST}#g" "$SRC/$f.java.txt" > "$PKG_DIR/$f.java"
+          done
+          python3 - <<'PYEOF'
+          import os
+          mf = 'android/app/src/main/AndroidManifest.xml'
+          xml = open(mf, encoding='utf-8').read()
+          app_id = os.environ['APK_APP_ID']
+          if 'RiderMessagingService' not in xml:
+              add = ('    <service android:name="%s.RiderMessagingService" android:exported="false">\n'
+                     '        <intent-filter android:priority="100">\n'
+                     '            <action android:name="com.google.firebase.MESSAGING_EVENT" />\n'
+                     '        </intent-filter>\n'
+                     '    </service>\n'
+                     '    <receiver android:name="%s.RiderActionReceiver" android:exported="false" />\n') % (app_id, app_id)
+              xml = xml.replace('</application>', add + '</application>')
+              open(mf, 'w', encoding='utf-8').write(xml)
+          print('Notification buttons: service + receiver added to manifest.')
+          PYEOF
+
       - name: Icon, permissions & version
         run: |
           pip install --quiet pillow
