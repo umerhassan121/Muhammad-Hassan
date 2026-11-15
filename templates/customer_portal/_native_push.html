@@ -57,4 +57,39 @@
   }).catch(noop);
 })();
 </script>
+<script>
+/* APK icon badge (laal number): pending offers + assigned orders. Plugin: @capawesome/capacitor-badge (ShortcutBadger - Samsung/Xiaomi/Oppo/Vivo/Huawei...).
+   Stock Android (Pixel) number nahi dikhata, sirf dot - ye launcher ki hadd hai. */
+(function () {
+  var C = window.Capacitor;
+  if (!C || !C.isNativePlatform || !C.isNativePlatform() || !C.registerPlugin) return;
+  var B = (C.Plugins && C.Plugins.Badge) || C.registerPlugin('Badge');
+  var last = -1, busy = false;
+  function apply(n) {
+    n = Math.max(0, Math.min(99, +n || 0));
+    if (n === last) return;
+    last = n;
+    try { (n > 0 ? B.set({count: n}) : B.clear()).catch(function () {}); } catch (e) {}
+  }
+  function refresh() {
+    if (busy) return; busy = true;
+    fetch('/shop/push/badge/?p=rider', {credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'application/json'}})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && typeof j.count === 'number') apply(j.count); })
+      .catch(function () {})
+      .then(function () { busy = false; });
+  }
+  window.nativeBadge = {apply: apply, refresh: refresh};
+  refresh();
+  setInterval(refresh, 30000);
+  document.addEventListener('visibilitychange', function () {
+    last = -1;                       // tray clear hone ke baad launcher badge reset kar deta hai: dobara zaroor lagao
+    if (!document.hidden) setTimeout(refresh, 800);
+  });
+  document.addEventListener('click', function (e) {   // logout: badge hata do
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="/rider/logout/"]') : null;
+    if (a) { last = -1; try { B.clear().catch(function () {}); } catch (x) {} }
+  }, true);
+})();
+</script>
 {% endif %}

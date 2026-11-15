@@ -205,6 +205,7 @@ BG.removeWatcher({id:id}).then(done,done);}catch(e){}})();
       last=key;
       var nb=document.getElementById('navBadge');
       if(nb){var n=(+d.offers||0)+(+d.active||0); nb.textContent=n; nb.style.display=n>0?'':'none';}
+      if(window.nativeBadge){window.nativeBadge.apply((+d.offers||0)+(+d.assigned||0));}   // APK icon badge
     }).catch(function(){});
   }
   poll(); setInterval(poll,12000);
