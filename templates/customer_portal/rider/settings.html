@@ -33,6 +33,28 @@
     <small style="color:var(--mut)">Turn this off if you do not want to hear a sound when a new order arrives. This is saved on this phone only.</small>
   </div>
 
+  <div class="card st">
+    <h3>🔔 Test ring</h3>
+    <small style="color:var(--mut)">Tap the button, then close the app. After 15 seconds your phone should ring like a new order.</small>
+    <button type="button" id="testRing" class="btn o" style="margin-top:10px">Send test ring</button>
+    <div id="testRingMsg" style="margin-top:8px;font-weight:700"></div>
+  </div>
+  <script>
+  (function(){
+    var b=document.getElementById('testRing'), m=document.getElementById('testRingMsg');
+    if(!b) return;
+    b.addEventListener('click', function(){
+      b.disabled=true; m.textContent='...';
+      fetch("{% url 'rider_test_push' %}", {method:'POST', credentials:'same-origin',
+        headers:{'X-CSRFToken':"{{ csrf_token }}",'Origin':location.origin,'Referer':location.href}})
+      .then(function(r){return r.json();})
+      .then(function(d){ m.textContent=(d.ok?'✅ ':'❌ ')+d.message; })
+      .catch(function(){ m.textContent='❌ Request failed. Check your internet.'; })
+      .then(function(){ setTimeout(function(){b.disabled=false;}, 3000); });
+    });
+  })();
+  </script>
+
   {% include 'customer_portal/rider/_battery_saver.html' %}
 
   <div class="card st">

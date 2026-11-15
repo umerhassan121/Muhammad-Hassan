@@ -578,6 +578,49 @@ def rider_settings(request):
     return render(request, 'customer_portal/rider/settings.html', _rider_ctx(request, 'settings'))
 
 
+def _delayed_test_push(user_id, delay):
+    """Settings > Test ring: thori der baad asli 'naya order' jaisi push (taake rider app band kar sake)."""
+    import time
+    from django.db import connection
+    try:
+        time.sleep(delay)
+        from ..utils import push_service
+        user = User.objects.filter(pk=user_id, is_active=True).first()
+        if user:
+            push_service.send_push(user, '\U0001F195 Test order', 'This is a ring test. Your phone is set up correctly.',
+                                   reverse('rider_home'), 'rider', None)
+    except Exception:
+        logger.exception('rider test push failed')
+    finally:
+        try:
+            connection.close()
+        except Exception:
+            pass
+
+
+@rider_login_required
+@require_POST
+def rider_test_push(request):
+    """Rider ke apne phone ki ring ka test + saaf wajah (kaunsi cheez ruki hui hai)."""
+    import threading
+    from ..models import FcmDevice
+    from ..utils import push_service
+    delay = 15
+    try:
+        if not shop_flag('shop_push_enabled'):
+            return JsonResponse({'ok': False, 'message': 'Push notifications are turned OFF in the shop settings (shop_push_enabled).'})
+    except Exception:
+        pass
+    if not push_service.fcm_is_configured():
+        return JsonResponse({'ok': False, 'message': 'Server Firebase key is missing or invalid (secret FIREBASE_SERVICE_ACCOUNT_BASE64).'})
+    n = FcmDevice.objects.filter(user=request.user).count()
+    if n == 0:
+        return JsonResponse({'ok': False, 'message': 'This phone is not registered for push. Install the NEW rider APK, open it, log in and tap Allow on the notification question.'})
+    threading.Thread(target=_delayed_test_push, args=(request.user.pk, delay), daemon=True).start()
+    return JsonResponse({'ok': True, 'delay': delay, 'devices': n,
+                         'message': 'Test sent in %d seconds to %d phone(s). CLOSE the app now and wait.' % (delay, n)})
+
+
 @rider_login_required
 @require_POST
 def rider_toggle_online(request):
