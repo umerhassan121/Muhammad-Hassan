@@ -1220,6 +1220,7 @@ urlpatterns = [
      path('shop/rider/', views_rider_portal.rider_home, name='rider_home'),
      path('shop/rider/history/', views_rider_portal.rider_history, name='rider_history'),
      path('shop/rider/earnings/', views_rider_portal.rider_earnings, name='rider_earnings'),
+     path('shop/rider/settings/', views_rider_portal.rider_settings, name='rider_settings'),
      path('shop/rider/hotspots/', views_rider_portal.rider_hotspots, name='rider_hotspots'),
      path('shop/rider/documents/', views_rider_onboarding.rider_documents, name='rider_documents'),
      path('shop/rider/documents/<int:pk>/file/', views_rider_onboarding.rider_document_file, name='rider_document_file'),

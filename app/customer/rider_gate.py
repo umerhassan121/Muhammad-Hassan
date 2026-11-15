@@ -32,8 +32,8 @@ def doc_warnings(rider):
     if not rider.documents.exists():
         return []
     ev = doc_eval(rider)
-    out = [f'⛔ {rider_docs.KIND_LABELS[k]} expire ho gaya — naya upload karein.' for k in ev['expired']]
-    out += [f'⚠️ {rider_docs.KIND_LABELS[k]} jald expire hone wala hai.' for k in ev['expiring']]
+    out = [f'⛔ {rider_docs.KIND_LABELS[k]} has expired — please upload a new one.' for k in ev['expired']]
+    out += [f'⚠️ {rider_docs.KIND_LABELS[k]} expires soon.' for k in ev['expiring']]
     return out
 
 
@@ -65,19 +65,19 @@ def work_status(rider):
     """(ok, message). ok=False ho to rider Online nahi ja sakta, offers nahi dekhta, accept nahi kar sakta."""
     st = rider.approval_status
     if st == 'pending':
-        return False, '⏳ Aap ka account review mein hai. Documents upload karein; approval ke baad Online ja sakenge.'
+        return False, '⏳ Your account is under review. Upload your documents; you can go Online after approval.'
     if st == 'rejected':
-        return False, '❌ Aap ki application rad hui' + (f': {rider.approval_note}' if rider.approval_note else '.') + ' Documents dobara upload karein ya admin se rabta karein.'
+        return False, '❌ Your application was rejected' + (f': {rider.approval_note}' if rider.approval_note else '.') + ' Please upload your documents again or contact the admin.'
     if st == 'suspended':
-        return False, '⛔ Aap ka account suspend hai' + (f': {rider.approval_note}' if rider.approval_note else '.') + ' Admin se rabta karein.'
+        return False, '⛔ Your account is suspended' + (f': {rider.approval_note}' if rider.approval_note else '.') + ' Please contact the admin.'
     if shop_flag('rider_documents_required'):
         ev = doc_eval(rider) if rider.documents.exists() else None
         if ev:
             bad = rider_docs.blocking(ev)
             if bad:
                 names = ', '.join(rider_docs.KIND_LABELS[k] for k in bad)
-                return False, f'⛔ Ye document expire / rad hain: {names}. Documents page par naya upload karein.'
+                return False, f'⛔ These documents are expired or rejected: {names}. Please upload new ones on the Documents page.'
     if shop_flag('rider_shift_booking_enabled') and shop_flag('rider_shift_required_to_go_online'):
         if not shifts.in_shift(booked_windows(rider), local_now(), GRACE_MINUTES):
-            return False, '🗓️ Abhi aap ki koi booked shift nahi. Shifts page se shift book karein.'
+            return False, '🗓️ You have no booked shift right now. Book a shift on the Shifts page.'
     return True, ''

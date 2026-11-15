@@ -75,6 +75,7 @@
 <div class="top">
   <div class="top-row">
     <div style="display:flex;align-items:center;gap:10px">{% if company_logo %}<img src="{{ company_logo }}" alt="" style="height:38px;width:38px;object-fit:contain;background:#fff;border-radius:10px;padding:3px">{% endif %}<div><div class="hi">Hello 👋</div><div class="nm">{{ rider.name }}</div></div></div>
+    <a href="{% url 'rider_settings' %}" aria-label="Settings" title="Settings" style="color:#fff;text-decoration:none;font-size:22px;line-height:1">⚙️</a>
     {% include 'components/lang_switch.html' %}
     <form method="post" action="{% url 'rider_toggle_online' %}">{% csrf_token %}
       <button class="sw {% if rider.is_online %}on{% endif %}">{% if rider.is_online %}🟢 Online{% else %}⚫ Offline{% endif %}</button>
@@ -89,7 +90,7 @@
 <nav class="nav">
   <a href="{% url 'rider_home' %}" class="{% if nav == 'orders' %}on{% endif %}"><span>🛵</span>Orders{% if active_count %}<i class="badge">{{ active_count }}</i>{% endif %}</a>
   <a href="{% url 'rider_history' %}" class="{% if nav == 'history' %}on{% endif %}"><span>🧾</span>History</a>
-  <a href="{% url 'rider_disputes' %}" class="{% if nav == 'disputes' %}on{% endif %}"><span>⚠️</span>Masle{% if dispute_count %}<i class="badge">{{ dispute_count }}</i>{% endif %}</a>
+  <a href="{% url 'rider_disputes' %}" class="{% if nav == 'disputes' %}on{% endif %}"><span>⚠️</span>Issues{% if dispute_count %}<i class="badge">{{ dispute_count }}</i>{% endif %}</a>
   {% if SHOP.rider_shift_booking_enabled %}
   <a href="{% url 'rider_shifts' %}" class="{% if nav == 'shifts' %}on{% endif %}"><span>🗓️</span>Shifts</a>
   {% endif %}
@@ -97,7 +98,7 @@
   <a href="{% url 'rider_hotspots' %}" class="{% if nav == 'hotspots' %}on{% endif %}"><span>🔥</span>Demand</a>
   {% endif %}
   {% if SHOP.rider_earnings_enabled %}
-  <a href="{% url 'rider_earnings' %}" class="{% if nav == 'earnings' %}on{% endif %}"><span>💰</span>Kamai</a>
+  <a href="{% url 'rider_earnings' %}" class="{% if nav == 'earnings' %}on{% endif %}"><span>💰</span>Earnings</a>
   {% endif %}
 </nav>
 
@@ -115,6 +116,7 @@ BG.removeWatcher({id:id}).then(done,done);}catch(e){}})();
 (function(){
   var last = null, audioCtx = null;
   function beep(force){
+    try{ if(localStorage.getItem('riderSound') === 'off') return; }catch(e){}
     if(!force && window.__pwaAlertAt && Date.now()-window.__pwaAlertAt<20000) return;   // push ki ring abhi baji hai
     try{
       audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
@@ -150,19 +152,19 @@ BG.removeWatcher({id:id}).then(done,done);}catch(e){}})();
     cur = o;
     var secs = o.seconds, left = secs;
     var el=document.createElement('div'); el.id='offerAlert'; el.className='oa';
-    el.setAttribute('role','alertdialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Naya order');
+    el.setAttribute('role','alertdialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','New order');
     el.innerHTML =
-      '<h2>\uD83C\uDD95 NAYA ORDER #'+esc(o.order_no)+'</h2>'+
+      '<h2>\uD83C\uDD95 NEW ORDER #'+esc(o.order_no)+'</h2>'+
       '<div class="ring" id="oaRing"><span id="oaLeft">'+left+'</span></div>'+
       '<div class="fee">Rs. '+esc(o.fee)+'</div>'+
       '<div class="det">\uD83D\uDCCD <b>'+esc(o.store)+'</b>'+(o.store_addr?'<br><small>'+esc(o.store_addr)+'</small>':'')+
         '<br>\uD83C\uDFE0 '+esc(o.cust_addr||'\u2014')+
-        '<br><small>'+esc(o.items)+' item(s)'+(o.dist_km!=null?' \u00B7 \uD83D\uDCCF Store se '+esc(o.dist_km)+' km':'')+
+        '<br><small>'+esc(o.items)+' item(s)'+(o.dist_km!=null?' \u00B7 \uD83D\uDCCF From store '+esc(o.dist_km)+' km':'')+
         ' \u00B7 '+(o.is_cod?'\uD83D\uDCB5 COD Rs. '+esc(o.total):'\u2705 Paid')+'</small></div>'+
       '<button class="big yes" id="oaYes">\u2705 ACCEPT</button>'+
       '<button class="big no" id="oaNo">Reject</button>'+
-      '<button class="big later" id="oaLater">Baad mein (list mein rahega)</button>'+
-      '<div class="cnt">'+secs+' second mein alert band ho jayega \u2014 order list mein rahega</div>';
+      '<button class="big later" id="oaLater">Later (stays in the list)</button>'+
+      '<div class="cnt">'+secs+' seconds until this alert closes \u2014 the order stays in the list</div>';
     document.body.appendChild(el);
     var ringEl=document.getElementById('oaRing'), leftEl=document.getElementById('oaLeft');
     document.getElementById('oaYes').onclick=function(){ clearInterval(tick); post(o.accept_url); };
@@ -193,8 +195,8 @@ BG.removeWatcher({id:id}).then(done,done);}catch(e){}})();
       var key = d.offers+'|'+d.assigned;
       var alerting = (d.offer_list && d.offer_list.length) ? queueAlerts(d.offer_list, d.alert_seconds || 20) : !!cur;
       if(last!==null && key!==last){
-        if(d.offers>(+last.split('|')[0])){ if(!alerting){beep();toast('🆕 Naya order available!');} }
-        else if(d.assigned>(+last.split('|')[1])){beep();toast('🏍️ Aap ko naya order diya gaya!');}
+        if(d.offers>(+last.split('|')[0])){ if(!alerting){beep();toast('🆕 New order available!');} }
+        else if(d.assigned>(+last.split('|')[1])){beep();toast('🏍️ A new order was assigned to you!');}
         if(isHome() && !alerting){setTimeout(function(){location.reload()},1500);}
       }
       last=key;

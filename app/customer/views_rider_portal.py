@@ -150,7 +150,7 @@ def _goals_ctx(rider):
     out = []
     periods = _goal_periods()
     cfg = _goal_cfg()
-    labels = {'daily': 'Aaj ka goal', 'weekly': 'Is hafte ka goal'}
+    labels = {'daily': "Today's goal", 'weekly': "This week's goal"}
     for kind in ('daily', 'weekly'):
         goal, bonus = cfg[kind]
         p = goals.progress(period_stats(rider, periods[kind])['deliveries'], goal, bonus)
@@ -271,9 +271,9 @@ def _batch_info(o):
 
 
 BATCH_LABELS = {
-    'same_store': '🔗 Aap ke order wale hi store ka — saath uthayein',
-    'near_store': '🔗 Aap ke order ke store ke qareeb — saath uthayein',
-    'same_area': '🔗 Aap ke customer ke ilaqe mein — ek hi raaste par',
+    'same_store': '🔗 Same store as your order — pick up together',
+    'near_store': '🔗 Near your order\'s store — pick up together',
+    'same_area': '🔗 In your customer\'s area — on the same route',
 }
 
 
@@ -376,7 +376,7 @@ def rider_register(request):
         if cache.get(key, 0) >= 5:
             error = '🔒 Too many registrations. Please try again later.'
         elif not name or not phone_raw:
-            error = '❌ Naam aur phone likhein.'
+            error = '❌ Enter your name and phone number.'
         elif not is_valid_phone(phone_raw):
             error = '❌ Phone number is not valid.'
         elif first_error(password, (name, phone_raw)):
@@ -544,6 +544,41 @@ def rider_earnings(request):
 
 
 @rider_login_required
+def rider_settings(request):
+    """Rider settings: profile, change password (alerts, battery saver and language live in the page itself)."""
+    rider = request.user.rider_profile
+    if request.method == 'POST':
+        action = request.POST.get('action', '')
+        if action == 'profile':
+            name = request.POST.get('name', '').strip()[:100]
+            vehicle = request.POST.get('vehicle', '').strip()[:50]
+            if len(name) < 2:
+                messages.error(request, '❌ Enter your full name.')
+            else:
+                rider.name, rider.vehicle = name, vehicle
+                rider.save(update_fields=['name', 'vehicle'])
+                messages.success(request, '✅ Profile saved.')
+        elif action == 'password':
+            old = request.POST.get('old_password', '')
+            new = request.POST.get('new_password', '')
+            confirm = request.POST.get('confirm', '')
+            if not request.user.check_password(old):
+                messages.error(request, '❌ Your current password is not correct.')
+            elif new != confirm:
+                messages.error(request, '❌ The new passwords do not match.')
+            elif first_error(new, (rider.name, rider.phone)):
+                messages.error(request, '❌ ' + first_error(new, (rider.name, rider.phone)))
+            else:
+                from django.contrib.auth import update_session_auth_hash
+                request.user.set_password(new)
+                request.user.save()
+                update_session_auth_hash(request, request.user)      # keep this rider logged in
+                messages.success(request, '✅ Password changed.')
+        return redirect('rider_settings')
+    return render(request, 'customer_portal/rider/settings.html', _rider_ctx(request, 'settings'))
+
+
+@rider_login_required
 @require_POST
 def rider_toggle_online(request):
     rider = request.user.rider_profile
@@ -604,12 +639,12 @@ def rider_accept_order(request, pk):
         with transaction.atomic():
             order = SaleOrder.objects.select_for_update().filter(pk=pk, status='ready').first()
             if not order:
-                raise store_orders.OrderActionError('Ye order ab available nahi.')
+                raise store_orders.OrderActionError('This order is no longer available.')
             if not dispatch.can_take(order, rider, MAX_ACTIVE_ORDERS, ACTIVE_STATUSES):
                 raise store_orders.OrderActionError('This order is being offered to another rider right now. Please check again shortly.')
             di, _ = DeliveryInfo.objects.select_for_update().get_or_create(sale_order=order)
             if di.rider_id and di.status != 'cancelled':
-                raise store_orders.OrderActionError('Ye order kisi aur rider ne le liya.')
+                raise store_orders.OrderActionError('This order was taken by another rider.')
             _assign(order, di, rider, request.user)
     except store_orders.OrderActionError as exc:
         messages.error(request, f'❌ {exc}')
@@ -627,7 +662,7 @@ def _clean_proof_photo(f):
     if not f:
         return None
     if f.size > MAX_PROOF_BYTES:
-        raise store_orders.OrderActionError('Photo bohat bari hai (max 8 MB).')
+        raise store_orders.OrderActionError('The photo is too large (max 8 MB).')
     try:
         from PIL import Image
         img = Image.open(f)
@@ -635,9 +670,9 @@ def _clean_proof_photo(f):
         fmt = (img.format or '').upper()
         f.seek(0)
     except Exception:
-        raise store_orders.OrderActionError('Yeh file tasveer nahi hai. Dobara photo lein.')
+        raise store_orders.OrderActionError('This file is not an image. Please take the photo again.')
     if fmt not in ('JPEG', 'PNG', 'WEBP', 'MPO'):
-        raise store_orders.OrderActionError('Sirf JPG, PNG ya WebP photo chalti hai.')
+        raise store_orders.OrderActionError('Only JPG, PNG or WebP photos are allowed.')
     return f
 
 
@@ -664,7 +699,7 @@ def rider_order_action(request, pk, action):
                 di.picked_up_at = now()
                 di.save()
                 _track(order, 'out_for_delivery', 'Out for Delivery',
-                       f'Rider {rider.name} ne {shop} se maal le liya.', request.user, rider)
+                       f'Rider {rider.name} picked up the order from {shop}.', request.user, rider)
                 from . import whatsapp_auto
                 whatsapp_auto.notify(order, 'pickup', rider=rider)
                 store_orders._notify_event(cust, 'rider_on_way_customer',
@@ -673,10 +708,10 @@ def rider_order_action(request, pk, action):
                 messages.success(request, f'📦 Order #{order.order_no}: items picked up. Now go to the customer.')
             else:
                 if di.status not in ('picked_up', 'in_transit') or order.status != 'ready':
-                    raise store_orders.OrderActionError('Pehle "Maal le liya" dabayein.')
+                    raise store_orders.OrderActionError('Please tap "Picked up" first.')
                 proof = _clean_proof_photo(request.FILES.get('proof_photo'))
                 if proof is None and shop_flag('rider_proof_photo_required'):
-                    raise store_orders.OrderActionError('Deliver karne se pehle delivery ki photo lagana zaroori hai.')
+                    raise store_orders.OrderActionError('A delivery photo is required before marking the order as delivered.')
                 if proof is not None:
                     di.delivery_photo = proof
                 di.delivery_signature = (request.POST.get('receiver_name') or '').strip()[:100] or None
@@ -687,23 +722,23 @@ def rider_order_action(request, pk, action):
                 di.rider_fee = rider.per_delivery_fee
                 di.cash_collected = total if is_cod else Decimal('0')
                 di.delivery_notes = (f'COD cash rider ne liya: Rs. {total:,.0f}' if is_cod
-                                     else 'Online payment - cash nahi liya')
+                                     else 'Online payment - no cash collected')
                 di.save()
                 store_orders.apply_vendor_action(order, 'delivered', user=request.user)
                 _track(order, 'delivered', 'Delivered',
-                       f'Rider {rider.name} ne order deliver kar diya.', request.user, rider)
+                       f'Rider {rider.name} delivered the order.', request.user, rider)
                 store_orders._notify(_vendor_user(order), f'🎉 Order #{order.order_no} delivered',
                                      f'Rider {rider.name} delivered the order.'
                                      + (f' COD Rs. {total:,.0f} is with the rider.' if is_cod else ''),
                                      '/shop/vendor/orders/?tab=done', 'success', category='orders', priority='low')
-                msg = f'🎉 Order #{order.order_no} deliver ho gaya. Kamai: Rs. {rider.per_delivery_fee:,.0f}.'
+                msg = f'🎉 Order #{order.order_no} delivered. Earnings: Rs. {rider.per_delivery_fee:,.0f}.'
                 for kind, amt in _award_goal_bonuses(rider):
                     msg += f' 🏆 {"Daily" if kind == "daily" else "Weekly"} goal poora! Bonus: Rs. {amt:,.0f}.'
                     store_orders._notify(request.user, '🏆 Goal bonus mila',
                                          f'{"Daily" if kind == "daily" else "Weekly"} goal poora karne par Rs. {amt:,.0f} bonus.',
                                          reverse('rider_earnings'), 'success')
                 if is_cod:
-                    msg += f' Customer se Rs. {total:,.0f} cash liya — admin ko jama karwayein.'
+                    msg += f' Collected Rs. {total:,.0f} cash from the customer — please deposit it with the admin.'
                 messages.success(request, msg)
     except store_orders.OrderActionError as exc:
         messages.error(request, f'❌ {exc}')
@@ -725,7 +760,7 @@ def vendor_assign_rider(request, pk):
         with transaction.atomic():
             order = get_object_or_404(SaleOrder.objects.select_for_update(), pk=pk, vendor=vendor)
             if order.status != 'ready':
-                raise store_orders.OrderActionError('Rider sirf "Ready" order par chun sakte hain.')
+                raise store_orders.OrderActionError('A rider can only be assigned to a "Ready" order.')
             di, _ = DeliveryInfo.objects.select_for_update().get_or_create(sale_order=order)
             if di.status in ('picked_up', 'in_transit', 'delivered'):
                 raise store_orders.OrderActionError('The rider has already picked up the order, so it cannot be changed now.')
@@ -798,7 +833,7 @@ def rider_manage(request):
             if not r.is_active:
                 r.is_online = False
             r.save(update_fields=['is_active', 'is_online'])
-            messages.success(request, f'{"✅ Chalu" if r.is_active else "⏸️ Band"}: {r.name}')
+            messages.success(request, f'{"✅ Activated" if r.is_active else "⏸️ Deactivated"}: {r.name}')
         elif action == 'password':
             r = get_object_or_404(RiderProfile, pk=request.POST.get('rider_id') or 0)
             pw = request.POST.get('password', '')
@@ -859,7 +894,7 @@ def rider_detail(request, pk):
                 RiderSettlement.objects.create(rider=rider, kind=action, amount=amount,
                                                note=request.POST.get('note', '').strip()[:200],
                                                created_by=request.user)
-                messages.success(request, f'✅ {"Cash jama" if action == "cash_in" else "Kamai ada"}: Rs. {amount:,.0f} ({rider.name})')
+                messages.success(request, f'✅ {"Cash deposited" if action == "cash_in" else "Earnings paid"}: Rs. {amount:,.0f} ({rider.name})')
         return redirect('rider_detail', pk=rider.pk)
 
     deliveries = (rider.deliveries.filter(status='delivered', sale_order__isnull=False)

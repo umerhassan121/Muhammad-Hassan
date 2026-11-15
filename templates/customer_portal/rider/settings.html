@@ -1,0 +1,70 @@
+{% extends 'customer_portal/rider/base.html' %}
+{% block title %}Settings{% endblock %}
+{% block header %}<div class="top"><div class="nm">⚙️ Settings</div><div class="hi">{{ rider.name }} · {{ rider.phone }}</div></div>{% endblock %}
+{% block body %}
+<div class="wrap">
+  <style>
+    .st label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px}
+    .st input[type=text],.st input[type=password],.st select{width:100%;padding:11px;border:1px solid #d1d5db;border-radius:10px;font:inherit;background:#fff}
+    .st h3{margin:0 0 4px}
+  </style>
+
+  <div class="card st">
+    <h3>👤 My profile</h3>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="profile">
+      <label for="p_name">Full name</label>
+      <input id="p_name" type="text" name="name" value="{{ rider.name }}" maxlength="100" required>
+      <label for="p_phone">Phone number</label>
+      <input id="p_phone" type="text" value="{{ rider.phone }}" disabled>
+      <small style="color:var(--mut)">To change your phone number, please contact the admin.</small>
+      <label for="p_vehicle">Vehicle <small>(optional)</small></label>
+      <input id="p_vehicle" type="text" name="vehicle" value="{{ rider.vehicle }}" maxlength="50" placeholder="Bike / Car">
+      <button class="btn o" style="margin-top:12px">Save profile</button>
+    </form>
+  </div>
+
+  <div class="card st">
+    <h3>🔔 Alerts</h3>
+    <label for="soundSel">New order sound</label>
+    <select id="soundSel">
+      <option value="on">On</option>
+      <option value="off">Off</option>
+    </select>
+    <small style="color:var(--mut)">Turn this off if you do not want to hear a sound when a new order arrives. This is saved on this phone only.</small>
+  </div>
+
+  {% include 'customer_portal/rider/_battery_saver.html' %}
+
+  <div class="card st">
+    <h3>🌐 Language</h3>
+    <div style="margin-top:8px">{% include 'components/lang_switch.html' %}</div>
+  </div>
+
+  <div class="card st">
+    <h3>🔑 Change password</h3>
+    <form method="post" autocomplete="off">{% csrf_token %}<input type="hidden" name="action" value="password">
+      <label for="pw_old">Current password</label>
+      <input id="pw_old" type="password" name="old_password" required autocomplete="current-password">
+      <label for="pw_new">New password</label>
+      <input id="pw_new" type="password" name="new_password" required minlength="6" placeholder="At least 6 characters" autocomplete="new-password">
+      <label for="pw_conf">Confirm new password</label>
+      <input id="pw_conf" type="password" name="confirm" required minlength="6" autocomplete="new-password">
+      <button class="btn o" style="margin-top:12px">Change password</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="row"><a href="{% url 'rider_documents' %}"><b>📄 My documents</b></a>
+      {% if SHOP.rider_shift_booking_enabled %}<a href="{% url 'rider_shifts' %}"><b>🗓️ Shifts</b></a>{% endif %}</div>
+  </div>
+
+  <a href="{% url 'rider_logout' %}" class="btn l" style="margin-top:6px">Logout</a>
+</div>
+<script>
+(function(){
+  var s = document.getElementById('soundSel');
+  try{ s.value = localStorage.getItem('riderSound') || 'on'; }catch(e){}
+  s.addEventListener('change', function(){ try{ localStorage.setItem('riderSound', s.value); }catch(e){} });
+})();
+</script>
+{% endblock %}

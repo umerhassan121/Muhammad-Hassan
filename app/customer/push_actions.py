@@ -68,15 +68,15 @@ def _vendor_action(user, order_id, action):
     from .vendor_access import accessible_profiles
     profiles = accessible_profiles(user)
     if not profiles:
-        return _fail('Account approved nahi hai.')
+        return _fail('Your account is not approved.')
     if not shop_flag('vendor_can_manage_orders'):
-        return _fail('Order manage karna abhi band hai.')
+        return _fail('Managing orders is turned off right now.')
     try:
         with transaction.atomic():
             order = SaleOrder.objects.select_for_update().filter(
                 pk=order_id, vendor_id__in=[p.vendor_id for p in profiles if p.is_approved]).first()
             if order is None:
-                return _fail('Order nahi mila.')
+                return _fail('Order not found.')
             store_orders.apply_vendor_action(
                 order, action, user=user,
                 reason_code='store_busy' if action == 'reject' else '')
@@ -97,34 +97,34 @@ def _rider_action(user, order_id, action):
         return _fail('Invalid action.')
     rider = getattr(user, 'rider_profile', None)
     if rider is None or not rider.is_active:
-        return _fail('Rider account active nahi hai.')
+        return _fail('Your rider account is not active.')
 
     if action == 'decline':
         order = SaleOrder.objects.filter(pk=order_id, status='ready').first()
         if order and dispatch.can_take(order, rider, MAX_ACTIVE_ORDERS, ACTIVE_STATUSES):
             dispatch.decline(order, rider)
-        return _ok('Order decline kar diya.')
+        return _ok('Order declined.')
 
     if not shop_flag('rider_can_accept_orders'):
-        return _fail('Order accept karna abhi band hai.')
+        return _fail('Accepting orders is turned off right now.')
     if not rider.is_online:
-        return _fail('Pehle app mein Online hon.')
+        return _fail('Please go Online in the app first.')
     if DeliveryInfo.objects.filter(rider=rider, status__in=ACTIVE_STATUSES).count() >= MAX_ACTIVE_ORDERS:
-        return _fail('Aap ke paas pehle se %d orders hain.' % MAX_ACTIVE_ORDERS)
+        return _fail('You already have %d orders.' % MAX_ACTIVE_ORDERS)
     try:
         with transaction.atomic():
             order = SaleOrder.objects.select_for_update().filter(pk=order_id, status='ready').first()
             if not order:
-                raise store_orders.OrderActionError('Ye order ab available nahi.')
+                raise store_orders.OrderActionError('This order is no longer available.')
             if not dispatch.can_take(order, rider, MAX_ACTIVE_ORDERS, ACTIVE_STATUSES):
-                raise store_orders.OrderActionError('Ye order abhi kisi aur rider ko offer ho raha hai.')
+                raise store_orders.OrderActionError('This order is currently being offered to another rider.')
             di, _ = DeliveryInfo.objects.select_for_update().get_or_create(sale_order=order)
             if di.rider_id and di.status != 'cancelled':
-                raise store_orders.OrderActionError('Ye order kisi aur rider ne le liya.')
+                raise store_orders.OrderActionError('This order was taken by another rider.')
             _assign(order, di, rider, user)
     except store_orders.OrderActionError as exc:
         return _fail(str(exc))
-    return _ok('Order #%s aap ka hai. %s se maal uthayein.' % (order.order_no, store_orders.store_name(order.vendor_id)))
+    return _ok('Order #%s is yours. Pick it up from %s.' % (order.order_no, store_orders.store_name(order.vendor_id)))
 
 
 @csrf_exempt
@@ -135,12 +135,12 @@ def push_action(request):
         token = str(json.loads(request.body or b'{}').get('token') or '')
         data = signing.loads(token, salt=SALT, max_age=MAX_AGE)
     except signing.SignatureExpired:
-        return _fail('Ye button expire ho gaya. App kholein.', 400)
+        return _fail('This button has expired. Please open the app.', 400)
     except (signing.BadSignature, ValueError, AttributeError):
         return _fail('Galat request.', 400)
     user = User.objects.filter(pk=data.get('u'), is_active=True).first()
     if user is None:
-        return _fail('User nahi mila.', 400)
+        return _fail('User not found.', 400)
     try:
         if data.get('k') == 'vendor':
             return _vendor_action(user, data.get('o'), data.get('a'))
@@ -148,7 +148,7 @@ def push_action(request):
             return _rider_action(user, data.get('o'), data.get('a'))
     except Exception as exc:       # button se kabhi 500 na jaye
         logger.error('push_action error: %s', exc)
-        return _fail('Kuch masla aaya. App kholein.')
+        return _fail('Something went wrong. Please open the app.')
     return _fail('Galat request.', 400)
 
 
@@ -165,8 +165,8 @@ def _remind_worker(order_id, user_id, delays):
             if not order or not user or order.status != 'pending':
                 return                                    # jawab de diya (ya expire) - bas
             push_service.send_push(
-                user, '⏰ Order #%s ka jawab dein' % order.order_no,
-                'Customer intezar kar raha hai (%d/%d).' % (n, len(delays)),
+                user, '⏰ Please respond to order #%s' % order.order_no,
+                'The customer is waiting (%d/%d).' % (n, len(delays)),
                 '/shop/vendor/orders/', 'vendor', vendor_buttons(user, order))
     except Exception as exc:
         logger.error('reminder error: %s', exc)
@@ -200,8 +200,8 @@ def push_offer_to_rider(order, rider_id):
         if not rider or not rider.user_id:
             return
         push_service.send_push_after_commit(
-            rider.user, '🆕 Naya order #%s' % order.order_no,
-            '%s se maal uthana hai.' % store_orders.store_name(order.vendor_id),
+            rider.user, '🆕 New order #%s' % order.order_no,
+            'Pick up the order from %s.' % store_orders.store_name(order.vendor_id),
             '/shop/rider/', 'rider', rider_buttons(rider.user, order))
     except Exception as exc:
         logger.error('push_offer_to_rider error: %s', exc)

@@ -10,7 +10,7 @@ KINDS = [
     ('cpr',     'CPR / ID card',        True,  True),
     ('license', 'Driving licence',      True,  True),
     ('vehicle', 'Vehicle registration', True,  False),
-    ('photo',   'Apni photo (selfie)',  False, False),
+    ('photo',   'Your photo (selfie)',   False, False),
 ]
 KIND_LABELS = {k: label for k, label, _e, _n in KINDS}
 REQUIRED = ['cpr', 'license', 'vehicle', 'photo']

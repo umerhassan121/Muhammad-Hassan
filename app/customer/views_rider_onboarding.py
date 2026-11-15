@@ -32,9 +32,9 @@ ADMIN_DAYS = 14
 def _clean_doc_file(f):
     """JPG/PNG/WebP tasveer ya PDF, 8 MB tak. Galat ho to ValueError (rider ke liye saaf message)."""
     if not f:
-        raise ValueError('File chunein.')
+        raise ValueError('Please choose a file.')
     if f.size > MAX_DOC_BYTES:
-        raise ValueError('File bohat bari hai (max 8 MB).')
+        raise ValueError('The file is too large (max 8 MB).')
     head = f.read(5)
     f.seek(0)
     if head == b'%PDF-':
@@ -46,9 +46,9 @@ def _clean_doc_file(f):
         fmt = (img.format or '').upper()
         f.seek(0)
     except Exception:
-        raise ValueError('Sirf tasveer (JPG/PNG/WebP) ya PDF chalti hai.')
+        raise ValueError('Only an image (JPG/PNG/WebP) or a PDF is allowed.')
     if fmt not in ('JPEG', 'PNG', 'WEBP', 'MPO'):
-        raise ValueError('Sirf tasveer (JPG/PNG/WebP) ya PDF chalti hai.')
+        raise ValueError('Only an image (JPG/PNG/WebP) or a PDF is allowed.')
     return f
 
 
@@ -74,7 +74,7 @@ def _maybe_auto_approve(rider, admin_user):
     rider.approved_at = now()
     rider.is_active = True      # approve hone par login/Online ke liye account chalu bhi ho
     rider.save(update_fields=['approval_status', 'approval_note', 'approved_at', 'is_active'])
-    _notify(rider.user, '✅ Aap approve ho gaye', 'Sab documents approve ho gaye. Ab aap Online ja sakte hain.',
+    _notify(rider.user, '✅ You are approved', 'All your documents are approved. You can now go Online.',
             '/shop/rider/', 'success')
     return True
 
@@ -90,13 +90,13 @@ def rider_documents(request):
         number = (request.POST.get('number') or '').strip()
         expiry = _parse_date(request.POST.get('expiry'))
         if not label:
-            error = 'Document ki qism galat hai.'
+            error = 'Invalid document type.'
         elif kind in rider_docs.NEEDS_NUMBER and not NUMBER_RE.match(number):
-            error = f'{label}: number likhein (3-40 harf/ginti).'
+            error = f'{label}: enter a number (3-40 letters or digits).'
         elif kind in rider_docs.NEEDS_EXPIRY and not expiry:
-            error = f'{label}: expiry ki tareekh chunein.'
+            error = f'{label}: choose the expiry date.'
         elif kind in rider_docs.NEEDS_EXPIRY and expiry <= timezone.localdate():
-            error = f'{label} expire ho chuka hai. Naya document upload karein.'
+            error = f'{label} has expired. Please upload a new document.'
         if not error:
             try:
                 f = _clean_doc_file(request.FILES.get('file'))
@@ -126,7 +126,7 @@ def rider_documents(request):
         # rad hui application wali rider dobara upload kare to dobara review mein
         if rider.approval_status == 'rejected':
             RiderProfile.objects.filter(pk=rider.pk).update(approval_status='pending', approval_note='')
-        messages.success(request, f'✅ {label} upload ho gaya. Admin review karega.')
+        messages.success(request, f'✅ {label} uploaded. The admin will review it.')
         return redirect('rider_documents')
 
     docs = {d.kind: d for d in rider.documents.all()}
@@ -172,24 +172,24 @@ def rider_review(request, pk):
             label = rider_docs.KIND_LABELS.get(doc.kind, doc.kind)
             if action == 'doc_approve':
                 doc.status, doc.reject_reason = 'approved', ''
-                _notify(rider.user, f'✅ {label} approve', 'Aap ka document approve ho gaya.', '/shop/rider/documents/', 'success')
+                _notify(rider.user, f'✅ {label} approved', 'Your document has been approved.', '/shop/rider/documents/', 'success')
             else:
                 reason = (request.POST.get('reason') or '').strip()[:200]
                 if not reason:
-                    messages.error(request, '❌ Rad karne ki wajah likhein.')
+                    messages.error(request, '❌ Enter the reason for rejection.')
                     return redirect('rider_review', pk=rider.pk)
                 doc.status, doc.reject_reason = 'rejected', reason
-                _notify(rider.user, f'❌ {label} rad', f'Wajah: {reason}. Naya upload karein.', '/shop/rider/documents/', 'warning')
+                _notify(rider.user, f'❌ {label} rejected', f'Reason: {reason}. Please upload a new one.', '/shop/rider/documents/', 'warning')
             doc.reviewed_by, doc.reviewed_at = request.user, now()
             doc.save(update_fields=['status', 'reject_reason', 'reviewed_by', 'reviewed_at'])
             promoted = _maybe_auto_approve(rider, request.user)
-            messages.success(request, f'{label}: {doc.get_status_display()}' + (' — rider approve ho gaya ✅' if promoted else ''))
+            messages.success(request, f'{label}: {doc.get_status_display()}' + (' — rider approved ✅' if promoted else ''))
         elif action in ('rider_approve', 'rider_reject', 'rider_suspend', 'rider_pending'):
             note = (request.POST.get('note') or '').strip()[:200]
             new = {'rider_approve': 'approved', 'rider_reject': 'rejected',
                    'rider_suspend': 'suspended', 'rider_pending': 'pending'}[action]
             if new in ('rejected', 'suspended') and not note:
-                messages.error(request, '❌ Wajah likhein.')
+                messages.error(request, '❌ Enter a reason.')
                 return redirect('rider_review', pk=rider.pk)
             rider.approval_status = new
             rider.approval_note = note if new in ('rejected', 'suspended') else ''
@@ -202,9 +202,9 @@ def rider_review(request, pk):
                 rider.is_online = False
                 fields.append('is_online')
             rider.save(update_fields=fields)
-            _notify(rider.user, {'approved': '✅ Aap approve ho gaye', 'rejected': '❌ Application rad',
-                                 'suspended': '⛔ Account suspend', 'pending': '📄 Documents dobara chahiye'}[new],
-                    note or 'Details ke liye app dekhein.', '/shop/rider/documents/',
+            _notify(rider.user, {'approved': '✅ You are approved', 'rejected': '❌ Application rejected',
+                                 'suspended': '⛔ Account suspended', 'pending': '📄 Documents needed again'}[new],
+                    note or 'See the app for details.', '/shop/rider/documents/',
                     'success' if new == 'approved' else 'warning')
             messages.success(request, f'{rider.name}: {rider.get_approval_status_display()}')
         return redirect('rider_review', pk=rider.pk)
@@ -276,28 +276,28 @@ def rider_shift_book(request, pk):
     rider = request.user.rider_profile
     try:
         if rider.approval_status != 'approved':
-            raise ValueError('Shift book karne ke liye pehle approval zaroori hai.')
+            raise ValueError('You must be approved before you can book a shift.')
         n = rider_gate.local_now()
         with transaction.atomic():
             shift = RiderShift.objects.select_for_update().filter(pk=pk).first()
             if not shift:
-                raise ValueError('Shift nahi mili.')
+                raise ValueError('Shift not found.')
             start, end = shifts.bounds(shift.date, shift.start_time, shift.end_time)
             if not shift.is_open:
-                raise ValueError('Ye shift band hai.')
+                raise ValueError('This shift is closed.')
             if start <= n:
-                raise ValueError('Shift shuru ho chuki hai.')
+                raise ValueError('This shift has already started.')
             booking = RiderShiftBooking.objects.filter(shift=shift, rider=rider).first()
             if booking and booking.status == 'booked':
-                raise ValueError('Aap ye shift pehle se book kar chuke hain.')
+                raise ValueError('You have already booked this shift.')
             for w in rider_gate.booked_windows(rider, around=datetime.combine(shift.date, shift.start_time)):
                 if shifts.overlaps((start, end), w):
-                    raise ValueError('Is waqt aap ki doosri shift pehle se hai.')
+                    raise ValueError('You already have another shift at this time.')
             mx = rider_gate.setting_int('rider_shift_max_per_week', 0)
             if mx and _week_booked_count(rider, shift.date) >= mx:
-                raise ValueError(f'Is hafte ki hadd poori ({mx} shifts).')
+                raise ValueError(f"You have reached this week's limit ({mx} shifts).")
             if shift.bookings.filter(status='booked').count() >= shift.capacity:
-                raise ValueError('Shift full ho gayi.')
+                raise ValueError('This shift is full.')
             if booking:
                 booking.status, booking.cancelled_at = 'booked', None
                 booking.save(update_fields=['status', 'cancelled_at'])
@@ -316,17 +316,17 @@ def rider_shift_cancel(request, pk):
     rider = request.user.rider_profile
     booking = RiderShiftBooking.objects.select_related('shift').filter(shift_id=pk, rider=rider, status='booked').first()
     if not booking:
-        messages.error(request, '❌ Booking nahi mili.')
+        messages.error(request, '❌ Booking not found.')
         return redirect('rider_shifts')
     s = booking.shift
     hours = rider_gate.setting_int('rider_shift_cancel_hours', 2)
     start, _end = shifts.bounds(s.date, s.start_time, s.end_time)
     if not shifts.can_cancel(start, rider_gate.local_now(), hours):
-        messages.error(request, f'❌ Shift shuru hone se {hours} ghante pehle tak hi cancel ho sakti hai.')
+        messages.error(request, f'❌ A shift can only be cancelled up to {hours} hours before it starts.')
         return redirect('rider_shifts')
     booking.status, booking.cancelled_at = 'cancelled', now()
     booking.save(update_fields=['status', 'cancelled_at'])
-    messages.success(request, '✅ Shift cancel ho gayi.')
+    messages.success(request, '✅ Shift cancelled.')
     return redirect('rider_shifts')
 
 
@@ -341,7 +341,7 @@ def rider_shift_admin(request):
                 days = int(request.POST.get('days') or 0)
                 cap = int(request.POST.get('capacity') or 0)
                 if not start or not 1 <= days <= 14 or not 1 <= cap <= 500:
-                    raise ValueError('Tareekh, din (1-14) aur capacity (1-500) sahi likhein.')
+                    raise ValueError('Enter a valid date, number of days (1-14) and capacity (1-500).')
                 slots = shifts.parse_slots(request.POST.get('slots'))
                 zone = (request.POST.get('zone') or '').strip()[:60]
                 made = 0
@@ -351,7 +351,7 @@ def rider_shift_admin(request):
                             date=start + timedelta(days=i), start_time=st, end_time=et, zone=zone,
                             defaults={'capacity': cap})
                         made += 1 if created else 0
-                messages.success(request, f'✅ {made} nayi shifts bani.')
+                messages.success(request, f'✅ {made} new shifts created.')
             except ValueError as exc:
                 messages.error(request, f'❌ {exc}')
         else:
@@ -366,17 +366,17 @@ def rider_shift_admin(request):
                     cap = 0
                 booked = s.bookings.filter(status='booked').count()
                 if not 1 <= cap <= 500 or cap < booked:
-                    messages.error(request, f'❌ Capacity {booked} (booked) se kam ya galat nahi ho sakti.')
+                    messages.error(request, f'❌ Capacity cannot be lower than the {booked} already booked, and must be valid.')
                 else:
                     s.capacity = cap
                     s.save(update_fields=['capacity'])
             elif action == 'delete':
                 for b in s.bookings.filter(status='booked').select_related('rider__user'):
                     _notify(b.rider.user, '🗓️ Shift cancel',
-                            f'{s.date:%d %b} {s.start_time:%H:%M}–{s.end_time:%H:%M} ki shift admin ne hata di.',
+                            f'{s.date:%d %b} {s.start_time:%H:%M}–{s.end_time:%H:%M} shift was removed by the admin.',
                             '/shop/rider/shifts/', 'warning')
                 s.delete()
-                messages.success(request, '🗑️ Shift hata di (booked riders ko bata diya).')
+                messages.success(request, '🗑️ Shift deleted (booked riders were notified).')
         return redirect('rider_shift_admin')
 
     today = timezone.localdate()

@@ -50,15 +50,15 @@
   {% for m in messages %}<div class="m {{ m.tags }}">{{ m }}</div>{% endfor %}
   <form method="post" novalidate>{% csrf_token %}
     <div class="field">
-      <label for="name">Poora naam</label>
-      <input id="name" type="text" name="name" placeholder="Aap ka naam" value="{{ form.name }}" required maxlength="100" autocomplete="name">
+      <label for="name">Full name</label>
+      <input id="name" type="text" name="name" placeholder="Your name" value="{{ form.name }}" required maxlength="100" autocomplete="name">
     </div>
     <div class="field">
       <label for="phone">Phone number</label>
       <input id="phone" type="tel" name="phone" placeholder="03XX XXXXXXX" value="{{ form.phone }}" required inputmode="tel" autocomplete="username">
     </div>
     <div class="field">
-      <label for="vehicle">Gaari <span style="font-weight:400;color:#94a3b8">(optional)</span></label>
+      <label for="vehicle">Vehicle <span style="font-weight:400;color:#94a3b8">(optional)</span></label>
       <input id="vehicle" type="text" name="vehicle" placeholder="Bike / Car" value="{{ form.vehicle }}" maxlength="50">
     </div>
     <div class="field pw">
@@ -67,8 +67,8 @@
       <button type="button" class="toggle" aria-label="Show or hide password">Show</button>
     </div>
     <div class="field pw">
-      <label for="confirm">Password dobara</label>
-      <input id="confirm" type="password" name="confirm" placeholder="Password dobara likhein" required minlength="6" autocomplete="new-password">
+      <label for="confirm">Confirm password</label>
+      <input id="confirm" type="password" name="confirm" placeholder="Enter the password again" required minlength="6" autocomplete="new-password">
       <button type="button" class="toggle" aria-label="Show or hide password">Show</button>
     </div>
     <button type="submit" class="btn">Register as a Rider</button>

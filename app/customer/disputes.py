@@ -100,10 +100,10 @@ def open_dispute(order, reason, description='', photo=None):
     except Exception:
         logger.exception('dispute admin alert failed')
     store_orders._notify(_user_for_vendor(order.vendor_id), f'⚠️ Dispute: order #{order.order_no}',
-                         f'Customer ne masla report kiya: {label}.', '/shop/vendor/', 'warning')
+                         f'The customer reported an issue: {label}.', '/shop/vendor/', 'warning')
     if dispute.rider_id:
         store_orders._notify(dispute.rider.user, f'⚠️ Dispute: order #{order.order_no}',
-                             f'Customer ne masla report kiya: {label}.', '/shop/rider/', 'warning')
+                             f'The customer reported an issue: {label}.', '/shop/rider/', 'warning')
     return dispute
 
 
@@ -201,7 +201,7 @@ def submit_response(dispute, party, text, photo=None):
     if not text:
         raise DisputeError('A reply is required.')
     if len(text) > RESPONSE_MAX_CHARS:
-        raise DisputeError(f'Jawab {RESPONSE_MAX_CHARS} harf se chota likhein.')
+        raise DisputeError(f'The reply must be shorter than {RESPONSE_MAX_CHARS} characters.')
     check_photo(photo)
 
     with transaction.atomic():
@@ -224,6 +224,6 @@ def _notify_admins(dispute, party):
     from django.contrib.auth.models import User
     who = 'Store' if party == 'vendor' else 'Rider'
     for user in User.objects.filter(is_superuser=True, is_active=True):
-        store_orders._notify(user, f'{who} ne dispute ka jawab diya',
-                             f'Order #{dispute.sale_order.order_no}: {who} ka jawab aa gaya hai.',
+        store_orders._notify(user, f'{who} replied to the dispute',
+                             f'Order #{dispute.sale_order.order_no}: a reply from the {who.lower()} has arrived.',
                              f'/disputes/{dispute.pk}/', 'info')

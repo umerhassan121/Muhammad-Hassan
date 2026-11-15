@@ -1,11 +1,11 @@
 <div class="card">
   <div class="row"><b>🔋 Battery saver</b>
     <select id="saverSel" style="padding:8px;border-radius:10px;border:1px solid #d1d5db;font-size:14px;background:#fff">
-      <option value="auto">Auto (battery 20% se kam)</option>
-      <option value="on">Hamesha ON</option>
+      <option value="auto">Auto (when battery is below 20%)</option>
+      <option value="on">Always ON</option>
       <option value="off">OFF</option>
     </select></div>
-  <small style="color:var(--mut)">Delivery ke dauran location kam baar (~20 sec) aur kam GPS power se jati hai, aur screen jagaye nahi rakhi jati. <span id="saverNow"></span></small>
+  <small style="color:var(--mut)">During delivery, your location is sent less often (about every 20 seconds) using less GPS power, and the screen is not kept awake. <span id="saverNow"></span></small>
 </div>
 <script>
 (function(){
@@ -15,6 +15,6 @@
     try{ localStorage.setItem('riderSaver', sel.value); }catch(e){}
     window.dispatchEvent(new Event('riderSaverChanged'));
   });
-  window.addEventListener('riderSaverState', function(e){ now.textContent = e.detail.saver ? '\uD83D\uDFE2 Abhi saver chal raha hai.' : ''; });
+  window.addEventListener('riderSaverState', function(e){ now.textContent = e.detail.saver ? '\uD83D\uDFE2 Saver is on now.' : ''; });
 })();
 </script>

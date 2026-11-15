@@ -47,12 +47,12 @@ def parse_slots(text):
             s = time(*map(int, a.strip().split(':')))
             e = time(*map(int, b.strip().split(':')))
         except Exception:
-            raise ValueError(f'Galat slot: "{part}" (aise likhein 12:00-16:00)')
+            raise ValueError(f'Invalid slot: "{part}" (write it like 12:00-16:00)')
         if s == e:
-            raise ValueError(f'Slot "{part}" ka shuru aur khatam ek hi hai.')
+            raise ValueError(f'Slot "{part}" has the same start and end time.')
         out.append((s, e))
     if not out:
-        raise ValueError('Kam az kam ek slot likhein, jaise 12:00-16:00')
+        raise ValueError('Enter at least one slot, for example 12:00-16:00')
     if len(out) > MAX_SLOTS_PER_CALL:
-        raise ValueError(f'Ek baar mein zyada se zyada {MAX_SLOTS_PER_CALL} slots.')
+        raise ValueError(f'At most {MAX_SLOTS_PER_CALL} slots at a time.')
     return out

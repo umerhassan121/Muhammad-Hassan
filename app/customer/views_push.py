@@ -31,7 +31,7 @@ def push_public_key(request):
 @require_POST
 def push_subscribe(request):
     if not request.user.is_authenticated:
-        return JsonResponse({'success': False, 'message': 'Login karein.'}, status=401)
+        return JsonResponse({'success': False, 'message': 'Please log in.'}, status=401)
     try:
         data = json.loads(request.body or b'{}')
         endpoint = str(data.get('endpoint') or '')
@@ -76,7 +76,7 @@ _FCM_APPS = ('rider', 'admin')
 def fcm_register(request):
     """APK login ke baad apna FCM token jodti hai (ek phone = ek token; naya login ho to token naye user ka)."""
     if not request.user.is_authenticated:
-        return JsonResponse({'success': False, 'message': 'Login karein.'}, status=401)
+        return JsonResponse({'success': False, 'message': 'Please log in.'}, status=401)
     try:
         data = json.loads(request.body or b'{}')
         token = str(data.get('token') or '').strip()

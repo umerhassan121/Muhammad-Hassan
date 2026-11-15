@@ -20,13 +20,13 @@
     function go(){
       BG.addWatcher({
         backgroundTitle: 'Rider online',
-        backgroundMessage: 'Delivery chal rahi hai - location bheji ja rahi hai',
+        backgroundMessage: 'Delivery in progress - sending location',
         requestPermissions: true, stale: false, distanceFilter: 10
       }, function(loc, err){
         if(err){
           if(err.code === 'NOT_AUTHORIZED' && !bgAsked){
             bgAsked = true;
-            if(window.confirm('Location ki ijazat chahiye. Settings kholen?')) BG.openSettings();
+            if(window.confirm('Location permission is needed. Open Settings?')) BG.openSettings();
           }
           return;
         }
@@ -146,7 +146,7 @@
         chipEl.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(66px + env(safe-area-inset-bottom,0px));background:#111827;color:#fff;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;text-align:center;z-index:40';
         document.body.appendChild(chipEl);
       }
-      chipEl.textContent = '\uD83D\uDCE1 Internet nahi \u2014 location save ho rahi hai (' + x.n + '). Wapas aane par khud chali jayegi.';
+      chipEl.textContent = '\uD83D\uDCE1 No internet \u2014 saving location (' + x.n + '). It will be sent automatically when you are back online.';
       chipEl.style.display = 'block';
     });
   }
