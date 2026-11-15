@@ -72,7 +72,8 @@ def _maybe_auto_approve(rider, admin_user):
     rider.approval_status = 'approved'
     rider.approval_note = ''
     rider.approved_at = now()
-    rider.save(update_fields=['approval_status', 'approval_note', 'approved_at'])
+    rider.is_active = True      # approve hone par login/Online ke liye account chalu bhi ho
+    rider.save(update_fields=['approval_status', 'approval_note', 'approved_at', 'is_active'])
     _notify(rider.user, '✅ Aap approve ho gaye', 'Sab documents approve ho gaye. Ab aap Online ja sakte hain.',
             '/shop/rider/', 'success')
     return True
@@ -194,6 +195,9 @@ def rider_review(request, pk):
             rider.approval_note = note if new in ('rejected', 'suspended') else ''
             rider.approved_at = now() if new == 'approved' else rider.approved_at
             fields = ['approval_status', 'approval_note', 'approved_at']
+            if new == 'approved' and not rider.is_active:
+                rider.is_active = True      # warna approved rider login hi nahi kar sakta (list mein 'New — approval pending' rehta tha)
+                fields.append('is_active')
             if new != 'approved' and rider.is_online:
                 rider.is_online = False
                 fields.append('is_online')
