@@ -212,6 +212,7 @@ def fcm_message_parts(title, body, url, prof):
         'channel_id': 'orders_v2' if urgent else 'general',   # orders_v2 = lambi ring (APK mein res/raw/order_ring.wav)
         'sound': 'order_ring' if urgent else 'default',
         'tag': str(prof.get('tag') or '')[:100] or None,
+        'notification_count': prof.get('badge_count'),   # APK icon par number (launcher support par)
     }
     return notification, data, android
 
@@ -238,7 +239,8 @@ def _deliver_fcm(devices, title, body, url, prof):
                         priority=android['priority'],
                         ttl=timedelta(seconds=android['ttl_seconds']),
                         notification=messaging.AndroidNotification(
-                            channel_id=android['channel_id'], sound=android['sound'], tag=android['tag']),
+                            channel_id=android['channel_id'], sound=android['sound'], tag=android['tag'],
+                            notification_count=android.get('notification_count')),
                     ),
                 )
                 messaging.send(msg, app=app)
@@ -285,6 +287,12 @@ def send_push(user, title, body='', url=None, kind=None, actions=None):
             })
             threading.Thread(target=_deliver, args=(subs, payload, prof['urgent']), daemon=True).start()
         if devices:
+            try:
+                if prof['kind'] in ('rider', 'vendor'):
+                    from app.customer.views_push import _badge_count
+                    prof['badge_count'] = max(1, _badge_count(user, prof['kind']))
+            except Exception:
+                pass
             threading.Thread(target=_deliver_fcm, args=(devices, title, body, url, prof), daemon=True).start()
         return len(subs) + len(devices)
     except Exception as exc:
