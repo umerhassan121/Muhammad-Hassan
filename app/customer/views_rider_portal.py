@@ -431,8 +431,15 @@ def _dispute_pending(rider):
 
 def _rider_ctx(request, nav, **extra):
     rider = request.user.rider_profile
+    active_n = DeliveryInfo.objects.filter(rider=rider, status__in=ACTIVE_STATUSES).count()
+    offer_n = 0
+    try:   # naye offers bhi Orders tab ke badge mein (rider_poll jaisi hi shart)
+        if rider.is_online and rider_gate.work_status(rider)[0]:
+            offer_n = len(dispatch.visible_orders(_offers_qs(), rider, MAX_ACTIVE_ORDERS, ACTIVE_STATUSES))
+    except Exception:
+        offer_n = 0
     ctx = {'rider': rider, 'nav': nav, 'company_name': _company_name(),
-           'active_count': DeliveryInfo.objects.filter(rider=rider, status__in=ACTIVE_STATUSES).count(),
+           'active_count': active_n, 'badge_count': active_n + offer_n,
            'dispute_count': _dispute_pending(rider)}
     ctx.update(extra)
     return ctx

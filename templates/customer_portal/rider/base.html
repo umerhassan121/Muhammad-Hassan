@@ -88,7 +88,7 @@
 
 <div class="toast" id="toast"></div>
 <nav class="nav">
-  <a href="{% url 'rider_home' %}" class="{% if nav == 'orders' %}on{% endif %}"><span>🛵</span>Orders{% if active_count %}<i class="badge">{{ active_count }}</i>{% endif %}</a>
+  <a href="{% url 'rider_home' %}" class="{% if nav == 'orders' %}on{% endif %}"><span>🛵</span>Orders<i class="badge" id="navBadge"{% if not badge_count %} style="display:none"{% endif %}>{{ badge_count|default:0 }}</i></a>
   <a href="{% url 'rider_history' %}" class="{% if nav == 'history' %}on{% endif %}"><span>🧾</span>History</a>
   <a href="{% url 'rider_disputes' %}" class="{% if nav == 'disputes' %}on{% endif %}"><span>⚠️</span>Issues{% if dispute_count %}<i class="badge">{{ dispute_count }}</i>{% endif %}</a>
   {% if SHOP.rider_shift_booking_enabled %}
@@ -200,6 +200,8 @@ BG.removeWatcher({id:id}).then(done,done);}catch(e){}})();
         if(isHome() && !alerting){setTimeout(function(){location.reload()},1500);}
       }
       last=key;
+      var nb=document.getElementById('navBadge');
+      if(nb){var n=(+d.offers||0)+(+d.active||0); nb.textContent=n; nb.style.display=n>0?'':'none';}
     }).catch(function(){});
   }
   poll(); setInterval(poll,12000);
