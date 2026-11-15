@@ -24,7 +24,7 @@ on:
         required: false
         default: ''
       build_apk:
-        description: 'true = is run ke sath Rider Android APK bhi banao (Artifacts mein milegi).'
+        description: 'true = is run ke sath Rider + Admin Android APK bhi banao (Artifacts mein milegi). Push par APK khud banti hai, yeh sirf manual run ke liye hai.'
         required: false
         default: 'false'
   repository_dispatch:
@@ -709,16 +709,16 @@ jobs:
   # ======================================================================================================
   # RIDER ANDROID APK (Capacitor wrapper)
   # - Alag job hai: server wale job (build-and-test) ko bilkul nahi chhoota, parallel chalta hai (~6-10 min).
-  # - Kab banta hai: (a) Actions > Run workflow > build_apk = true, ya (b) commit message mein [apk] likho.
-  #   Normal push / auto-restart par APK NAHI banta (APK sirf live site ka wrapper hai, code badalne par
-  #   dobara banane ki zaroorat nahi hoti).
+  # - Kab banta hai: AUTO - main branch par har push par Rider + Admin APK khud ban jati hain (kuch manual nahi).
+  #   Push par APK nahi chahiye to commit message mein [skip-apk] likho. Manual: Actions > Run workflow > build_apk = true.
+  #   Auto-restart (har ~5 ghante ka naya run) par APK NAHI banta, sirf push par banta hai.
   # - Download: run page > Artifacts > rider-apk-<number> aur admin-apk-<number>  (zip khol kar rider.apk phone mein install karo).
   # - Update install ke liye SAME signing key chahiye. Secrets set karo (warna debug APK banti hai jis ki key
   #   har run par badal jati hai, yani purani APK ke upar update install nahi hoti):
   #     ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
   # ======================================================================================================
   build-rider-apk:
-    if: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.build_apk == 'true') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apk]')) }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.build_apk == 'true') || (github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip-apk]')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     continue-on-error: true   # APK fail ho to server wale run ko red na kare
@@ -913,5 +913,5 @@ jobs:
         with:
           name: ${{ matrix.name }}-apk-${{ github.run_number }}
           path: rider-app/rider.apk
-          retention-days: 30
+          retention-days: 14
           if-no-files-found: error
