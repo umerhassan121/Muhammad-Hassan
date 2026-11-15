@@ -19,6 +19,31 @@
 
   <div class="row g-3 mt-1">
     <div class="col-lg-4">
+      {% if payout_requests %}
+      <div class="card shadow-sm mb-3 {% if payout_requests.0.status == 'pending' %}border-success{% endif %}">
+        <div class="card-header fw-bold">🏦 Payout requests</div>
+        <div class="card-body">
+          {% for q in payout_requests %}
+          <div class="mb-3 pb-2 border-bottom">
+            <div><b>Rs. {{ q.amount|floatformat:0 }}</b> · {{ q.get_method_display }} · <span class="badge bg-{% if q.status == 'paid' %}success{% elif q.status == 'pending' %}warning text-dark{% else %}secondary{% endif %}">{{ q.get_status_display }}</span></div>
+            <small class="text-muted">{{ q.requested_at|date:"d M, h:i A" }}{% if q.account_no %} · {{ q.account_title }} · {{ q.account_no }}{% endif %}{% if q.note %} · {{ q.note }}{% endif %}{% if q.reference_no %} · ref {{ q.reference_no }}{% endif %}{% if q.reject_reason %} · {{ q.reject_reason }}{% endif %}</small>
+            {% if q.status == 'pending' %}
+            <form method="post" class="d-flex gap-2 mt-2">{% csrf_token %}
+              <input type="hidden" name="action" value="req_paid"><input type="hidden" name="request_id" value="{{ q.id }}">
+              <input class="form-control form-control-sm" name="reference" placeholder="Transaction ref (or cash)" required>
+              <button class="btn btn-success btn-sm">Paid</button>
+            </form>
+            <form method="post" class="d-flex gap-2 mt-2">{% csrf_token %}
+              <input type="hidden" name="action" value="req_reject"><input type="hidden" name="request_id" value="{{ q.id }}">
+              <input class="form-control form-control-sm" name="reason" placeholder="Reason for rejecting" required>
+              <button class="btn btn-outline-danger btn-sm">Reject</button>
+            </form>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
       <div class="card shadow-sm mb-3">
         <div class="card-header fw-bold">💵 Cash deposited by rider</div>
         <div class="card-body">

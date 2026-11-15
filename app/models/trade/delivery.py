@@ -234,6 +234,102 @@ class RiderBonus(models.Model):
         return f"{self.rider.name} {self.kind} bonus Rs.{self.amount}"
 
 
+class RiderSupportMessage(models.Model):
+    """Rider <-> admin support chat (ek rider ka ek thread)."""
+    ROLES = [('rider', 'Rider'), ('admin', 'Admin')]
+    rider = models.ForeignKey(RiderProfile, on_delete=models.CASCADE, related_name='support_messages')
+    sender_role = models.CharField(max_length=6, choices=ROLES)
+    sender = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    message = models.CharField(max_length=1000)
+    is_read = models.BooleanField(default=False, help_text="Samne wale ne parh liya")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+        indexes = [models.Index(fields=['rider', 'id'], name='app_ridsup_rider_id_idx')]
+
+    def __str__(self):
+        return f"{self.rider.name} [{self.sender_role}] {self.message[:40]}"
+
+
+class DeliveryFailure(models.Model):
+    """Rider deliver nahi kar saka (customer jawab nahi de raha / ghalat address / inkaar).
+    waiting = rider ke paas; returned = store wapas, admin ke faisle ka intezar; closed = faisla ho gaya.
+    Rider ki fee yahan likhi jati hai (kyunke dobara bhejne par DeliveryInfo saaf ho jata hai)."""
+    REASONS = [('unreachable', 'Customer is not answering'), ('wrong_address', 'Wrong or unfindable address'),
+               ('refused', 'Customer refused the order'), ('other', 'Other')]
+    STATUS = [('waiting', 'Waiting'), ('returned', 'Returned to store'), ('closed', 'Closed')]
+    delivery = models.ForeignKey('DeliveryInfo', on_delete=models.CASCADE, related_name='failures')
+    sale_order = models.ForeignKey('SaleOrder', on_delete=models.CASCADE, related_name='delivery_failures')
+    rider = models.ForeignKey(RiderProfile, on_delete=models.CASCADE, related_name='delivery_failures')
+    reason = models.CharField(max_length=15, choices=REASONS)
+    note = models.CharField(max_length=200, blank=True, default='')
+    status = models.CharField(max_length=10, choices=STATUS, default='waiting', db_index=True)
+    customer_ready = models.BooleanField(default=False)
+    reported_at = models.DateTimeField(auto_now_add=True)
+    returned_at = models.DateTimeField(null=True, blank=True)
+    rider_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    resolution = models.CharField(max_length=15, blank=True, default='',
+                                  help_text="delivered / redispatched / cancelled")
+    closed_at = models.DateTimeField(null=True, blank=True)
+    closed_by = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
+    class Meta:
+        ordering = ['-reported_at']
+        constraints = [
+            models.UniqueConstraint(fields=['delivery'], condition=models.Q(status='waiting'),
+                                    name='one_open_delivery_failure'),
+        ]
+
+    def __str__(self):
+        return f"Order {self.sale_order_id}: {self.reason} ({self.status})"
+
+
+class RiderPayoutRequest(models.Model):
+    """Rider ki 'meri kamai do' ki darkhwast. Paid karne par ek RiderSettlement(payout) banti hai."""
+    METHODS = [('bank', 'Bank transfer (IBAN)'), ('benefitpay', 'BenefitPay'), ('cash', 'Cash')]
+    STATUS = [('pending', 'Pending'), ('paid', 'Paid'), ('rejected', 'Rejected'), ('cancelled', 'Cancelled by rider')]
+    rider = models.ForeignKey(RiderProfile, on_delete=models.CASCADE, related_name='payout_requests')
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    method = models.CharField(max_length=12, choices=METHODS, default='bank')
+    account_title = models.CharField(max_length=100, blank=True, default='')
+    account_no = models.CharField(max_length=50, blank=True, default='')
+    note = models.CharField(max_length=200, blank=True, default='')
+    status = models.CharField(max_length=10, choices=STATUS, default='pending', db_index=True)
+    reject_reason = models.CharField(max_length=200, blank=True, default='')
+    reference_no = models.CharField(max_length=100, blank=True, default='')
+    requested_at = models.DateTimeField(auto_now_add=True)
+    reviewed_by = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    settlement = models.OneToOneField(RiderSettlement, null=True, blank=True, on_delete=models.SET_NULL,
+                                      related_name='payout_request')
+
+    class Meta:
+        ordering = ['-requested_at', '-id']
+        constraints = [
+            models.UniqueConstraint(fields=['rider'], condition=models.Q(status='pending'),
+                                    name='one_pending_rider_payout_request'),
+        ]
+
+    def __str__(self):
+        return f"{self.rider.name} Rs.{self.amount} ({self.status})"
+
+
+class RiderTip(models.Model):
+    """Customer ki di hui tip (delivery ke baad, wallet se). Ek order par ek hi; poori raqam rider ki kamai mein."""
+    sale_order = models.OneToOneField('SaleOrder', on_delete=models.CASCADE, related_name='rider_tip')
+    rider = models.ForeignKey(RiderProfile, on_delete=models.CASCADE, related_name='tips')
+    customer = models.ForeignKey('Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.rider.name} tip Rs.{self.amount} (order {self.sale_order_id})"
+
+
 class OrderReview(models.Model):
     """Customer ki rating: store (vendor) aur rider ke liye (delivered order par, ek dafa)."""
     sale_order = models.OneToOneField('SaleOrder', on_delete=models.CASCADE, related_name='review')
@@ -269,6 +365,7 @@ class DeliveryInfo(models.Model):
         ('picked_up', '📦 Picked Up'),
         ('in_transit', '🛵 In Transit'),
         ('delivered', '🎉 Delivered'),
+        ('returned', '↩️ Returned to store'),
         ('cancelled', '❌ Cancelled'),
     ]
     
@@ -400,6 +497,7 @@ class OrderTracking(models.Model):
         ('out_for_delivery', '🛵 Out for Delivery'),
         ('delivered', '🎉 Delivered'),
         ('picked_up', '✋ Picked Up by Customer'),
+        ('delivery_failed', '⚠️ Delivery failed'),
         ('cancelled', '❌ Cancelled'),
     ]
     

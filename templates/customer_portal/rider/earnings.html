@@ -14,6 +14,7 @@
     <div class="row"><span>Last 7 days</span><b>Rs. {{ week.earned|floatformat:0 }}</b></div>
     <div class="row"><span>Total earnings</span><b>Rs. {{ b.earned|floatformat:0 }}</b></div>
     {% if b.bonus %}<div class="row"><small>including goal bonus</small><small><b>Rs. {{ b.bonus|floatformat:0 }}</b></small></div>{% endif %}
+    {% if b.tips %}<div class="row"><small>including tips</small><small><b>Rs. {{ b.tips|floatformat:0 }}</b></small></div>{% endif %}
     <div class="row"><span>Received</span><b>Rs. {{ b.paid_out|floatformat:0 }}</b></div>
     <div class="sep"></div>
     <div class="row"><span><b>Still due to you</b></span><span class="fee">Rs. {{ b.due|floatformat:0 }}</span></div>
@@ -33,6 +34,16 @@
     <small>Limit: Rs. {{ cash.limit|floatformat:0 }}</small>{% endif %}
     <div class="cod">This cash belongs to the company — deposit it with the admin.</div>
   </div>
+
+  {% include 'customer_portal/rider/_payout.html' %}
+
+  {% if tip_list %}
+  <h3>💝 Tips from customers</h3>
+  <div class="card"><table>
+    {% for x in tip_list %}<tr><td>{{ x.created_at|date:"d M" }}<br><small style="color:#6b7280">Order #{{ x.sale_order.order_no }}</small></td>
+      <td style="text-align:right"><b>+ Rs. {{ x.amount|floatformat:0 }}</b></td></tr>{% endfor %}
+  </table></div>
+  {% endif %}
 
   {% if bonuses %}
   <h3>🏆 Bonus history</h3>

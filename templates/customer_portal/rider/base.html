@@ -91,6 +91,9 @@
   <a href="{% url 'rider_home' %}" class="{% if nav == 'orders' %}on{% endif %}"><span>🛵</span>Orders<i class="badge" id="navBadge"{% if not badge_count %} style="display:none"{% endif %}>{{ badge_count|default:0 }}</i></a>
   <a href="{% url 'rider_history' %}" class="{% if nav == 'history' %}on{% endif %}"><span>🧾</span>History</a>
   <a href="{% url 'rider_disputes' %}" class="{% if nav == 'disputes' %}on{% endif %}"><span>⚠️</span>Issues{% if dispute_count %}<i class="badge">{{ dispute_count }}</i>{% endif %}</a>
+  {% if SHOP.rider_support_chat_enabled %}
+  <a href="{% url 'rider_support' %}" class="{% if nav == 'support' %}on{% endif %}"><span>💬</span>Help{% if support_unread %}<i class="badge">{{ support_unread }}</i>{% endif %}</a>
+  {% endif %}
   {% if SHOP.rider_shift_booking_enabled %}
   <a href="{% url 'rider_shifts' %}" class="{% if nav == 'shifts' %}on{% endif %}"><span>🗓️</span>Shifts</a>
   {% endif %}

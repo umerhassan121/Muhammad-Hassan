@@ -7,7 +7,9 @@
 
 {% block content %}
 <div class="container-fluid py-3">
-  <div class="mb-2"><a class="btn btn-sm btn-outline-primary" href="{% url 'rider_shift_admin' %}">🗓️ Shifts</a></div>
+  <div class="mb-2"><a class="btn btn-sm btn-outline-primary" href="{% url 'rider_shift_admin' %}">🗓️ Shifts</a>
+    <a class="btn btn-sm {% if returns_n %}btn-danger{% else %}btn-outline-secondary{% endif %}" href="{% url 'rider_returns_admin' %}">↩️ Failed deliveries{% if returns_n %} ({{ returns_n }}){% endif %}</a>
+    <a class="btn btn-sm {% if support_n %}btn-danger{% else %}btn-outline-secondary{% endif %}" href="{% url 'rider_support_inbox' %}">💬 Support{% if support_n %} ({{ support_n }}){% endif %}</a></div>
   <div class="row g-3 mb-1">
     <div class="col-6 col-lg-3"><div class="card shadow-sm"><div class="card-body py-2">
       <div class="text-muted small">COD cash with riders</div><div class="h4 mb-0 text-danger">Rs. {{ total_cash|floatformat:0 }}</div></div></div></div>
@@ -74,6 +76,7 @@
                 <td class="text-end {% if r.bal.due > 0 %}text-primary fw-bold{% endif %}">Rs. {{ r.bal.due|floatformat:0 }}</td>
                 <td class="text-end text-nowrap">
                   <a class="btn btn-sm btn-outline-primary" href="{% url 'rider_detail' r.id %}">Account</a>
+                  {% if r.pending_payout %}<a class="btn btn-sm btn-success" href="{% url 'rider_detail' r.id %}">🏦 Payout request</a>{% endif %}
                   <a class="btn btn-sm {% if r.pending_docs %}btn-warning{% else %}btn-outline-dark{% endif %}" href="{% url 'rider_review' r.id %}">📄 Docs</a>
                   <form method="post" class="d-inline">{% csrf_token %}
                     <input type="hidden" name="action" value="toggle"><input type="hidden" name="rider_id" value="{{ r.id }}">

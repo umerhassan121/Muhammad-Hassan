@@ -6,6 +6,10 @@
     <strong>🛵 Rider live location</strong>
     <small id="liveMapAge" style="color:#6b7280"></small>
   </div>
+  <div id="liveEta" style="display:none;margin-bottom:10px;padding:10px 12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px">
+    <div id="liveEtaMain" style="font-size:18px;font-weight:800;color:#c2410c"></div>
+    <div id="liveEtaSub" style="font-size:12px;color:#6b7280;margin-top:2px"></div>
+  </div>
   <div id="liveMap" style="height:260px;border-radius:14px"></div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -14,11 +18,27 @@
   {% if live_token %}var api = "{% url 'track_live_public' %}?t={{ live_token|urlencode }}";
   {% else %}var api = "{% url 'customer_rider_location' order.id %}";{% endif %}
   var map=null, marker=null, home=null, fitted=false;
+  var T = {% if LANG_CODE == 'ur' %}{now:'رائیڈر پہنچنے والا ہے', inn:'تقریباً', min:'منٹ میں پہنچے گا', pickup:'رائیڈر آپ کا آرڈر لینے جا رہا ہے', road:'رائیڈر آپ کی طرف آ رہا ہے', at:'تقریباً', approx:'اندازاً', away:'دور'}
+          {% else %}{now:'Your rider is almost there', inn:'Arriving in about', min:'min', pickup:'Your rider is on the way to pick up your order', road:'Your rider is on the way to you', at:'around', approx:'estimate', away:'away'}{% endif %};
+  function fmtKm(m){ return m < 1000 ? (Math.round(m/10)*10) + ' m' : (m/1000).toFixed(1) + ' km'; }
+  function showEta(e){
+    var box=document.getElementById('liveEta');
+    if(!e){ box.style.display='none'; return; }
+    var main = e.arriving ? T.now : (T.inn + ' ' + e.minutes + ' ' + T.min);
+    var sub = [e.stage === 'pickup' ? T.pickup : T.road];
+    if(!e.arriving && e.clock) sub.push(T.at + ' ' + e.clock);
+    if(e.stage === 'delivery' && !e.arriving) sub.push(fmtKm(e.dist_m) + ' ' + T.away);
+    if(e.approx) sub.push(T.approx);
+    document.getElementById('liveEtaMain').textContent = main;
+    document.getElementById('liveEtaSub').textContent = sub.join(' · ');
+    box.style.display='block';
+  }
   function tick(){
     fetch(api,{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(d){
       var card=document.getElementById('liveMapCard');
       if(!d.active){ card.style.display='none'; return; }
       card.style.display='block';
+      showEta(d.eta);
       var ll=[d.lat,d.lng];
       if(!map){
         map=L.map('liveMap').setView(ll,16);

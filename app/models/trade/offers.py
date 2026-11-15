@@ -27,6 +27,7 @@ class WalletTransaction(models.Model):
         ('referral', 'Referral reward (dost laaya)'),
         ('refbonus', 'Referral welcome bonus'),
         ('giftcard', 'Gift card redeem'),
+        ('tip', 'Rider ko tip'),
     ]
 
     customer = models.ForeignKey('Customer', on_delete=models.CASCADE, related_name='wallet_transactions')

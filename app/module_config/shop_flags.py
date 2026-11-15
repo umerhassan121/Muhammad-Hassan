@@ -60,7 +60,13 @@ FLAGS = {
     'rider_shift_required_to_go_online': (False, ''),
     'rider_offer_alert_enabled':     (True,  ''),
     'rider_hotspots_enabled':        (True,  'The demand map is currently unavailable.'),
+    'rider_inapp_nav_enabled':       (True,  'In-app navigation is currently unavailable. Please use Google Maps.'),
+    'rider_batch_nav_enabled':       (True,  'Batch navigation is currently unavailable. Please use Google Maps.'),
     'rider_proof_photo_required':    (False, ''),
+    'rider_delivery_otp_required':   (False, ''),
+    'rider_payout_request_enabled':  (True,  'Payout requests are currently unavailable.'),
+    'rider_support_chat_enabled':    (True,  'Support chat is currently unavailable.'),
+    'rider_tips_enabled':            (True,  'Tipping riders is currently unavailable.'),
     'rider_register_enabled':        (True,  'New rider registration is currently closed.'),
     'rider_auto_approve':            (False, ''),
 }

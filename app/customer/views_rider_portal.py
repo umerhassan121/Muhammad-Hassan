@@ -39,6 +39,7 @@ from . import batching
 from . import demand
 from . import goals
 from . import rider_gate
+from . import rider_nav
 from .views_reviews import rider_rating
 from .views_customer_auth import get_client_ip, is_valid_phone, normalize_phone, safe_login
 
@@ -109,9 +110,13 @@ def rider_balances(rider):
     st = {r['kind']: _D(r['t']) for r in rider.settlements.values('kind').annotate(t=Sum('amount'))}
     cash, fees = _D(d['cash']), _D(d['earned'])
     bonus = _D(rider.bonuses.aggregate(t=Sum('amount'))['t'])
-    earned = fees + bonus
+    tips = _D(rider.tips.aggregate(t=Sum('amount'))['t'])
+    ffees = _D(rider.delivery_failures.filter(status__in=('returned', 'closed'), returned_at__isnull=False)
+               .aggregate(t=Sum('rider_fee'))['t'])
+    fees += ffees
+    earned = fees + bonus + tips
     return {
-        'bonus': bonus, 'fees': fees,
+        'bonus': bonus, 'fees': fees, 'tips': tips,
         'deliveries': d['n'] or 0,
         'cash_collected': cash,
         'cash_deposited': st.get('cash_in', Decimal('0')),
@@ -125,7 +130,9 @@ def rider_balances(rider):
 def period_stats(rider, since_date):
     a = DeliveryInfo.objects.filter(rider=rider, status='delivered', delivered_at__date__gte=since_date)\
         .aggregate(n=Count('id'), earned=Sum('rider_fee'))
-    return {'deliveries': a['n'] or 0, 'earned': _D(a['earned'])}
+    tips = _D(rider.tips.filter(created_at__date__gte=since_date).aggregate(t=Sum('amount'))['t'])
+    ff = _D(rider.delivery_failures.filter(returned_at__date__gte=since_date).aggregate(t=Sum('rider_fee'))['t'])
+    return {'deliveries': a['n'] or 0, 'earned': _D(a['earned']) + tips + ff}
 
 
 def _setting_num(name):
@@ -228,8 +235,14 @@ def _card(di):
     digits = ''.join(ch for ch in phone if ch.isdigit())
     cust_addr = getattr(cust, 'address', '') or ''
     nav_leg, nav = _nav_for_leg(di, o, store_addr, cust_addr)
+    from . import delivery_returns
+    fail = delivery_returns.open_failure(di) if di.status in ('picked_up', 'in_transit') else None
+    fail_left = delivery_returns.seconds_left(fail) if fail else 0
     return {
+        'fail': fail, 'fail_min': -(-fail_left // 60), 'fail_left': fail_left,
+        'fail_reasons': delivery_returns.REASONS,
         'nav_leg': nav_leg, 'nav': nav,
+        'nav_inapp': rider_nav.leg_dest(di)['lat'] is not None,
         'di': di, 'order': o, 'items': list(o.items.all()),
         'store': store_orders.store_name(o.vendor_id),
         'store_phone': getattr(o.vendor, 'contact_number', '') if o.vendor_id else '',
@@ -260,7 +273,7 @@ def _batch_info(o):
     s_lat, s_lng = dispatch._store_coords(o)
     cust = o.customer
     return {
-        'order_no': o.order_no, 'vendor_id': o.vendor_id,
+        'order_no': o.order_no, 'order_id': o.id, 'vendor_id': o.vendor_id,
         'store_name': store_orders.store_name(o.vendor_id),
         'store_ll': _ll(s_lat, s_lng),
         'store_addr': getattr(o.vendor, 'address', '') if o.vendor_id else '',
@@ -441,6 +454,11 @@ def _rider_ctx(request, nav, **extra):
     ctx = {'rider': rider, 'nav': nav, 'company_name': _company_name(),
            'active_count': active_n, 'badge_count': active_n + offer_n,
            'dispute_count': _dispute_pending(rider)}
+    try:
+        from .rider_support import unread_for_rider
+        ctx['support_unread'] = unread_for_rider(rider)
+    except Exception:
+        ctx['support_unread'] = 0
     ctx.update(extra)
     return ctx
 
@@ -526,12 +544,21 @@ def _f(v):
 @rider_login_required
 def rider_history(request):
     rider = request.user.rider_profile
-    qs = (DeliveryInfo.objects.filter(rider=rider, status__in=['delivered', 'cancelled'], sale_order__isnull=False)
+    qs = (DeliveryInfo.objects.filter(rider=rider, status__in=['delivered', 'returned', 'cancelled'], sale_order__isnull=False)
           .select_related('sale_order', 'sale_order__customer', 'sale_order__vendor')
           .order_by('-delivered_at', '-assigned_at')[:50])
     rows = [{'di': d, 'order': d.sale_order, 'store': store_orders.store_name(d.sale_order.vendor_id),
              'total': store_orders.order_cash_due(d.sale_order)} for d in qs]
     return render(request, 'customer_portal/rider/history.html', _rider_ctx(request, 'history', rows=rows))
+
+
+def _payout_ctx(rider):
+    from . import rider_payouts
+    from ..models import RiderPayoutRequest
+    reqs = list(rider.payout_requests.all()[:10])
+    return {'on': shop_flag('rider_payout_request_enabled'), 's': rider_payouts.summary(rider),
+            'pending': next((r for r in reqs if r.status == 'pending'), None),
+            'methods': RiderPayoutRequest.METHODS, 'history': reqs}
 
 
 @rider_login_required
@@ -547,6 +574,8 @@ def rider_earnings(request):
         rating=rider_rating(rider),
         goal_list=_goals_ctx(rider), cash=_cash_ctx(rider),
         bonuses=list(rider.bonuses.all()[:10]),
+        tip_list=list(rider.tips.select_related('sale_order')[:10]),
+        payout=_payout_ctx(rider),
         settlements=list(rider.settlements.all()[:20])))
 
 
@@ -734,7 +763,7 @@ def _clean_proof_photo(f):
 def rider_order_action(request, pk, action):
     """action: pickup | deliver"""
     rider = request.user.rider_profile
-    if action not in ('pickup', 'deliver'):
+    if action not in ('pickup', 'deliver', 'fail', 'return'):
         messages.error(request, '❌ Invalid action.')
         return redirect('rider_home')
 
@@ -759,9 +788,28 @@ def rider_order_action(request, pk, action):
                                            {'order_no': order.order_no, 'rider': rider.name},
                                            f'/shop/order/{order.id}/')
                 messages.success(request, f'📦 Order #{order.order_no}: items picked up. Now go to the customer.')
+            elif action in ('fail', 'return'):
+                from . import delivery_returns
+                if order.status != 'ready':
+                    raise store_orders.OrderActionError('This order is no longer active.')
+                try:
+                    if action == 'fail':
+                        delivery_returns.report(order, di, rider, request.POST.get('reason'), request.POST.get('note'))
+                        messages.warning(request, f'⚠️ Order #{order.order_no}: problem reported. The customer was notified. '
+                                                  'Wait for them, or return the order to the store after the waiting time.')
+                    else:
+                        delivery_returns.mark_returned(order, di, rider)
+                        messages.success(request, f'↩️ Order #{order.order_no} returned to the store. Thank you.')
+                except delivery_returns.ReturnError as exc:
+                    raise store_orders.OrderActionError(str(exc))
             else:
                 if di.status not in ('picked_up', 'in_transit') or order.status != 'ready':
                     raise store_orders.OrderActionError('Please tap "Picked up" first.')
+                if shop_flag('rider_delivery_otp_required'):
+                    from . import delivery_otp
+                    ok, why = delivery_otp.check(order, request.POST.get('delivery_otp'))
+                    if not ok:
+                        raise store_orders.OrderActionError(why)
                 proof = _clean_proof_photo(request.FILES.get('proof_photo'))
                 if proof is None and shop_flag('rider_proof_photo_required'):
                     raise store_orders.OrderActionError('A delivery photo is required before marking the order as delivered.')
@@ -777,6 +825,8 @@ def rider_order_action(request, pk, action):
                 di.delivery_notes = (f'COD cash rider ne liya: Rs. {total:,.0f}' if is_cod
                                      else 'Online payment - no cash collected')
                 di.save()
+                from . import delivery_returns
+                delivery_returns.close_open(di, 'delivered')
                 store_orders.apply_vendor_action(order, 'delivered', user=request.user)
                 _track(order, 'delivered', 'Delivered',
                        f'Rider {rider.name} delivered the order.', request.user, rider)
@@ -832,6 +882,11 @@ def vendor_assign_rider(request, pk):
 # ============================================
 # ADMIN: riders manage + hisab
 # ============================================
+
+def _support_n():
+    from .rider_support import unread_for_admin
+    return unread_for_admin()
+
 
 def _admin_only(view):
     @wraps(view)
@@ -906,7 +961,9 @@ def rider_manage(request):
         r.live = bool(r.is_online and r.last_seen_at and r.last_seen_at >= online_cut)
         r.rating = rider_rating(r)
         r.pending_docs = r.documents.filter(status='pending').count()
-    from ..models import CustomerOTP
+        r.pending_payout = r.payout_requests.filter(status='pending').exists()
+    from ..models import CustomerOTP, DeliveryFailure
+    returns_n = DeliveryFailure.objects.filter(status__in=('waiting', 'returned')).count()
     pending_resets = []
     by_phone = {r.phone: r for r in riders}
     for otp in CustomerOTP.objects.filter(purpose='rider_reset', is_used=False,
@@ -916,6 +973,8 @@ def rider_manage(request):
             pending_resets.append({'rider': rider, 'code': otp.otp_code, 'expires_at': otp.expires_at})
     return render(request, 'customer_portal/rider/manage.html', {
         'pending_resets': pending_resets,
+        'returns_n': returns_n,
+        'support_n': _support_n(),
         'riders': riders,
         'total_cash': sum((r.bal['cash_in_hand'] for r in riders), Decimal('0')),
         'total_due': sum((r.bal['due'] for r in riders), Decimal('0')),
@@ -935,6 +994,20 @@ def rider_detail(request, pk):
                 rider.per_delivery_fee = fee
                 rider.save(update_fields=['per_delivery_fee'])
                 messages.success(request, f'✅ Fee set to Rs. {fee:,.0f} per delivery (applies to new orders).')
+        elif action in ('req_paid', 'req_reject'):
+            from . import rider_payouts
+            try:
+                rid = int(request.POST.get('request_id') or 0)
+                if not rider.payout_requests.filter(pk=rid).exists():
+                    raise rider_payouts.PayoutError('Request not found.')
+                if action == 'req_paid':
+                    req = rider_payouts.mark_paid(rid, request.user, request.POST.get('reference'))
+                    messages.success(request, f'✅ Payout of Rs. {req.amount:,.0f} marked as paid ({rider.name}).')
+                else:
+                    rider_payouts.reject(rid, request.user, request.POST.get('reason'))
+                    messages.success(request, 'Request rejected.')
+            except (rider_payouts.PayoutError, ValueError) as exc:
+                messages.error(request, f'❌ {exc}')
         elif action in ('cash_in', 'payout'):
             amount = _money(request.POST.get('amount'))
             bal = rider_balances(rider)
@@ -957,4 +1030,5 @@ def rider_detail(request, pk):
         'rating': rider_rating(rider),
         'reviews': rider.reviews.filter(rider_rating__isnull=False).select_related('sale_order')[:10],
         'settlements': rider.settlements.select_related('created_by')[:30],
+        'payout_requests': list(rider.payout_requests.all()[:15]),
     })

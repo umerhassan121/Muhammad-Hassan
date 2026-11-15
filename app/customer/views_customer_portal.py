@@ -2036,6 +2036,31 @@ def my_orders(request):
 # ============================================
 
 @customer_login_required
+def _delivery_otp_for(order, rider_di):
+    """Customer ko dikhane wala delivery code: switch ON, rider ka order chal raha ho (abhi deliver nahi hua)."""
+    if not shop_flag('rider_delivery_otp_required'):
+        return ''
+    if not rider_di or rider_di.status not in ('assigned', 'picked_up', 'in_transit'):
+        return ''
+    from . import delivery_otp
+    return delivery_otp.code_for(order)
+
+
+def _tip_ctx(order, customer, rider_di):
+    """Order page par tip ka card: dena ho to presets + wallet balance, de chuka ho to raqam."""
+    from . import rider_tips
+    from .offers import wallet_balance
+    from ..models import RiderTip
+    out = {'tip': None, 'can_tip': False, 'tip_presets': rider_tips.PRESETS, 'tip_wallet': None}
+    if not rider_di or rider_di.status != 'delivered':
+        return out
+    out['tip'] = RiderTip.objects.filter(sale_order=order).first()
+    if out['tip'] is None and rider_tips.enabled():
+        out['can_tip'] = True
+        out['tip_wallet'] = wallet_balance(customer)
+    return out
+
+
 def order_detail_customer(request, order_id):
     if not hasattr(request.user, 'customer_profile'):
         messages.error(request, 'Access denied')
@@ -2104,6 +2129,9 @@ def order_detail_customer(request, order_id):
         'can_review': order.status == 'delivered' and review is None and (is_store_order or rider_di is not None),
         'review_rider': rider_di.rider if (rider_di and rider_di.status == 'delivered') else None,
         'rider_di': rider_di,
+        'delivery_otp': _delivery_otp_for(order, rider_di),
+        **_tip_ctx(order, customer, rider_di),
+        'failure': order.delivery_failures.exclude(status='closed').first(),
         'dispute': dispute,
         'can_dispute': can_dispute,
         'dispute_reasons': OrderDispute.REASON_CHOICES,

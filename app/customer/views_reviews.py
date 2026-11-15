@@ -43,6 +43,40 @@ def rider_rating(rider):
     return rating_summary(OrderReview.objects.filter(rider=rider), 'rider_rating')
 
 
+@customer_login_required
+@require_POST
+def tip_rider(request, order_id):
+    """Delivery ke baad rider ko tip (wallet se, ek order par ek dafa)."""
+    from . import rider_tips
+    if not hasattr(request.user, 'customer_profile'):
+        messages.error(request, 'Access denied')
+        return redirect('shop_home')
+    back = redirect('order_detail_customer', order_id=order_id)
+    if not rider_tips.enabled():
+        messages.error(request, 'Tipping riders is currently unavailable.')
+        return back
+    customer = request.user.customer_profile.customer
+    order = get_object_or_404(SaleOrder, id=order_id, customer=customer)
+    if order.status not in REVIEWABLE:
+        messages.error(request, '❌ You can tip only after the order is delivered.')
+        return back
+    di = DeliveryInfo.objects.filter(sale_order=order, status='delivered', rider__isnull=False).select_related('rider', 'rider__user').first()
+    if not di:
+        messages.error(request, '❌ This order has no rider to tip.')
+        return back
+    try:
+        tip = rider_tips.give_tip(order, customer, di.rider,
+                                   request.POST.get('amount') or request.POST.get('custom'))
+    except rider_tips.TipError as exc:
+        messages.error(request, f'❌ {exc}')
+        return back
+    store_orders._notify(di.rider.user, f'💝 Tip: Rs. {tip.amount:,.0f}',
+                         f'Customer ne order #{order.order_no} par aap ko Rs. {tip.amount:,.0f} tip di.',
+                         '/shop/rider/earnings/', 'success')
+    messages.success(request, f'💝 Thank you! Rs. {tip.amount:,.0f} tip sent to your rider.')
+    return back
+
+
 @flag_required('customer_can_rate_orders')
 @customer_login_required
 @require_POST

@@ -1,0 +1,52 @@
+<style>
+  .sc-box{display:flex;flex-direction:column;height:60vh;min-height:320px;background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);overflow:hidden}
+  .sc-list{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px;background:#f3f4f6}
+  .sc-m{max-width:80%;padding:8px 11px;border-radius:14px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+  .sc-m.me{align-self:flex-end;background:#2563eb;color:#fff;border-bottom-right-radius:4px}
+  .sc-m.them{align-self:flex-start;background:#fff;color:#111;border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .sc-m small{display:block;opacity:.65;font-size:10px;margin-top:2px;text-align:right}
+  .sc-day{align-self:center;font-size:11px;color:#6b7280;margin:4px 0}
+  .sc-form{display:flex;gap:8px;padding:8px;border-top:1px solid #e5e7eb;background:#fff}
+  .sc-form input{flex:1;border:1px solid #d1d5db;border-radius:20px;padding:9px 14px;font-size:15px}
+  .sc-form button{border:0;background:#2563eb;color:#fff;border-radius:20px;padding:0 18px;font-weight:700}
+  .sc-empty{margin:auto;color:#6b7280;font-size:14px;text-align:center}
+</style>
+<div class="sc-box">
+  <div class="sc-list" id="scList"><div class="sc-empty" id="scEmpty">{{ chat_empty|default:"No messages yet. Write to us below." }}</div></div>
+  <form class="sc-form" id="scForm" autocomplete="off">
+    <input id="scInput" maxlength="1000" placeholder="Write a message…" required>
+    <button type="submit">Send</button>
+  </form>
+</div>
+<input type="hidden" id="scCsrf" value="{{ csrf_token }}">
+<script>
+(function(){
+  var LIST='{{ chat_list_url }}', SEND='{{ chat_send_url }}';
+  var box=document.getElementById('scList'), empty=document.getElementById('scEmpty');
+  var form=document.getElementById('scForm'), input=document.getElementById('scInput');
+  var csrf=document.getElementById('scCsrf').value, last=0, lastDay='', busy=false;
+  function add(m){
+    if(m.id<=last) return; last=m.id;
+    if(empty){empty.remove();empty=null;}
+    if(m.day!==lastDay){lastDay=m.day;var d=document.createElement('div');d.className='sc-day';d.textContent=m.day;box.appendChild(d);}
+    var el=document.createElement('div');el.className='sc-m '+(m.mine?'me':'them');
+    el.appendChild(document.createTextNode(m.text));
+    var t=document.createElement('small');t.textContent=m.time;el.appendChild(t);box.appendChild(el);
+  }
+  function poll(){
+    if(busy||document.hidden) return; busy=true;
+    fetch(LIST+(last?('?after='+last):''),{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){
+      if(d&&d.success&&d.messages.length){var atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80||!last;
+        d.messages.forEach(add); if(atEnd) box.scrollTop=box.scrollHeight;}
+    }).catch(function(){}).then(function(){busy=false;});
+  }
+  form.addEventListener('submit',function(e){
+    e.preventDefault(); var text=input.value.trim(); if(!text) return; input.value='';
+    fetch(SEND,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},
+      body:JSON.stringify({message:text})}).then(function(r){return r.json();}).then(function(d){
+      if(d.success){add(d.message);box.scrollTop=box.scrollHeight;}else{alert(d.message||'Could not send.');input.value=text;}
+    }).catch(function(){alert('Network error. Please try again.');input.value=text;});
+  });
+  poll(); setInterval(poll,4000); document.addEventListener('visibilitychange',poll);
+})();
+</script>

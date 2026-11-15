@@ -8,6 +8,7 @@ Live rider tracking (Talabat jaisa map).
 
 Privacy: location sirf tab milti hai jab delivery chal rahi ho (assigned / picked_up / in_transit).
 """
+import logging
 import math
 from datetime import datetime, timezone as dt_timezone
 from decimal import Decimal
@@ -19,7 +20,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from ..models import DeliveryInfo, RiderProfile, SaleOrder
-from . import drop_pin, location_sync
+from . import delivery_eta, drop_pin, location_sync
 from .views_rider_portal import ACTIVE_STATUSES, rider_login_required
 
 MIN_SECONDS_BETWEEN_UPDATES = 3
@@ -90,6 +91,12 @@ def _live_payload(order):
     if order.delivery_lat is not None and order.delivery_lng is not None:
         data['dest_lat'] = float(order.delivery_lat)
         data['dest_lng'] = float(order.delivery_lng)
+    try:                      # ETA ki kharabi se tracking band nahi honi chahiye
+        eta = delivery_eta.for_delivery(di, order, rider)
+        if eta:
+            data['eta'] = eta
+    except Exception:
+        logging.getLogger(__name__).warning('delivery ETA failed for order %s', order.pk, exc_info=True)
     return data
 
 

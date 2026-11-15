@@ -117,6 +117,43 @@
     </div>
     {% endif %}
 
+    {% if failure %}
+    <div class="card border-0 shadow-sm mb-3" style="border-left:4px solid #dc2626 !important"><div class="card-body py-3">
+      {% if failure.status == 'waiting' %}
+        <div class="fw-semibold mb-1">⚠️ {% if LANG_CODE == 'ur' %}رائیڈر آپ تک پہنچ نہیں سکا{% else %}Your rider could not deliver{% endif %}: {{ failure.get_reason_display }}</div>
+        {% if rider_di.rider %}<div class="small mb-2">{% if LANG_CODE == 'ur' %}رائیڈر سے رابطہ کریں{% else %}Please contact the rider{% endif %}: <a href="tel:{{ rider_di.rider.phone }}">📞 {{ rider_di.rider.phone }}</a></div>{% endif %}
+        {% if failure.customer_ready %}<div class="small text-success">✅ {% if LANG_CODE == 'ur' %}آپ نے بتا دیا کہ آپ تیار ہیں{% else %}You told the rider you are ready.{% endif %}</div>
+        {% else %}<form method="post" action="{% url 'customer_ready_for_rider' order.id %}">{% csrf_token %}
+          <button class="btn btn-primary btn-sm">🙋 {% if LANG_CODE == 'ur' %}میں تیار ہوں{% else %}I am ready{% endif %}</button></form>{% endif %}
+      {% else %}
+        ↩️ {% if LANG_CODE == 'ur' %}آپ کا آرڈر سٹور واپس چلا گیا ہے۔ ہماری ٹیم آپ سے رابطہ کرے گی۔{% else %}Your order was returned to the store. Our team will contact you.{% endif %}
+      {% endif %}
+    </div></div>
+    {% endif %}
+
+    {% if tip or can_tip %}
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body py-3">
+      {% if tip %}
+        💝 {% if LANG_CODE == 'ur' %}آپ نے رائیڈر کو ٹپ دی{% else %}You tipped your rider{% endif %}: <b>Rs. {{ tip.amount|floatformat:0 }}</b>
+      {% else %}
+        <div class="fw-semibold mb-2">💝 {% if LANG_CODE == 'ur' %}رائیڈر کو ٹپ دیں{% else %}Tip your rider{% endif %}
+          <small class="text-muted fw-normal">· {% if LANG_CODE == 'ur' %}والٹ{% else %}Wallet{% endif %}: Rs. {{ tip_wallet|floatformat:0 }}</small></div>
+        <form method="post" action="{% url 'tip_rider' order.id %}" class="d-flex flex-wrap gap-2 align-items-center">{% csrf_token %}
+          {% for p in tip_presets %}<button type="submit" name="amount" value="{{ p }}" class="btn btn-outline-primary btn-sm">Rs. {{ p }}</button>{% endfor %}
+          <input type="number" name="custom" min="1" step="1" inputmode="numeric" placeholder="{% if LANG_CODE == 'ur' %}دوسری رقم{% else %}Other{% endif %}" class="form-control form-control-sm" style="width:90px">
+          <button type="submit" class="btn btn-primary btn-sm">{% if LANG_CODE == 'ur' %}بھیجیں{% else %}Send{% endif %}</button>
+        </form>
+      {% endif %}
+    </div></div>
+    {% endif %}
+
+    {% if delivery_otp %}
+    <div class="card border-0 shadow-sm mb-3" style="border-left:4px solid #f59e0b !important"><div class="card-body py-3 text-center">
+        <div class="small text-muted">🔑 {% if LANG_CODE == 'ur' %}ڈیلیوری کوڈ — صرف رائیڈر کو سامان وصول کرتے وقت بتائیں{% else %}Delivery code — tell it to the rider only when you receive your order{% endif %}</div>
+        <div style="font-size:2rem;font-weight:800;letter-spacing:.5rem">{{ delivery_otp }}</div>
+    </div></div>
+    {% endif %}
+
     {% if review_rider or rider_di %}
     {% if rider_di.rider %}
     <div class="card border-0 shadow-sm mb-3"><div class="card-body py-3">

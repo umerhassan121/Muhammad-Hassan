@@ -24,7 +24,10 @@
         <small>({% for n in s.orders %}#{{ n }}{% if not forloop.last %}, {% endif %}{% endfor %})</small></li>
       {% endfor %}
     </ol>
-    {% if plan.google %}<div class="acts" style="margin-top:6px"><a class="btn o" href="{{ plan.google }}" target="_blank" rel="noopener">🗺️ Full route in Google Maps</a></div>{% endif %}
+    <div class="acts" style="margin-top:8px">
+      {% if SHOP.rider_inapp_nav_enabled and SHOP.rider_batch_nav_enabled %}<a class="btn o" href="{% url 'rider_batch_navigate' %}">🧭 Start batch navigation</a>{% endif %}
+      {% if plan.google %}<a class="btn l" href="{{ plan.google }}" target="_blank" rel="noopener">🗺️ Google Maps</a>{% endif %}
+    </div>
   </div>
   {% endif %}
   {% for r in mine %}
@@ -50,6 +53,7 @@
     <div class="navbox">
       <div class="navttl">🧭 {% if r.nav_leg == 'store' %}Route to the store{% else %}Route to the customer{% endif %}</div>
       <div class="acts" style="margin-top:6px">
+        {% if SHOP.rider_inapp_nav_enabled and r.nav_inapp %}<a class="btn" href="{% url 'rider_navigate' r.order.id %}">📍 Navigate in app</a>{% endif %}
         <a class="btn o" href="{{ r.nav.google }}" target="_blank" rel="noopener">🗺️ Google Maps</a>
         <a class="btn" style="background:#33ccff;color:#05263a" href="{{ r.nav.waze }}" target="_blank" rel="noopener">🚗 Waze</a>
       </div>
@@ -69,6 +73,10 @@
         <form method="post" enctype="multipart/form-data" action="{% url 'rider_order_action' r.order.id 'deliver' %}" style="flex:1"
               onsubmit="return confirm('Order handed to the customer{% if r.is_cod %} and Rs. {{ r.total|floatformat:0 }} cash collected{% endif %}?');">{% csrf_token %}
           <div class="proof">
+            {% if SHOP.rider_delivery_otp_required %}
+            <label class="proof-lbl">🔑 Delivery code <b style="color:#dc2626">*</b> <small>(ask the customer)</small></label>
+            <input type="text" name="delivery_otp" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required placeholder="4-digit code" class="proof-in">
+            {% endif %}
             <label class="proof-lbl">📸 Delivery photo{% if SHOP.rider_proof_photo_required %} <b style="color:#dc2626">*</b>{% else %} <small>(optional)</small>{% endif %}</label>
             <input type="file" name="proof_photo" accept="image/*" capture="environment"{% if SHOP.rider_proof_photo_required %} required{% endif %} class="proof-in">
             <input type="text" name="receiver_name" maxlength="100" placeholder="Who received the order? (name, optional)" class="proof-in">
@@ -76,6 +84,29 @@
           <button class="btn">🎉 Delivered{% if r.is_cod %} / Cash collected{% endif %}</button></form>
       {% endif %}
     </div>
+    {% if r.di.status == 'picked_up' or r.di.status == 'in_transit' %}
+    <div class="sep"></div>
+    {% if r.fail %}
+      <div class="cod">⚠️ Problem reported: <b>{{ r.fail.get_reason_display }}</b>
+        {% if r.fail.customer_ready %}<br>🙋 The customer says they are ready — please deliver.
+        {% elif r.fail_left > 0 %}<br>⏳ Wait {{ r.fail_min }} more minute(s) for the customer, then you can return the order.
+        {% else %}<br>You can now return the order to the store.{% endif %}</div>
+      {% if not r.fail.customer_ready and r.fail_left <= 0 %}
+      <form method="post" action="{% url 'rider_order_action' r.order.id 'return' %}" style="margin-top:8px"
+            onsubmit="return confirm('Take this order back to the store?');">{% csrf_token %}
+        <button class="btn l">↩️ Return to store</button></form>
+      {% endif %}
+    {% else %}
+      <details><summary class="btn l s" style="list-style:none;cursor:pointer">⚠️ Can't deliver</summary>
+        <form method="post" action="{% url 'rider_order_action' r.order.id 'fail' %}" style="margin-top:8px">{% csrf_token %}
+          <select name="reason" class="proof-in" required>
+            {% for k, label in r.fail_reasons %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+          </select>
+          <input type="text" name="note" maxlength="200" class="proof-in" placeholder="Note (required for Other)">
+          <button class="btn o">Report problem</button>
+        </form></details>
+    {% endif %}
+    {% endif %}
   </div>
   {% empty %}
     <div class="card empty">You have no orders right now.</div>
