@@ -1,6 +1,6 @@
-{# Rider ka phone apni location server ko bhejta hai (sirf online + active order ke dauran).
+{% comment %} Rider ka phone apni location server ko bhejta hai (sirf online + active order ke dauran).
    Internet na ho to point IndexedDB queue mein jati hai aur wapas aane par (Background Sync / online event) bheji jati hai.
-   Battery saver: kam GPS power, kam baar bhejna, screen jagaye rakhna band. #}
+   Battery saver: kam GPS power, kam baar bhejna, screen jagaye rakhna band. {% endcomment %}
 <script>
 (function(){
   if(!('geolocation' in navigator)) return;

@@ -24363,3 +24363,7 @@ WARNING 2026-11-09 10:09:37,135 log Not Found: /media/products/1000659654.webp
 WARNING 2026-11-09 10:09:37,916 log Not Found: /media/products/1000659649.webp
 WARNING 2026-11-09 10:09:38,005 log Not Found: /media/products/1000508223.webp
 WARNING 2026-11-09 10:09:39,359 log Not Found: /sw.js
+INFO 2026-11-15 06:19:01,353 signals ✅ All signals loaded successfully
+INFO 2026-11-15 06:19:02,412 apps AXES: BEGIN version 8.3.1, blocking by ip_address
+INFO 2026-11-15 06:19:52,600 signals ✅ All signals loaded successfully
+INFO 2026-11-15 06:19:52,883 apps AXES: BEGIN version 8.3.1, blocking by ip_address
