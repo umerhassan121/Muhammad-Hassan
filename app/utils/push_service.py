@@ -154,29 +154,138 @@ def _profile(url, kind=None, actions=None):
     }
 
 
-def send_push(user, title, body='', url=None, kind=None, actions=None):
-    """User ke saare registered browsers/phones ko push. Kabhi exception nahi uthata."""
+# ---- Native Android app (Capacitor + Firebase Cloud Messaging) -------------------------------------
+# Setup: GitHub secret FIREBASE_SERVICE_ACCOUNT_BASE64 (service account JSON ka base64) + pip install firebase-admin.
+# Na ho to ye hissa chupchap kuch nahi karta; Web Push pehle jaisa chalta rahta hai.
+_FCM_APP = None
+
+
+def _service_account_info():
+    """Service account JSON (dict). Env: FIREBASE_SERVICE_ACCOUNT_BASE64 ya seedha FIREBASE_SERVICE_ACCOUNT_JSON."""
+    import base64
+    raw_json = _cfg('FIREBASE_SERVICE_ACCOUNT_JSON')
+    if raw_json:
+        return json.loads(raw_json)
+    b64 = ''.join(_cfg('FIREBASE_SERVICE_ACCOUNT_BASE64').split()).strip('"')
+    if not b64:
+        return None
+    return json.loads(base64.b64decode(b64).decode('utf-8'))
+
+
+def fcm_is_configured():
+    if not (_cfg('FIREBASE_SERVICE_ACCOUNT_BASE64') or _cfg('FIREBASE_SERVICE_ACCOUNT_JSON')):
+        return False
     try:
-        if not user or not is_configured() or not _enabled():
+        import firebase_admin  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
+def _fcm_app():
+    """firebase_admin app (ek baar banta hai). Kharab key ho to None."""
+    global _FCM_APP
+    if _FCM_APP is not None:
+        return _FCM_APP
+    try:
+        import firebase_admin
+        from firebase_admin import credentials
+        info = _service_account_info()
+        if not info:
+            return None
+        _FCM_APP = firebase_admin.initialize_app(credentials.Certificate(info), name='shop-push')
+        return _FCM_APP
+    except Exception as exc:
+        logger.error('FCM init error: %s', exc)
+        return None
+
+
+def fcm_message_parts(title, body, url, prof):
+    """Pure: (notification dict, data dict, android dict) - FCM message ke hisse (firebase ke bagair test ho sakta hai).
+    urgent (naya order) -> 'orders' channel (high importance, awaaz) + ttl 10 min; baqi -> 'general' channel."""
+    urgent = bool(prof.get('urgent'))
+    notification = {'title': str(title)[:120], 'body': str(body or '')[:300]}
+    data = {'url': str(url or '/shop/rider/')[:300], 'kind': str(prof.get('kind') or ''), 'tag': str(prof.get('tag') or '')[:100]}
+    android = {
+        'priority': 'high' if urgent else 'normal',
+        'ttl_seconds': 600 if urgent else 3600,
+        'channel_id': 'orders' if urgent else 'general',
+        'tag': str(prof.get('tag') or '')[:100] or None,
+    }
+    return notification, data, android
+
+
+def _deliver_fcm(devices, title, body, url, prof):
+    """Alag thread mein: native app ke tokens ko FCM push. Ghalat/purane token delete."""
+    from datetime import timedelta
+    from django.db import connection
+    from django.utils import timezone
+    try:
+        from firebase_admin import messaging
+        from app.models import FcmDevice
+        app = _fcm_app()
+        if app is None:
+            return
+        notification, data, android = fcm_message_parts(title, body, url, prof)
+        for d in devices:
+            try:
+                msg = messaging.Message(
+                    token=d['token'],
+                    notification=messaging.Notification(title=notification['title'], body=notification['body']),
+                    data=data,
+                    android=messaging.AndroidConfig(
+                        priority=android['priority'],
+                        ttl=timedelta(seconds=android['ttl_seconds']),
+                        notification=messaging.AndroidNotification(
+                            channel_id=android['channel_id'], sound='default', tag=android['tag']),
+                    ),
+                )
+                messaging.send(msg, app=app)
+                FcmDevice.objects.filter(pk=d['id']).update(last_success_at=timezone.now())
+            except (messaging.UnregisteredError, messaging.SenderIdMismatchError):
+                FcmDevice.objects.filter(pk=d['id']).delete()           # app uninstall / token badal gaya
+            except Exception as exc:
+                logger.warning('FCM push failed: %s', exc)
+    except Exception as exc:
+        logger.error('FCM delivery error: %s', exc)
+    finally:
+        try:
+            connection.close()
+        except Exception:
+            pass
+
+
+def send_push(user, title, body='', url=None, kind=None, actions=None):
+    """User ke saare registered browsers/phones ko push (Web Push) aur native app ko (FCM). Kabhi exception nahi uthata."""
+    try:
+        if not user or not _enabled():
             return 0
-        from app.models import PushSubscription
-        subs = list(PushSubscription.objects.filter(user=user).values('id', 'endpoint', 'p256dh', 'auth'))
-        if not subs:
+        web_ok = is_configured()
+        fcm_ok = fcm_is_configured()
+        if not (web_ok or fcm_ok):
+            return 0
+        from app.models import FcmDevice, PushSubscription
+        subs = list(PushSubscription.objects.filter(user=user).values('id', 'endpoint', 'p256dh', 'auth')) if web_ok else []
+        devices = list(FcmDevice.objects.filter(user=user).values('id', 'token')) if fcm_ok else []
+        if not subs and not devices:
             return 0
         url = url or ('/notifications/' if getattr(user, 'is_staff', False) else '/shop/')   # link na ho to staff ko list
         prof = _profile(url, kind, actions)
-        payload = json.dumps({
-            'title': str(title)[:120],
-            'body': str(body or '')[:300],
-            'url': url,
-            'kind': prof['kind'],
-            'tag': prof['tag'],
-            'vibrate': prof['vibrate'],
-            'interaction': prof['interaction'],
-            'actions': prof['actions'],
-        })
-        threading.Thread(target=_deliver, args=(subs, payload, prof['urgent']), daemon=True).start()
-        return len(subs)
+        if subs:
+            payload = json.dumps({
+                'title': str(title)[:120],
+                'body': str(body or '')[:300],
+                'url': url,
+                'kind': prof['kind'],
+                'tag': prof['tag'],
+                'vibrate': prof['vibrate'],
+                'interaction': prof['interaction'],
+                'actions': prof['actions'],
+            })
+            threading.Thread(target=_deliver, args=(subs, payload, prof['urgent']), daemon=True).start()
+        if devices:
+            threading.Thread(target=_deliver_fcm, args=(devices, title, body, url, prof), daemon=True).start()
+        return len(subs) + len(devices)
     except Exception as exc:
         logger.error('send_push error: %s', exc)
         return 0

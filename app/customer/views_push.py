@@ -6,7 +6,7 @@ from .vendor_access import get_vendor_profile
 from django.views.decorators.http import require_GET, require_POST
 
 from .. import push_service
-from ..models import PushSubscription
+from ..models import FcmDevice, PushSubscription
 
 SERVICE_WORKER_JS = r"""
 // /shop/ scope ka service worker: offline/static caching + push + badge, sab root /serviceworker.js mein hai.
@@ -65,6 +65,44 @@ def push_unsubscribe(request):
     if endpoint:
         PushSubscription.objects.filter(
             user=request.user, endpoint_hash=PushSubscription.hash_endpoint(endpoint)).delete()
+    return JsonResponse({'success': True})
+
+
+# ---- Native app (Capacitor APK): Firebase token ----------------------------------------------------
+_FCM_APPS = ('rider', 'admin')
+
+
+@require_POST
+def fcm_register(request):
+    """APK login ke baad apna FCM token jodti hai (ek phone = ek token; naya login ho to token naye user ka)."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'success': False, 'message': 'Login karein.'}, status=401)
+    try:
+        data = json.loads(request.body or b'{}')
+        token = str(data.get('token') or '').strip()
+        app = str(data.get('app') or 'rider').strip().lower()
+    except (ValueError, AttributeError):
+        return JsonResponse({'success': False, 'message': 'Galat data.'}, status=400)
+    if not (20 <= len(token) <= 4096) or app not in _FCM_APPS:
+        return JsonResponse({'success': False, 'message': 'Galat token.'}, status=400)
+    FcmDevice.objects.update_or_create(
+        token_hash=FcmDevice.hash_token(token),
+        defaults={'user': request.user, 'token': token, 'app': app, 'platform': 'android'},
+    )
+    return JsonResponse({'success': True})
+
+
+@require_POST
+def fcm_unregister(request):
+    """Logout par token hata do, taake purane user ko is phone par push na jaye."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'success': False}, status=401)
+    try:
+        token = str(json.loads(request.body or b'{}').get('token') or '').strip()
+    except (ValueError, AttributeError):
+        token = ''
+    if token:
+        FcmDevice.objects.filter(user=request.user, token_hash=FcmDevice.hash_token(token)).delete()
     return JsonResponse({'success': True})
 
 

@@ -1,0 +1,53 @@
+{# Native Android app (Capacitor APK) mein Firebase push: ijazat, order-alert channel, token server ko, notification par tap.
+   Browser mein ye kuch nahi karta (wahan _push_prompt.html wala Web Push chalta hai). #}
+{% if user.is_authenticated %}
+<script>
+(function () {
+  var C = window.Capacitor;
+  if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  var PN = (C.Plugins && C.Plugins.PushNotifications) || (C.registerPlugin ? C.registerPlugin('PushNotifications') : null);
+  if (!PN) return;
+  var csrf = "{{ csrf_token }}", KEY = 'fcmToken';
+  function noop() {}
+  function hdr() {   // native HTTP mein Origin/Referer khud nahi jate; Django CSRF (https) ko chahiye. Browser inhein ignore kar deta hai.
+    return {'Content-Type': 'application/json', 'X-CSRFToken': csrf, 'Origin': location.origin, 'Referer': location.href};
+  }
+  function sendToken(token) {
+    try { localStorage.setItem(KEY, token); } catch (e) {}
+    return fetch('{% url "fcm_register" %}', {method: 'POST', credentials: 'same-origin', headers: hdr(),
+      body: JSON.stringify({token: token, app: 'rider'})}).catch(noop);
+  }
+  function forgetToken() {   // logout par: is phone par purane user ko push na aaye
+    var t = ''; try { t = localStorage.getItem(KEY) || ''; } catch (e) {}
+    if (!t) return;
+    try { fetch('{% url "fcm_unregister" %}', {method: 'POST', credentials: 'same-origin', keepalive: true, headers: hdr(),
+      body: JSON.stringify({token: t})}).catch(noop); } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="/rider/logout/"]') : null;
+    if (a) forgetToken();
+  }, true);
+
+  PN.checkPermissions().then(function (p) {
+    return p.receive === 'prompt' || p.receive === 'prompt-with-rationale' ? PN.requestPermissions() : p;
+  }).then(function (p) {
+    if (!p || p.receive !== 'granted') return;
+    // Channels (Android 8+): 'orders' = naya order (zabardast awaaz, lock screen par bhi), 'general' = baqi
+    try {
+      PN.createChannel({id: 'orders', name: 'Naye orders', description: 'Naye order ka alert',
+        importance: 5, visibility: 1, vibration: true, lights: true});
+      PN.createChannel({id: 'general', name: 'Aam notifications', description: 'Baqi updates',
+        importance: 3, visibility: 1, vibration: true});
+    } catch (e) {}
+    PN.addListener('registration', function (t) { if (t && t.value) sendToken(t.value); });
+    PN.addListener('registrationError', function (err) { try { console.warn('FCM registration error', err); } catch (e) {} });
+    PN.addListener('pushNotificationActionPerformed', function (a) {   // notification par tap: sahi page kholo
+      var d = a && a.notification && a.notification.data;
+      var u = d && d.url ? String(d.url) : '';
+      if (u.charAt(0) === '/' && u.charAt(1) !== '/') location.href = u;
+    });
+    return PN.register();
+  }).catch(noop);
+})();
+</script>
+{% endif %}

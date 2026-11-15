@@ -7,6 +7,7 @@
 </div>
 <script>
 (function () {
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return;   // APK: Firebase push (_native_push.html)
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
     var box = document.getElementById('pushPrompt');
     var enableBtn = document.getElementById('pushEnableBtn');

@@ -101,7 +101,16 @@
   {% endif %}
 </nav>
 
-{% if rider and rider.is_online and active_count %}{% include 'customer_portal/rider/_live_location.html' %}{% endif %}
+{% if rider and rider.is_online and active_count %}{% include 'customer_portal/rider/_live_location.html' %}{% else %}
+<script>
+/* APK: koi active order nahi / offline - background location watcher (foreground service) band karo */
+(function(){var C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform()||!C.registerPlugin)return;
+try{var id=localStorage.getItem('riderBgId');if(!id)return;
+var BG=(C.Plugins&&C.Plugins.BackgroundGeolocation)||C.registerPlugin('BackgroundGeolocation');
+var done=function(){try{localStorage.removeItem('riderBgId');}catch(e){}};
+BG.removeWatcher({id:id}).then(done,done);}catch(e){}})();
+</script>
+{% endif %}
 <script>
 (function(){
   var last = null, audioCtx = null;
@@ -195,6 +204,7 @@
 })();
 </script>
 {% include 'components/i18n.html' %}
+{% include 'customer_portal/_native_push.html' %}
 {% include 'customer_portal/_push_prompt.html' %}
 </body>
 </html>

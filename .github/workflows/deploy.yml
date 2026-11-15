@@ -78,6 +78,8 @@ jobs:
       # WhatsApp automatic order updates (Meta Cloud API); khali ho to kuch nahi jata
       WHATSAPP_CLOUD_TOKEN: ${{ secrets.WHATSAPP_CLOUD_TOKEN }}
       WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+      # Firebase push (Rider app): service account JSON ka base64 (Django isay decode karke FCM bhejta hai)
+      FIREBASE_SERVICE_ACCOUNT_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
       # Fixed Cloudflare tunnel domain
       CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
       SITE_DOMAIN: "kwl.uqn88.store"
@@ -120,7 +122,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends $PKGS \
             || { sudo apt-get update && sudo apt-get install -y --no-install-recommends $PKGS; }
           python -m pip install --upgrade pip
-          pip install mysqlclient gunicorn "django-import-export>=3.3.0" "django>=5.2,<5.3" django-dbbackup django-axes reportlab openpyxl pillow python-barcode qrcode cryptography python-dotenv requests django-pwa whitenoise django-cloudinary-storage rembg numpy
+          pip install mysqlclient gunicorn "django-import-export>=3.3.0" "django>=5.2,<5.3" django-dbbackup django-axes reportlab openpyxl pillow python-barcode qrcode cryptography python-dotenv requests django-pwa whitenoise django-cloudinary-storage rembg numpy firebase-admin
 
       - name: Save pip cache (right after install, not at job end)
         if: steps.pip_cache.outputs.cache-hit != 'true'
@@ -743,6 +745,7 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
 
     steps:
       - name: Checkout code (icon ke liye)
@@ -781,10 +784,27 @@ jobs:
               "cleartext": false,
               "allowNavigation": ["${APK_HOST}"]
             },
-            "android": { "allowMixedContent": false }
+            "android": { "allowMixedContent": false, "useLegacyBridge": true },
+            "plugins": { "CapacitorHttp": { "enabled": true } }
           }
           EOF
           npx cap add android
+          npx cap sync android
+
+      - name: Native plugins (Rider only - Firebase push + background location)
+        if: ${{ matrix.name == 'rider' }}
+        run: |
+          cd rider-app
+          npm install --no-audit --no-fund @capacitor/push-notifications@^7 @capacitor-community/background-geolocation@^1.2.26
+          if [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d ' \r\n\t"' | base64 -d > android/app/google-services.json \
+              || { echo "ERROR: GOOGLE_SERVICES_JSON_BASE64 valid base64 nahi hai."; exit 1; }
+            grep -q "${APK_APP_ID}" android/app/google-services.json \
+              || { echo "ERROR: google-services.json mein package name ${APK_APP_ID} nahi mila."; exit 1; }
+            echo "google-services.json OK (${APK_APP_ID})."
+          else
+            echo "WARNING: GOOGLE_SERVICES_JSON_BASE64 secret nahi -> push notification kaam nahi karegi."
+          fi
           npx cap sync android
 
       - name: Icon, permissions & version

@@ -30,3 +30,31 @@ class PushSubscription(models.Model):
 
     def __str__(self):
         return f'{self.user} - {self.endpoint[:40]}...'
+
+
+class FcmDevice(models.Model):
+    """Native Android app (Capacitor, Firebase Cloud Messaging) ka device token.
+    Web Push (PushSubscription) browser ke liye hai; ye sirf APK ke liye. Ek user ke kayi phones ho sakte hain."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='fcm_devices')
+    token = models.TextField()
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)   # unique index (MySQL TextField par nahi lagta)
+    app = models.CharField(max_length=20, default='rider')                       # rider / admin ...
+    platform = models.CharField(max_length=20, default='android')
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_success_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'FCM device'
+        verbose_name_plural = 'FCM devices'
+        ordering = ['-created_at']
+
+    @staticmethod
+    def hash_token(token):
+        return hashlib.sha256((token or '').encode('utf-8')).hexdigest()
+
+    def save(self, *args, **kwargs):
+        self.token_hash = self.hash_token(self.token)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.user} - {self.app} - {self.token[:12]}...'

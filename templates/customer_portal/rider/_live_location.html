@@ -9,6 +9,34 @@
   var lastSent = 0, lastLL = null, wake = null, watchId = null, mode = '', flushing = false, lowBatt = false;
   function noop(){}
 
+  // ---------- native APK: background location (screen lock / app minimize par bhi) ----------
+  var CAPA = window.Capacitor, NATIVE = !!(CAPA && CAPA.isNativePlatform && CAPA.isNativePlatform() && CAPA.registerPlugin);
+  var BG = null, bgId = null, bgStarting = false, bgAsked = false;
+  try{ if(NATIVE) BG = (CAPA.Plugins && CAPA.Plugins.BackgroundGeolocation) || CAPA.registerPlugin('BackgroundGeolocation'); }catch(e){ BG = null; }
+  function startNative(){
+    if(!BG || bgId !== null || bgStarting) return;
+    bgStarting = true;
+    var old = null; try{ old = localStorage.getItem('riderBgId'); }catch(e){}
+    function go(){
+      BG.addWatcher({
+        backgroundTitle: 'Rider online',
+        backgroundMessage: 'Delivery chal rahi hai - location bheji ja rahi hai',
+        requestPermissions: true, stale: false, distanceFilter: 10
+      }, function(loc, err){
+        if(err){
+          if(err.code === 'NOT_AUTHORIZED' && !bgAsked){
+            bgAsked = true;
+            if(window.confirm('Location ki ijazat chahiye. Settings kholen?')) BG.openSettings();
+          }
+          return;
+        }
+        if(loc) send({coords: {latitude: loc.latitude, longitude: loc.longitude}});
+      }).then(function(id){ bgId = id; bgStarting = false; try{ localStorage.setItem('riderBgId', id); }catch(e){} },
+              function(){ bgStarting = false; });
+    }
+    if(old){ BG.removeWatcher({id: old}).then(go, go); } else { go(); }   // purana watcher (page reload) pehle hatao
+  }
+
   // ---------- queue (IndexedDB) ----------
   function db(){
     return new Promise(function(res, rej){
@@ -53,7 +81,7 @@
     b.append('lat', item.lat); b.append('lng', item.lng);
     if(item.at) b.append('at', item.at);
     return fetch(url, {method: 'POST', credentials: 'same-origin',
-      headers: {'X-CSRFToken': csrf, 'Content-Type': 'application/x-www-form-urlencoded'}, body: b})
+      headers: {'X-CSRFToken': csrf, 'Content-Type': 'application/x-www-form-urlencoded', 'Origin': location.origin, 'Referer': location.href}, body: b})
       .then(function(r){ return r.status >= 500 ? 'retry' : 'done'; }, function(){ return 'retry'; });
   }
   // Server sirf aakhri location rakhta hai, isliye queue se sirf sab se nayi point bhejte hain.
@@ -101,6 +129,7 @@
     var c = cfg(), m = c.saver ? 'saver' : 'normal';
     if(m === mode) return;
     mode = m;
+    if(BG){ startNative(); try{ window.dispatchEvent(new CustomEvent('riderSaverState', {detail: {saver: c.saver}})); }catch(e){} return; }
     if(watchId !== null) navigator.geolocation.clearWatch(watchId);
     watchId = navigator.geolocation.watchPosition(send, noop, {enableHighAccuracy: c.high, maximumAge: c.maxAge, timeout: 30000});
     if(c.saver){ try{ if(wake) wake.release(); }catch(e){} wake = null; } else { keepAwake(); }
