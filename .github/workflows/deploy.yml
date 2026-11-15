@@ -862,6 +862,8 @@ jobs:
               'android.permission.FOREGROUND_SERVICE_LOCATION',
               'android.permission.POST_NOTIFICATIONS',
               'android.permission.CAMERA',
+              'com.sec.android.provider.badge.permission.READ',    # Samsung icon badge
+              'com.sec.android.provider.badge.permission.WRITE',
           ]
           add = ''.join('    <uses-permission android:name="%s" />\n' % p for p in perms if p not in xml)
           xml = xml.replace('</manifest>', add + '</manifest>')
