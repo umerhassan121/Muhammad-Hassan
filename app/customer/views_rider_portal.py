@@ -601,24 +601,27 @@ def _delayed_test_push(user_id, delay):
 @rider_login_required
 @require_POST
 def rider_test_push(request):
-    """Rider ke apne phone ki ring ka test + saaf wajah (kaunsi cheez ruki hui hai)."""
+    """Rider ke apne phone ki ring ka test + saaf wajah (kaunsi cheez ruki hui hai). Normal form POST -> flash message."""
     import threading
     from ..models import FcmDevice
     from ..utils import push_service
     delay = 15
     try:
         if not shop_flag('shop_push_enabled'):
-            return JsonResponse({'ok': False, 'message': 'Push notifications are turned OFF in the shop settings (shop_push_enabled).'})
+            messages.error(request, '❌ Push notifications are turned OFF in the shop settings (shop_push_enabled).')
+            return redirect('rider_settings')
     except Exception:
         pass
     if not push_service.fcm_is_configured():
-        return JsonResponse({'ok': False, 'message': 'Server Firebase key is missing or invalid (secret FIREBASE_SERVICE_ACCOUNT_BASE64).'})
+        messages.error(request, '❌ Server Firebase key is missing or invalid (secret FIREBASE_SERVICE_ACCOUNT_BASE64).')
+        return redirect('rider_settings')
     n = FcmDevice.objects.filter(user=request.user).count()
     if n == 0:
-        return JsonResponse({'ok': False, 'message': 'This phone is not registered for push. Install the NEW rider APK, open it, log in and tap Allow on the notification question.'})
+        messages.error(request, '❌ This phone is not registered for push. Install the NEW rider APK, open it, log in and tap Allow on the notification question.')
+        return redirect('rider_settings')
     threading.Thread(target=_delayed_test_push, args=(request.user.pk, delay), daemon=True).start()
-    return JsonResponse({'ok': True, 'delay': delay, 'devices': n,
-                         'message': 'Test sent in %d seconds to %d phone(s). CLOSE the app now and wait.' % (delay, n)})
+    messages.success(request, '✅ Test sent in %d seconds to %d phone(s). CLOSE the app now and wait.' % (delay, n))
+    return redirect('rider_settings')
 
 
 @rider_login_required
