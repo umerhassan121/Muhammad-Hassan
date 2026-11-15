@@ -173,7 +173,7 @@ def dispatch_board_assign(request):
 
         old_rider = di.rider if di.rider_id else None
         vrp._assign(order, di, rider, request.user)
-        store_orders._notify_event(rider.user, 'rider_offer',
+        store_orders._notify_event(rider.user, 'rider_assigned',
                                    {'order_no': order.order_no, 'store': store_orders.store_name(order.vendor_id)},
                                    reverse('rider_home'), push_kind='rider')
         if old_rider and old_rider.user_id:

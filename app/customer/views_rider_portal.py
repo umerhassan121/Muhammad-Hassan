@@ -818,7 +818,7 @@ def vendor_assign_rider(request, pk):
             if di.status in ('picked_up', 'in_transit', 'delivered'):
                 raise store_orders.OrderActionError('The rider has already picked up the order, so it cannot be changed now.')
             _assign(order, di, rider, request.user)
-            store_orders._notify_event(rider.user, 'rider_offer',
+            store_orders._notify_event(rider.user, 'rider_assigned',
                                        {'order_no': order.order_no, 'store': store_orders.store_name(order.vendor_id)},
                                        reverse('rider_home'), push_kind='rider')
     except store_orders.OrderActionError as exc:

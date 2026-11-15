@@ -198,6 +198,12 @@ TEMPLATES = {
         'body': 'Pick up from {store}.',
         'type': 'sale', 'category': 'riders', 'priority': 'critical',
     },
+    # Vendor / admin ne order seedha is rider ko de diya (offer nahi, order pehle se rider ka hai)
+    'rider_assigned': {
+        'title': '📌 Order #{order_no} assigned to you',
+        'body': 'Pick up from {store}. This order is already yours.',
+        'type': 'sale', 'category': 'riders', 'priority': 'critical',
+    },
     'rider_shift_reminder': {
         'title': '🗓️ Your shift starts in {minutes} min',
         'body': '{start}-{end}{zone}. Go online when you are ready.',
