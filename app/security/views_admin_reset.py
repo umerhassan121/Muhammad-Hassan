@@ -10,9 +10,9 @@ from app.i18n.i18n_lang import get_language
 from app.i18n.server_t import translate
 
 SESSION_KEY = 'arp_username'
-TOO_MANY = 'Bohat zyada koshishen. Thori der baad dobara try karein.'
-GENERIC = ('Agar yeh account maujood hai aur us par email set hai to 6-digit code bhej diya gaya hai '
-           '(10 minute valid). Spam folder bhi dekh lein.')
+TOO_MANY = 'Too many attempts. Please try again later.'
+GENERIC = ('If this account exists and has an email set, a 6-digit code has been sent '
+           '(valid for 10 minutes). Please check your spam folder too.')
 
 
 def _translate_flash(request):
@@ -61,7 +61,7 @@ def admin_forgot_password(request):
 def admin_reset_password(request):
     username = request.session.get(SESSION_KEY)
     if not username:
-        messages.info(request, 'Pehle apna username likhein.')
+        messages.info(request, 'Please enter your username first.')
         return redirect('admin_forgot_password')
 
     if request.method == 'POST':
@@ -73,7 +73,7 @@ def admin_reset_password(request):
 
         user = ar.find_staff(username)
         if not user:
-            messages.error(request, 'Code ghalat ya expire ho chuka hai.')
+            messages.error(request, 'The code is wrong or has expired.')
             return redirect('admin_reset_password')
         ok, msg = ar.complete_reset(
             user, (request.POST.get('code') or '').strip()[:6], request.POST.get('totp_code', ''),

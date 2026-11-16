@@ -354,7 +354,6 @@ DEFAULTS = [
     ('Security Logs', 'سیکیورٹی لاگز'),
     ('Security Alerts', 'سیکیورٹی الرٹس'),
     ('API Keys', 'اے پی آئی کیز'),
-    ('Change Password', 'پاس ورڈ تبدیل کریں'),
     ('Testing', 'ٹیسٹنگ'),
     ('Testing Dashboard', 'ٹیسٹنگ ڈیش بورڈ'),
     ('Test Projects', 'ٹیسٹ پراجیکٹس'),
@@ -494,7 +493,7 @@ DEFAULTS = [
     ('Due Amount', 'واجب الادا رقم'),
     ('Username', 'صارف نام'),
     ('Password', 'پاس ورڈ'),
-    ('Login', 'لاگ ان'),
+    ('Login', 'لاگ اِن'),
     ('Profile', 'پروفائل'),
     ('Today', 'آج'),
     ('Yesterday', 'کل'),
@@ -563,7 +562,6 @@ PORTAL_DEFAULTS = [
     ('Rider', 'رائیڈر'),
     ('Call Rider', 'رائیڈر کو کال کریں'),
     ('Register as a Rider', 'رائیڈر کے طور پر رجسٹر کریں'),
-    ('Rider Login', 'رائیڈر لاگ ان'),
     ('Customer Login', 'گاہک لاگ ان'),
     ('Seller Login', 'سیلر لاگ ان'),
     ('Register as a Customer', 'گاہک کے طور پر رجسٹر کریں'),
@@ -577,7 +575,6 @@ PORTAL_DEFAULTS = [
     ('Phone Number', 'فون نمبر'),
     ('Phone', 'فون'),
     ('Full Name', 'پورا نام'),
-    ('Confirm Password', 'پاس ورڈ کی تصدیق'),
     ('Enter your password', 'اپنا پاس ورڈ لکھیں'),
     ('Send OTP to Email', 'ای میل پر او ٹی پی بھیجیں'),
     ('Resend OTP', 'او ٹی پی دوبارہ بھیجیں'),
@@ -717,7 +714,6 @@ PORTAL_DEFAULTS = [
     ('OKRs', 'اہداف (OKRs)'),
     ('Risks', 'خطرات'),
     ('Briefings', 'بریفنگز'),
-    ('Meetings', 'اجلاس'),
     ('Analytics', 'تجزیات'),
     ('Product Name', 'پروڈکٹ کا نام'),
     ('Product Image', 'پروڈکٹ کی تصویر'),
@@ -769,7 +765,6 @@ PORTAL_DEFAULTS = [
     ('What Happens Next', 'آگے کیا ہوگا'),
     ('Please login to continue', 'جاری رکھنے کے لیے لاگ ان کریں'),
     ("Don't have an account", 'اکاؤنٹ نہیں ہے'),
-    ('Already have an account', 'پہلے سے اکاؤنٹ ہے'),
     ('Listening... Speak to search', 'سن رہا ہوں... تلاش کے لیے بولیں'),
     ('No product matched your search', 'آپ کی تلاش سے کوئی پروڈکٹ نہیں ملی'),
     ('Order from local vendors near you', 'اپنے قریب مقامی دکانداروں سے آرڈر کریں'),
@@ -788,7 +783,6 @@ PORTAL_DEFAULTS_2 = [
     ('Wallet se ada', 'والیٹ سے ادائیگی'),
     ('Delivery par payment', 'ڈیلیوری پر ادائیگی'),
     ('Advance nahi dena', 'ایڈوانس دینے کی ضرورت نہیں'),
-    ('OFF', 'بند'),
     ('Options', 'اختیارات'),
     ('Pro: delivery maaf', 'پرو: ڈیلیوری فیس معاف'),
     ('Cash dena hai', 'نقد ادا کرنا ہے'),
@@ -1057,7 +1051,7 @@ PORTAL_DEFAULTS_2 = [
     ('Aap ke paas cash', 'آپ کے پاس نقد'),
     ('Kamai mili', 'کمائی مل گئی'),
     ('Abhi koi hisab darj nahi', 'ابھی کوئی حساب درج نہیں'),
-    ('Naye rider', 'نئے رائیڈرز'),
+    ('New rider', 'نیا رائیڈر'),
     ('Riders ke paas COD cash', 'رائیڈرز کے پاس کیش آن ڈیلیوری رقم'),
     ('Riders ko dene wali kamai', 'رائیڈرز کو ادا کی جانے والی کمائی'),
     ('Naya Rider', 'نیا رائیڈر'),
@@ -1297,7 +1291,6 @@ PORTAL_DEFAULTS_2 = [
     ('New Password', 'نیا پاس ورڈ'),
     ('Update Profile', 'پروفائل اپ ڈیٹ کریں'),
     ('Leave blank to keep current', 'موجودہ رکھنے کے لیے خالی چھوڑیں'),
-    ('Confirm new password', 'نئے پاس ورڈ کی تصدیق کریں'),
     ('Withdrawal History', 'رقم نکلوانے کی ہسٹری'),
     ('Track all your withdrawal requests', 'اپنی تمام رقم نکلوانے کی درخواستیں ٹریک کریں'),
     ('New Withdrawal', 'نئی رقم نکلوانا'),
@@ -1505,7 +1498,6 @@ PORTAL_DEFAULTS_2 = [
     ('No category data', 'کیٹیگری کا کوئی ڈیٹا نہیں'),
     ('Enter your credentials to access your account', 'اپنے اکاؤنٹ تک رسائی کے لیے اپنی تفصیلات درج کریں'),
     ('Incorrect username or password. Please try again', 'صارف نام یا پاس ورڈ غلط ہے۔ براہ کرم دوبارہ کوشش کریں'),
-    ('Forgot your password', 'کیا آپ پاس ورڈ بھول گئے'),
     ('Enter your username', 'اپنا صارف نام درج کریں'),
 ]
 DEFAULTS = DEFAULTS + PORTAL_DEFAULTS_2
@@ -1518,3 +1510,6 @@ DEFAULTS = DEFAULTS + PORTAL_DEFAULTS_4
 
 from .i18n_portal_defaults import PORTAL_DEFAULTS_5  # noqa: E402
 DEFAULTS = DEFAULTS + PORTAL_DEFAULTS_5
+
+from .i18n_portal_defaults import PORTAL_DEFAULTS_6  # noqa: E402
+DEFAULTS = DEFAULTS + PORTAL_DEFAULTS_6

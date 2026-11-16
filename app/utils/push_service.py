@@ -202,7 +202,8 @@ def _fcm_app():
 
 def fcm_action_data(title, body, url, prof):
     """Pure: sirf data wala FCM message (koi 'notification' block nahi) - APK ki RiderMessagingService isse
-    Accept / Decline buttons wali notification banati hai. Sirf unhi phones ko jate hain jin ki APK ye service rakhti hai."""
+    Accept / Decline (vendor: Accept / Reject) buttons wali notification banati hai. Sirf unhi phones ko jate hain
+    jin ki APK ye service rakhti hai (Rider aur Vendor APK dono)."""
     import json
     acts = []
     for a in (prof.get('actions') or [])[:2]:
@@ -212,7 +213,7 @@ def fcm_action_data(title, body, url, prof):
         'act': '1',
         'title': str(title)[:120],
         'body': str(body or '')[:300],
-        'url': str(url or '/shop/rider/')[:300],
+        'url': str(url or ('/shop/vendor/orders/' if prof.get('kind') == 'vendor' else '/shop/rider/'))[:300],
         'kind': str(prof.get('kind') or ''),
         'tag': str(prof.get('tag') or '')[:100],
         'actions': json.dumps(acts),
@@ -236,6 +237,15 @@ def fcm_message_parts(title, body, url, prof):
     return notification, data, android
 
 
+def devices_for_kind(kind, devices):
+    """Pure: ek user ke Rider aur Vendor dono APK hon to vendor ki push sirf Vendor APK ko aur rider ki push sirf Rider APK ko.
+    (admin / purani entries jin ka 'app' nahi, unhein pehle ki tarah har push milti hai.)"""
+    other = {'vendor': 'rider', 'rider': 'vendor'}.get(kind)
+    if not other:
+        return list(devices)
+    return [d for d in devices if d.get('app') != other]
+
+
 def _deliver_fcm(devices, title, body, url, prof):
     """Alag thread mein: native app ke tokens ko FCM push. Ghalat/purane token delete."""
     from datetime import timedelta
@@ -250,7 +260,7 @@ def _deliver_fcm(devices, title, body, url, prof):
         notification, data, android = fcm_message_parts(title, body, url, prof)
         # Naya order + signed token wale buttons: sirf data-only message (APK ki service buttons ke saath dikhati hai)
         action_data = None
-        if prof.get('urgent') and prof.get('kind') == 'rider' and any(a.get('token') for a in (prof.get('actions') or [])):
+        if prof.get('urgent') and prof.get('kind') in ('rider', 'vendor') and any(a.get('token') for a in (prof.get('actions') or [])):
             action_data = fcm_action_data(title, body, url, prof)
         for d in devices:
             try:
@@ -299,11 +309,12 @@ def send_push(user, title, body='', url=None, kind=None, actions=None):
             return 0
         from app.models import FcmDevice, PushSubscription
         subs = list(PushSubscription.objects.filter(user=user).values('id', 'endpoint', 'p256dh', 'auth')) if web_ok else []
-        devices = list(FcmDevice.objects.filter(user=user).values('id', 'token', 'platform')) if fcm_ok else []
+        devices = list(FcmDevice.objects.filter(user=user).values('id', 'token', 'platform', 'app')) if fcm_ok else []
         if not subs and not devices:
             return 0
         url = url or ('/notifications/' if getattr(user, 'is_staff', False) else '/shop/')   # link na ho to staff ko list
         prof = _profile(url, kind, actions)
+        devices = devices_for_kind(prof['kind'], devices)
         if subs:
             payload = json.dumps({
                 'title': str(title)[:120],

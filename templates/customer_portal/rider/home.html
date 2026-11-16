@@ -16,7 +16,7 @@
     <div class="row"><span>Orders you accept now pay <b>+Rs. {{ peak_now.extra|floatformat:0 }}</b> extra per delivery</span></div></div>{% endif %}
   {% include 'customer_portal/rider/_goals.html' %}
 
-  <h3>🛵 {% t "Meri deliveries ({}/{})" mine|length max_active %}</h3>
+  <h3>🛵 {% t "My deliveries ({}/{})" mine|length max_active %}</h3>
   {% if plan %}
   <div class="card batch">
     <div class="navttl">🔗 Batch route — {{ mine|length }} orders together</div>

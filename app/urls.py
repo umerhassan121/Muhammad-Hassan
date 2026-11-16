@@ -1196,6 +1196,7 @@ urlpatterns = [
      path('shop/vendor/reports/', views_vendor_tools.vendor_reports, name='vendor_reports'),
      path('shop/vendor/offers/', views_vendor_tools.vendor_offers, name='vendor_offers'),
      path('shop/vendor/busy/', views_vendor_tools.vendor_pause, name='vendor_pause'),
+     path('shop/vendor/test-push/', views_vendor_tools.vendor_test_push, name='vendor_test_push'),
      path('shop/vendor/promote/', views_vendor_tools.vendor_promote, name='vendor_promote'),
      path('shop/vendor/deals/', views_vendor_deals.vendor_deals, name='vendor_deals'),
      path('shop/vendor/deals/<int:pk>/end/', views_vendor_deals.vendor_deal_end, name='vendor_deal_end'),

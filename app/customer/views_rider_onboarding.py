@@ -303,7 +303,7 @@ def rider_shift_book(request, pk):
                 booking.save(update_fields=['status', 'cancelled_at'])
             else:
                 RiderShiftBooking.objects.create(shift=shift, rider=rider)
-        messages.success(request, f'✅ Shift book: {shift.date:%d %b} {shift.start_time:%H:%M}–{shift.end_time:%H:%M}')
+        messages.success(request, f'✅ Shift booked: {shift.date:%d %b} {shift.start_time:%H:%M}–{shift.end_time:%H:%M}')
     except ValueError as exc:
         messages.error(request, f'❌ {exc}')
     return redirect('rider_shifts')
@@ -372,7 +372,7 @@ def rider_shift_admin(request):
                     s.save(update_fields=['capacity'])
             elif action == 'delete':
                 for b in s.bookings.filter(status='booked').select_related('rider__user'):
-                    _notify(b.rider.user, '🗓️ Shift cancel',
+                    _notify(b.rider.user, '🗓️ Shift cancelled',
                             f'{s.date:%d %b} {s.start_time:%H:%M}–{s.end_time:%H:%M} shift was removed by the admin.',
                             '/shop/rider/shifts/', 'warning')
                 s.delete()

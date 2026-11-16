@@ -1,4 +1,5 @@
 """Translation Manager logic: keys, dictionary, missing-text capture and auto-translation."""
+import functools
 import html
 import json
 import os
@@ -97,6 +98,7 @@ def _defaults_map():
     return out
 
 
+@functools.lru_cache(maxsize=1)
 def _defaults_signature():
     """Changes whenever a built-in default is added/edited, so browsers re-download the dictionary."""
     import zlib

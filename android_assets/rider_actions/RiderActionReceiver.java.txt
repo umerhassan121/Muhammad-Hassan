@@ -16,7 +16,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * Notification ke Accept / Decline button dabne par: app khole baghair server ko signed token bhejta hai
+ * Notification ke Accept / Decline (vendor: Accept / Reject) button dabne par: app khole baghair server ko signed token bhejta hai
  * (POST /shop/push/action/ - wahi endpoint jo PWA ka service worker use karta hai).
  */
 public class RiderActionReceiver extends BroadcastReceiver {
@@ -70,7 +70,7 @@ public class RiderActionReceiver extends BroadcastReceiver {
                         if (reached) nm.cancel(nid);   // jawab mil gaya (ok ya order ab available nahi): offer hata do
                         NotificationCompat.Builder b = new NotificationCompat.Builder(c, RiderMessagingService.CH_GENERAL)
                                 .setSmallIcon(c.getApplicationInfo().icon)
-                                .setContentTitle(ok ? ("accept".equals(act) ? "Order accepted" : "Order declined") : "Order")
+                                .setContentTitle(ok ? ("accept".equals(act) ? "Order accepted" : ("reject".equals(act) ? "Order rejected" : "Order declined")) : "Order")
                                 .setContentText(msg)
                                 .setStyle(new NotificationCompat.BigTextStyle().bigText(msg))
                                 .setAutoCancel(true)

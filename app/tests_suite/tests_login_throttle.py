@@ -80,4 +80,4 @@ class RegisterThrottleTests(TestCase):
         for _ in range(auth_views.REGISTER_MAX_PER_HOUR):
             self.client.post(url, {})
         r = self.client.post(url, {})
-        self.assertTrue(any('Bohat zyada' in m for m in msgs(r)))
+        self.assertTrue(any('Too many attempts' in m for m in msgs(r)))

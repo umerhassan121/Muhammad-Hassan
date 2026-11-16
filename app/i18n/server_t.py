@@ -10,6 +10,7 @@ Use:
                                                                          # also translates plain messages
 Order of lookup: admin-edited dictionary (Translation table)  ->  built-in pattern catalog  ->  original text.
 """
+import functools
 import re
 
 from django.core.cache import cache
@@ -54,6 +55,17 @@ _TEMPLATES = {_split(en)[1].lower(): ur for en, ur in CATALOG}
 _TEMPLATES.update({_split(en)[1].lower(): ur for en, ur in TAG_ONLY})
 
 
+@functools.lru_cache(maxsize=4096)
+def _match_pattern(core):
+    """(urdu template, values) of the first catalog pattern that fits `core`, else None. Cached: the same
+    messages ('Order #1234 placed!' ...) come up again and again and the pattern list is fixed."""
+    for rx, ur, _n in _PATTERNS:
+        m = rx.match(core)
+        if m:
+            return ur, m.groups()
+    return None
+
+
 def _db_exact():
     """Admin-edited Urdu text (Translation Manager) for exact messages; cached for a minute."""
     def load():
@@ -76,13 +88,12 @@ def translate(text, lang='ur'):
         hit = _db_exact().get(key) or _EXACT.get(key)
         if hit:
             return lead + hit
-        for rx, ur, _n in _PATTERNS:
-            m = rx.match(core)
-            if m:
-                try:
-                    return lead + ur.format(*m.groups())
-                except (IndexError, KeyError, ValueError):
-                    return text
+        hit = _match_pattern(core)
+        if hit:
+            try:
+                return lead + hit[0].format(*hit[1])
+            except (IndexError, KeyError, ValueError):
+                return text
     return text
 
 

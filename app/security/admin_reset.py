@@ -88,11 +88,11 @@ def send_code(user, ip=''):
         return False
     code = str(secrets.randbelow(900000) + 100000)
     cache.set(f'arp_code:{user.pk}', {'h': _hash(user, code), 'n': 0}, CODE_TTL)
-    html = (f'<p>Assalam o Alaikum {user.get_username()},</p>'
-            f'<p>Aap ke account ka password reset karne ka code:</p>'
+    html = (f'<p>Hello {user.get_username()},</p>'
+            f'<p>Your password reset code:</p>'
             f'<p style="font-size:28px;font-weight:700;letter-spacing:6px">{code}</p>'
-            f'<p>Yeh code 10 minute tak valid hai. Request IP: {ip or "unknown"}.<br>'
-            f'Agar yeh request aap ne nahi ki to isay nazar-andaz karein aur apna password check karein.</p>')
+            f'<p>This code is valid for 10 minutes. Request IP: {ip or "unknown"}.<br>'
+            f'If you did not make this request, ignore this email and check your password.</p>')
     ok = send_notification_email(account_email(user), 'Password reset code', html,
                                  body_text=f'Your password reset code: {code} (valid 10 minutes).')
     if not ok:
@@ -105,14 +105,14 @@ def _code_ok(user, code):
     key = f'arp_code:{user.pk}'
     entry = cache.get(key)
     if not entry:
-        return False, 'Code ghalat ya expire ho chuka hai. Naya code mangwayein.'
+        return False, 'The code is wrong or has expired. Please request a new code.'
     entry['n'] += 1
     if entry['n'] > MAX_CODE_ATTEMPTS:
         cache.delete(key)
-        return False, 'Bohat ghalat koshishen. Naya code mangwayein.'
+        return False, 'Too many wrong attempts. Please request a new code.'
     cache.set(key, entry, CODE_TTL)
     if not (code.isdigit() and len(code) == 6) or not hmac.compare_digest(entry['h'], _hash(user, code)):
-        return False, 'Code ghalat ya expire ho chuka hai.'
+        return False, 'The code is wrong or has expired.'
     return True, ''
 
 
@@ -120,14 +120,14 @@ def password_problems(user, password, confirm):
     from app.utils.security import check_password_history, validate_password_strength
 
     if password != confirm:
-        return ['Dono password aik jaise likhein.']
+        return ['Passwords do not match']
     errors = list(validate_password_strength(password))
     try:
         validate_password(password, user=user)
     except ValidationError as exc:
         errors.extend(exc.messages)
     if not errors and not check_password_history(user, password):
-        errors.append('Yeh password pehle istemal ho chuka hai. Naya password chunein.')
+        errors.append('This password was used before. Please choose a new password.')
     return errors
 
 
@@ -144,7 +144,7 @@ def complete_reset(user, code, totp_code, password, confirm, ip=''):
     if totp.user_has_totp(user):
         good, _used_backup = totp.check_user_code(user, (totp_code or '').strip())
         if not good:
-            return False, 'Authenticator ya backup code ghalat hai.'
+            return False, 'The authenticator or backup code is wrong.'
 
     errors = password_problems(user, password, confirm)
     if errors:
@@ -173,9 +173,9 @@ def complete_reset(user, code, totp_code, password, confirm, ip=''):
     except Exception:
         logger.exception('security alert failed')
     try:
-        send_notification_email(account_email(user), 'Aap ka password badal gaya',
-                                '<p>Aap ke account ka password abhi reset hua hai. '
-                                'Agar yeh aap ne nahi kiya to foran admin se rabta karein.</p>')
+        send_notification_email(account_email(user), 'Your password was changed',
+                                '<p>Your account password was just reset. '
+                                'If this was not you, contact the admin immediately.</p>')
     except Exception:
         logger.exception('reset notice email failed')
-    return True, 'Password badal gaya. Ab naye password se login karein.'
+    return True, 'Your password has been changed. Please log in with the new password.'

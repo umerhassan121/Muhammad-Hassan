@@ -73,8 +73,8 @@ def quote(prof, request=None, area_pre=None):
 
     if distance is not None and max_km and Decimal(str(distance)) > Decimal(max_km):
         out['out_of_range'] = True
-        out['message'] = (f'{prof.business_name} sirf {max_km} km tak deliver karta hai '
-                          f'(aap {distance} km door hain).')
+        out['message'] = (f'{prof.business_name} delivers only within {max_km} km '
+                          f'(you are {distance} km away).')
 
     extra, area_name = area_pre if area_pre is not None else _area_extra(request)
     out['area_extra'], out['area_name'] = extra, area_name

@@ -121,11 +121,20 @@ html[dir="rtl"] .dropdown-menu { text-align: right; }
     return null;
   }
 
+  // Memory cache: the same text (menu, buttons, table headings) is met again and again, so each
+  // text is looked up once and the answer (also "no translation") is remembered for the page's life.
+  var memo = Object.create(null), memoN = 0;
   function tr(s) {
-    var r = lookup(s);
-    if (!r) return null;
-    var w1 = /^\s*/.exec(s)[0], w2 = /\s*$/.exec(s)[0];
-    return w1 + r.lead + r.out + r.trail + w2;
+    var c = memo[s];
+    if (c !== undefined) return c;
+    var r = lookup(s), out = null;
+    if (r) {
+      var w1 = /^\s*/.exec(s)[0], w2 = /\s*$/.exec(s)[0];
+      out = w1 + r.lead + r.out + r.trail + w2;
+    }
+    if (memoN > 5000) { memo = Object.create(null); memoN = 0; }
+    memo[s] = out; memoN++;
+    return out;
   }
 
   function skipNode(el) {

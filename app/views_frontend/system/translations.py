@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.views.decorators.gzip import gzip_page
 from django.views.decorators.http import require_POST
 
 from ...i18n import i18n_service as svc
@@ -210,18 +211,31 @@ def translation_import(request):
     return redirect('translation_manager')
 
 
+@gzip_page
 def i18n_dictionary(request, code):
-    """window.ERP_I18N = {...}  (public: the login page can use it too)."""
+    """window.ERP_I18N = {...}  (public: the login page can use it too).
+
+    Speed: the page asks for ...?v=<version>. The version changes whenever a word is added or edited,
+    so a given URL never changes its content -> the browser may keep it for a year ('immutable') and
+    never asks the server again. Server side the built dictionary is also kept in the cache.
+    An error answer is never cached.
+    """
+    ok = True
     if code == 'ur':
         try:
             ver = svc.get_version()
             data = cache.get_or_set('i18n_dict:' + ver, svc.build_dictionary_json, 3600)
         except Exception:
-            data = '{}'
+            data, ok = '{}', False
     else:
         data = '{}'
     resp = HttpResponse('window.ERP_I18N=' + data + ';', content_type='application/javascript; charset=utf-8')
-    resp['Cache-Control'] = 'public, max-age=3600'
+    if not ok:
+        resp['Cache-Control'] = 'no-store'
+    elif request.GET.get('v'):
+        resp['Cache-Control'] = 'public, max-age=31536000, immutable'
+    else:
+        resp['Cache-Control'] = 'public, max-age=3600'
     return resp
 
 

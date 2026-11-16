@@ -205,6 +205,11 @@
 
         <button type="submit" class="ss-btn">Save Store Settings</button>
       </form>
+      <form method="post" action="{% url 'vendor_test_push' %}" style="margin-top:18px;">
+        {% csrf_token %}
+        <div class="ss-help">🔔 <b>Test ring:</b> tap the button, then close the app. After 15 seconds your phone should ring like a new order. (Works in the Vendor APK.)</div>
+        <button type="submit" class="ss-btn" style="background:#fff;color:#16a34a;border:1.5px solid #16a34a;">Send test ring</button>
+      </form>
       <div class="ss-links">
         {% if profile.is_approved %}<a href="{% url 'store_detail' profile.pk %}"><i class="bi bi-eye"></i> How customers see my store</a>{% endif %}
         <a href="{% url 'vendor_dashboard' %}"><i class="bi bi-arrow-left"></i> Back to dashboard</a>

@@ -899,7 +899,7 @@ def rider_order_action(request, pk, action):
                 di.delivered_at = now()
                 di.rider_fee = Decimal(rider.per_delivery_fee or 0) + Decimal(di.peak_bonus or 0)
                 di.cash_collected = total if is_cod else Decimal('0')
-                di.delivery_notes = (f'COD cash rider ne liya: Rs. {total:,.0f}' if is_cod
+                di.delivery_notes = (f'COD cash collected by rider: Rs. {total:,.0f}' if is_cod
                                      else 'Online payment - no cash collected')
                 di.save()
                 from . import delivery_returns
@@ -915,9 +915,9 @@ def rider_order_action(request, pk, action):
                 if di.peak_bonus:
                     msg += f' 🔥 Includes Rs. {di.peak_bonus:,.0f} peak bonus.'
                 for kind, amt in _award_goal_bonuses(rider):
-                    msg += f' 🏆 {"Daily" if kind == "daily" else "Weekly"} goal poora! Bonus: Rs. {amt:,.0f}.'
-                    store_orders._notify(request.user, '🏆 Goal bonus mila',
-                                         f'{"Daily" if kind == "daily" else "Weekly"} goal poora karne par Rs. {amt:,.0f} bonus.',
+                    msg += f' 🏆 {"Daily" if kind == "daily" else "Weekly"} goal completed! Bonus: Rs. {amt:,.0f}.'
+                    store_orders._notify(request.user, '🏆 Goal bonus received',
+                                         f'{"Daily" if kind == "daily" else "Weekly"} goal completed. You earned a Rs. {amt:,.0f} bonus.',
                                          reverse('rider_earnings'), 'success')
                 if is_cod:
                     msg += f' Collected Rs. {total:,.0f} cash from the customer — please deposit it with the admin.'

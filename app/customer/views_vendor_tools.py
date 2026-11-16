@@ -23,7 +23,7 @@ from django.views.decorators.http import require_POST
 
 from ..decorators import vendor_login_required
 from ..models import Category, Product, SaleOrder, SaleOrderItem
-from ..shop_flags import flag_required
+from ..shop_flags import flag_required, shop_flag
 from ..vendor_commission import commission_percent, reprice_open_batches
 from .views_vendor_menu import vendor_categories
 
@@ -71,6 +71,53 @@ def vendor_pause(request):
     else:
         messages.error(request, '❌ Invalid time')
     return redirect('vendor_orders' if request.POST.get('next') == 'orders' else 'vendor_dashboard')
+
+
+def _delayed_test_push(user_id, delay):
+    """Store settings > Test ring: thori der baad asli 'naya order' jaisi push (taake vendor app band kar sake)."""
+    import time
+    from django.contrib.auth.models import User
+    from django.db import connection
+    try:
+        time.sleep(delay)
+        from ..utils import push_service
+        user = User.objects.filter(pk=user_id, is_active=True).first()
+        if user:
+            push_service.send_push(user, '\U0001F195 Test order', 'This is a ring test. Your phone is set up correctly.',
+                                   '/shop/vendor/orders/', 'vendor', None)
+    except Exception:
+        logger.exception('vendor test push failed')
+    finally:
+        try:
+            connection.close()
+        except Exception:
+            pass
+
+
+@require_POST
+@vendor_login_required
+def vendor_test_push(request):
+    """Vendor ke apne phone ki ring ka test + saaf wajah (kaunsi cheez ruki hui hai). Normal form POST -> flash message."""
+    import threading
+    from ..models import FcmDevice
+    from ..utils import push_service
+    delay = 15
+    try:
+        if not shop_flag('shop_push_enabled'):
+            messages.error(request, '❌ Push notifications are turned OFF in the shop settings (shop_push_enabled).')
+            return redirect('vendor_store_settings')
+    except Exception:
+        pass
+    if not push_service.fcm_is_configured():
+        messages.error(request, '❌ Server Firebase key is missing or invalid (secret FIREBASE_SERVICE_ACCOUNT_BASE64).')
+        return redirect('vendor_store_settings')
+    n = FcmDevice.objects.filter(user=request.user, app='vendor').count()
+    if n == 0:
+        messages.error(request, '❌ This phone is not registered for push. Install the Vendor APK, open it, log in and tap Allow on the notification question.')
+        return redirect('vendor_store_settings')
+    threading.Thread(target=_delayed_test_push, args=(request.user.pk, delay), daemon=True).start()
+    messages.success(request, '✅ Test sent in %d seconds to %d phone(s). CLOSE the app now and wait.' % (delay, n))
+    return redirect('vendor_store_settings')
 
 
 # ============================================

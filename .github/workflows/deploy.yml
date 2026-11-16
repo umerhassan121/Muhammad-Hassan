@@ -24,7 +24,7 @@ on:
         required: false
         default: ''
       build_apk:
-        description: 'true = is run ke sath Rider + Admin Android APK bhi banao (Artifacts mein milegi). Push par APK khud banti hai, yeh sirf manual run ke liye hai.'
+        description: 'true = is run ke sath Rider + Vendor + Admin Android APK bhi banao (Artifacts mein milegi). Push par APK khud banti hai, yeh sirf manual run ke liye hai.'
         required: false
         default: 'false'
   repository_dispatch:
@@ -707,12 +707,14 @@ jobs:
             done || true
 
   # ======================================================================================================
-  # RIDER ANDROID APK (Capacitor wrapper)
+  # RIDER + VENDOR + ADMIN ANDROID APK (Capacitor wrapper)
   # - Alag job hai: server wale job (build-and-test) ko bilkul nahi chhoota, parallel chalta hai (~6-10 min).
-  # - Kab banta hai: AUTO - main branch par har push par Rider + Admin APK khud ban jati hain (kuch manual nahi).
+  # - Kab banta hai: AUTO - main branch par har push par Rider + Vendor + Admin APK khud ban jati hain (kuch manual nahi).
   #   Push par APK nahi chahiye to commit message mein [skip-apk] likho. Manual: Actions > Run workflow > build_apk = true.
   #   Auto-restart (har ~5 ghante ka naya run) par APK NAHI banta, sirf push par banta hai.
-  # - Download: run page > Artifacts > rider-apk-<number> aur admin-apk-<number>  (zip khol kar rider.apk phone mein install karo).
+  # - Download: run page > Artifacts > rider-apk-<number>, vendor-apk-<number>, admin-apk-<number>  (zip khol kar rider.apk / vendor.apk / admin.apk phone mein install karo).
+  # - Vendor APK (store.uqn88.vendor): Rider jaisi hi - Firebase push, lambi order ring, notification par Accept / Reject buttons, icon badge.
+  #   Zaroori: Firebase project mein Android app 'store.uqn88.vendor' jodo aur nayi google-services.json (dono apps wali) ka base64 GOOGLE_SERVICES_JSON_BASE64 secret mein rakho.
   # - Update install ke liye SAME signing key chahiye. Secrets set karo (warna debug APK banti hai jis ki key
   #   har run par badal jati hai, yani purani APK ke upar update install nahi hoti):
   #     ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
@@ -722,7 +724,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     continue-on-error: true   # APK fail ho to server wale run ko red na kare
-    # Ek hi job do APK banata hai: Rider + Admin (parallel). Admin ka URL neeche matrix mein badlo.
+    # Ek hi job teen APK banata hai: Rider + Vendor + Admin (parallel). URL neeche matrix mein badlo.
     strategy:
       fail-fast: false
       matrix:
@@ -731,6 +733,10 @@ jobs:
             app_name: "Rider"
             app_id: "store.uqn88.rider"
             url: "https://kwl.uqn88.store/shop/rider/"
+          - name: vendor
+            app_name: "Vendor"
+            app_id: "store.uqn88.vendor"
+            url: "https://kwl.uqn88.store/shop/vendor/"
           - name: admin
             app_name: "Admin"
             app_id: "store.uqn88.admin"
@@ -741,6 +747,7 @@ jobs:
       APK_HOST: "kwl.uqn88.store"
       APK_APP_ID: ${{ matrix.app_id }}
       APK_APP_NAME: ${{ matrix.app_name }}
+      APK_NAME: ${{ matrix.name }}
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -788,14 +795,20 @@ jobs:
             "plugins": { "CapacitorHttp": { "enabled": true } }
           }
           EOF
+          # Vendor APK ka WebView marker: page (_native_push.html) isi se jaanta hai ke ye Vendor app hai (Rider nahi)
+          if [ "${APK_NAME}" = "vendor" ]; then
+            node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));c.android=Object.assign({},c.android,{appendUserAgent:'VendorApp/1'});fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2));"
+          fi
           npx cap add android
           npx cap sync android
 
-      - name: Native plugins (Rider only - Firebase push + background location + icon badge)
-        if: ${{ matrix.name == 'rider' }}
+      - name: Native plugins (Rider + Vendor - Firebase push + icon badge; background location sirf Rider)
+        if: ${{ matrix.name == 'rider' || matrix.name == 'vendor' }}
         run: |
           cd rider-app
-          npm install --no-audit --no-fund @capacitor/push-notifications@^7 @capacitor-community/background-geolocation@^1.2.26 @capawesome/capacitor-badge@^7
+          PLUGINS="@capacitor/push-notifications@^7 @capawesome/capacitor-badge@^7"
+          if [ "${APK_NAME}" = "rider" ]; then PLUGINS="$PLUGINS @capacitor-community/background-geolocation@^1.2.26"; fi
+          npm install --no-audit --no-fund $PLUGINS
           if [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d ' \r\n\t"' | base64 -d > android/app/google-services.json \
               || { echo "ERROR: GOOGLE_SERVICES_JSON_BASE64 valid base64 nahi hai."; exit 1; }
@@ -807,8 +820,8 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Rider ringtone (order_ring.wav -> res/raw)
-        if: ${{ matrix.name == 'rider' }}
+      - name: Order ringtone - Rider + Vendor (order_ring.wav -> res/raw)
+        if: ${{ matrix.name == 'rider' || matrix.name == 'vendor' }}
         run: |
           if [ -f android_assets/order_ring.wav ]; then
             mkdir -p rider-app/android/app/src/main/res/raw
@@ -818,8 +831,8 @@ jobs:
             echo "WARNING: android_assets/order_ring.wav nahi mili -> default awaaz."
           fi
 
-      - name: Rider notification buttons (Accept / Decline on the order alert)
-        if: ${{ matrix.name == 'rider' }}
+      - name: Notification buttons - Rider (Accept / Decline) + Vendor (Accept / Reject) on the order alert
+        if: ${{ matrix.name == 'rider' || matrix.name == 'vendor' }}
         run: |
           set -e
           cd rider-app
@@ -834,7 +847,8 @@ jobs:
             exit 0
           fi
           # WebView user-agent mein marker: server isi se jaanta hai ke is phone par buttons chal sakte hain
-          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));c.android=Object.assign({},c.android,{appendUserAgent:'RiderActions/1'});fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2));"
+          if [ "${APK_NAME}" = "vendor" ]; then UA_MARK='VendorApp/1 VendorActions/1'; else UA_MARK='RiderActions/1'; fi
+          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));c.android=Object.assign({},c.android,{appendUserAgent:'${UA_MARK}'});fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2));"
           npx cap sync android
           PKG_DIR="android/app/src/main/java/$(echo "$APK_APP_ID" | tr . /)"
           mkdir -p "$PKG_DIR"
@@ -897,15 +911,37 @@ jobs:
                   break
           if not pick and root_imgs:
               pick = root_imgs[0]
-          if pick:
-              print('Icon source:', os.path.join(ws, pick))
+          # Vendor APK: Rider se alag icon chahiye (ek hi phone par dono ho sakti hain). Root mein vendor_icon.* ho to wo,
+          # warna static/pwa/icons/vendor-512.png (hara 'V').
+          vendor_fallback = None
+          if os.environ.get('APK_NAME') == 'vendor':
+              pick = next((f for f in root_imgs if os.path.splitext(f)[0].lower() == 'vendor_icon'), None)
+              vp = os.path.join(ws, 'static', 'pwa', 'icons', 'vendor-512.png')
+              if not pick and os.path.exists(vp):
+                  vendor_fallback = vp
+          if pick or vendor_fallback:
               from PIL import ImageDraw
-              img = Image.open(os.path.join(ws, pick)).convert('RGBA')
-              bbox = img.getchannel('A').getbbox()
-              if bbox:
-                  img = img.crop(bbox)          # transparent kinare hata do
               S = 1024
-              def make(round_shape):
+              if vendor_fallback:
+                  print('Icon source (vendor default):', vendor_fallback)
+                  base = Image.open(vendor_fallback).convert('RGBA').resize((S, S), Image.Resampling.LANCZOS)
+                  def make(round_shape):
+                      canvas = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+                      mask = Image.new('L', (S, S), 0)
+                      d = ImageDraw.Draw(mask)
+                      if round_shape:
+                          d.ellipse([0, 0, S - 1, S - 1], fill=255)
+                      else:
+                          d.rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 0.22), fill=255)
+                      canvas.paste(base, (0, 0), mask)
+                      return canvas
+              else:
+                print('Icon source:', os.path.join(ws, pick))
+                img = Image.open(os.path.join(ws, pick)).convert('RGBA')
+                bbox = img.getchannel('A').getbbox()
+                if bbox:
+                    img = img.crop(bbox)          # transparent kinare hata do
+                def make(round_shape):
                   # safed rounded-square par poora logo (crop nahi hota), 12% khali jagah
                   canvas = Image.new('RGBA', (S, S), (0, 0, 0, 0))
                   mask = Image.new('L', (S, S), 0)
@@ -935,7 +971,7 @@ jobs:
           else:
               print('Repo root mein logo image nahi mili - default icon rahega.')
 
-          # ---- permissions (location, background location, foreground service, camera, notifications) ----
+          # ---- permissions (location, background location, foreground service, camera, notifications; vendor: sirf camera + notifications + badge) ----
           mf = os.path.join(ws, 'rider-app', 'android', 'app', 'src', 'main', 'AndroidManifest.xml')
           xml = open(mf, encoding='utf-8').read()
           perms = [
@@ -949,6 +985,8 @@ jobs:
               'com.sec.android.provider.badge.permission.READ',    # Samsung icon badge
               'com.sec.android.provider.badge.permission.WRITE',
           ]
+          if os.environ.get('APK_NAME') == 'vendor':     # vendor ko location / foreground service nahi chahiye
+              perms = [p for p in perms if 'LOCATION' not in p and 'FOREGROUND_SERVICE' not in p]
           add = ''.join('    <uses-permission android:name="%s" />\n' % p for p in perms if p not in xml)
           xml = xml.replace('</manifest>', add + '</manifest>')
           open(mf, 'w', encoding='utf-8').write(xml)
@@ -984,20 +1022,20 @@ jobs:
               --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
               --ks-key-alias "$ANDROID_KEY_ALIAS" \
               --key-pass env:ANDROID_KEY_PASSWORD \
-              --out ../rider.apk "$RUNNER_TEMP/aligned.apk"
-            "$BT/apksigner" verify ../rider.apk
+              --out "../${APK_NAME}.apk" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" verify "../${APK_NAME}.apk"
             rm -f "$RUNNER_TEMP/release.jks"
           else
             echo "WARNING: signing secrets set nahi -> DEBUG apk (install ho jati hai, par update ke liye har baar purani app uninstall karni paregi)."
             ./gradlew --no-daemon assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk ../rider.apk
+            cp app/build/outputs/apk/debug/app-debug.apk "../${APK_NAME}.apk"
           fi
-          ls -la ../rider.apk
+          ls -la "../${APK_NAME}.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}-apk-${{ github.run_number }}
-          path: rider-app/rider.apk
+          path: rider-app/${{ matrix.name }}.apk
           retention-days: 14
           if-no-files-found: error

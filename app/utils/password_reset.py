@@ -143,12 +143,11 @@ def _audit(account, action, success, ip, note):
 def _notify_changed(account, ip):
     """Password badalne ke baad account ko khabar: 'agar aap ne nahi badla to rabta karein'."""
     from . import whatsapp_otp
-    text = ('Aap ke account ka password abhi badla gaya hai. Agar yeh aap ne nahi kiya to foran '
-            'humse rabta karein.')
+    text = ('Your account password was just changed. If this was not you, please contact us immediately.')
     if account.email:
         try:
             from .email_helper import send_notification_email
-            send_notification_email(account.email, 'Aap ka password badal gaya', f'<p>{text}</p>', body_text=text)
+            send_notification_email(account.email, 'Your password was changed', f'<p>{text}</p>', body_text=text)
         except Exception:
             logger.exception('reset notice email failed')
     try:
@@ -163,13 +162,13 @@ def complete_reset(account, code, password, confirm, ip=''):
 
     if bump(f'pr_ver_phone:{account.kind}:{account.phone}') > PER_PHONE_VERIFY:
         _audit(account, 'locked', False, ip, 'too many attempts on this phone')
-        return False, 'Bohat zyada koshishen. Thori der baad dobara try karein.'
+        return False, 'Too many attempts. Please try again later.'
 
     errors = password_errors(password, (account.name, account.phone, account.user.username, account.email))
     if not (code.isdigit() and len(code) == 6):
-        return False, '6-digit code likhein.'
+        return False, 'Enter the 6-digit code.'
     if password != confirm:
-        return False, 'Dono password aik jaise likhein.'
+        return False, 'Passwords do not match'
     if errors:
         return False, errors[0]
 
@@ -185,4 +184,4 @@ def complete_reset(account, code, password, confirm, ip=''):
     cache.delete(f'pr_ver_phone:{account.kind}:{account.phone}')
     _audit(account, 'verify_success', True, ip, 'password changed')
     _notify_changed(account, ip)
-    return True, 'Password badal gaya. Ab naye password se login karein.'
+    return True, 'Your password has been changed. Please log in with the new password.'

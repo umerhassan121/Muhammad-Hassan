@@ -69,7 +69,7 @@ def push_unsubscribe(request):
 
 
 # ---- Native app (Capacitor APK): Firebase token ----------------------------------------------------
-_FCM_APPS = ('rider', 'admin')
+_FCM_APPS = ('rider', 'vendor', 'admin')
 
 
 @require_POST
@@ -89,7 +89,7 @@ def fcm_register(request):
     FcmDevice.objects.update_or_create(
         token_hash=FcmDevice.hash_token(token),
         defaults={'user': request.user, 'token': token, 'app': app,
-                  'platform': 'android-act' if (act and app == 'rider') else 'android'},
+                  'platform': 'android-act' if (act and app in ('rider', 'vendor')) else 'android'},
     )
     return JsonResponse({'success': True})
 
