@@ -92,8 +92,8 @@
             <div class="alert alert-danger mb-3">🔒 {{ store.closed_message }}</div>
             {% elif not store.min_ok %}
             <div class="alert alert-warning mb-3">
-                ⚠️ {% if LANG_CODE == 'ur' %}کم از کم آرڈر Rs. {{ store.min_order|floatformat:0 }} ہے۔ مزید <b>Rs. {{ store.short_by|floatformat:0 }}</b> کا سامان شامل کریں۔{% else %}Minimum order is Rs. {{ store.min_order|floatformat:0 }}. Add <b>Rs. {{ store.short_by|floatformat:0 }}</b> more.{% endif %}
-                <a href="{% url 'cart_view' %}" class="alert-link">{% if LANG_CODE == 'ur' %}کارٹ پر واپس جائیں{% else %}Back to cart{% endif %}</a>
+                ⚠️ {% t "Minimum order is Rs. {}. Add <b>Rs. {}</b> more." store.min_order|floatformat:0 store.short_by|floatformat:0 %}
+                <a href="{% url 'cart_view' %}" class="alert-link">Back to cart</a>
             </div>
             {% endif %}
             {% endif %}
@@ -112,7 +112,7 @@
                         <div class="free-progress-box">
                             <h6>
                                 <i class="bi bi-gift-fill"></i>
-                                {% if LANG_CODE == 'ur' %}مزید Rs. {{ free_delivery_progress.remaining|floatformat:0 }} شامل کریں → مفت ڈیلیوری!{% else %}Add Rs. {{ free_delivery_progress.remaining|floatformat:0 }} more → FREE Delivery!{% endif %}
+                                {% t "Add Rs. {} more → FREE Delivery!" free_delivery_progress.remaining|floatformat:0 %}
                             </h6>
                             <div class="free-progress-bar">
                                 <div class="free-progress-fill" style="width: {{ free_delivery_progress.percent }}%;"></div>
@@ -185,15 +185,15 @@
                 <div class="section-body">
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="radio" name="sched_mode" id="schedNow" value="now" {% if not sched %}checked{% endif %}>
-                        <label class="form-check-label" for="schedNow">Jaldi se jaldi</label>
+                        <label class="form-check-label" for="schedNow">As soon as possible</label>
                     </div>
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="radio" name="sched_mode" id="schedLater" value="later" {% if sched %}checked{% endif %}>
-                        <label class="form-check-label" for="schedLater">{% if LANG_CODE == 'ur' %}بعد کے لیے شیڈول کریں{% else %}Schedule for later{% endif %}</label>
+                        <label class="form-check-label" for="schedLater">Schedule for later</label>
                     </div>
                     <div id="schedPicker" style="{% if not sched %}display:none{% endif %}">
                         <input type="datetime-local" id="scheduleAt" class="form-control" value="{{ sched|default:'' }}">
-                        <small class="text-muted">{% if LANG_CODE == 'ur' %}کم از کم 30 منٹ بعد سے 7 دن تک۔{% else %}From 30 minutes up to 7 days ahead.{% endif %}</small>
+                        <small class="text-muted">From 30 minutes up to 7 days ahead.</small>
                     </div>
                     <div id="schedMsg" class="small mt-2"></div>
                 </div>
@@ -222,7 +222,7 @@
                     }).then(r => r.json()).then(d => {
                         if (d.success) {
                             msg.className = 'small mt-2 text-success';
-                            msg.textContent = d.label ? ('✅ Order ' + d.label + ' ke liye schedule hoga.') : '';
+                            msg.textContent = d.label ? '✅ ' + '{% t "Scheduled for {}." "@@" %}'.replace('@@', d.label) : '';
                         } else {
                             msg.className = 'small mt-2 text-danger';
                             msg.textContent = '❌ ' + d.message;
@@ -278,12 +278,12 @@
                 </div>
                 
                 {% if store and store.is_vendor_store and not store.is_open or store and store.is_vendor_store and not store.min_ok %}
-                <div class="co-why" role="alert"><i class="bi bi-lock-fill"></i> {% if not store.is_open %}{% if LANG_CODE == 'ur' %}اسٹور ابھی بند ہے، آرڈر نہیں ہو سکتا۔{% else %}This store is closed right now, so the order can't be placed.{% endif %}{% else %}{% if LANG_CODE == 'ur' %}آرڈر کے لیے مزید Rs. {{ store.short_by|floatformat:0 }} کا سامان شامل کریں۔{% else %}Add Rs. {{ store.short_by|floatformat:0 }} more to place this order.{% endif %} <a href="{% url 'cart_view' %}">{% if LANG_CODE == 'ur' %}کارٹ{% else %}Back to cart{% endif %}</a>{% endif %}</div>
+                <div class="co-why" role="alert"><i class="bi bi-lock-fill"></i> {% if not store.is_open %}This store is closed right now, so the order can't be placed.{% else %}{% t "Add Rs. {} more to place this order." store.short_by|floatformat:0 %} <a href="{% url 'cart_view' %}">Back to cart</a>{% endif %}</div>
                 {% endif %}
                 <div class="place-order-wrap">
                     <div class="place-order-hint">
                         <i class="bi bi-hand-index-thumb-fill"></i>
-                        <span>{% if LANG_CODE == 'ur' %}آرڈر کی تصدیق کے لیے یہاں دبائیں{% else %}Click here to confirm your order{% endif %}</span>
+                        <span>Click here to confirm your order</span>
                     </div>
                     <button type="button" 
                             class="place-order-btn"
@@ -303,7 +303,7 @@
                     </button>
                     <div class="po-trust">
                         <span><i class="bi bi-cash-coin"></i> Delivery par payment</span>
-                        <span><i class="bi bi-x-circle"></i> {% if LANG_CODE == 'ur' %}ایڈوانس نہیں دینا{% else %}No advance payment{% endif %}</span>
+                        <span><i class="bi bi-x-circle"></i> No advance payment</span>
                         <span><i class="bi bi-shield-lock-fill"></i> 100% Secure</span>
                     </div>
                 </div>
@@ -322,12 +322,12 @@
                 </div>
                 
                 {% if store and store.is_vendor_store and not store.is_open or store and store.is_vendor_store and not store.min_ok %}
-                <div class="co-why" role="alert"><i class="bi bi-lock-fill"></i> {% if not store.is_open %}{% if LANG_CODE == 'ur' %}اسٹور ابھی بند ہے، آرڈر نہیں ہو سکتا۔{% else %}This store is closed right now, so the order can't be placed.{% endif %}{% else %}{% if LANG_CODE == 'ur' %}آرڈر کے لیے مزید Rs. {{ store.short_by|floatformat:0 }} کا سامان شامل کریں۔{% else %}Add Rs. {{ store.short_by|floatformat:0 }} more to place this order.{% endif %} <a href="{% url 'cart_view' %}">{% if LANG_CODE == 'ur' %}کارٹ{% else %}Back to cart{% endif %}</a>{% endif %}</div>
+                <div class="co-why" role="alert"><i class="bi bi-lock-fill"></i> {% if not store.is_open %}This store is closed right now, so the order can't be placed.{% else %}{% t "Add Rs. {} more to place this order." store.short_by|floatformat:0 %} <a href="{% url 'cart_view' %}">Back to cart</a>{% endif %}</div>
                 {% endif %}
                 <div class="place-order-wrap">
                     <div class="place-order-hint">
                         <i class="bi bi-hand-index-thumb-fill"></i>
-                        <span>{% if LANG_CODE == 'ur' %}آرڈر کی تصدیق کے لیے یہاں دبائیں{% else %}Click here to confirm your order{% endif %}</span>
+                        <span>Click here to confirm your order</span>
                     </div>
                     <button type="button" 
                             class="place-order-btn"
@@ -347,7 +347,7 @@
                     </button>
                     <div class="po-trust">
                         <span><i class="bi bi-cash-coin"></i> Delivery par payment</span>
-                        <span><i class="bi bi-x-circle"></i> {% if LANG_CODE == 'ur' %}ایڈوانس نہیں دینا{% else %}No advance payment{% endif %}</span>
+                        <span><i class="bi bi-x-circle"></i> No advance payment</span>
                         <span><i class="bi bi-shield-lock-fill"></i> 100% Secure</span>
                     </div>
                 </div>
@@ -409,7 +409,7 @@
                             <div class="timer-resend-wrapper">
                                 <div id="timerBox" class="timer-box">
                                     <i class="bi bi-clock-history"></i>
-                                    <span id="timerText">Resend in 5:00</span>
+                                    <span id="timerText">{% t "Resend in {}" "5:00" %}</span>
                                 </div>
                                 
                                 <button type="button" 
@@ -529,15 +529,15 @@
 <!-- Order confirm popup -->
 <div class="po-overlay" id="poConfirm" role="dialog" aria-modal="true" aria-labelledby="poConfirmTitle">
     <div class="po-sheet">
-        <h5 id="poConfirmTitle"><i class="bi bi-bag-check-fill text-success"></i> {% if LANG_CODE == 'ur' %}آرڈر کی تصدیق کریں</h5>{% else %}Confirm order</h5>{% endif %}
-        <div class="po-sub">{% if LANG_CODE == 'ur' %}نیچے کی تفصیل دیکھ لیں، پھر تصدیق کریں۔{% else %}Review the details below, then confirm.{% endif %}</div>
+        <h5 id="poConfirmTitle"><i class="bi bi-bag-check-fill text-success"></i> {% t "Confirm order" %}</h5>
+        <div class="po-sub">Review the details below, then confirm.</div>
         <div class="po-row"><i class="bi bi-person-fill"></i><div><small>Naam</small><b id="poName">-</b></div></div>
         <div class="po-row"><i class="bi bi-geo-alt-fill"></i><div><small>Delivery address</small><b id="poAddr">-</b></div></div>
         <div class="po-row"><i class="bi bi-cash-coin"></i><div><small>Payment</small><b>Cash on Delivery</b></div></div>
         <div class="po-total"><span>Total</span><span>Rs. <span id="poTotal">0</span></span></div>
         <div class="po-actions">
-            <button type="button" class="po-btn-no" id="poNo"{% if LANG_CODE == 'ur' %}>واپس<{% else %}>Back<{% endif %}/button>
-            <button type="button" class="po-btn-yes" id="poYes"><i class="bi bi-check-circle-fill"></i> {% if LANG_CODE == 'ur' %}ہاں، آرڈر کریں{% else %}Yes, place order{% endif %}</button>
+            <button type="button" class="po-btn-no" id="poNo">Back</button>
+            <button type="button" class="po-btn-yes" id="poYes"><i class="bi bi-check-circle-fill"></i> Yes, place order</button>
         </div>
     </div>
 </div>
@@ -548,7 +548,7 @@
             
             <div class="modal-header address-modal-header">
                 <h5 id="changeAddressModalLabel">
-                    <i class="bi bi-geo-alt-fill"></i> {% if LANG_CODE == 'ur' %}ڈیلیوری کا پتہ اپڈیٹ کریں{% else %}Update delivery address{% endif %}
+                    <i class="bi bi-geo-alt-fill"></i> Update delivery address
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -682,7 +682,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!STORE_BLOCKED) return;
     ['trustedPlaceOrderBtn', 'verifiedPlaceOrderBtn'].forEach(function (id) {
         var b = document.getElementById(id);
-        if (b) { b.disabled = true; b.style.opacity = '.55'; b.title = '{% if LANG_CODE == 'ur' %}اسٹور کی شرط پوری نہیں ہوئی{% else %}Store requirement not met{% endif %}'; }
+        if (b) { b.disabled = true; b.style.opacity = '.55'; b.title = '{% t "Store requirement not met" %}'; }
     });
 });
 
@@ -861,7 +861,7 @@ function saveAddress() {
     const landmark = document.getElementById('inputLandmark').value.trim();
     
     if (!address) {
-        showAddressError('❌ {% if LANG_CODE == 'ur' %}پورا پتہ ضروری ہے{% else %}Complete address is required{% endif %}');
+        showAddressError('❌ {% t "Complete address is required" %}');
         document.getElementById('inputAddress').focus();
         return;
     }
@@ -873,7 +873,7 @@ function saveAddress() {
     }
     
     if (!city) {
-        showAddressError('❌ {% if LANG_CODE == 'ur' %}شہر ضروری ہے{% else %}City is required{% endif %}');
+        showAddressError('❌ {% t "City is required" %}');
         document.getElementById('inputCity').focus();
         return;
     }
@@ -986,20 +986,100 @@ function placeOrderTrusted() {
     document.getElementById('poYes').focus();
 }
 
+// Order lagane ke baad jawab na aaye (internet toota / timeout / server error): order shayad lag chuka hota hai.
+// Is liye button band rehta hai aur patti batati hai ke pehle My Orders dekhein (double order na ho).
+// Server ka 30 second wala duplicate guard alag se maujood hai.
+var ORDER_IN_FLIGHT = false;
+const CO_TXT = {
+    placing: '{% t "Placing Order..." %}',
+    placed: '{% t "Placed!" %}',
+    myOrders: '{% t "My Orders" %}',
+    backToCart: '{% t "Back to cart" %}',
+    tryAgain: '{% t "Try again" %}',
+    notPlaced: '{% t "Order could not be placed" %}',
+    loginAgain: '{% t "Log in again" %}'
+};
+
+function clearOrderNotice() {
+    var old = document.getElementById('coOrderNotice');
+    if (old && old.parentNode) { old.parentNode.removeChild(old); }
+}
+
+// kind: 'bad' (order nahi laga) | 'unsure' (shayad lag gaya)
+function showOrderNotice(anchor, kind, message, actions) {
+    clearOrderNotice();
+    var box = document.createElement('div');
+    box.id = 'coOrderNotice';
+    box.className = 's-notice ' + (kind === 'unsure' ? '' : 's-notice--bad');
+    box.setAttribute('role', 'alert');
+    var ic = document.createElement('i');
+    ic.className = 'bi ' + (kind === 'unsure' ? 'bi-exclamation-triangle-fill' : 'bi-x-octagon-fill');
+    var body = document.createElement('div');
+    body.className = 's-notice__body';
+    var p = document.createElement('div');
+    p.textContent = message;
+    body.appendChild(p);
+    var act = document.createElement('div');
+    act.className = 's-notice__actions';
+    (actions || []).forEach(function (x) {
+        var el = document.createElement(x.href ? 'a' : 'button');
+        if (x.href) { el.href = x.href; el.setAttribute('data-allow-offline', '1'); } else { el.type = 'button'; el.onclick = x.onclick; }
+        el.textContent = x.label;
+        act.appendChild(el);
+    });
+    body.appendChild(act);
+    box.appendChild(ic); box.appendChild(body);
+    var host = anchor && anchor.parentNode ? anchor.parentNode : document.body;
+    host.insertBefore(box, anchor || null);
+    try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    return box;
+}
+
+// Jawab ko 3 hisson mein baantna: success / saaf inkaar (order nahi laga) / unsure (shayad lag gaya)
+function handleOrderResult(r, btn, restoreHtml, onSuccess) {
+    var cartUrl = '{% url "cart_view" %}', ordersUrl = '{% url "my_orders" %}';
+    var d = r.data;
+    if (r.ok && d && d.success) { onSuccess(d); return; }
+    if (d && d.success === false) {                       // server ne saaf inkaar kiya
+        showOrderNotice(btn, 'bad', d.message || CO_TXT.notPlaced, [{ label: CO_TXT.backToCart, href: cartUrl }]);
+        btn.innerHTML = restoreHtml; btn.disabled = false; ORDER_IN_FLIGHT = false;
+        return;
+    }
+    if (r.kind === 'session') {                           // login khatam: order nahi laga
+        showOrderNotice(btn, 'bad', r.message, [{ label: CO_TXT.loginAgain, href: '{% url "customer_login" %}?next=' + encodeURIComponent(location.pathname) }]);
+        btn.innerHTML = restoreHtml; btn.disabled = false; ORDER_IN_FLIGHT = false;
+        return;
+    }
+    if (r.kind === 'offline' && !r.unsure) {              // bheja hi nahi gaya
+        showOrderNotice(btn, 'bad', r.message, [{ label: CO_TXT.tryAgain, onclick: function () { clearOrderNotice(); } }]);
+        btn.innerHTML = restoreHtml; btn.disabled = false; ORDER_IN_FLIGHT = false;
+        return;
+    }
+    // unsure: button band rehta hai
+    showOrderNotice(btn, 'unsure', window.shopUx.text.unsure, [
+        { label: CO_TXT.myOrders, href: ordersUrl },
+        { label: CO_TXT.backToCart, href: cartUrl },
+        { label: CO_TXT.tryAgain, onclick: function () { clearOrderNotice(); btn.innerHTML = restoreHtml; btn.disabled = false; ORDER_IN_FLIGHT = false; } }
+    ]);
+}
+
 function submitPlaceOrder(btn) {
+    if (ORDER_IN_FLIGHT) { return; }
+    ORDER_IN_FLIGHT = true;
+    clearOrderNotice();
     const originalText = btn.innerHTML;
-    btn.innerHTML = '<span class="po-state"><span class="spinner-border spinner-border-sm"></span> Placing Order...</span>';
+    btn.innerHTML = '<span class="po-state"><span class="spinner-border spinner-border-sm"></span> ' + CO_TXT.placing + '</span>';
     btn.disabled = true;
-    
+
     // ✅ Get selected delivery type
     const deliveryRadio = document.querySelector('input[name="delivery_type_choice"]:checked');
     const deliveryType = deliveryRadio ? deliveryRadio.value : 'standard';
-    
+
     // ✅ Get selected payment method
     const paymentRadio = document.querySelector('input[name="payment_method"]:checked');
     const paymentMethod = paymentRadio ? paymentRadio.value : 'cod';
-    
-    fetch('/shop/place-order-direct/', {
+
+    window.shopUx.fetchJson('/shop/place-order-direct/', {
         method: 'POST',
         headers: {
             'X-CSRFToken': getCookie('csrftoken'),
@@ -1009,25 +1089,14 @@ function submitPlaceOrder(btn) {
             delivery_type: deliveryType,
             payment_method: paymentMethod,
         })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            btn.innerHTML = '<span class="po-state"><i class="bi bi-check-circle-fill"></i> Placed!</span>';
+    }, 45000).then(function (r) {
+        handleOrderResult(r, btn, originalText, function (data) {
+            btn.innerHTML = '<span class="po-state"><i class="bi bi-check-circle-fill"></i> ' + CO_TXT.placed + '</span>';
             localStorage.removeItem('otp_expires_at');
             setTimeout(() => {
                 window.location.href = data.redirect_url;
             }, 500);
-        } else {
-            alert('❌ ' + (data.message || '{% if LANG_CODE == 'ur' %}آرڈر نہیں ہو سکا{% else %}Order could not be placed{% endif %}'));
-            btn.innerHTML = originalText;
-            btn.disabled = false;
-        }
-    })
-    .catch(error => {
-        alert('❌ Network error. Please try again.');
-        btn.innerHTML = originalText;
-        btn.disabled = false;
+        });
     });
 }
 
@@ -1068,13 +1137,13 @@ function sendOTP() {
                 }, 300);
             }
         } else {
-            alert('❌ ' + (data.message || 'Could not send the OTP'));
+            shopUx.error(data.message || '{% t "Could not send the OTP" %}');
             btn.innerHTML = originalText;
             btn.disabled = false;
         }
     })
     .catch(error => {
-        alert('❌ Network error. Please try again.');
+        shopUx.netError();
         btn.innerHTML = originalText;
         btn.disabled = false;
     });
@@ -1128,7 +1197,7 @@ function updateTimerDisplay(seconds) {
     if (seconds > 0) {
         const mins = Math.floor(seconds / 60);
         const secs = seconds % 60;
-        timerText.textContent = `Resend in ${mins}:${secs.toString().padStart(2, '0')}`;
+        timerText.textContent = '{% t "Resend in {}" "@@" %}'.replace('@@', mins + ':' + secs.toString().padStart(2, '0'));
     } else {
         timerText.textContent = 'OTP expired';
     }
@@ -1213,46 +1282,46 @@ function verifyOTP() {
     btn.disabled = true;
     statusDiv.innerHTML = '';
     
-    fetch('/shop/verify-order-otp/', {
+    if (ORDER_IN_FLIGHT) { return; }
+    ORDER_IN_FLIGHT = true;
+    clearOrderNotice();
+    const verifyHtml = '<i class="bi bi-shield-check"></i> {% t "Verify OTP & Place Order" %}';
+
+    window.shopUx.fetchJson('/shop/verify-order-otp/', {
         method: 'POST',
         headers: {
             'X-CSRFToken': getCookie('csrftoken'),
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({ otp_code: otpCode })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
+    }, 45000).then(function (r) {
+        const data = r.data;
+        if (r.ok && data && data.success) {
             statusDiv.style.color = 'green';
-            statusDiv.innerHTML = '✅ OTP Verified! Placing the order...';
-            
+            statusDiv.innerHTML = '✅ {% t "OTP Verified! Placing the order..." %}';
             localStorage.removeItem('otp_expires_at');
-            
             if (countdownInterval) clearInterval(countdownInterval);
-            
             setTimeout(() => {
                 window.location.href = data.redirect_url || '/shop/';
             }, 500);
-        } else {
+            return;
+        }
+        if (data && data.success === false) {              // galat OTP wagaira: order nahi laga
+            ORDER_IN_FLIGHT = false;
             statusDiv.style.color = 'red';
-            statusDiv.innerHTML = '❌ ' + (data.message || 'Invalid OTP');
-            btn.innerHTML = '<i class="bi bi-shield-check"></i> Verify OTP & Place Order';
+            statusDiv.textContent = '❌ ' + (data.message || '{% t "Invalid OTP" %}');
+            btn.innerHTML = verifyHtml;
             btn.disabled = false;
-            
             const otpInput = document.getElementById('otp-code');
             if (otpInput) {
                 otpInput.style.animation = 'shake 0.5s';
                 setTimeout(() => { otpInput.style.animation = ''; }, 500);
                 otpInput.select();
             }
+            return;
         }
-    })
-    .catch(error => {
-        statusDiv.style.color = 'red';
-        statusDiv.innerHTML = '❌ Network error. Please try again.';
-        btn.innerHTML = '<i class="bi bi-shield-check"></i> Verify OTP & Place Order';
-        btn.disabled = false;
+        statusDiv.textContent = '';
+        handleOrderResult(r, btn, verifyHtml, function () {});
     });
 }
 

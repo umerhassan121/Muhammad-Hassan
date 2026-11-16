@@ -1,4 +1,4 @@
-{# Rider ka live map. Customer page: order + delivery_info. Public page: live_token + delivery_info. #}
+{% load portal_i18n %}{# Rider ka live map. Customer page: order + delivery_info. Public page: live_token + delivery_info. #}
 {% if delivery_info and delivery_info.rider_id %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <div id="liveMapCard" style="display:none;background:#fff;border-radius:20px;padding:14px;margin:16px 0;box-shadow:0 2px 12px rgba(0,0,0,.08)">
@@ -18,8 +18,7 @@
   {% if live_token %}var api = "{% url 'track_live_public' %}?t={{ live_token|urlencode }}";
   {% else %}var api = "{% url 'customer_rider_location' order.id %}";{% endif %}
   var map=null, marker=null, home=null, fitted=false;
-  var T = {% if LANG_CODE == 'ur' %}{now:'رائیڈر پہنچنے والا ہے', inn:'تقریباً', min:'منٹ میں پہنچے گا', pickup:'رائیڈر آپ کا آرڈر لینے جا رہا ہے', road:'رائیڈر آپ کی طرف آ رہا ہے', at:'تقریباً', approx:'اندازاً', away:'دور'}
-          {% else %}{now:'Your rider is almost there', inn:'Arriving in about', min:'min', pickup:'Your rider is on the way to pick up your order', road:'Your rider is on the way to you', at:'around', approx:'estimate', away:'away'}{% endif %};
+  var T = {now:'{% t "Your rider is almost there" %}', inn:'{% t "Arriving in about" %}', min:'{% t "min" %}', pickup:'{% t "Your rider is on the way to pick up your order" %}', road:'{% t "Your rider is on the way to you" %}', at:'{% t "around" %}', approx:'{% t "estimate" %}', away:'{% t "away" %}'};
   function fmtKm(m){ return m < 1000 ? (Math.round(m/10)*10) + ' m' : (m/1000).toFixed(1) + ' km'; }
   function showEta(e){
     var box=document.getElementById('liveEta');
@@ -47,10 +46,10 @@
       } else { marker.setLatLng(ll); }
       if(d.dest_lat!==undefined){
         var dl=[d.dest_lat,d.dest_lng];
-        if(!home){ home=L.marker(dl,{icon:L.divIcon({html:'🏠',className:'',iconSize:[28,28],iconAnchor:[14,14]})}).addTo(map).bindPopup('{% if LANG_CODE == 'ur' %}آپ کی ڈیلیوری لوکیشن{% else %}Your delivery location{% endif %}'); }
+        if(!home){ home=L.marker(dl,{icon:L.divIcon({html:'🏠',className:'',iconSize:[28,28],iconAnchor:[14,14]})}).addTo(map).bindPopup('{% t "Your delivery location" %}'); }
         if(!fitted){ map.fitBounds([ll,dl],{padding:[40,40],maxZoom:17}); fitted=true; }
       } else { map.panTo(ll); }
-      document.getElementById('liveMapAge').textContent = d.stale ? '{% if LANG_CODE == 'ur' %}لوکیشن رک گئی ہے{% else %}Location has stopped updating{% endif %}' : 'Live';
+      document.getElementById('liveMapAge').textContent = d.stale ? '{% t "Location has stopped updating" %}' : 'Live';
     }).catch(function(){});
   }
   tick(); setInterval(tick,8000);

@@ -1184,7 +1184,7 @@
                 </div>
             </div>
             <div class="voice-indicator" id="voiceIndicator"><div class="voice-dot"></div><span id="voiceText">Listening... Speak to search</span></div>
-            <div class="search-results-count {% if search %}has-text{% endif %}" id="searchResultsCount">{% if search %}Searching for "<strong>{{ search }}</strong>"...{% endif %}</div>
+            <div class="search-results-count {% if search %}has-text{% endif %}" id="searchResultsCount">{% if search %}{% t 'Searching for "<strong>{}</strong>"...' search %}{% endif %}</div>
         </form>
     </div>
 
@@ -1335,7 +1335,7 @@
     </div>
     {% endif %}
     {% if reco.trending %}
-    <div class="row-head"><h2>Trending{% if reco.area %} in {{ reco.area }}{% else %} near you{% endif %}</h2></div>
+    <div class="row-head"><h2>{% if reco.area %}{% t "Trending in {}" reco.area %}{% else %}{% t "Trending near you" %}{% endif %}</h2></div>
     <div class="reco-track">
         {% for c in reco.trending %}
         <a class="reco-card" href="{% url 'shop_product_detail' c.id %}">
@@ -1383,7 +1383,7 @@
         <i class="bi bi-magic"></i>
         <span>Showing results for </span>
         <strong>"{{ typo_corrected }}"</strong>
-        <span class="text-muted"> (searched for "{{ original_search }}")</span>
+        <span class="text-muted"> {% t '(searched for "{}")' original_search %}</span>
     </div>
     {% endif %}
     
@@ -1550,7 +1550,7 @@
                                 <button type="button" 
                                         class="btn btn-add-cart btn-sm"
                                         onclick="addToCartFromCard({{ product.id }}, this)"
-                                        title="Add to Cart" aria-label="Add {{ product.name }} to cart">
+                                        title="Add to Cart" aria-label="{% t 'Add {} to cart' product.name %}">
                                     <i class="bi bi-cart-plus"></i>
                                     <span class="btn-text">Add</span>
                                 </button>
@@ -1622,14 +1622,8 @@
     
     {% else %}
     
-    <div class="empty-products">
-        <i class="bi bi-search"></i>
-        <h4>No Products Found</h4>
-        <p>No product was found matching your filter.</p>
-        <a href="{% url 'shop_home' %}" class="btn btn-primary">
-            <i class="bi bi-arrow-clockwise"></i> Clear Filters
-        </a>
-    </div>
+    {% url 'shop_home' as shop_url %}
+    {% include 'customer_portal/_empty_state.html' with icon='bi-search' title='No Products Found' text='No product was found matching your filter.' cta_url=shop_url cta_label='Clear Filters' %}
     
     {% endif %}
     
@@ -1715,7 +1709,7 @@
         {% endif %}
         {% if delivery_area_groups %}
         <select class="area-input" id="areaSelect" aria-label="Choose area">
-            <option value="">-- Apna area chunein --</option>
+            <option value="">Choose your area</option>
             {% for city, areas in delivery_area_groups %}
             <optgroup label="{{ city }}">
                 {% for a in areas %}<option value="{{ a }}"{% if a == delivery_area %} selected{% endif %}>{{ a }}</option>{% endfor %}
@@ -1723,7 +1717,7 @@
             {% endfor %}
         </select>
         {% endif %}
-        <input type="text" class="area-input" id="areaInput" maxlength="100" value="{{ delivery_area }}" placeholder="{% if delivery_area_groups %}List mein nahi? Yahan likhein{% else %}Shehar ya area{% endif %}" autocomplete="off">
+        <input type="text" class="area-input" id="areaInput" maxlength="100" value="{{ delivery_area }}" placeholder="{% if delivery_area_groups %}Not in the list? Type it here{% else %}City or area{% endif %}" autocomplete="off">
         <div class="area-actions">
             <button type="button" class="area-clear" id="areaClear">Clear</button>
             <button type="button" class="area-save" id="areaSave">Save</button>
@@ -2018,8 +2012,8 @@ function getCookie(name) {
           .then(function(r){return r.json();})
           .then(function(d){
               if(d.success){ label.textContent=d.area||'Select location'; close(); }
-              else alert('Location save nahi hui, dobara koshish karein.');
-          }).catch(function(){ alert('Network error, dobara koshish karein.'); });
+              else shopUx.error('{% t "Could not save your location. Please try again." %}');
+          }).catch(function(){ shopUx.netError(); });
     }
     document.getElementById('areaSave').addEventListener('click',function(){ save(input.value.trim()); });
     document.getElementById('areaClear').addEventListener('click',function(){ input.value=''; if(sel) sel.value=''; chips.forEach(function(x){x.classList.remove('on');}); save(''); });

@@ -35,9 +35,9 @@
     <div class="alert alert-danger">🔒 {{ store.closed_message }}</div>
     {% elif not store.min_ok %}
     <div class="alert alert-warning">
-        ⚠️ {% if LANG_CODE == 'ur' %}{{ store.name }} کا کم از کم آرڈر Rs. {{ store.min_order|floatformat:0 }} ہے۔{% else %}{{ store.name }} has a minimum order of Rs. {{ store.min_order|floatformat:0 }}.{% endif %}
-        {% if LANG_CODE == 'ur' %}مزید <b>Rs. {{ store.short_by|floatformat:0 }}</b> کا سامان شامل کریں۔{% else %}Add <b>Rs. {{ store.short_by|floatformat:0 }}</b> more to order.{% endif %}
-        {% if store.profile %}<a href="{% url 'store_detail' store.profile.pk %}" class="alert-link">{% if LANG_CODE == 'ur' %}اس اسٹور سے مزید شامل کریں{% else %}Add more from this store{% endif %}</a>{% endif %}
+        ⚠️ {% t "{} has a minimum order of Rs. {}." store.name store.min_order|floatformat:0 %}
+        {% t "Add <b>Rs. {}</b> more to order." store.short_by|floatformat:0 %}
+        {% if store.profile %}<a href="{% url 'store_detail' store.profile.pk %}" class="alert-link">Add more from this store</a>{% endif %}
     </div>
     {% endif %}
     {% endif %}
@@ -49,9 +49,9 @@
             {% if free_delivery_progress %}
             <div class="free-ship {% if free_delivery_progress.unlocked %}unlocked{% endif %}">
                 {% if free_delivery_progress.unlocked %}
-                <div class="free-ship-text"><i class="bi bi-gift-fill"></i> {% if LANG_CODE == 'ur' %}مبارک ہو! آپ کی <b>مفت ڈیلیوری</b> کھل گئی{% else %}Congratulations! You unlocked <b>FREE Delivery</b>{% endif %}</div>
+                <div class="free-ship-text"><i class="bi bi-gift-fill"></i> {% t "Congratulations! You unlocked <b>FREE Delivery</b>" %}</div>
                 {% else %}
-                <div class="free-ship-text"><i class="bi bi-truck"></i> {% if LANG_CODE == 'ur' %}مزید <b>Rs. {{ free_delivery_progress.remaining|floatformat:0 }}</b> کا سامان شامل کریں اور <b>مفت ڈیلیوری</b> پائیں{% else %}Add <b>Rs. {{ free_delivery_progress.remaining|floatformat:0 }}</b> more and get <b>FREE Delivery</b>{% endif %}</div>
+                <div class="free-ship-text"><i class="bi bi-truck"></i> {% t "Add <b>Rs. {}</b> more and get <b>FREE Delivery</b>" free_delivery_progress.remaining|floatformat:0 %}</div>
                 {% endif %}
                 <div class="free-ship-bar"><div class="free-ship-fill" style="width: {{ free_delivery_progress.percent }}%;"></div></div>
             </div>
@@ -177,11 +177,11 @@
                     
                     {% if store and store.is_vendor_store and not store.is_open or store and store.is_vendor_store and not store.min_ok %}
                     <button type="button" class="btn btn-checkout w-100 btn-lg mb-2" disabled style="opacity:.55;">
-                        <i class="bi bi-lock-fill"></i> {% if not store.is_open %}{% t "Store band hai" %}{% else %}{% t "Min. order Rs. {}" store.min_order|floatformat:0 %}{% endif %}
+                        <i class="bi bi-lock-fill"></i> {% if not store.is_open %}{% t "Store is closed" %}{% else %}{% t "Min. order Rs. {}" store.min_order|floatformat:0 %}{% endif %}
                     </button>
                     {% else %}
                     {% if SHOP.shop_ordering_enabled %}
-                    <div class="cart-cta-hint"><i class="bi bi-hand-index-thumb-fill"></i> {% if LANG_CODE == 'ur' %}آرڈر کرنے کے لیے یہاں دبائیں{% else %}Click here to place your order{% endif %}</div>
+                    <div class="cart-cta-hint"><i class="bi bi-hand-index-thumb-fill"></i> Click here to place your order</div>
                     <a href="{% url 'checkout' %}" class="btn-checkout-pro mb-2">
                         <span class="cp-left">
                             <i class="bi bi-bag-check-fill cp-icon"></i>
@@ -200,7 +200,7 @@
                     
                     <div class="cart-trust">
                         <span><i class="bi bi-cash-coin"></i> Delivery par payment</span>
-                        <span><i class="bi bi-x-circle"></i> {% if LANG_CODE == 'ur' %}ایڈوانس نہیں دینا{% else %}No advance payment{% endif %}</span>
+                        <span><i class="bi bi-x-circle"></i> No advance payment</span>
                         <span><i class="bi bi-shield-lock-fill"></i> 100% Secure</span>
                     </div>
                     
@@ -212,15 +212,8 @@
     
     {% else %}
     
-    <div class="empty-cart text-center py-5">
-        <div class="empty-cart-icon"><i class="bi bi-cart-x"></i></div>
-        <h3 class="mt-3 fw-bold">{% if LANG_CODE == 'ur' %}آپ کا کارٹ خالی ہے{% else %}Your cart is empty{% endif %}</h3>
-        <p class="text-muted mb-4">Add your favourite products and order with Cash on Delivery.</p>
-        <a href="{% url 'shop_home' %}" class="btn-checkout-pro d-inline-flex" style="width:auto; padding:14px 28px;">
-            <span class="cp-left"><i class="bi bi-shop cp-icon"></i><span class="cp-text"><strong>{% if LANG_CODE == 'ur' %}خریداری شروع کریں{% else %}Start shopping{% endif %}</strong></span></span>
-            <i class="bi bi-arrow-right-circle-fill"></i>
-        </a>
-    </div>
+    {% url 'shop_home' as shop_url %}
+    {% include 'customer_portal/_empty_state.html' with icon='bi-cart-x' title='Your cart is empty' text='Add your favourite products and order with Cash on Delivery.' cta_url=shop_url cta_label='Start shopping' %}
     
     {% endif %}
     
@@ -232,8 +225,8 @@
         <div>
             <div class="mobile-checkout-label">Total</div>
             <div class="mobile-checkout-total">Rs. {{ total_amount|floatformat:0 }}</div>
-            {% if store and store.is_vendor_store and not store.is_open %}<div class="mobile-checkout-why">{% if LANG_CODE == 'ur' %}اسٹور ابھی بند ہے{% else %}Store is closed right now{% endif %}</div>
-            {% elif store and store.is_vendor_store and not store.min_ok %}<div class="mobile-checkout-why">{% if LANG_CODE == 'ur' %}مزید Rs. {{ store.short_by|floatformat:0 }} کا سامان شامل کریں{% else %}Add Rs. {{ store.short_by|floatformat:0 }} more to order{% endif %}</div>{% endif %}
+            {% if store and store.is_vendor_store and not store.is_open %}<div class="mobile-checkout-why">Store is closed right now</div>
+            {% elif store and store.is_vendor_store and not store.min_ok %}<div class="mobile-checkout-why">{% t "Add Rs. {} more to order" store.short_by|floatformat:0 %}</div>{% endif %}
         </div>
         {% if store and store.is_vendor_store and not store.is_open or store and store.is_vendor_store and not store.min_ok %}
         <button type="button" class="btn btn-checkout-mobile" disabled style="opacity:.55;">
@@ -255,11 +248,11 @@
 <div class="cp-overlay" id="cpConfirm" role="dialog" aria-modal="true">
     <div class="cp-box">
         <div class="cp-ico"><i class="bi bi-trash3-fill"></i></div>
-        {% if LANG_CODE == 'ur' %}<h5>آئٹم ہٹا دیں؟</h5>{% else %}<h5>Remove item?</h5>{% endif %}
+        {% t "<h5>Remove item?</h5>" %}
         <p id="cpItemName">This product will be removed from your cart.</p>
         <div class="cp-actions">
-            <button type="button" class="cp-no" id="cpNo"{% if LANG_CODE == 'ur' %}>نہیں<{% else %}>No<{% endif %}/button>
-            <button type="button" class="cp-yes" id="cpYes"{% if LANG_CODE == 'ur' %}>ہاں، ہٹا دیں<{% else %}>Yes, remove<{% endif %}/button>
+            <button type="button" class="cp-no" id="cpNo">No</button>
+            <button type="button" class="cp-yes" id="cpYes">Yes, remove</button>
         </div>
     </div>
 </div>
@@ -267,7 +260,7 @@
 function askRemove(productId) {
     const box = document.getElementById('cpConfirm');
     const nameEl = document.querySelector('.cart-item[data-product-id="' + productId + '"] .cart-item-name');
-    document.getElementById('cpItemName').textContent = nameEl ? nameEl.textContent.trim() + '{% if LANG_CODE == 'ur' %} کارٹ سے ہٹا دیا جائے گا۔{% else %} will be removed from the cart.{% endif %}' : '{% if LANG_CODE == 'ur' %}یہ پروڈکٹ کارٹ سے ہٹا دی جائے گی۔{% else %}This product will be removed from the cart.{% endif %}';
+    document.getElementById('cpItemName').textContent = nameEl ? nameEl.textContent.trim() + ' ' + '{% t "will be removed from the cart." %}' : '{% t "This product will be removed from the cart." %}';
     const close = () => { box.classList.remove('show'); document.removeEventListener('keydown', onKey); };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     document.getElementById('cpNo').onclick = close;
@@ -337,13 +330,13 @@ function updateCartQuantity(productId, quantity) {
         if (data.success) {
             location.reload();
         } else {
-            alert('❌ ' + data.message);
+            shopUx.error(data.message);
             hideCartLoading();
             if (input) input.disabled = false;
         }
     })
     .catch(err => {
-        alert('Error: ' + err);
+        shopUx.netError();
         hideCartLoading();
         if (input) input.disabled = false;
     });
@@ -379,7 +372,7 @@ function removeItem(productId) {
         }
     })
     .catch(err => {
-        alert('Error: ' + err);
+        shopUx.netError();
         if (item) {
             item.style.opacity = '1';
             item.style.transform = 'translateX(0)';

@@ -408,7 +408,7 @@
                             <div id="otp-input-box" style="display: none;">
                                 
                                 <div class="alert alert-info mb-3" role="alert">
-                                    <strong><i class="bi bi-bookmark-star-fill"></i> IMPORTANT: Aapka Order Token</strong>
+                                    <strong><i class="bi bi-bookmark-star-fill"></i> IMPORTANT: Your Order Token</strong>
                                     <div id="token-value" class="token-display my-2">--------</div>
                                     <small>
                                         📌 <strong>Save this token</strong>! 
@@ -443,7 +443,7 @@
                                 <div class="timer-resend-wrapper">
                                     <div id="timerBox" class="timer-box">
                                         <i class="bi bi-clock-history"></i>
-                                        <span id="timerText">Resend in 5:00</span>
+                                        <span id="timerText">{% t "Resend in {}" "5:00" %}</span>
                                     </div>
                                     
                                     <button type="button" 
@@ -730,7 +730,7 @@ function updateTimerDisplay(seconds) {
     if (seconds > 0) {
         const mins = Math.floor(seconds / 60);
         const secs = seconds % 60;
-        timerText.textContent = `Resend in ${mins}:${secs.toString().padStart(2, '0')}`;
+        timerText.textContent = '{% t "Resend in {}" "@@" %}'.replace('@@', mins + ':' + secs.toString().padStart(2, '0'));
     } else {
         timerText.textContent = 'OTP expired';
     }

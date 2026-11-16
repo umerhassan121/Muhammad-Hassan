@@ -1,5 +1,6 @@
 {% extends 'customer_portal/base_shop.html' %}
 {% load static %}
+{% load portal_i18n %}
 
 {% block title %}Login - {{ company_name }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/shop_login.css' %}?v=1">{% endblock %}
@@ -72,7 +73,7 @@
                            placeholder="Enter your password"
                            required
                            autocomplete="current-password">
-                    <div style="text-align:right;margin-top:6px"><a href="{% url 'forgot_password' %}" style="font-size:13.5px;color:#2563eb;text-decoration:none">Password bhool gaye?</a></div>
+                    <div style="text-align:right;margin-top:6px"><a href="{% url 'forgot_password' %}" style="font-size:13.5px;color:#2563eb;text-decoration:none">Forgot password?</a></div>
                 </div>
                 
                 <!-- Submit -->
@@ -117,20 +118,20 @@ document.addEventListener('DOMContentLoaded', function() {
         
         if (!phone || phone.replace(/[^0-9]/g, '').length < 10) {
             e.preventDefault();
-            alert('❌ Please enter a valid phone number!');
+            alert('❌ {% t "Please enter a valid phone number" %}');
             phoneInput.focus();
             return false;
         }
         
         if (!password) {
             e.preventDefault();
-            alert('❌ Please enter your password!');
+            alert('❌ {% t "Please enter your password" %}');
             document.getElementById('password').focus();
             return false;
         }
         
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Logging in...';
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> {% t "Logging in..." %}';
     });
     
     // Enter key navigation

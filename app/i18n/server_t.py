@@ -29,7 +29,7 @@ _TAIL = ' .!?\u06d4\u2026'
 def _split(text):
     """'❌ Order not found!' -> ('❌ ', 'Order not found')  (emoji/symbols kept, end punctuation dropped for matching)."""
     t = (text or '').strip()
-    m = re.match(r'^([^\w{(\[#"\']*)(.*)$', t, re.S)
+    m = re.match(r'^([^\w{(\[#"\'<]*)(.*)$', t, re.S)
     lead, core = (m.group(1), m.group(2)) if m else ('', t)
     return lead, re.sub(r'\s+', ' ', core).rstrip(_TAIL).strip()
 

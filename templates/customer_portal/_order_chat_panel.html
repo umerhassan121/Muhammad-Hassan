@@ -1,4 +1,4 @@
-{# Order chat panel (customer <-> store / rider). Include once per page; open with OrderChat.open(orderId, 'vendor'|'rider', [['vendor','Store'],['rider','Rider']]) #}
+{% load portal_i18n %}{# Order chat panel (customer <-> store / rider). Include once per page; open with OrderChat.open(orderId, 'vendor'|'rider', [['vendor','Store'],['rider','Rider']]) #}
 {% if SHOP.shop_order_chat_enabled %}
 <style>
   #ocBack{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2147483000;display:none}
@@ -30,8 +30,8 @@
   <div class="oc-list" id="ocList"></div>
   <div class="oc-note" id="ocNote"></div>
   <form class="oc-f" id="ocForm" onsubmit="return OrderChat.send(event)">
-    <input type="text" id="ocInput" maxlength="1000" autocomplete="off" placeholder="{% if LANG_CODE == 'ur' %}پیغام لکھیں...{% else %}Type a message...{% endif %}">
-    <button type="submit" id="ocSend">{% if LANG_CODE == 'ur' %}بھیجیں{% else %}Send{% endif %}</button>
+    <input type="text" id="ocInput" maxlength="1000" autocomplete="off" placeholder="Type a message...">
+    <button type="submit" id="ocSend">Send</button>
   </form>
 </div>
 <script>
@@ -65,7 +65,7 @@ var OrderChat = (function () {
         $('ocSub').textContent = ' ' + d.title + ' \u00b7 #' + d.order_no;
         var stick = first || ($('ocList').scrollTop + $('ocList').clientHeight >= $('ocList').scrollHeight - 60);
         d.messages.forEach(add);
-        if (first && !d.messages.length) { var e2 = document.createElement('div'); e2.className = 'oc-empty'; e2.textContent = '{% if LANG_CODE == 'ur' %}ابھی کوئی پیغام نہیں۔ بات شروع کریں۔{% else %}No messages yet. Say hello!{% endif %}'; $('ocList').appendChild(e2); }
+        if (first && !d.messages.length) { var e2 = document.createElement('div'); e2.className = 'oc-empty'; e2.textContent = '{% t "No messages yet. Say hello!" %}'; $('ocList').appendChild(e2); }
         setWritable(d.can_write, d.closed_note);
         if (stick) scroll();
         if (window.OrderChat) OrderChat.badges();
@@ -88,6 +88,7 @@ var OrderChat = (function () {
     setTimeout(function () { try { $('ocInput').focus(); } catch (e) {} }, 150);
   }
   function close() { $('ocBack').classList.remove('on'); $('ocBox').classList.remove('on'); clearInterval(st.timer); st.order = 0; badges(); }
+  function notify(m) { if (window.shopUx) { shopUx.error(m); } else { alert(m); } }   // rider / vendor pages par shopUx nahi
   function send(ev) {
     ev.preventDefault();
     var inp = $('ocInput'), text = inp.value.trim(); if (!text || !st.writable) return false;
@@ -96,9 +97,9 @@ var OrderChat = (function () {
       .then(function (r) { return r.json(); })
       .then(function (d) {
         btn.disabled = false;
-        if (!d.success) { alert(d.message || 'Could not send.'); return; }
+        if (!d.success) { notify(d.message || '{% t "Could not send." %}'); return; }
         inp.value = ''; if (!$('ocList').querySelector('[data-id="' + d.message.id + '"]')) add(d.message); scroll();
-      }).catch(function () { btn.disabled = false; alert('Network problem. Please try again.'); });
+      }).catch(function () { btn.disabled = false; notify(window.shopUx && navigator.onLine === false ? shopUx.text.offline : '{% t "Network problem. Please try again" %}'); });
     return false;
   }
   function badges() {

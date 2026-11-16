@@ -1,4 +1,4 @@
-{% load static %}
+{% load portal_i18n %}{% load static %}
 
 <!-- ============================================ -->
 <!-- CHAT WIDGET CSS                              -->
@@ -723,7 +723,7 @@
             <div class="chat-welcome-icon">
                 <i class="bi bi-chat-heart-fill"></i>
             </div>
-            <h5>Welcome! 👋</h5>
+            <h5>{% t "Welcome!" %} 👋</h5>
             <p>We are here to help you.<br>Ask anything, we will reply soon.</p>
         </div>
     </div>
@@ -737,7 +737,7 @@
             <input type="text" 
                    id="guestName" 
                    class="chat-guest-input" 
-                   placeholder="Aapka naam..."
+                   placeholder="Your name..."
                    maxlength="100">
             <input type="tel" 
                    id="guestPhone" 
@@ -967,8 +967,8 @@
                 <div class="chat-welcome-icon">
                     <i class="bi bi-chat-heart-fill"></i>
                 </div>
-                <h5>Welcome! 👋</h5>
-                <p>We are here to help.<br>Ask anything, we will reply soon.</p>
+                <h5>{% t "Welcome!" %} 👋</h5>
+                <p>{% t "We are here to help.<br>Ask anything, we will reply soon." %}</p>
             </div>
         `;
         
@@ -1077,8 +1077,8 @@
         welcomeDiv.innerHTML = `
             <div class="welcome-icon">👋</div>
             <div class="welcome-text">
-                <strong>New chat started!</strong><br>
-                <small>Ask any question, we will help.</small>
+                <strong>{% t "New chat started!" %}</strong><br>
+                <small>{% t "Ask any question, we will help." %}</small>
             </div>
         `;
         chatMessagesEl.appendChild(welcomeDiv);
@@ -1129,7 +1129,7 @@
                 startChatPolling();
             } else {
                 if (typeof showVoiceToast === 'function') {
-                    showVoiceToast('❌ ' + (data.message || '{% if LANG_CODE == 'ur' %}کچھ مسئلہ ہو گیا{% else %}Something went wrong{% endif %}'));
+                    showVoiceToast('❌ ' + (data.message || '{% t "Something went wrong" %}'));
                 }
             }
         })
@@ -1202,7 +1202,7 @@
                 if (tempEl) tempEl.remove();
                 
                 if (typeof showVoiceToast === 'function') {
-                    showVoiceToast(data.message || '{% if LANG_CODE == 'ur' %}پیغام نہیں بھیجا جا سکا{% else %}Message could not be sent{% endif %}');
+                    showVoiceToast(data.message || '{% t "Message could not be sent" %}');
                 }
             }
         })

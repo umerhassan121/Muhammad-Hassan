@@ -54,16 +54,14 @@
     </div>
 
     {% if referral %}
-    <!-- Dost ko bulao (Referral) -->
+    <!-- Invite a friend (Referral) -->
     <div class="ref-card" id="referralCard">
         <h3>🎁 Invite a friend, earn rewards</h3>
         <div class="ref-sub">
-            When your friend joins with your link and gets their <b>first order delivered</b>
-            {% if referral.min_order > 0 %}(Rs. {{ referral.min_order|floatformat:0 }} or more){% endif %},
-            {% if referral.referrer_reward > 0 %}you get <b>Rs. {{ referral.referrer_reward|floatformat:0 }}</b>{% endif %}
-            {% if referral.referrer_reward > 0 and referral.referee_reward > 0 %} and {% endif %}
-            {% if referral.referee_reward > 0 %}your friend gets <b>Rs. {{ referral.referee_reward|floatformat:0 }}</b>{% endif %}
-            in the wallet.
+            {% if referral.referrer_reward > 0 and referral.referee_reward > 0 %}{% t 'When your friend joins with your link and gets their <b>first order delivered</b>, you get <b>Rs. {}</b> and your friend gets <b>Rs. {}</b> in the wallet.' referral.referrer_reward|floatformat:0 referral.referee_reward|floatformat:0 %}
+            {% elif referral.referrer_reward > 0 %}{% t 'When your friend joins with your link and gets their <b>first order delivered</b>, you get <b>Rs. {}</b> in the wallet.' referral.referrer_reward|floatformat:0 %}
+            {% elif referral.referee_reward > 0 %}{% t 'When your friend joins with your link and gets their <b>first order delivered</b>, your friend gets <b>Rs. {}</b> in the wallet.' referral.referee_reward|floatformat:0 %}{% endif %}
+            {% if referral.min_order > 0 %}{% t 'The first order must be Rs. {} or more.' referral.min_order|floatformat:0 %}{% endif %}
         </div>
 
         <div class="ref-code-row">
@@ -88,7 +86,7 @@
     <script>
     (function () {
         function flash(btn) {
-            var old = btn.textContent; btn.textContent = 'Copied \u2713'; btn.classList.add('copied');
+            var old = btn.textContent; btn.textContent = '{% t "Copied" %} \u2713'; btn.classList.add('copied');
             setTimeout(function () { btn.textContent = old; btn.classList.remove('copied'); }, 1600);
         }
         function fallbackCopy(text) {
@@ -157,7 +155,7 @@
             </div>
             <div class="menu-text">
                 <strong>Delete Account</strong>
-                <small>{% if LANG_CODE == 'ur' %}اپنا ذاتی ڈیٹا ہٹائیں{% else %}Remove your personal data{% endif %}</small>
+                <small>Remove your personal data</small>
             </div>
             <div class="menu-arrow">
                 <i class="bi bi-chevron-right"></i>

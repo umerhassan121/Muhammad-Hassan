@@ -27,7 +27,7 @@
           <div class="fv-body">
             <div class="fv-name">{{ s.business_name }}</div>
             <div class="fv-sub">
-              {% if s.rating_avg %}⭐ {{ s.rating_avg }} ({{ s.rating_count }}) · {% endif %}{{ s.eff_time_min }}-{{ s.eff_time_max }} min ·
+              {% if s.rating_avg %}⭐ {{ s.rating_avg }} ({{ s.rating_count }}) · {% endif %}{% t "{}-{} min" s.eff_time_min s.eff_time_max %} ·
               {% if s.is_free_delivery %}Free delivery{% else %}{{ currency }} {{ s.eff_delivery_fee|floatformat:0 }}{% endif %}
             </div>
             <div class="fv-sub">{% if s.status == 'open' %}🟢 Open{% elif s.status == 'busy' %}🟠 Busy{% else %}🔴 Closed{% endif %}</div>
@@ -37,7 +37,7 @@
       {% endfor %}
     </div>
     {% else %}
-    <div class="fv-empty">{% if LANG_CODE == 'ur' %}ابھی کوئی پسندیدہ اسٹور نہیں۔<br>اسٹورز کے صفحے پر ❤ دبائیں۔ <a href="{% url 'store_list' %}">اسٹورز دیکھیں</a>{% else %}No favourite stores yet.<br>Tap ❤ on the stores page. <a href="{% url 'store_list' %}">View stores</a>{% endif %}</div>
+    {% url 'store_list' as stores_url %}{% include 'customer_portal/_empty_state.html' with icon='bi-heart' title='No favourite stores yet.' text='Tap the heart on the stores page.' cta_url=stores_url cta_label='View stores' %}
     {% endif %}
   {% else %}
     {% if items %}
@@ -58,18 +58,18 @@
         {% if alerts_on %}
         <div class="fv-alerts">
           <button type="button" class="fv-chip {% if p.alert_stock %}on{% endif %}" onclick="toggleAlert(this, '{% url 'wishlist_alert_toggle' p.pk 'stock' %}')"
-                  title="{% if LANG_CODE == 'ur' %}اسٹاک واپس آنے پر اطلاع{% else %}Notify me when it is back in stock{% endif %}">
-            <i class="bi {% if p.alert_stock %}bi-bell-fill{% else %}bi-bell-slash{% endif %}"></i> {% if LANG_CODE == 'ur' %}اسٹاک الرٹ{% else %}Back in stock{% endif %}</button>
+                  title="Notify me when it is back in stock">
+            <i class="bi {% if p.alert_stock %}bi-bell-fill{% else %}bi-bell-slash{% endif %}"></i> Back in stock</button>
           <button type="button" class="fv-chip {% if p.alert_price %}on{% endif %}" onclick="toggleAlert(this, '{% url 'wishlist_alert_toggle' p.pk 'price' %}')"
-                  title="{% if LANG_CODE == 'ur' %}قیمت کم ہونے پر اطلاع{% else %}Notify me when the price drops{% endif %}">
-            <i class="bi {% if p.alert_price %}bi-graph-down-arrow{% else %}bi-slash-circle{% endif %}"></i> {% if LANG_CODE == 'ur' %}قیمت الرٹ{% else %}Price drop{% endif %}</button>
+                  title="Notify me when the price drops">
+            <i class="bi {% if p.alert_price %}bi-graph-down-arrow{% else %}bi-slash-circle{% endif %}"></i> Price drop</button>
         </div>
         {% endif %}
       </div>
       {% endfor %}
     </div>
     {% else %}
-    <div class="fv-empty">{% if LANG_CODE == 'ur' %}وش لسٹ خالی ہے۔<br>کسی بھی آئٹم پر ❤ دبائیں۔ <a href="{% url 'shop_home' %}">شاپ دیکھیں</a>{% else %}Your wishlist is empty.<br>Tap ❤ on any item. <a href="{% url 'shop_home' %}">View shop</a>{% endif %}</div>
+    {% url 'shop_home' as shop_url %}{% include 'customer_portal/_empty_state.html' with icon='bi-heart' title='Your wishlist is empty.' text='Tap the heart on any item.' cta_url=shop_url cta_label='View shop' %}
     {% endif %}
   {% endif %}
 </div>
@@ -83,12 +83,12 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         btn.disabled = false;
-        if (!d.success) { alert(d.message || 'Something went wrong'); return; }
+        if (!d.success) { shopUx.error(d.message); return; }
         btn.classList.toggle('on', !!d.on);
         var i = btn.querySelector('i'), stock = url.indexOf('/alert/stock/') > -1;
         if (i) i.className = 'bi ' + (stock ? (d.on ? 'bi-bell-fill' : 'bi-bell-slash') : (d.on ? 'bi-graph-down-arrow' : 'bi-slash-circle'));
       })
-      .catch(function () { btn.disabled = false; alert('Network problem. Please try again'); });
+      .catch(function () { btn.disabled = false; shopUx.netError(); });
   }
 </script>
 {% endblock %}

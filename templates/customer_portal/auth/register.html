@@ -1,5 +1,6 @@
 {% extends 'customer_portal/base_shop.html' %}
 {% load static %}
+{% load portal_i18n %}
 
 {% block title %}Register as a Customer - {{ company_name }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/shop_register.css' %}?v=1">{% endblock %}
@@ -145,7 +146,7 @@
                            autocomplete="off"
                            autocapitalize="characters"
                            style="text-transform: uppercase;">
-                    <div class="help-text">Dost ka code ho to likhein</div>
+                    <div class="help-text">Enter your friend's code if you have one</div>
                 </div>
                 {% endif %}
                 
@@ -270,22 +271,22 @@ document.addEventListener('DOMContentLoaded', function() {
         let focusField = null;
         
         if (!fullName || fullName.length < 3) {
-            error = '❌ Please enter your full name (min 3 characters)';
+            error = '❌ {% t "Please enter your full name (min 3 characters)" %}';
             focusField = document.getElementById('full_name');
         } else if (!phone || phone.replace(/[^0-9]/g, '').length < 10) {
-            error = '❌ Please enter a valid phone number (min 10 digits)';
+            error = '❌ {% t "Please enter a valid phone number (min 10 digits)" %}';
             focusField = phoneInput;
         } else if (!city) {
-            error = '❌ Please enter your city';
+            error = '❌ {% t "Please enter your city" %}';
             focusField = document.getElementById('city');
         } else if (!address || address.length < 10) {
-            error = '❌ Please enter complete address (min 10 characters)';
+            error = '❌ {% t "Please enter complete address (min 10 characters)" %}';
             focusField = document.getElementById('address');
         } else if (!password || password.length < PW_MIN || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-            error = '❌ Password must be at least 8 characters, with letters and numbers';
+            error = '❌ {% t "Password must be at least {} characters, with letters and numbers" pw_min|default:8 %}';
             focusField = document.getElementById('password');
         } else if (password !== confirmPassword) {
-            error = '❌ Passwords do not match!';
+            error = '❌ {% t "Passwords do not match" %}';
             focusField = document.getElementById('confirm_password');
         }
         
@@ -298,7 +299,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Disable button
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Creating Account...';
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> {% t "Creating Account..." %}';
     });
 });
 </script>

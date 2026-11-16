@@ -1,4 +1,4 @@
-<style>
+{% load portal_i18n %}<style>
   .fav-btn { border: 0; background: rgba(255,255,255,.95); width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center;
              justify-content: center; font-size: 19px; color: #9ca3af; box-shadow: 0 2px 8px rgba(0,0,0,.15); cursor: pointer; padding: 0; }
   .fav-btn.on { color: #e11d48; }
@@ -17,13 +17,13 @@
           location.href = res.d.login_url + '?next=' + encodeURIComponent(location.pathname + location.search);
           return;
         }
-        if (!res.d.success) { alert(res.d.message || '{% if LANG_CODE == 'ur' %}کچھ مسئلہ آ گیا{% else %}Something went wrong{% endif %}'); return; }
+        if (!res.d.success) { shopUx.error(res.d.message); return; }
         btn.classList.toggle('on', !!res.d.favorited);
         btn.innerHTML = res.d.favorited ? '<i class="bi bi-heart-fill"></i>' : '<i class="bi bi-heart"></i>';
         if (removeCard && !res.d.favorited) {
           var card = btn.closest('[data-fav-card]'); if (card) card.remove();
         }
       })
-      .catch(function () { btn.disabled = false; alert('{% if LANG_CODE == 'ur' %}نیٹ ورک کا مسئلہ، دوبارہ کوشش کریں{% else %}Network problem. Please try again{% endif %}'); });
+      .catch(function () { btn.disabled = false; shopUx.netError(); });
   }
 </script>

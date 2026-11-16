@@ -2914,3 +2914,47 @@ body.sm-lock { overflow: hidden; }
 .store-track .stl { flex: 0 0 min(78%, 270px); scroll-snap-align: start; }
 .stl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 @media (max-width: 575.98px) { .stl-grid { grid-template-columns: 1fr; } }
+
+/* ===== 5. Step 8: internet patti, toast, spinner, khali screen, wajah wali patti ===== */
+/* Internet patti: normal flow mein (fixed nahi), is liye header / neeche ki bar / chat button ko nahi dhaanpti */
+.s-offline { display: none; background: #b91c1c; color: #fff; text-align: center; font-size: .85rem; font-weight: 700;
+             padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); line-height: 1.4; }
+.s-offline.is-on { display: block; }
+/* Toast: neeche ki bar (z 1030) aur Account sheet (z 1050) ke ooper */
+.s-toast { position: fixed; left: 50%; transform: translate(-50%, 12px); z-index: 2000; max-width: min(92vw, 420px);
+           bottom: calc(84px + env(safe-area-inset-bottom, 0px)); background: #0f172a; color: #fff; font-size: .9rem; font-weight: 600;
+           line-height: 1.45; padding: 12px 18px; border-radius: 14px; box-shadow: 0 10px 30px rgba(15,23,42,.35);
+           opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s, transform .2s, visibility .2s; text-align: center; }
+.s-toast.is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.s-toast--error { background: #b91c1c; }
+body:not(.has-shop-bar) .s-toast { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+/* Button spinner + dobara dabne se bachao */
+button.is-loading, a.is-loading, input.is-loading[type="submit"] { position: relative; pointer-events: none; opacity: .78; }
+.is-loading::after { content: ""; display: inline-block; width: 14px; height: 14px; margin-inline-start: 8px; vertical-align: -2px;
+                     border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: s-spin .7s linear infinite; }
+@keyframes s-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .is-loading::after { animation-duration: 2s; } .s-toast { transition: none; } }
+/* Khali screen (_empty_state.html) */
+.s-empty { text-align: center; padding: 44px 20px; color: #64748b; }
+.s-empty__icon { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; margin: 0 auto 14px;
+                 border-radius: 50%; background: #eef2ff; color: #4f46e5; font-size: 34px; }
+.s-empty__title { margin: 0 0 6px; font-size: 1.1rem; font-weight: 800; color: #0f172a; }
+.s-empty__text { margin: 0 auto 16px; max-width: 360px; font-size: .92rem; line-height: 1.6; }
+.s-empty__cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 10px 22px;
+                border-radius: 14px; background: #2563eb; color: #fff; font-weight: 700; text-decoration: none; border: 0; }
+.s-empty__cta:hover, .s-empty__cta:focus-visible { color: #fff; background: #1d4ed8; }
+.s-empty__cta--ghost { background: #eef2ff; color: #3730a3; margin-inline-start: 6px; }
+.s-empty__cta--ghost:hover { background: #e0e7ff; color: #3730a3; }
+.s-empty--compact { padding: 22px 12px; }
+.s-empty--compact .s-empty__icon { width: 56px; height: 56px; font-size: 26px; margin-bottom: 8px; }
+/* Wajah wali patti: store band / stock / minimum order (toast ki tarah ghayab nahi hoti) */
+.s-notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; margin: 0 0 14px;
+            font-size: .88rem; font-weight: 600; line-height: 1.5; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.s-notice i { font-size: 1.15rem; line-height: 1.3; }
+.s-notice--bad { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.s-notice--info { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+.s-notice__body { flex: 1; min-width: 0; }
+.s-notice__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.s-notice__actions a, .s-notice__actions button { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
+                 border-radius: 12px; font-weight: 700; font-size: .85rem; text-decoration: none; background: #fff; color: inherit;
+                 border: 1px solid currentColor; }

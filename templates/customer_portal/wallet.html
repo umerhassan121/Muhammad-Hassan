@@ -22,7 +22,7 @@
     {% if loyalty.can_redeem %}
     <form method="post" action="{% url 'loyalty_redeem' %}" style="display:flex;gap:8px;flex-wrap:wrap;">{% csrf_token %}
       <input type="hidden" name="points" value="all">
-      <button type="submit" class="wlx6">Sab points wallet mein badlein</button>
+      <button type="submit" class="wlx6">Convert all points to wallet</button>
     </form>
     {% else %}
     <div class="wlx7">{% t "You have fewer than {} points, so they cannot be converted yet." loyalty.min_redeem %}</div>
@@ -60,7 +60,7 @@
     <h3>➕ Add money to wallet</h3>
     {% if funds.payment %}<div class="wf-pay">Send the amount to:{% for k, v in funds.payment.items %}<br><b>{{ k }}:</b> {{ v }}{% endfor %}</div>{% endif %}
     <form method="post" action="{% url 'wallet_topup_request' %}">{% csrf_token %}
-      <input type="number" name="amount" min="{{ funds.limits.min|floatformat:0 }}" step="1" placeholder="Amount (min Rs. {{ funds.limits.min|floatformat:0 }})" required>
+      <input type="number" name="amount" min="{{ funds.limits.min|floatformat:0 }}" step="1" placeholder="{% t "Amount (min Rs. {})" funds.limits.min|floatformat:0 %}" required>
       <select name="method"><option value="jazzcash">JazzCash</option><option value="easypaisa">EasyPaisa</option><option value="bank">Bank transfer</option></select>
       <input type="text" name="reference" maxlength="80" placeholder="Transaction ID" required>
       <button type="submit" class="wf-btn">Send request</button>
@@ -83,7 +83,7 @@
   {% if funds.cards %}
   <div class="wf-card"><h3>Your gift cards</h3>
     {% for c in funds.cards %}
-    <div class="wf-row"><span><span class="wf-code">{{ c.code }}</span><br><small>{% if c.recipient_name %}For {{ c.recipient_name }} &middot; {% endif %}{% if c.expires_at %}Valid till {{ c.expires_at|date:"d M Y" }}{% endif %}</small></span>
+    <div class="wf-row"><span><span class="wf-code">{{ c.code }}</span><br><small>{% if c.recipient_name %}{% t "For {}" c.recipient_name %} &middot; {% endif %}{% if c.expires_at %}{% t "Valid till {}" c.expires_at|date:"d M Y" %}{% endif %}</small></span>
       <span class="wlx11"><b>Rs. {{ c.amount|floatformat:0 }}</b><br><span class="wf-tag {{ c.status }}">{{ c.get_status_display }}</span></span></div>
     {% endfor %}
   </div>
@@ -109,7 +109,7 @@
       <span class="{% if r.amount > 0 %}wl-pos{% else %}wl-neg{% endif %}">{% if r.amount > 0 %}+{% endif %}{{ r.amount|floatformat:0 }}</span>
     </div>
     {% empty %}
-    <div class="wl-empty">Abhi koi lena-dena nahi.</div>
+    {% include 'customer_portal/_empty_state.html' with icon='bi-wallet2' text='No transactions yet.' compact=1 %}
     {% endfor %}
   </div>
 </div>

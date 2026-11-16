@@ -151,7 +151,7 @@
       <p>Fast delivery from local stores near you</p>
       <div class="st-search">
         <i class="bi bi-search"></i>
-        <input type="text" name="q" id="stQ" value="{{ search }}" placeholder="{% if LANG_CODE == 'ur' %}اسٹور یا آئٹم تلاش کریں...{% else %}Search stores or products...{% endif %}">
+        <input type="text" name="q" id="stQ" value="{{ search }}" placeholder="Search stores or products...">
         <button type="button" class="voice-lang-btn" data-voice-lang-btn onclick="toggleVoiceLang()" title="Voice language: English / اردو" aria-label="Voice language">EN</button>
         <button type="button" class="st-mic" id="stMic" onclick="toggleVoiceSearch('stQ','stMic',true)" title="Voice Search" aria-label="Voice Search"><i class="bi bi-mic-fill"></i></button>
         <button type="submit">Search</button>
@@ -174,7 +174,7 @@
       </div>
       {% if banners|length > 1 %}
       <div class="bn-dots" id="bnDots">
-        {% for b in banners %}<button type="button" class="bn-dot{% if forloop.first %} on{% endif %}" aria-label="Banner {{ forloop.counter }}"></button>{% endfor %}
+        {% for b in banners %}<button type="button" class="bn-dot{% if forloop.first %} on{% endif %}" aria-label="{% t 'Banner {}' forloop.counter %}"></button>{% endfor %}
       </div>
       {% endif %}
     </div>
@@ -246,12 +246,9 @@
     {% endfor %}
   </div>
   {% else %}
-  <div class="st-empty">
-    <i class="bi bi-shop" style="font-size:44px;"></i>
-    <p class="mt-2 mb-1"><b>No stores found</b></p>
-    <p>Try another search or <a href="{% url 'store_list' %}">clear the filters</a>.</p>
-    {% if area_filter_on and outside_count %}<p><a href="?all=1">{% t "Show stores outside {} ({})" delivery_area outside_count %}</a></p>{% endif %}
-  </div>
+  {% url 'store_list' as stores_url %}
+  {% include 'customer_portal/_empty_state.html' with icon='bi-shop' title='No stores found' text='Try another search or clear the filters.' cta_url=stores_url cta_label='Clear filters' %}
+  {% if area_filter_on and outside_count %}<p class="text-center"><a href="?all=1">{% t "Show stores outside {} ({})" delivery_area outside_count %}</a></p>{% endif %}
   {% endif %}
 </div>
 

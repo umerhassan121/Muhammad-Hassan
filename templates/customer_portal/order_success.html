@@ -1,5 +1,6 @@
 {% extends 'customer_portal/base_shop.html' %}
 {% load static %}
+{% load portal_i18n %}
 
 {% block title %}Order Confirmed - {{ company_name }}{% endblock %}
 
@@ -30,7 +31,7 @@
                 <!-- Heading -->
                 <h1 class="success-title">🎉 Order Confirmed!</h1>
                 <p class="success-subtitle">
-                    Shukriya <strong>{{ customer.name }}</strong>! 
+                    {% t "Thank you <strong>{}</strong>!" customer.name %} 
                     We have received your order.
                 </p>
                 

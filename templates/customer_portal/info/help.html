@@ -1,39 +1,37 @@
 {% extends 'customer_portal/info/base_info.html' %}
-{% block page_title %}Help Center{% endblock %}
-{% block heading %}<i class="bi bi-life-preserver text-primary"></i> {% if LANG_CODE == 'ur' %}مدد مرکز{% else %}Help Center{% endif %}{% endblock %}
-{% block subheading %}{% if LANG_CODE == 'ur' %}آپ کو کس چیز میں مدد چاہیے؟{% else %}What do you need help with?{% endif %}{% endblock %}
+{% load portal_i18n %}
+{% block page_title %}{% t "Help Center" %}{% endblock %}
+{% block heading %}<i class="bi bi-life-preserver text-primary"></i> {% t "Help Center" %}{% endblock %}
+{% block subheading %}{% t "What do you need help with?" %}{% endblock %}
 
 {% block info_body %}
 <div class="row g-3 mb-3">
   <div class="col-sm-6"><a href="{% url 'track_order' %}" class="info-card d-block text-decoration-none text-reset h-100 mb-0">
-      <h2><i class="bi bi-truck text-primary"></i> {% if LANG_CODE == 'ur' %}آرڈر ٹریک کریں{% else %}Track your order{% endif %}</h2><p class="mb-0 small">{% if LANG_CODE == 'ur' %}آرڈر یا بل نمبر سے اسٹیٹس دیکھیں۔{% else %}See the status with your order or bill number.{% endif %}</p></a></div>
+      <h2><i class="bi bi-truck text-primary"></i> {% t "Track your order" %}</h2><p class="mb-0 small">{% t "See the status with your order or bill number." %}</p></a></div>
   <div class="col-sm-6"><a href="{% url 'my_orders' %}" class="info-card d-block text-decoration-none text-reset h-100 mb-0">
-      <h2><i class="bi bi-receipt text-primary"></i> {% if LANG_CODE == 'ur' %}میرے آرڈرز{% else %}My orders{% endif %}</h2><p class="mb-0 small">{% if LANG_CODE == 'ur' %}پرانے اور موجودہ آرڈرز۔{% else %}Past and current orders.{% endif %}</p></a></div>
+      <h2><i class="bi bi-receipt text-primary"></i> {% t "My orders" %}</h2><p class="mb-0 small">{% t "Past and current orders." %}</p></a></div>
   <div class="col-sm-6"><a href="{% url 'shop_returns' %}" class="info-card d-block text-decoration-none text-reset h-100 mb-0">
-      <h2><i class="bi bi-arrow-return-left text-primary"></i> {% if LANG_CODE == 'ur' %}واپسی اور رقم کی واپسی{% else %}Returns & refunds{% endif %}</h2><p class="mb-0 small">{% if LANG_CODE == 'ur' %}پالیسی اور طریقہ۔{% else %}Policy and how it works.{% endif %}</p></a></div>
+      <h2><i class="bi bi-arrow-return-left text-primary"></i> {% t "Returns & refunds" %}</h2><p class="mb-0 small">{% t "Policy and how it works." %}</p></a></div>
   <div class="col-sm-6"><a href="{% url 'shop_faq' %}" class="info-card d-block text-decoration-none text-reset h-100 mb-0">
-      <h2><i class="bi bi-question-circle text-primary"></i> {% if LANG_CODE == 'ur' %}اکثر پوچھے گئے سوالات{% else %}FAQ{% endif %}</h2><p class="mb-0 small">{% if LANG_CODE == 'ur' %}عام سوالوں کے جواب۔{% else %}Answers to common questions.{% endif %}</p></a></div>
+      <h2><i class="bi bi-question-circle text-primary"></i> {% t "FAQ" %}</h2><p class="mb-0 small">{% t "Answers to common questions." %}</p></a></div>
 </div>
 
 <div class="info-card">
-  <h2>{% if LANG_CODE == 'ur' %}عام مسائل{% else %}Common problems{% endif %}</h2>
+  <h2>{% t "Common problems" %}</h2>
   <ul>
-    {% if LANG_CODE == 'ur' %}<li><b>لاگ اِن نہیں ہو رہا:</b> درست فون/ای میل چیک کریں، OTP آئے تو وقت پر لکھیں۔</li>
-    <li><b>آرڈر نہیں ہوا:</b> کارٹ کی چیزیں اور چیک آؤٹ کا پتہ دوبارہ دیکھیں، پھر کوشش کریں۔</li>
-    <li><b>غلط پتہ لکھ دیا:</b> فوراً واٹس ایپ یا فون پر بتائیں۔</li>
-    <li><b>ڈیلیوری لیٹ ہے:</b> <a href="{% url 'track_order' %}">Track Order</a> پر اسٹیٹس دیکھیں، پھر ہم سے رابطہ کریں۔</li>{% else %}<li><b>Cannot log in:</b> check your phone/email and enter the OTP on time.</li>
-    <li><b>Order was not placed:</b> check the cart items and checkout address, then try again.</li>
-    <li><b>Wrong address entered:</b> tell us immediately on WhatsApp or by phone.</li>
-    <li><b>Delivery is late:</b> check the status in <a href="{% url 'track_order' %}">Track Order</a>, then contact us.</li>{% endif %}
+    <li>{% t "<b>Cannot log in:</b> check your phone/email and enter the OTP on time." %}</li>
+    <li>{% t "<b>Order was not placed:</b> check the cart items and checkout address, then try again." %}</li>
+    <li>{% t "<b>Wrong address entered:</b> tell us immediately on WhatsApp or by phone." %}</li>
+    <li>{% url 'track_order' as u_track_order %}{% t "<b>Delivery is late:</b> check the status in <a href='{}'>Track Order</a>, then contact us." u_track_order %}</li>
   </ul>
 </div>
 
 <div class="info-card">
-  <h2>{% if LANG_CODE == 'ur' %}ہم سے رابطہ{% else %}Contact us{% endif %}</h2>
+  <h2>{% t "Contact us" %}</h2>
   <ul>
-    {% if company_contact_number %}<li>{% if LANG_CODE == 'ur' %}فون{% else %}Phone{% endif %}: <a href="tel:{{ company_contact_number }}" dir="ltr">{{ company_contact_number }}</a></li>{% endif %}
-    {% if company_email %}<li>{% if LANG_CODE == 'ur' %}ای میل{% else %}Email{% endif %}: <a href="mailto:{{ company_email }}">{{ company_email }}</a></li>{% endif %}
-    {% if company_address %}<li>{% if LANG_CODE == 'ur' %}پتہ{% else %}Address{% endif %}: {{ company_address }}</li>{% endif %}
+    {% if company_contact_number %}<li>{% t "Phone" %}: <a href="tel:{{ company_contact_number }}" dir="ltr">{{ company_contact_number }}</a></li>{% endif %}
+    {% if company_email %}<li>{% t "Email" %}: <a href="mailto:{{ company_email }}">{{ company_email }}</a></li>{% endif %}
+    {% if company_address %}<li>{% t "Address" %}: {{ company_address }}</li>{% endif %}
   </ul>
 </div>
 {% endblock %}

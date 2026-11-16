@@ -10,7 +10,7 @@
   <div class="pr-hero">
     <h1>⭐ Pro</h1>
     <div>Free delivery{% if cfg.min_order > 0 %} {% t "(on orders above Rs. {})" cfg.min_order|floatformat:0 %}{% endif %}</div>
-    <div class="pr-price">Rs. {{ cfg.price|floatformat:0 }} <small class="prx1">/ {{ cfg.days }} din</small></div>
+    <div class="pr-price">Rs. {{ cfg.price|floatformat:0 }} <small class="prx1">/ {% t "{} days" cfg.days %}</small></div>
   </div>
 
   <div class="pr-card">
@@ -20,7 +20,7 @@
       <div class="pr-status pr-wait">⏳ {% t "Your request was received ({}). The shop will activate Pro once you pay." pending.requested_at|date:"d M" %}</div>
     {% else %}
       <ul class="prx2">
-        <li>🚚 Har eligible order par delivery fee maaf</li>
+        <li>🚚 Delivery fee waived on every eligible order</li>
         <li>📆 {% t "Valid for {} days" cfg.days %}</li>
         <li>💵 Pay the shop by cash, bank or JazzCash; online payment is not available yet</li>
       </ul>
@@ -31,7 +31,7 @@
       </form>
       {% endif %}
       <form method="post" action="{% url 'pro_request' %}">{% csrf_token %}
-        <button class="pr-btn" type="submit">Pro ki request bhejein</button>
+        <button class="pr-btn" type="submit">Send Pro request</button>
       </form>
     {% endif %}
   </div>

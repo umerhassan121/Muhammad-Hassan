@@ -165,7 +165,7 @@
                     {% if product.available_stock > 0 %}
                     <div class="po-note">
                         <label for="pdInstr" class="pdx4">Special instructions <small>(optional)</small></label>
-                        <textarea id="pdInstr" rows="2" maxlength="200" placeholder="Jaise: pyaaz na daalein, kam mirch"></textarea>
+                        <textarea id="pdInstr" rows="2" maxlength="200" placeholder="For example: no onions, less spice"></textarea>
                     </div>
                     {% endif %}
                     {% if sched_note %}
@@ -175,7 +175,7 @@
                     <div class="pd-bar" id="pdBar" data-product-id="{{ product.id }}" data-price="{{ product.price|stringformat:'.2f' }}"
                          data-max="{% if product.available_stock > 99 %}99{% else %}{{ product.available_stock|floatformat:0 }}{% endif %}">
                         <div class="pd-note {% if in_cart_qty %}show{% endif %}" id="pdNote">
-                            <i class="bi bi-cart-check-fill"></i> <span id="pdNoteText">{% t "Cart mein {} hai" in_cart_qty %}.</span>
+                            <i class="bi bi-cart-check-fill"></i> <span id="pdNoteText">{% t "{} in your cart." in_cart_qty %}</span>
                             <a href="{% url 'cart_view' %}">View Cart</a>
                         </div>
                         <div class="pd-actions">
@@ -199,7 +199,7 @@
                     <button type="button" id="pdNotify" class="fv-chip {% if is_wished %}on{% endif %}" style="margin-top:8px;padding:9px 16px;font-size:14px;border:1.5px solid #6366f1;background:#eef2ff;color:#4338ca;border-radius:999px;font-weight:700;cursor:pointer;"
                             {% if is_wished %}disabled{% endif %}
                             onclick="notifyWhenBack(this,'{% url 'wishlist_toggle' product.pk %}')">
-                        <i class="bi bi-bell-fill"></i> <span>{% if is_wished %}We will notify you when it is back{% else %}Notify me when it is back{% endif %}</span></button>
+                        <i class="bi bi-bell-fill"></i> <span>{% if is_wished %}{% t "We will notify you when it is back" %}{% else %}{% t "Notify me when it is back" %}{% endif %}</span></button>
                     <script>
                     function notifyWhenBack(btn, url) {
                         if (btn.disabled) return;
@@ -209,11 +209,11 @@
                           .then(function (r) { return r.json().then(function (d) { return {status: r.status, d: d}; }); })
                           .then(function (res) {
                             if (res.status === 401 && res.d.login_url) { location.href = res.d.login_url + '?next=' + encodeURIComponent(location.pathname); return; }
-                            if (!res.d.success) { btn.disabled = false; alert(res.d.message || 'Something went wrong'); return; }
-                            if (res.d.favorited) { btn.querySelector('span').textContent = 'We will notify you when it is back'; }
-                            else { btn.disabled = false; btn.querySelector('span').textContent = 'Notify me when it is back'; }
+                            if (!res.d.success) { btn.disabled = false; shopUx.error(res.d.message); return; }
+                            if (res.d.favorited) { btn.querySelector('span').textContent = '{% t "We will notify you when it is back" %}'; }
+                            else { btn.disabled = false; btn.querySelector('span').textContent = '{% t "Notify me when it is back" %}'; }
                           })
-                          .catch(function () { btn.disabled = false; alert('Network problem. Please try again'); });
+                          .catch(function () { btn.disabled = false; shopUx.netError(); });
                     }
                     </script>
                     {% endif %}
@@ -424,7 +424,7 @@ document.addEventListener('DOMContentLoaded', function() {
         inp.addEventListener('change',function(){
             var g=inp.closest('.po-grp'), lim=parseInt(g.dataset.max,10)||0;
             if(g.dataset.kind==='multiple' && lim && ownChecked(g).length>lim){
-                inp.checked=false; alert('"'+g.dataset.name+'" mein ziyada se ziyada '+lim+' chun sakte hain.');
+                inp.checked=false; shopUx.error('{% t "You can choose at most {} from {}." "@@lim" "@@name" %}'.replace('@@lim', lim).replace('@@name', g.dataset.name));
             }
             syncSubs(); render();
         });
@@ -432,12 +432,12 @@ document.addEventListener('DOMContentLoaded', function() {
     if(instr){ instr.addEventListener('input',render); }
     if(buyBtn){ buyBtn.addEventListener('click',function(e){
         render();
-        var m=missingRequired(); if(m){ e.preventDefault(); alert('Pehle "'+m+'" chunein.'); }
+        var m=missingRequired(); if(m){ e.preventDefault(); shopUx.error('{% t "Please choose {} first." "@@name" %}'.replace('@@name', m)); }
     }); }
     minus.addEventListener('click',function(){ if(qty>1){qty--;render();} });
     plus.addEventListener('click',function(){ if(qty<max){qty++;render();} });
     function add(replace){
-        var miss=missingRequired(); if(miss){ alert('Pehle "'+miss+'" chunein.'); return; }
+        var miss=missingRequired(); if(miss){ shopUx.error('{% t "Please choose {} first." "@@name" %}'.replace('@@name', miss)); return; }
         addBtn.disabled=true; var old=addTxt.innerHTML; addTxt.innerHTML='<i class="bi bi-hourglass-split"></i> Wait';
         fetch('{% url "add_to_cart" %}',{method:'POST',
             headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken'),'X-Requested-With':'XMLHttpRequest'},
@@ -452,12 +452,12 @@ document.addEventListener('DOMContentLoaded', function() {
             if(d.success){
                 document.querySelectorAll('.cart-count').forEach(function(el){el.textContent=d.cart_count;});
                 addBtn.classList.add('done'); addTxt.innerHTML='<i class="bi bi-check-lg"></i> Added!';
-                noteTxt.textContent='Cart mein '+d.cart_count+' items hain.'; note.classList.add('show');
+                noteTxt.textContent='{% t "{} in your cart." "@@" %}'.replace('@@', d.cart_count); note.classList.add('show');
                 setTimeout(function(){addBtn.classList.remove('done'); addTxt.innerHTML=old; addBtn.disabled=false;},1800);
             } else {
-                addBtn.disabled=false; addTxt.innerHTML=old; alert(d.message||'Cart mein add nahi hua, dobara koshish karein.');
+                addBtn.disabled=false; addTxt.innerHTML=old; shopUx.error(d.message||'{% t "Could not add to cart. Please try again." %}');
             }
-        }).catch(function(){ addBtn.disabled=false; addTxt.innerHTML=old; alert('Network error, dobara koshish karein.'); });
+        }).catch(function(){ addBtn.disabled=false; addTxt.innerHTML=old; shopUx.netError(); });
     }
     addBtn.addEventListener('click',function(){ add(false); });
     render();

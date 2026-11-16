@@ -207,13 +207,13 @@ document.addEventListener('DOMContentLoaded', function() {
         let focusField = null;
         
         if (!phone || phone.replace(/[^0-9]/g, '').length < 10) {
-            error = '❌ Please enter a valid phone number (min 10 digits)!';
+            error = '❌ {% t "Please enter a valid phone number (min 10 digits)" %}';
             focusField = phoneInput;
         } else if (token.length !== 8) {
-            error = '❌ Order Token must be 8 characters!';
+            error = '❌ {% t "Order Token must be 8 characters" %}';
             focusField = tokenInput;
         } else if (otp.length !== 6) {
-            error = '❌ OTP must be 6 digits!';
+            error = '❌ {% t "OTP must be 6 digits" %}';
             focusField = otpInput;
         }
         
@@ -225,7 +225,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Verifying...';
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> {% t "Verifying..." %}';
     });
     
     const isPhonePrefilled = {{ prefill_phone|yesno:"true,false" }};

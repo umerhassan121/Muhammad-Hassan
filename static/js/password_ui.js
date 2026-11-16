@@ -1,5 +1,6 @@
-/* Password UI: show/hide button + strength meter (forms jin mein "confirm" wala password field ho).
-   Sirf display hai - asal check server par hota hai (app/utils/password_policy.py). */
+/* Password UI: show/hide button + strength meter (for forms that have a "confirm" password field).
+   Display only - the real check happens on the server (app/utils/password_policy.py).
+   Text is English; the browser dictionary (components/i18n.html) shows the Urdu. */
 (function () {
   function score(pw) {
     var s = 0;
@@ -11,7 +12,7 @@
     if (/^(.)\1+$/.test(pw) || /^\d+$/.test(pw)) s = Math.min(s, 1);
     return Math.min(s, 4);
   }
-  var LABELS = ['Bohat kamzor', 'Kamzor', 'Theek', 'Achha', 'Mazboot'];
+  var LABELS = ['Very weak', 'Weak', 'Okay', 'Good', 'Strong'];
   var COLORS = ['#dc2626', '#ea580c', '#d97706', '#65a30d', '#16a34a'];
 
   function enhance(input) {
@@ -26,7 +27,7 @@
 
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.setAttribute('aria-label', 'Password dikhayein/chhupayein');
+    btn.setAttribute('aria-label', 'Show or hide password');
     btn.textContent = '👁';
     btn.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;' +
       'cursor:pointer;font-size:18px;line-height:1;padding:4px 8px;opacity:.7';
@@ -47,7 +48,7 @@
     meter.innerHTML = '<div style="height:5px;background:#e5e7eb;border-radius:4px;overflow:hidden">' +
       '<div data-bar style="height:100%;width:0;transition:width .2s,background .2s"></div></div>' +
       '<div data-txt style="margin-top:3px;font-weight:600"></div>' +
-      '<div style="color:#6b7280;margin-top:2px">Kam az kam 8 characters, harf aur number. Apna naam ya phone na rakhein.</div>';
+      '<div style="color:#6b7280;margin-top:2px">At least 8 characters, with letters and numbers. Do not use your name or phone.</div>';
     wrap.parentNode.insertBefore(meter, wrap.nextSibling);
     var bar = meter.querySelector('[data-bar]'), txt = meter.querySelector('[data-txt]');
     input.addEventListener('input', function () {

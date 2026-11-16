@@ -53,7 +53,7 @@
 
   <form class="sd-search" method="get">
     {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
-    <input type="text" name="q" id="sdQ" value="{{ search }}" placeholder="{% if LANG_CODE == 'ur' %}اس اسٹور میں تلاش کریں...{% else %}Is store mein search karein...{% endif %}">
+    <input type="text" name="q" id="sdQ" value="{{ search }}" placeholder="Search in this store...">
     <button type="button" class="voice-lang-btn sdx9" data-voice-lang-btn onclick="toggleVoiceLang()" title="Voice language: English / اردو" aria-label="Voice language">EN</button>
     <button type="button" class="st-mic sdx10" id="sdMic" onclick="toggleVoiceSearch('sdQ','sdMic',true)" title="Voice Search" aria-label="Voice Search"><i class="bi bi-mic-fill"></i></button>
     <button type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
@@ -100,7 +100,7 @@
     </div>
     {% endif %}
   {% else %}
-    <div class="sd-empty"><i class="bi bi-bag-x sdx14"></i><p class="mt-2">Is store mein koi product nahi mila.</p></div>
+    {% include 'customer_portal/_empty_state.html' with icon='bi-bag-x' text='No products found in this store.' compact=1 %}
   {% endif %}
 
   <div id="reviews" class="sdx15">

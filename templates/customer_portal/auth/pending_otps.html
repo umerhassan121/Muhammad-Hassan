@@ -1,5 +1,6 @@
 {% extends 'customer_portal/base_shop.html' %}
 {% load static %}
+{% load portal_i18n %}
 
 {% block title %}Pending OTPs - {{ company_name }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/shop_pending_otps.css' %}?v=1">{% endblock %}
@@ -53,7 +54,7 @@
                 <div>
                     <div class="otp-card-name">
                         <i class="bi bi-person-circle"></i>
-                        {{ otp.customer_name|default:"Customer" }}
+                        {% if otp.customer_name %}{{ otp.customer_name }}{% else %}{% t "Customer" %}{% endif %}
                     </div>
                     <div class="otp-card-phone">
                         📱 {{ otp.masked_phone }}
@@ -136,11 +137,11 @@
 
 <script>
 function copyDetails(otpCode, token, btn) {
-    let text = '📱 OTP Code: ' + otpCode;
+    let text = '📱 {% t "OTP Code" %}: ' + otpCode;
     if (token) {
-        text += '\n🔑 Order Token: ' + token;
+        text += '\n🔑 {% t "Order Token" %}: ' + token;
     }
-    text += '\n\nVerify at: ' + window.location.origin + '/shop/verify-otp-later/';
+    text += '\n\n{% t "Verify at" %}: ' + window.location.origin + '/shop/verify-otp-later/';
     
     if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(text).then(function() {
@@ -164,7 +165,7 @@ function fallbackCopy(text, btn) {
         document.execCommand('copy');
         showCopied(btn);
     } catch (err) {
-        alert('❌ Copy failed. Please manually note the details.');
+        alert('❌ {% t "Copy failed. Please manually note the details." %}');
     }
     document.body.removeChild(textarea);
 }
