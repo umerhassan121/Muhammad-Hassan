@@ -1,6 +1,7 @@
+{% load portal_i18n %}
 {# Delivered form (customer ko order diya). Context: r (order card) #}
 <form method="post" enctype="multipart/form-data" action="{% url 'rider_order_action' r.order.id 'deliver' %}"
-      onsubmit="return confirm('Order handed to the customer{% if r.is_cod %} and Rs. {{ r.total|floatformat:0 }} cash collected{% endif %}?');">{% csrf_token %}
+      onsubmit="return confirm('{% if r.is_cod %}{% t "Order handed to the customer and Rs. {} cash collected?" r.total|floatformat:0 %}{% else %}{% t "Order handed to the customer?" %}{% endif %}');">{% csrf_token %}
   <div class="proof">
     {% if SHOP.rider_delivery_otp_required %}
     <label class="proof-lbl">🔑 Delivery code <b style="color:#dc2626">*</b> <small>(ask the customer)</small></label>

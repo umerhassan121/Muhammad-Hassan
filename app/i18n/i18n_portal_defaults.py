@@ -613,7 +613,7 @@ PORTAL_DEFAULTS_5 = [   # rider app: simple-English text (replaced Roman Urdu)
     ('Enter the password again', 'پاس ورڈ دوبارہ لکھیں'),
     ('Auto (when battery is below 20%)', 'آٹو (جب بیٹری 20% سے کم ہو)'),
     ('Always ON', 'ہمیشہ آن'),
-    ('During delivery, your location is sent less often (about every 20 seconds) using less GPS power, and the screen is not kept awake', 'ڈیلیوری کے دوران لوکیشن کم بار (تقریباً ہر 20 سیکنڈ) اور کم GPS پاور سے بھیجی جاتی ہے، اور اسکرین کو جاگتا نہیں رکھا جاتا'),
+    ('During delivery, your location is sent less often (about every 20 seconds) and the screen is not kept awake', 'ڈیلیوری کے دوران لوکیشن کم بار (تقریباً ہر 20 سیکنڈ) بھیجی جاتی ہے، اور اسکرین کو جاگتا نہیں رکھا جاتا'),
     ('please deposit it soon', 'جلد ایڈمن کو جمع کروائیں'),
     ('Bonus received Rs', 'بونس ملا: Rs'),
     ('completed 🎉', 'مکمل ہو گیا 🎉'),

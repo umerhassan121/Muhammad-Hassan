@@ -36,6 +36,20 @@ RIDER_DEFAULTS = [
     ('including peak bonus', 'پیک بونس سمیت'),
     # ---- Part C: Shifts, Demand ----
     ('Book your work hours', 'اپنے کام کے اوقات بک کریں'),
+    # ---- Part F2-5: leftover small texts (page titles / payout ref on admin-side rider pages) ----
+    ('Rider -', 'رائیڈر -'),
+    ('Support -', 'سپورٹ -'),
+    ('· ref', '· حوالہ'),
+    # ---- Step 9: naye order ka popup aur location ki patti (JS se bante hain, tukron mein) ----
+    ('New order', 'نیا آرڈر'),
+    ('Later (stays in the list)', 'بعد میں (آرڈر فہرست میں رہے گا)'),
+    ('From store', 'اسٹور سے'),
+    ('COD', 'کیش آن ڈیلیوری'),
+    ('seconds until this alert closes', 'سیکنڈ بعد یہ الرٹ بند ہو جائے گا'),
+    ('the order stays in the list', 'آرڈر فہرست میں رہے گا'),
+    ('No internet', 'انٹرنیٹ نہیں ہے'),
+    ('Saving location', 'لوکیشن محفوظ ہو رہی ہے'),
+    ('It will be sent automatically when you are back online', 'انٹرنیٹ آتے ہی یہ خود بھیج دی جائے گی'),
 ]
 
 RIDER_TAG = [
@@ -87,6 +101,23 @@ RIDER_TAG = [
     ('Register as a Rider - {}', 'رائیڈر کے طور پر رجسٹر کریں - {}'),
     ('Rider password - {}', 'رائیڈر پاس ورڈ - {}'),
     ('New password - {}', 'نیا پاس ورڈ - {}'),
+    # ---- Part F2-7 / Step 7: khali screens ----
+    ('No active deliveries', 'کوئی فعال ڈیلیوری نہیں'),
+    ('Orders you accept will show here.', 'جو آرڈر آپ قبول کریں گے وہ یہاں نظر آئیں گے۔'),
+    ('You are offline', 'آپ آف لائن ہیں'),
+    ('No new orders right now', 'ابھی کوئی نیا آرڈر نہیں'),
+    ('Stay online. You will hear a sound when a new order arrives.', 'آن لائن رہیں۔ نیا آرڈر آنے پر آواز آئے گی۔'),
+    ('No deliveries yet', 'ابھی کوئی ڈیلیوری نہیں'),
+    ('Your completed deliveries will show here.', 'آپ کی مکمل ڈیلیوریز یہاں نظر آئیں گی۔'),
+    ('No shifts yet', 'ابھی کوئی شفٹ نہیں'),
+    ('The admin will add new shifts soon.', 'ایڈمن جلد نئی شفٹس شامل کرے گا۔'),
+    ('Full', 'بھری ہوئی'),
+    ('No open issues', 'کوئی کھلا مسئلہ نہیں'),
+    ('No closed issues yet', 'ابھی کوئی بند مسئلہ نہیں'),
+    # ---- Step 9: popup / location patti / confirm (JS wale jumle) ----
+    ('Order handed to the customer and Rs. {} cash collected?', 'کیا آرڈر گاہک کو دے دیا اور Rs. {} کیش وصول کر لیا؟'),
+    ('Order handed to the customer?', 'کیا آرڈر گاہک کو دے دیا؟'),
+    ('Location permission is needed. Open Settings?', 'لوکیشن کی اجازت چاہیے۔ سیٹنگز کھولیں؟'),
 ]
 
 RIDER_CATALOG = [
@@ -109,7 +140,7 @@ RIDER_CATALOG = [
     ('Order #{}: customer was told you have arrived.', 'آرڈر #{}: گاہک کو بتا دیا گیا ہے کہ آپ پہنچ گئے ہیں۔'),
     ('This order is no longer waiting for pickup.', 'یہ آرڈر اب اٹھانے کے انتظار میں نہیں ہے۔'),
     ('This order is no longer active.', 'یہ آرڈر اب فعال نہیں ہے۔'),
-    ('Order #{}: the store was told. You can wait, or tap "Can\'t take this order" to give it back.', 'آرڈر #{}: اسٹور کو بتا دیا گیا ہے۔ آپ انتظار کر سکتے ہیں، یا واپس کرنے کے لیے "Can\'t take this order" دبائیں۔'),
+    ('Order #{}: the store was told. You can wait, or tap "Can\'t take this order" to give it back.', 'آرڈر #{}: اسٹور کو بتا دیا گیا ہے۔ آپ انتظار کر سکتے ہیں، یا واپس کرنے کے لیے "یہ آرڈر نہیں لے سکتا" دبائیں۔'),
     ('Order #{} given back. It goes to other riders now.', 'آرڈر #{} واپس کر دیا گیا۔ اب یہ دوسرے رائیڈرز کے پاس جائے گا۔'),
     ('You can only give the order back before you pick it up.', 'آپ آرڈر صرف اٹھانے سے پہلے واپس کر سکتے ہیں۔'),
     ('Order #{}: problem reported. The customer was notified. Wait for them, or return the order to the store after the waiting time.', 'آرڈر #{}: مسئلہ رپورٹ ہو گیا۔ گاہک کو اطلاع دے دی گئی ہے۔ ان کا انتظار کریں، یا انتظار کا وقت ختم ہونے کے بعد آرڈر اسٹور کو واپس کر دیں۔'),
@@ -118,4 +149,33 @@ RIDER_CATALOG = [
     ('SOS is currently unavailable. Call {} if you are in danger.', 'SOS ابھی دستیاب نہیں ہے۔ خطرے میں ہوں تو {} پر کال کریں۔'),
     ('SOS sent. The admin has been alerted. If you are in danger, call {} now.', 'SOS بھیج دیا گیا۔ ایڈمن کو خبردار کر دیا گیا ہے۔ خطرے میں ہوں تو ابھی {} پر کال کریں۔'),
     ('Your SOS is already open - the admin was alerted. Call {} if you need help now.', 'آپ کا SOS پہلے سے کھلا ہے - ایڈمن کو خبردار کیا جا چکا ہے۔ مدد چاہیے تو ابھی {} پر کال کریں۔'),
+    # ---- Part F2-1: login / account (password policy errors, shared by rider register, settings, reset) ----
+    ('Password must be at least {} characters.', 'پاس ورڈ کم از کم {} حروف کا ہو۔'),
+    ('Password must not be longer than {} characters.', 'پاس ورڈ {} حروف سے لمبا نہ ہو۔'),
+    ('Password must contain at least one letter and one number.', 'پاس ورڈ میں کم از کم ایک حرف اور ایک نمبر ہو۔'),
+    ('Password must not be just one or two repeated characters.', 'پاس ورڈ میں صرف ایک دو حروف بار بار نہ ہوں۔'),
+    ('This password is too common. Choose a harder one.', 'یہ پاس ورڈ بہت عام ہے، کوئی مشکل پاس ورڈ چنیں۔'),
+    ('Password must not contain your name, phone or username.', 'پاس ورڈ میں اپنا نام، فون یا یوزرنیم نہ رکھیں۔'),
+    # ---- Part F2-2/3: order, account status, documents, payout (rider-facing) ----
+    ('Order #{} delivered. Earnings: Rs. {}.', 'آرڈر #{} ڈیلیور ہو گیا۔ کمائی: Rs. {}۔'),
+    ('Includes Rs. {} peak bonus.', 'اس میں Rs. {} پیک بونس شامل ہے۔'),
+    ('Daily goal completed! Bonus: Rs. {}.', 'روزانہ ٹارگٹ پورا ہو گیا! بونس: Rs. {}۔'),
+    ('Weekly goal completed! Bonus: Rs. {}.', 'ہفتہ وار ٹارگٹ پورا ہو گیا! بونس: Rs. {}۔'),
+    ('Collected Rs. {} cash from the customer — please deposit it with the admin.', 'گاہک سے Rs. {} نقد وصول کیے — براہ کرم ایڈمن کے پاس جمع کروائیں۔'),
+    ('Your application was rejected. Please upload your documents again or contact the admin.', 'آپ کی درخواست مسترد کر دی گئی۔ اپنی دستاویزات دوبارہ اپ لوڈ کریں یا ایڈمن سے رابطہ کریں۔'),
+    ('Your application was rejected: {} Please upload your documents again or contact the admin.', 'آپ کی درخواست مسترد کر دی گئی: {} اپنی دستاویزات دوبارہ اپ لوڈ کریں یا ایڈمن سے رابطہ کریں۔'),
+    ('Your account is suspended. Please contact the admin.', 'آپ کا اکاؤنٹ معطل ہے۔ براہ کرم ایڈمن سے رابطہ کریں۔'),
+    ('Your account is suspended: {} Please contact the admin.', 'آپ کا اکاؤنٹ معطل ہے: {} براہ کرم ایڈمن سے رابطہ کریں۔'),
+    ('Order #{} is now "{}", so this action is not possible.', 'آرڈر #{} اب "{}" ہے، اس لیے یہ کام نہیں ہو سکتا۔'),
+    ('The time to respond to order #{} ({} minutes) is over. The order is being cancelled automatically.', 'آرڈر #{} کا جواب دینے کا وقت ({} منٹ) ختم ہو گیا۔ آرڈر خود بخود منسوخ ہو رہا ہے۔'),
+    ('The amount must be more than zero.', 'رقم صفر سے زیادہ ہونی چاہیے۔'),
+    ('Choose how you want to be paid.', 'چنیں کہ آپ ادائیگی کیسے لینا چاہتے ہیں۔'),
+    ('Enter the account holder name and account number / IBAN.', 'اکاؤنٹ ہولڈر کا نام اور اکاؤنٹ نمبر / IBAN لکھیں۔'),
+    ('Your account is not approved.', 'آپ کا اکاؤنٹ منظور نہیں ہوا۔'),
+    ('You already have a pending request. Wait until it is handled.', 'آپ کی ایک درخواست پہلے سے زیر التوا ہے۔ اس کے نمٹنے تک انتظار کریں۔'),
+    ('You already have a pending request.', 'آپ کی ایک درخواست پہلے سے زیر التوا ہے۔'),
+    ('The minimum request is Rs. {}.', 'کم از کم درخواست Rs. {} کی ہے۔'),
+    ('You can request up to Rs. {} right now.', 'آپ ابھی زیادہ سے زیادہ Rs. {} کی درخواست کر سکتے ہیں۔'),
+    ('Request not found.', 'درخواست نہیں ملی۔'),
+    ('This request can no longer be cancelled.', 'یہ درخواست اب منسوخ نہیں ہو سکتی۔'),
 ]

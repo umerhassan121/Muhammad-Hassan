@@ -21,17 +21,17 @@ def password_errors(password, hints=()):
     pw = password or ''
     errors = []
     if len(pw) < MIN_LENGTH:
-        errors.append(f'Password kam az kam {MIN_LENGTH} characters ka ho.')
+        errors.append(f'Password must be at least {MIN_LENGTH} characters.')
     if len(pw) > MAX_LENGTH:
-        errors.append(f'Password {MAX_LENGTH} characters se lamba na ho.')
+        errors.append(f'Password must not be longer than {MAX_LENGTH} characters.')
     if pw and not (re.search(r'[A-Za-z]', pw) and re.search(r'\d', pw)):
-        errors.append('Password mein kam az kam ek harf aur ek number ho.')
+        errors.append('Password must contain at least one letter and one number.')
     if pw and len(set(pw)) <= 2:
-        errors.append('Password mein sirf ek-do characters dohraye na hon.')
+        errors.append('Password must not be just one or two repeated characters.')
     try:
         _common.validate(pw)
     except ValidationError:
-        errors.append('Yeh password bohat aam hai, koi mushkil password chunein.')
+        errors.append('This password is too common. Choose a harder one.')
 
     low = pw.lower()
     digits = re.sub(r'\D', '', pw)
@@ -41,7 +41,7 @@ def password_errors(password, hints=()):
             continue
         h_digits = re.sub(r'\D', '', h)
         if (len(h) >= 4 and h in low) or (len(h_digits) >= 6 and h_digits[-8:] in digits):
-            errors.append('Password mein apna naam, phone ya username na rakhein.')
+            errors.append('Password must not contain your name, phone or username.')
             break
     return errors
 

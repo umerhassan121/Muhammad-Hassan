@@ -542,7 +542,7 @@ def apply_vendor_action(order, action, *, user, prep_minutes=None, reason_code='
     allowed_from, new_status = ACTIONS[action]
     if order.status not in allowed_from:
         raise OrderActionError(
-            f'Order #{order.order_no} ab "{order.get_status_display()}" hai, ye action nahi ho sakta.')
+            f'Order #{order.order_no} is now "{order.get_status_display()}", so this action is not possible.')
 
     if action == 'reject':
         order.reject_reason = clean_reject_reason(reason_code, reason_note)
@@ -550,8 +550,8 @@ def apply_vendor_action(order, action, *, user, prep_minutes=None, reason_code='
         deadline = accept_deadline(order)
         if deadline and now() > deadline:
             raise OrderActionError(
-                f'Order #{order.order_no} ka jawab dene ka waqt ({accept_timeout_minutes()} minute) khatam ho gaya. '
-                'Order khud cancel ho raha hai.')
+                f'The time to respond to order #{order.order_no} ({accept_timeout_minutes()} minutes) is over. '
+                'The order is being cancelled automatically.')
         if prep_minutes:
             order.prep_minutes = prep_minutes
     if action == 'expire':

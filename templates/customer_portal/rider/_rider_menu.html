@@ -29,8 +29,15 @@
 </div>
 <script>
 (function(){var b=document.getElementById('rMoreBtn'),s=document.getElementById('rMore'),g=document.getElementById('rMoreBg');if(!b||!s||!g)return;
+var tr=null;
 function set(o){s.classList.toggle('open',o);g.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');}
-b.addEventListener('click',function(){set(!s.classList.contains('open'));});
-g.addEventListener('click',function(){set(false);});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});})();
+/* Android back button sheet band karta hai (riderUx.trap, static/js/rider_ux.js) */
+function open(){set(true);tr=window.riderUx?riderUx.trap('more',function(){set(false);tr=null;}):null;}
+function close(){if(tr){tr.close();}else{set(false);}}
+b.addEventListener('click',function(){if(s.classList.contains('open')){close();}else{open();}});
+g.addEventListener('click',close);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+Array.prototype.forEach.call(s.querySelectorAll('a'),function(a){a.addEventListener('click',function(e){
+  if(!tr||e.ctrlKey||e.metaKey||e.shiftKey||a.target==='_blank')return;
+  e.preventDefault();var h=a.href;tr.leave(function(){location.href=h;});});});})();
 </script>

@@ -51,12 +51,12 @@
   {% for r in mine %}
     {% include 'customer_portal/rider/_order_card.html' %}
   {% empty %}
-    <div class="card empty">You have no orders right now.</div>
+    <div class="card empty r-empty"><div class="r-empty__icon" aria-hidden="true">🛵</div><div class="r-empty__title">{% t "No active deliveries" %}</div><div class="r-empty__text">{% t "Orders you accept will show here." %}</div></div>
   {% endfor %}
 
   <h3>🆕 New orders</h3>
   {% if not rider.is_online %}
-    <div class="card empty">{% t "To see new orders, go <b>Online</b> using the switch above." %}</div>
+    <div class="card empty r-empty"><div class="r-empty__icon" aria-hidden="true">⚫</div><div class="r-empty__title">{% t "You are offline" %}</div><div class="r-empty__text">{% t "To see new orders, go <b>Online</b> using the switch above." %}</div></div>
   {% else %}
     {% for o in offers %}
     <div class="card">
@@ -72,7 +72,7 @@
       <form method="post" action="{% url 'rider_decline_order' o.order.id %}">{% csrf_token %}<button class="hb l">Reject</button></form>
     </div>
     {% empty %}
-      <div class="card empty">No new orders right now. You will hear a sound when one arrives 🔔</div>
+      <div class="card empty r-empty"><div class="r-empty__icon" aria-hidden="true">🔔</div><div class="r-empty__title">{% t "No new orders right now" %}</div><div class="r-empty__text">{% t "Stay online. You will hear a sound when a new order arrives." %}</div></div>
     {% endfor %}
   {% endif %}
 

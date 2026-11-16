@@ -33,6 +33,7 @@ from ..models import (
     CompanyInfo, DeliveryInfo, OrderTracking, RiderBonus, RiderProfile, RiderSettlement, SaleOrder, VendorProfile,
 )
 from . import store_orders
+from ..i18n.server_t import tr
 from ..utils.password_policy import first_error
 from . import dispatch
 from . import batching
@@ -916,16 +917,16 @@ def rider_order_action(request, pk, action):
                                      f'Rider {rider.name} delivered the order.'
                                      + (f' COD Rs. {total:,.0f} is with the rider.' if is_cod else ''),
                                      '/shop/vendor/orders/?tab=done', 'success', category='orders', priority='low')
-                msg = f'🎉 Order #{order.order_no} delivered. Earnings: Rs. {di.rider_fee:,.0f}.'
+                msg = tr(request, f'🎉 Order #{order.order_no} delivered. Earnings: Rs. {di.rider_fee:,.0f}.')
                 if di.peak_bonus:
-                    msg += f' 🔥 Includes Rs. {di.peak_bonus:,.0f} peak bonus.'
+                    msg += ' ' + tr(request, f'🔥 Includes Rs. {di.peak_bonus:,.0f} peak bonus.')
                 for kind, amt in _award_goal_bonuses(rider):
-                    msg += f' 🏆 {"Daily" if kind == "daily" else "Weekly"} goal completed! Bonus: Rs. {amt:,.0f}.'
+                    msg += ' ' + tr(request, f'🏆 {"Daily" if kind == "daily" else "Weekly"} goal completed! Bonus: Rs. {amt:,.0f}.')
                     store_orders._notify(request.user, '🏆 Goal bonus received',
                                          f'{"Daily" if kind == "daily" else "Weekly"} goal completed. You earned a Rs. {amt:,.0f} bonus.',
                                          reverse('rider_earnings'), 'success')
                 if is_cod:
-                    msg += f' Collected Rs. {total:,.0f} cash from the customer — please deposit it with the admin.'
+                    msg += ' ' + tr(request, f'Collected Rs. {total:,.0f} cash from the customer — please deposit it with the admin.')
                 messages.success(request, msg)
     except store_orders.OrderActionError as exc:
         messages.error(request, f'❌ {exc}')

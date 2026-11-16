@@ -30,13 +30,13 @@
     {% elif c.state == 'mine' %}
       {% if c.can_cancel %}<form method="post" action="{% url 'rider_shift_cancel' c.shift.id %}" class="acts" onsubmit="return confirm('{% t "Cancel this shift?" %}')">{% csrf_token %}<button class="btn g">Cancel</button></form>
       {% else %}<small class="mut">It can no longer be cancelled.</small>{% endif %}
-    {% elif c.state == 'full' %}<small class="mut">This shift is full.</small>
+    {% elif c.state == 'full' %}<span class="pill bad">{% t "Full" %}</span> <small class="mut">This shift is full.</small>
     {% elif c.state == 'closed' %}<small class="mut">Booking is closed.</small>
     {% elif c.state == 'started' %}<small class="mut">This shift has already started.</small>{% endif %}
   </div>
   {% endfor %}
   {% empty %}
-  <div class="card empty">No shifts yet. The admin will add new shifts soon.</div>
+  <div class="card empty r-empty"><div class="r-empty__icon" aria-hidden="true">🗓️</div><div class="r-empty__title">{% t "No shifts yet" %}</div><div class="r-empty__text">{% t "The admin will add new shifts soon." %}</div></div>
   {% endfor %}
 </div>
 {% endblock %}

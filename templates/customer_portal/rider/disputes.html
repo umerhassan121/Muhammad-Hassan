@@ -1,4 +1,5 @@
 {% extends 'customer_portal/rider/base.html' %}
+{% load portal_i18n %}
 {% block title %}Issues{% endblock %}
 {% block header %}<div class="top"><div class="nm">⚠️ Issues</div><div class="hi">Customer reports on your deliveries</div></div>{% endblock %}
 {% block body %}
@@ -16,6 +17,6 @@
     <div class="row"><span>{{ r.d.get_reason_display }}</span><small>{{ r.customer }}</small></div>
     <div class="row"><small>{{ r.d.created_at|date:"d M, h:i A" }}</small></div>
   </a>
-  {% empty %}<div class="card empty">{% if tab == 'open' %}No open issues.{% else %}No closed issues yet.{% endif %}</div>{% endfor %}
+  {% empty %}<div class="card empty r-empty"><div class="r-empty__icon" aria-hidden="true">✅</div><div class="r-empty__title">{% if tab == 'open' %}{% t "No open issues" %}{% else %}{% t "No closed issues yet" %}{% endif %}</div></div>{% endfor %}
 </div>
 {% endblock %}

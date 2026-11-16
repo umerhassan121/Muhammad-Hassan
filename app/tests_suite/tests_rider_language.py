@@ -15,6 +15,9 @@ DONE = [
     'shifts.html', 'hotspots.html', 'documents.html', 'settings.html', '_battery_saver.html', '_live_location.html',
     'disputes.html', 'dispute_detail.html', 'review.html', 'support.html', '_support_chat.html',
     'login.html', 'register.html', 'forgot_password.html', 'reset_password.html',
+    # Part 6: baqi rider-facing aur chhote admin-side templates (jin mein ab koi English tarjuma se nahi rehta)
+    'detail.html', 'support_thread.html', 'support_admin.html', 'returns_admin.html', 'sos_admin.html',
+    'navigate.html', 'batch_navigate.html',
 ]
 
 
@@ -82,5 +85,86 @@ class RiderViewMessages(SimpleTestCase):
             '↩️ Order #12 given back. It goes to other riders now.',
             'SOS is currently unavailable. Call 999 if you are in danger.',
             '🔒 Too many attempts. Please try again later.',
+            '🎉 Order #12 delivered. Earnings: Rs. 50.',
+            '🏆 Daily goal completed! Bonus: Rs. 30.',
+            '❌ Your application was rejected. Please upload your documents again or contact the admin.',
+            '⛔ Your account is suspended: late Please contact the admin.',
+            'The minimum request is Rs. 500.',
+            'Your application was rejected: bad photo Please upload your documents again or contact the admin.',
         ):
             self.assertNotEqual(translate(text, 'ur'), text, 'Urdu nahi mila: ' + text)
+
+
+class RiderPasswordPolicyUrdu(SimpleTestCase):
+    """Part F2-1: password policy errors (rider register / settings / reset) Urdu mein aate hain."""
+
+    def test_policy_messages_translate(self):
+        from app.i18n.server_t import translate
+        from app.utils.password_policy import password_errors
+        for pw, hints in (('abc', ()), ('12345678', ()), ('aaaaaaaa1', ()), ('password1', ()), ('Ali12345xyz', ('Ali12345',))):
+            for msg in password_errors(pw, hints):
+                self.assertNotEqual(translate(msg, 'ur'), msg, 'Urdu nahi mili: %s' % msg)
+
+
+class RiderStep7Files(SimpleTestCase):
+    """Step 7: internet / GPS patti, loading nishan (static/js/rider_ux.js) har rider page par load ho."""
+
+    def test_rider_ux_loaded_by_base(self):
+        base = (RIDER_DIR / 'base.html').read_text(encoding='utf-8')
+        self.assertIn('js/rider_ux.js', base)
+        self.assertIn('riderUx.pollFailed', base)
+
+    def test_rider_ux_api_and_urdu_text(self):
+        import re
+        js = (ROOT / 'static' / 'js' / 'rider_ux.js').read_text(encoding='utf-8')
+        for name in ('window.riderUx', 'pollOk', 'pollFailed', 'gps:', 'busy:'):
+            self.assertIn(name, js)
+        # Urdu jumle ' ke baghair (JS ki single quote wali string toot jati hai): har "ur ? '...'" ke baad ":" aaye
+        found = re.findall(r"ur \? '([^']*)'\s*(.)", js)
+        self.assertGreaterEqual(len(found), 5)
+        for text, nxt in found:
+            self.assertEqual(nxt, ':', 'Urdu jumle mein quote: ' + text)
+
+
+class RiderStep9Files(SimpleTestCase):
+    """Step 9: Step 8 ki bugs ke fix wapas na bigar jayen (file ke andar ke nishan)."""
+
+    def _read(self, *parts):
+        return (ROOT.joinpath(*parts)).read_text(encoding='utf-8')
+
+    def test_bars_do_not_cover_header(self):
+        css = self._read('static', 'css', 'rider.css')
+        self.assertIn('.r-bars{position:sticky', css)          # W1: patti content dhakti nahi
+        self.assertIn('.top .erp-lang-switch a', css)           # W2: language links 44px
+        self.assertIn('body.has-sos', css)                      # W4: SOS ke liye neeche jagah
+        self.assertIn('env(safe-area-inset-top', css)           # W7
+
+    def test_reload_waits_for_idle(self):
+        base = self._read('templates', 'customer_portal', 'rider', 'base.html')
+        js = self._read('static', 'js', 'rider_ux.js')
+        self.assertIn('riderUx.reloadWhenIdle', base)           # W3
+        self.assertIn('reloadWhenIdle', js)
+        self.assertIn('busyTyping', js)
+
+    def test_back_button_and_popup_guard(self):
+        base = self._read('templates', 'customer_portal', 'rider', 'base.html')
+        menu = self._read('templates', 'customer_portal', 'rider', '_rider_menu.html')
+        self.assertIn("riderUx.trap('sos'", base)               # W11
+        self.assertIn("riderUx.trap('more'", menu)
+        self.assertIn('riderUx.isOnline()', base)               # W6
+        self.assertIn("class=\"has-sos\"", base)
+
+    def test_js_texts_are_translatable(self):
+        from app.i18n import rider_step6 as r
+        keys = {en.lower() for en, _ in r.RIDER_DEFAULTS} | {en.lower() for en, _ in r.RIDER_TAG}
+        for k in ('new order', 'later (stays in the list)', 'from store', 'cod', 'no internet', 'saving location',
+                  'order handed to the customer?', 'location permission is needed. open settings?'):
+            self.assertIn(k, keys, 'Urdu nahi: ' + k)               # W8
+        popup = self._read('templates', 'customer_portal', 'rider', 'base.html')
+        self.assertIn('<span>NEW ORDER</span>', popup)
+
+    def test_live_location_fallbacks(self):
+        loc = self._read('templates', 'customer_portal', 'rider', '_live_location.html')
+        self.assertIn('fallbackWeb', loc)                        # W12a: plugin fail to web GPS
+        self.assertIn("'auth'", loc)                             # W12d: session khatam
+        self.assertNotIn('using less GPS power', self._read('templates', 'customer_portal', 'rider', '_battery_saver.html'))

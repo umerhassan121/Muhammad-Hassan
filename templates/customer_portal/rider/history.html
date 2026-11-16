@@ -12,6 +12,6 @@
     <div class="row"><small>{{ r.di.delivered_at|date:"d M, h:i A" }}</small>
       <span>{% t "Earnings" %} <b class="t-ok">Rs. {{ r.di.rider_fee|floatformat:0 }}</b>{% if r.di.cash_collected %} · {% t "Cash Rs. {}" r.di.cash_collected|floatformat:0 %}{% endif %}</span></div>
   </div>
-  {% empty %}<div class="card empty">No completed deliveries yet.</div>{% endfor %}
+  {% empty %}<div class="card empty r-empty"><div class="r-empty__icon" aria-hidden="true">📦</div><div class="r-empty__title">{% t "No deliveries yet" %}</div><div class="r-empty__text">{% t "Your completed deliveries will show here." %}</div></div>{% endfor %}
 </div>
 {% endblock %}

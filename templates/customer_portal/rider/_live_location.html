@@ -6,7 +6,7 @@
   if(!('geolocation' in navigator)) return;
   var url = "{% url 'rider_location_update' %}", csrf = "{{ csrf_token }}";
   var DB = 'rider-loc', ST = 'q', CAP = 20, TAG = 'rider-loc-sync';
-  var lastSent = 0, lastLL = null, wake = null, watchId = null, mode = '', flushing = false, lowBatt = false;
+  var authToast = 0, lastSent = 0, lastLL = null, wake = null, watchId = null, mode = '', flushing = false, lowBatt = false;
   function noop(){}
 
   // ---------- native APK: background location (screen lock / app minimize par bhi) ----------
@@ -26,15 +26,20 @@
         if(err){
           if(err.code === 'NOT_AUTHORIZED' && !bgAsked){
             bgAsked = true;
-            if(window.confirm('Location permission is needed. Open Settings?')) BG.openSettings();
+            if(window.confirm((window.RIDER_MSG && RIDER_MSG.locPerm) || 'Location permission is needed. Open Settings?')) BG.openSettings();
           }
+          if(window.riderUx){ riderUx.gps(err.code === 'NOT_AUTHORIZED' ? 'denied' : 'off'); }
           return;
         }
+        if(window.riderUx){ riderUx.gps('ok'); }
         if(loc) send({coords: {latitude: loc.latitude, longitude: loc.longitude}});
       }).then(function(id){ bgId = id; bgStarting = false; try{ localStorage.setItem('riderBgId', id); }catch(e){} },
-              function(){ bgStarting = false; });
+              function(){ fallbackWeb(); });
     }
-    if(old){ BG.removeWatcher({id: old}).then(go, go); } else { go(); }   // purana watcher (page reload) pehle hatao
+    // Step 9: plugin na chale (installed nahi / error) to web GPS par wapas aao, warna location bilkul nahi jati
+    function fallbackWeb(){ bgStarting = false; BG = null; mode = ''; apply(); }
+    function safeGo(){ try{ go(); }catch(e){ fallbackWeb(); } }
+    if(old){ BG.removeWatcher({id: old}).then(safeGo, safeGo); } else { safeGo(); }   // purana watcher (page reload) pehle hatao
   }
 
   // ---------- queue (IndexedDB) ----------
@@ -82,7 +87,14 @@
     if(item.at) b.append('at', item.at);
     return fetch(url, {method: 'POST', credentials: 'same-origin',
       headers: {'X-CSRFToken': csrf, 'Content-Type': 'application/x-www-form-urlencoded', 'Origin': location.origin, 'Referer': location.href}, body: b})
-      .then(function(r){ return r.status >= 500 ? 'retry' : 'done'; }, function(){ return 'retry'; });
+      .then(function(r){
+        // Step 9: session khatam ho to server login page (redirect) deta hai: isay "bhej diya" na samjho, queue na saaf karo
+        if(r.redirected || r.status === 401 || r.status === 403){
+          if(window.riderUx && Date.now() - authToast > 60000){ authToast = Date.now(); riderUx.error(riderUx.text.session); }
+          return 'auth';
+        }
+        return r.status >= 500 ? 'retry' : 'done';
+      }, function(){ return 'retry'; });
   }
   // Server sirf aakhri location rakhta hai, isliye queue se sirf sab se nayi point bhejte hain.
   function flush(){
@@ -119,7 +131,7 @@
     if(c.saver && lastLL && now - lastSent < 60000 && dist(lastLL, ll) < 25) return;   // hila nahi: 60 sec mein ek dafa
     lastSent = now; lastLL = ll;
     if(!navigator.onLine){ enqueue(ll); return; }
-    post({lat: ll[0], lng: ll[1]}).then(function(r){ if(r === 'retry') enqueue(ll); else flush(); });
+    post({lat: ll[0], lng: ll[1]}).then(function(r){ if(r === 'retry' || r === 'auth') enqueue(ll); else flush(); });
   }
   function keepAwake(){
     if(saver()) return;
@@ -131,7 +143,8 @@
     mode = m;
     if(BG){ startNative(); try{ window.dispatchEvent(new CustomEvent('riderSaverState', {detail: {saver: c.saver}})); }catch(e){} return; }
     if(watchId !== null) navigator.geolocation.clearWatch(watchId);
-    watchId = navigator.geolocation.watchPosition(send, noop, {enableHighAccuracy: c.high, maximumAge: c.maxAge, timeout: 30000});
+    watchId = navigator.geolocation.watchPosition(function(p){ if(window.riderUx){ riderUx.gps('ok'); } send(p); },
+      function(err){ if(window.riderUx){ riderUx.gps(err && err.code === 1 ? 'denied' : 'off'); } }, {enableHighAccuracy: c.high, maximumAge: c.maxAge, timeout: 30000});
     if(c.saver){ try{ if(wake) wake.release(); }catch(e){} wake = null; } else { keepAwake(); }
     try{ window.dispatchEvent(new CustomEvent('riderSaverState', {detail: {saver: c.saver}})); }catch(e){}
   }
@@ -143,10 +156,11 @@
       if(!x.n){ if(chipEl) chipEl.style.display = 'none'; return; }
       if(!chipEl){
         chipEl = document.createElement('div');
-        chipEl.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(66px + env(safe-area-inset-bottom,0px));background:#111827;color:#fff;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;text-align:center;z-index:40';
+        chipEl.style.cssText = 'position:fixed;left:12px;right:72px;bottom:calc(66px + env(safe-area-inset-bottom,0px));background:#111827;color:#fff;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;text-align:center;z-index:40';
         document.body.appendChild(chipEl);
       }
-      chipEl.textContent = '\uD83D\uDCE1 No internet \u2014 saving location (' + x.n + '). It will be sent automatically when you are back online.';
+      // alag alag <span>: Urdu translator har tukra khud tarjuma karta hai
+      chipEl.innerHTML = '\uD83D\uDCE1 <span>No internet</span> \u2014 <span>Saving location</span> (' + x.n + '). <span>It will be sent automatically when you are back online</span>.';
       chipEl.style.display = 'block';
     });
   }
