@@ -4,6 +4,7 @@
 {% block title %}Menu{% endblock %}
 
 {% block content %}
+{% url 'vendor_product_add' as add_url %}
 <style>
     .vm-wrap { max-width: 700px; margin: 30px auto; padding: 0 15px; }
     .vm-card { background: #fff; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.08); overflow: hidden; margin-bottom: 18px; }
@@ -30,7 +31,7 @@
     {% for m in messages %}<div class="vm-alert {% if m.tags == 'error' %}error{% endif %}">{{ m }}</div>{% endfor %}
 
     <div class="vm-card">
-        <div class="vm-head"><h3>Menu sections ki tarteeb</h3><p>Sections will appear on the store page in this order.</p></div>
+        <div class="vm-head"><h3>Menu section order</h3><p>Sections will appear on the store page in this order.</p></div>
         <div class="vm-body">
             {% for c in categories %}
             <div class="vm-row">
@@ -41,7 +42,7 @@
                     <button class="vm-btn" type="submit" {% if forloop.last %}disabled{% endif %} aria-label="Down">↓</button></form>
             </div>
             {% empty %}
-            <div class="vm-empty">No products yet, so there are no sections.</div>
+            {% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-grid' title='Your menu is empty' text='Add your first item to create a menu section.' cta_url=add_url cta_label='Add first item' compact=1 %}
             {% endfor %}
         </div>
     </div>
@@ -56,7 +57,7 @@
                     <button class="vm-star {% if p.is_popular %}on{% endif %}" type="submit">{% if p.is_popular %}⭐ Popular{% else %}☆ Popular{% endif %}</button></form>
             </div>
             {% empty %}
-            <div class="vm-empty">Abhi koi product nahi.</div>
+            {% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-star' title='No items to mark as popular' text='Add products first, then pick your best sellers here.' compact=1 %}
             {% endfor %}
         </div>
     </div>

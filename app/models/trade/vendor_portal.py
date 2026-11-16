@@ -473,6 +473,10 @@ class StoreSponsorship(models.Model):
     amount = models.DecimalField(max_digits=10, decimal_places=2, default=0,
                                  help_text="Vendor se li gayi raqam (aap ki income ka record)")
     note = models.CharField(max_length=200, blank=True, default='')
+    daily_budget = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0,
+        help_text="Vendor ka roz ka kharch ka hadd (clicks x per-click rate). 0 = koi hadd nahi. "
+                  "Hadd poori ho to store us din ke baqi hisse mein upar nahi aata.")
 
     class Meta:
         ordering = ['-requested_at']
@@ -640,3 +644,24 @@ class VendorDocument(models.Model):
 
     def __str__(self):
         return f'{self.store.business_name} - {self.kind} ({self.status})'
+
+
+class SponsoredDaily(models.Model):
+    """Sponsored store ki roz ki report: kitni baar dikha, kitne click, kitne order, kitna kharch."""
+    sponsorship = models.ForeignKey(StoreSponsorship, on_delete=models.CASCADE, related_name='daily_stats')
+    day = models.DateField(db_index=True)
+    impressions = models.PositiveIntegerField(default=0)
+    clicks = models.PositiveIntegerField(default=0)
+    orders = models.PositiveIntegerField(default=0)
+    order_value = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    spend = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+                                help_text="clicks x per-click rate (us din ka rate)")
+
+    class Meta:
+        unique_together = [('sponsorship', 'day')]
+        ordering = ['-day']
+        verbose_name = 'Sponsored Daily Stat'
+        verbose_name_plural = 'Sponsored Daily Stats'
+
+    def __str__(self):
+        return f"{self.sponsorship_id} {self.day}: {self.clicks} clicks"

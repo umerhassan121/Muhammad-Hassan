@@ -1,4 +1,5 @@
 {% extends 'customer_portal/base_shop.html' %}
+{% load portal_i18n %}
 {% block title %}Branches{% endblock %}
 
 {% block content %}
@@ -48,14 +49,14 @@
             <button class="br-mini br-red" type="submit">Delete branch</button>
         </form>
         {% endfor %}
-        {% if branches %}<p class="br-note">Delete sirf tab hoti hai jab branch ka koi order, payout ya hisaab na ho. Warna store ko "Closed" kar dein.</p>{% endif %}
-        <p class="br-note">Switch karne ke baad dashboard, products, orders, reports aur payouts usi branch ke dikhte hain.</p>
+        {% if branches %}<p class="br-note">{% t "A branch can only be deleted if it has no orders, payouts or accounting records. Otherwise set the store to “Closed”." %}</p>{% endif %}
+        <p class="br-note">{% t "After switching, the dashboard, products, orders, reports and payouts show that branch." %}</p>
     </div>
 
     {% if branches %}
     <div class="br-card">
         <h4>&#128203; Copy products</h4>
-        <p class="br-note" style="margin:0 0 10px;">Ek store ke products (variants/add-ons samet) doosre store me copy karein.</p>
+        <p class="br-note" style="margin:0 0 10px;">{% t "Copy the products of one store (with variants and add-ons) to another store." %}</p>
         <a class="br-btn" style="display:block;text-align:center;text-decoration:none;" href="{% url 'vendor_branch_copy' %}">Copy products between stores</a>
     </div>
     {% endif %}
@@ -70,7 +71,7 @@
             <label class="br-lbl">Delivery areas (comma se alag, optional)<textarea class="br-ta" name="delivery_areas" rows="2" maxlength="1000"></textarea></label>
             <button class="br-btn" type="submit">Create branch</button>
         </form>
-        <p class="br-note">Branch customer ko "{{ owner.business_name }} - Branch" naam se alag store dikhegi. Category, cuisines, delivery fee, timing aur commission main store se copy hote hain; products har branch ke apne hain. Max {{ max_branches }} branches.</p>
+        <p class="br-note">{% t "Customers see the branch as a separate store named “{} - Branch”. Category, cuisines, delivery fee, timing and commission are copied from the main store; products belong to each branch. Max {} branches." owner.business_name max_branches %}</p>
     </div>
 </div>
 {% endblock %}

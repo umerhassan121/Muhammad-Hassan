@@ -246,6 +246,10 @@ def validate_cart_for_order(cart, subtotal, scheduled_for=None):
             return rules['range_message']
         if scheduled_for is None and not rules['is_open']:
             return rules['closed_message']
+        from .item_schedule import cart_error      # item schedule (scheduled order ho to us waqt ke hisaab se)
+        sched_err = cart_error(cart, scheduled_for)
+        if sched_err:
+            return sched_err
         if not rules['min_ok']:
             return (f"{rules['name']} ka minimum order Rs. {rules['min_order']:,.0f} hai. "
                     f"Aur Rs. {rules['short_by']:,.0f} ka maal add karein.")
@@ -556,6 +560,10 @@ def apply_vendor_action(order, action, *, user, prep_minutes=None, reason_code='
     order.status = new_status
     if action != 'expire':          # expire par vendor_responded_at khali rehta hai (miss hua order)
         order.vendor_responded_at = now()
+    if action == 'accept':          # performance dashboard: asal accept / ready ka waqt
+        order.accepted_at = now()
+    elif action == 'ready':
+        order.ready_at = now()
     order.save()
     if action == 'delivered':
         auto_invoice_delivered(order, user)

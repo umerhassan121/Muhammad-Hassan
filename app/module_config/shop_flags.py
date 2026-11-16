@@ -21,6 +21,7 @@ FLAGS = {
     'vendor_documents_required':     (False, ''),
     'vendor_can_add_products':       (True,  'Adding or editing products is currently disabled for vendors.'),
     'vendor_can_manage_orders':      (True,  'Vendor order management is currently disabled.'),
+    'vendor_support_enabled':        (True,  'Vendor support tickets are currently disabled. Please contact the admin directly.'),
     'vendor_payout_request_enabled': (True,  'Payout requests are currently disabled. Please contact the admin.'),
     'customer_register_enabled':     (True,  'New customer registration is currently closed.'),
     'customer_login_enabled':        (True,  'Customer login is currently disabled.'),

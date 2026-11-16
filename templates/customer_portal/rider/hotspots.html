@@ -1,26 +1,26 @@
 {% extends 'customer_portal/rider/base.html' %}
 {% block title %}Demand{% endblock %}
+{% block header %}<div class="top"><div class="nm">🔥 Demand</div><div class="hi">Where orders are high</div></div>{% endblock %}
 {% block body %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <div class="wrap">
-  <h3>🔥 Where orders are high</h3>
   {% if not has_data %}
     <div class="card empty">There is not enough data yet to show demand. Please wait a few days for orders to come in.</div>
   {% else %}
   <div class="card">
-    <div class="acts" style="margin:0 0 8px">
+    <div class="tabs">
       <button type="button" class="btn o s hs-tab" data-k="now">Now (next 3 hours)</button>
       <button type="button" class="btn l s hs-tab" data-k="day">Today ({{ today_name }})</button>
       <button type="button" class="btn l s hs-tab" data-k="all">Whole week</button>
     </div>
     {% if has_zones %}
-    <div id="hsMap" style="height:300px;border-radius:14px"></div>
-    <div class="hs-legend"><i style="background:#dc2626"></i> very high <i style="background:#f59e0b"></i> medium <i style="background:#facc15"></i> low</div>
+    <div id="hsMap" class="hs-map"></div>
+    <div class="hs-legend"><i class="d-bad"></i> very high <i class="d-warn"></i> medium <i class="d-low"></i> low</div>
     <ol id="hsList" class="stops"></ol>
     {% else %}
     <div class="empty">The map could not be built because the store locations (GPS) are not set.</div>
     {% endif %}
-    <small style="color:var(--mut)">Based on orders from the last 4 weeks. Zone = about 1 km around a store.</small>
+    <small class="mut">Based on orders from the last 4 weeks. Zone = about 1 km around a store.</small>
   </div>
 
   <h3>⏰ Today's hours ({{ today_name }})</h3>
@@ -40,17 +40,10 @@
         <td style="text-align:right">{% if p.window %}~{{ p.window.avg }} orders/hour{% else %}<small>low data</small>{% endif %}</td></tr>
       {% endfor %}
     </table>
-    <small style="color:var(--mut)">The busiest 3-hour window of each day.</small>
+    <small class="mut">The busiest 3-hour window of each day.</small>
   </div>
   {% endif %}
 </div>
-<style>
-  .hs-legend{font-size:12px;color:var(--mut);margin:8px 0}.hs-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 8px}
-  .hs-bars{display:flex;align-items:flex-end;gap:2px;height:110px;margin-top:8px}
-  .hs-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-  .hs-col span{display:block;width:100%;background:#fdba74;border-radius:3px 3px 0 0;min-height:2px}
-  .hs-col.now span{background:var(--brand)}.hs-col small{font-size:9px;color:var(--mut);height:12px}
-</style>
 {% if has_zones %}
 {{ data|json_script:"hsData" }}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

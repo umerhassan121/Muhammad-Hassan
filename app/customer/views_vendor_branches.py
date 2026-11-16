@@ -8,6 +8,7 @@ Branch = alag store (alag products, orders, payouts, store page). Customer ko ye
 """
 import logging
 
+from app.i18n.server_t import tr
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
@@ -51,24 +52,24 @@ def _create_branch(request, owner):
     delivery_areas = post.get('delivery_areas', '').strip()[:1000]
 
     if not owner.is_approved:
-        return '⏳ Branch banane ke liye pehle apna account approve hona chahiye'
+        return '⏳ Your account must be approved before you can create a branch'
     if len(branch_name) < 2:
-        return '❌ Branch ka naam likhein (jaise: Gulberg)'
+        return '❌ Enter the branch name (for example: Gulberg)'
     if len(address) < 10:
-        return '❌ Branch ka poora address likhein'
+        return '❌ Enter the full branch address'
     if owner.branches.count() >= MAX_BRANCHES:
-        return f'❌ Zyada se zyada {MAX_BRANCHES} branches ban sakti hain'
+        return f'❌ You can have at most {MAX_BRANCHES} branches'
     if owner.branches.filter(branch_name__iexact=branch_name).exists():
-        return '❌ Is naam ki branch pehle se hai'
+        return '❌ A branch with this name already exists'
 
     phone = None
     if phone_raw:
         if not is_valid_phone(phone_raw):
-            return '❌ Sahi phone number likhein (ya khali chorden)'
+            return '❌ Enter a valid phone number (or leave it empty)'
         phone = normalize_phone(phone_raw)
         from ..models import VendorStaff
         if Vendor.objects.filter(contact_number=phone).exists() or VendorStaff.objects.filter(phone=phone).exists():
-            return '❌ Ye phone pehle se kisi account me hai'
+            return '❌ This phone number is already used by another account'
 
     full_name = f'{owner.business_name} - {branch_name}'[:100]
     with transaction.atomic():
@@ -94,7 +95,7 @@ def _create_branch(request, owner):
         for r in owner.day_hours.all():
             VendorDayHours.objects.create(store=branch, weekday=r.weekday, is_closed=r.is_closed,
                                           opens_at=r.opens_at, closes_at=r.closes_at)
-    messages.success(request, f'✅ Branch "{branch_name}" ban gayi. Switch karke products add karein.')
+    messages.success(request, f'✅ Branch "{branch_name}" created. Switch to it and add products.')
     return None
 
 
@@ -137,11 +138,11 @@ def _blockers(branch):
 
 def _delete_branch(request, owner, branch):
     if not request.user.check_password(request.POST.get('password', '')):
-        return '❌ Password galat hai. Delete karne ke liye apna password likhein.'
+        return '❌ Wrong password. Enter your password to delete.'
     blockers = _blockers(branch)
     if blockers:
-        return ('❌ Is branch ka record hai (' + ', '.join(sorted(set(blockers))[:4]) + ') is liye delete nahi ho sakti. '
-                'Switch karke Store settings me store ko "Closed" kar dein.')
+        return ('❌ This branch has records (' + ', '.join(sorted(set(blockers))[:4]) + ') so it cannot be deleted. '
+                'Switch to it and set the store to "Closed" in Store settings.')
     try:
         with transaction.atomic():
             from ..models import VendorStaff
@@ -162,7 +163,7 @@ def _delete_branch(request, owner, branch):
                 u.delete()
     except (ProtectedError, IntegrityError):
         logger.exception('Branch delete blocked')
-        return '❌ Is branch ke products ka record dusri jagah use ho raha hai, is liye delete nahi ho saki.'
+        return '❌ The products of this branch are used elsewhere, so it could not be deleted.'
     if request.session.get(SESSION_KEY) == branch.pk:
         request.session.pop(SESSION_KEY, None)
     messages.success(request, f'🗑️ Branch "{name}" aur uske products delete ho gaye.')
@@ -176,11 +177,11 @@ def vendor_branch_action(request, pk, action):
     if action == 'switch':
         if pk == 0:
             request.session.pop(SESSION_KEY, None)
-            messages.success(request, f'🏪 Ab aap "{owner.business_name}" (main store) chala rahe hain.')
+            messages.success(request, f'🏪 You are now managing "{owner.business_name}" (main store).')
         else:
             branch = get_object_or_404(VendorProfile, pk=pk, parent=owner)
             request.session[SESSION_KEY] = branch.pk
-            messages.success(request, f'🏪 Ab aap "{branch.business_name}" chala rahe hain.')
+            messages.success(request, f'🏪 You are now managing "{branch.business_name}".')
         return redirect('vendor_dashboard')
     if action == 'delete' and pk:
         branch = get_object_or_404(VendorProfile, pk=pk, parent=owner)
@@ -283,11 +284,11 @@ def vendor_branch_copy(request):
     if request.method == 'POST':
         src, dst = pick(request.POST.get('src')), pick(request.POST.get('dst'))
         if not src or not dst or src.pk == dst.pk:
-            messages.error(request, '❌ Do alag alag stores chunein')
+            messages.error(request, '❌ Choose two different stores')
             return redirect('vendor_branch_copy')
         ids = [i for i in request.POST.getlist('product') if i.isdigit()]
         if not ids:
-            messages.error(request, '❌ Kam az kam ek product chunein')
+            messages.error(request, '❌ Choose at least one product')
             return redirect(f"{request.path}?src={src.pk}&dst={dst.pk}")
         try:
             stock_each = max(0, min(100000, int(request.POST.get('stock') or 0)))
@@ -295,11 +296,11 @@ def vendor_branch_copy(request):
             stock_each = 0
         copied, skipped, failed = _copy_products(
             request, src, dst, ids, bool(request.POST.get('with_options')), stock_each)
-        msg = f'✅ {copied} product(s) "{dst.business_name}" me copy ho gaye.'
+        msg = tr(request, f'✅ {copied} product(s) copied to "{dst.business_name}".')
         if skipped:
-            msg += f' {skipped} pehle se maujood the (chhor diye).'
+            msg += ' ' + tr(request, f'{skipped} already existed (skipped).')
         if failed:
-            msg += f' {failed} copy nahi ho sake.'
+            msg += ' ' + tr(request, f'{failed} could not be copied.')
         (messages.success if copied else messages.warning)(request, msg)
         return redirect('vendor_branches')
 

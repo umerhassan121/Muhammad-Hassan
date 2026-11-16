@@ -84,8 +84,8 @@
     <form method="post" action="{% url 'vendor_pause' %}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
         {% csrf_token %}<input type="hidden" name="next" value="orders">
         {% if profile.is_paused %}
-            <span style="font-weight:700;color:#b45309;">⏸️ {% t "Busy mode ON ({} tak)" profile.paused_until_text %}</span>
-            <button type="submit" name="minutes" value="0" style="border:0;border-radius:10px;padding:7px 14px;font-weight:700;color:#fff;background:#198754;">▶ Kholein</button>
+            <span style="font-weight:700;color:#b45309;">⏸️ {% t "Busy mode ON (until {})" profile.paused_until_text %}</span>
+            <button type="submit" name="minutes" value="0" style="border:0;border-radius:10px;padding:7px 14px;font-weight:700;color:#fff;background:#198754;">▶ Reopen</button>
         {% else %}
             <span style="font-weight:700;">⏸️ Busy:</span>
             <button type="submit" name="minutes" value="15" style="border:2px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 12px;font-weight:700;">15 min</button>
@@ -120,7 +120,7 @@
             {% if o.customer.contact_number %} &middot; {% if row.show_contact %}{{ o.customer.contact_number }}{% else %}{{ o.customer.contact_number|mask_phone }}{% endif %}{% endif %}
             {% if o.customer.address %}
                 {% if row.show_address %}<br><i class="bi bi-geo-alt"></i> {{ o.customer.address }}
-                {% else %}<br><i class="bi bi-shield-lock"></i> <small class="text-muted">Address privacy ke liye chhupa hai</small>{% endif %}
+                {% else %}<br><i class="bi bi-shield-lock"></i> <small class="text-muted">Address hidden for privacy</small>{% endif %}
             {% endif %}
         </div>
 
@@ -150,7 +150,7 @@
             <div class="vo-note rej">⏳ Time left to respond: <b class="vo-cd" data-deadline="{{ row.accept_deadline|date:'c' }}"></b> &mdash; otherwise the order will be cancelled automatically.</div>
         {% endif %}
         {% if o.status == 'cancelled' and o.reject_reason %}
-            <div class="vo-note rej">{% t "Reject wajah: {}" o.reject_reason %}</div>
+            <div class="vo-note rej">{% t "Rejection reason: {}" o.reject_reason %}</div>
         {% endif %}
 
         <div class="vo-acts">
@@ -183,10 +183,10 @@
                     <form method="post" action="{% url 'vendor_assign_rider' o.id %}" style="display:inline-flex;gap:6px;align-items:center;">
                         {% csrf_token %}
                         <select name="rider_id" required style="padding:8px;border-radius:10px;border:1px solid #cbd5e1;">
-                            <option value="">🏍️ Rider chunein</option>
+                            <option value="">🏍️ Choose rider</option>
                             {% for r in riders %}<option value="{{ r.id }}" {% if row.delivery.rider_id == r.id %}selected{% endif %}>{{ r.name }}{% if r.is_online %} 🟢{% endif %}</option>{% endfor %}
                         </select>
-                        <button type="submit" class="vo-btn vo-readybtn">{% if row.delivery.rider %}Badlein{% else %}Rider do{% endif %}</button>
+                        <button type="submit" class="vo-btn vo-readybtn">{% if row.delivery.rider %}Change{% else %}Assign rider{% endif %}</button>
                     </form>
                     {% endif %}
                     {% endif %}
@@ -195,10 +195,11 @@
                 <form method="post" action="{% url 'vendor_order_action' o.id 'delivered' %}" style="display:inline;"
                       onsubmit="return confirm('Kya order customer tak pahunch gaya{% if row.is_cod %} aur cash (Rs. {{ row.cash_due|floatformat:0 }}) mil gaya{% endif %}?');">
                     {% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}">
-                    <button type="submit" class="vo-btn vo-accept">🎉 Deliver ho gaya (khud){% if row.is_cod %} / Cash mil gaya{% endif %}</button>
+                    <button type="submit" class="vo-btn vo-accept">🎉 Delivered (by me){% if row.is_cod %} / Cash received{% endif %}</button>
                 </form>
                 {% endif %}
             {% endif %}
+            <a class="vo-btn vo-call" href="{% url 'vendor_order_receipt' o.id %}" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Print receipt</a>
             {% if row.wa_url %}<a class="vo-btn vo-wa" href="{{ row.wa_url }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Customer ko WhatsApp</a>{% endif %}
             {% if row.call_phone %}<a class="vo-btn vo-call" href="tel:{{ row.call_phone }}"><i class="bi bi-telephone"></i> Call</a>{% endif %}
         </div>
@@ -206,9 +207,9 @@
         {% if o.status == 'pending' %}
         <form class="vo-form" id="acc-{{ o.id }}" method="post" action="{% url 'vendor_order_action' o.id 'accept' %}">
             {% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}">
-            <label for="prep-{{ o.id }}">Tayyar hone mein kitne minute? (optional)</label>
+            <label for="prep-{{ o.id }}">Minutes to prepare? (optional)</label>
             <input type="number" id="prep-{{ o.id }}" name="prep_minutes" min="1" max="600" placeholder="e.g. 20">
-            <div style="margin-top:10px;"><button type="submit" class="vo-btn vo-accept">Order qubool karein</button></div>
+            <div style="margin-top:10px;"><button type="submit" class="vo-btn vo-accept">Accept order</button></div>
         </form>
 
         <form class="vo-form" id="rej-{{ o.id }}" method="post" action="{% url 'vendor_order_action' o.id 'reject' %}">
@@ -220,16 +221,18 @@
             </select>
             <label for="rn-{{ o.id }}">Tell us more (optional; required for "Other reason")</label>
             <textarea id="rn-{{ o.id }}" name="reason_note" rows="2" maxlength="150"></textarea>
-            <div style="margin-top:10px;"><button type="submit" class="vo-btn vo-reject">Order reject karein</button></div>
+            <div style="margin-top:10px;"><button type="submit" class="vo-btn vo-reject">Reject order</button></div>
         </form>
         {% endif %}
     </div>
     {% endwith %}
     {% empty %}
-        <div class="vo-empty">
-            <i class="bi bi-inbox" style="font-size:36px;"></i>
-            <p class="mb-0 mt-2">Is list mein abhi koi order nahi.</p>
-        </div>
+        <div class="v-card"><div class="v-card-body">
+        {% if tab == 'new' %}{% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-bell' title='No new orders right now' text='When a customer orders, you will hear a sound and see it here. Keep this page open and your store Online.' %}
+        {% elif tab == 'active' %}{% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-hourglass-split' title='No orders in progress' text='Orders you accept stay here until they are delivered.' %}
+        {% else %}{% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-check2-circle' title='No completed orders yet' text='Delivered and cancelled orders will be listed here.' %}
+        {% endif %}
+        </div></div>
     {% endfor %}
 </div>
 
@@ -244,7 +247,7 @@
             if (left > 0) {
                 el.textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
             } else {
-                el.textContent = 'khatam';
+                el.textContent = (document.documentElement.lang || '').indexOf('ur') === 0 ? 'ختم' : 'Expired';
                 if (!reloaded && !sessionStorage.getItem('voExpiryReload')) {
                     reloaded = true;
                     sessionStorage.setItem('voExpiryReload', '1');

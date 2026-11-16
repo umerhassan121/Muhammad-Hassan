@@ -465,6 +465,11 @@ def _rider_ctx(request, nav, **extra):
         ctx['support_unread'] = unread_for_rider(rider)
     except Exception:
         ctx['support_unread'] = 0
+    try:   # "More" tab ka badge: issues + documents ki warning (har page par)
+        ctx['doc_warn_n'] = len(rider_gate.doc_warnings(rider))
+    except Exception:
+        ctx['doc_warn_n'] = 0
+    ctx['more_badge'] = (ctx['dispute_count'] or 0) + ctx['doc_warn_n']
     ctx['unassign_reasons'] = UNASSIGN_REASONS
     try:
         ctx['peak_now'] = rider_peak.current()

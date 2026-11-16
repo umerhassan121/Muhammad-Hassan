@@ -1,4 +1,5 @@
 {% extends 'customer_portal/base_shop.html' %}
+{% load portal_i18n %}
 {% block title %}Staff{% endblock %}
 
 {% block content %}
@@ -53,7 +54,7 @@
                     <button class="st-mini red" type="submit">Delete</button></form>
             </div>
         </div>
-        {% empty %}<p style="margin:0;color:#6b7280;">No staff yet. Add one below.</p>{% endfor %}
+        {% empty %}{% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-people' title='No staff yet' text='Add a staff member below so they can handle orders.' compact=1 %}{% endfor %}
     </div>
 
     <div class="st-card">
@@ -72,7 +73,7 @@
             <label class="st-lbl">Password<input class="st-in" type="password" name="password" autocomplete="new-password" required></label>
             <button class="st-btn" type="submit">Create staff login</button>
         </form>
-        <p class="st-note">Staff <b>{{ profile.business_name }}</b> ke portal me login karta hai (Seller Login page se, apne phone aur password se). Jin stores par chunega, un sab ke naye orders ki notification usay milti hai aur dashboard par store switch kar sakta hai. Manager payouts, store settings aur staff nahi dekh sakta. Orders-only staff sirf orders aur busy mode dekhta hai. Max {{ max_staff }} staff.</p>
+        <p class="st-note">{% t "Staff log in to the <b>{}</b> portal (from the Seller Login page, with their own phone and password). They get new-order notifications for every store you assign and can switch stores on the dashboard. A manager cannot see payouts, store settings or staff. Orders-only staff see only orders and busy mode. Max {} staff." profile.business_name max_staff %}</p>
     </div>
 </div>
 {% endblock %}

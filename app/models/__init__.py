@@ -14,6 +14,8 @@ _MODULES = [
     "inventory.price_log",
     "trade.vendors",
     "trade.vendor_portal",
+    "trade.vendor_support",
+    "trade.product_schedule",
     "trade.blacklist",
     "trade.account_log",
     "trade.product_options",

@@ -5,7 +5,7 @@
         <div>
             <div class="po-group-title">{% if g.parent_option_id %}↳ {% endif %}{{ g.name }}</div>
             <div class="po-tags">
-                {% if g.kind == 'single' %}{% t "Ek chunein" %}{% else %}{% t "Kai chunein" %}{% if g.max_select %} ({% t "max {}" g.max_select %}){% endif %}{% endif %}
+                {% if g.kind == 'single' %}{% t "Choose one" %}{% else %}{% t "Choose many" %}{% if g.max_select %} ({% t "max {}" g.max_select %}){% endif %}{% endif %}
                 · {% if g.is_required %}Lazmi{% else %}Marzi{% endif %}
             </div>
         </div>
@@ -25,7 +25,7 @@
             {% csrf_token %}
             <input type="hidden" name="action" value="toggle_option">
             <input type="hidden" name="option_id" value="{{ o.id }}">
-            <button class="po-mini" type="submit">{% if o.is_available %}Khatam{% else %}Wapas{% endif %}</button>
+            <button class="po-mini" type="submit">{% if o.is_available %}Sold out{% else %}Back in stock{% endif %}</button>
         </form>
         <form method="post" onsubmit="return confirm('Ye option (aur uske sub-choices) hata dun?');">
             {% csrf_token %}
@@ -44,8 +44,8 @@
             <input type="hidden" name="parent_option_id" value="{{ o.id }}">
             <input type="text" name="name" maxlength="60" placeholder="Jaise: Drink chunein" required>
             <select name="kind">
-                <option value="single">Ek chunein</option>
-                <option value="multiple">Kai chunein</option>
+                <option value="single">Choose one</option>
+                <option value="multiple">Choose many</option>
             </select>
             <input type="number" name="max_select" min="0" max="50" placeholder="Max (kai ke liye)">
             <label class="po-check"><input type="checkbox" name="is_required" value="1"> Lazmi</label>

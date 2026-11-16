@@ -657,13 +657,14 @@ def enrich_recently_viewed_with_prices(recently_viewed, cart=None):
 
 
 def store_closed_message(product):
-    """Vendor ka store abhi band ho to message, warna None (shop ki apni products par kabhi nahi)."""
+    """Vendor ka store abhi band ya item schedule ke bahar ho to message, warna None (shop ki apni products par kabhi nahi)."""
     if not product.vendor_id:
         return None
     vp = getattr(product.vendor, 'portal_profile', None)
     if vp is not None and not vp.is_open_now:
         return f'{vp.business_name} abhi band hai, baad mein order karein.'
-    return None
+    from .item_schedule import unavailable_message      # item ka schedule (jaise breakfast sirf subah)
+    return unavailable_message(product)
 
 
 def get_product_final_price(product):
@@ -943,6 +944,9 @@ def shop_home(request):
             st.rating_avg = _r['avg'] if _r else None
             st.rating_count = _r['count'] if _r else 0
         featured_stores.sort(key=lambda x: (order.get(x.status, 3), 0 if x.sponsored else 1))
+        if spons_ids:
+            from .sponsored import record_impressions
+            record_impressions(request, [st.pk for st in featured_stores[:max(12, len(spons_ids))] if st.sponsored])
         if len(featured_stores) > 12:       # sponsored ko pehle rakh kar 12 tak (baqi sab pehle jaise)
             featured_stores = featured_stores[:max(12, len(spons_ids))]
     except Exception as e:
@@ -1102,10 +1106,15 @@ def product_detail(request, pk):
         except (ValueError, TypeError):
             pass
     
+    from .item_schedule import describe as schedule_text, unavailable_message as schedule_off
+    sched_note = ''
+    if product.vendor_id and schedule_off(product):
+        sched_note = 'Abhi available nahi' + (f' (sirf {schedule_text(product.schedule)})' if getattr(product, 'schedule', None) else '')
     context = {
         'company_name': company.name if company else 'Shop',
         'company': company,
         'product': product,
+        'sched_note': sched_note,
         'in_cart_qty': in_cart_qty,
         'favorites_on': shop_flag('shop_favorites_enabled'),
         'is_wished': product.id in _wishlist_ids(request),
@@ -1792,6 +1801,8 @@ def place_order(request):
 
         # ✅ Coupon ka istemal likho, wallet se paisa kato, session saaf
         offers.finalize(order, summary, customer, request.session)
+        from .sponsored import record_order        # sponsored click ke baad ka order (galti ho to order nahi rukta)
+        record_order(request, order)
 
         # ✅ Vendor ko naye order ki khabar
         store_orders.notify_vendor_new_order(order)

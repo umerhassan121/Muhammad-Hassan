@@ -36,13 +36,13 @@
     {% for m in messages %}<div class="vo2-alert {% if m.tags == 'error' %}error{% endif %}">{{ m }}</div>{% endfor %}
 
     <div class="vo2-card">
-        <div class="vo2-head"><h3>🏷️ Naya offer</h3><p>Once a discount is applied, your store card shows "Up to N% off" and your store appears in "Deals".</p></div>
+        <div class="vo2-head"><h3>🏷️ New offer</h3><p>Once a discount is applied, your store card shows "Up to N% off" and your store appears in "Deals".</p></div>
         <div class="vo2-body">
             <form method="post" id="offerForm">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="apply">
                 <div class="vo2-field">
-                    <label class="t" for="pct">Kitna discount (%)</label>
+                    <label class="t" for="pct">Discount (%)</label>
                     <input type="number" id="pct" name="percent" min="1" max="{{ max_discount }}" step="1" inputmode="numeric" placeholder="e.g. 20" required>
                 </div>
                 <div class="vo2-field">
@@ -71,15 +71,15 @@
                 <span class="n">{{ p.name }}<br><span class="vo2-old">Rs {{ p.original_price|floatformat:0 }}</span> <span class="vo2-new">Rs {{ p.price|floatformat:0 }}</span></span>
                 <span class="vo2-off">{{ p.discount_percentage|floatformat:0 }}% off</span>
                 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="clear_one"><input type="hidden" name="product_id" value="{{ p.id }}">
-                    <button class="vo2-mini" type="submit">Khatam</button></form>
+                    <button class="vo2-mini" type="submit">End</button></form>
             </div>
             {% empty %}
-            <div class="vo2-note" style="margin:0;">Abhi koi offer nahi chal raha.</div>
+            {% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-percent' title='No offer is running right now' text='Create an offer below to bring in more orders.' compact=1 %}
             {% endfor %}
             {% if on_offer %}
-            <form method="post" onsubmit="return confirm('Saare offers khatam kar dun?');">{% csrf_token %}
+            <form method="post" onsubmit="return confirm('End all offers?');">{% csrf_token %}
                 <input type="hidden" name="action" value="clear_scope"><input type="hidden" name="scope" value="all">
-                <button class="vo2-btn sec" type="submit">Saare offers khatam karein</button>
+                <button class="vo2-btn sec" type="submit">End all offers</button>
             </form>
             {% endif %}
         </div>

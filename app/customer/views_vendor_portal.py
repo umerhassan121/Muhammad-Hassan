@@ -26,6 +26,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.conf import settings
 from .vendor_access import accessible_profiles, get_vendor_profile, vendor_role
+from ..utils import vendor_dashboard_rules as dashboard_rules
 from django.contrib import messages
 from django.contrib.auth import authenticate, logout
 from django.contrib.auth.models import User
@@ -152,14 +153,14 @@ def _err_text(exc):
 def _validate_image(f):
     """Image size/type check. Error text ya None return karta hai."""
     if f.size > MAX_IMAGE_BYTES:
-        return 'Image 5 MB se chhoti honi chahiye'
+        return 'The image must be smaller than 5 MB'
     try:
         from PIL import Image
         img = Image.open(f)
         img.verify()
         f.seek(0)
     except Exception:
-        return 'Valid image upload karein (JPG, PNG, WEBP)'
+        return 'Upload a valid image (JPG, PNG, WEBP)'
     return None
 
 
@@ -173,7 +174,7 @@ def _clean_product_form(request, editing=False, prefix=''):
 
     name = post.get(prefix + 'name', '').strip()[:100]
     if len(name) < 3:
-        errors.append('Product ka naam likhein (kam az kam 3 characters)')
+        errors.append('Enter the product name (at least 3 characters)')
 
     description = post.get(prefix + 'description', '').strip()[:2000]
 
@@ -183,7 +184,7 @@ def _clean_product_form(request, editing=False, prefix=''):
     except (TypeError, ValueError):
         pass
     if not category:
-        errors.append('Category select karein')
+        errors.append('Select a category')
 
     brand = None
     if post.get(prefix + 'brand'):
@@ -233,7 +234,7 @@ def _clean_product_form(request, editing=False, prefix=''):
                 raise InvalidOperation
         except InvalidOperation:
             discount = Decimal('0')
-            errors.append('Discount 0 se 90 ke darmiyan hona chahiye')
+            errors.append('Discount must be between 0 and 90')
 
     try:
         stock = float(post.get(prefix + 'stock', '').strip() or '0')
@@ -241,7 +242,7 @@ def _clean_product_form(request, editing=False, prefix=''):
             raise ValueError
     except ValueError:
         stock = 0
-        errors.append('Stock sahi number hona chahiye')
+        errors.append('Stock must be a valid number')
     if not editing and stock <= 0:
         errors.append('Enter stock greater than 0')
 
@@ -251,7 +252,7 @@ def _clean_product_form(request, editing=False, prefix=''):
         if err:
             errors.append(err)
     elif not editing:
-        errors.append('Product ki image upload karein')
+        errors.append('Upload a product image')
 
     return {
         'name': name, 'description': description, 'category': category,
@@ -367,7 +368,7 @@ def vendor_register(request):
             return redirect('vendor_register')
 
         if len(business_name) < 3:
-            return fail('❌ Business/Shop ka naam likhein')
+            return fail('❌ Enter the business/shop name')
         if len(owner_name) < 3:
             return fail('❌ Enter your full name')
         if not phone or not is_valid_phone(phone):
@@ -377,15 +378,15 @@ def vendor_register(request):
         except ValidationError:
             return fail('❌ Enter a valid email address')
         if not city:
-            return fail('❌ City likhein')
+            return fail('❌ Enter the city')
         if len(address) < 10:
-            return fail('❌ Poora address likhein')
+            return fail('❌ Enter the full address')
         from ..utils.password_policy import first_error as _pw_error
         pw_error = _pw_error(password, (business_name, phone, email))
         if pw_error:
             return fail(f'❌ {pw_error}')
         if password != confirm:
-            return fail('❌ Passwords match nahi karte')
+            return fail('❌ Passwords do not match')
 
         phone = normalize_phone(phone)
 
@@ -399,7 +400,7 @@ def vendor_register(request):
             messages.error(request, '⚠️ This phone is already registered')
             return redirect('vendor_login')
         if User.objects.filter(email__iexact=email).exists():
-            return fail('⚠️ Ye email pehle se registered hai')
+            return fail('⚠️ This email is already registered')
 
         try:
             with transaction.atomic():
@@ -576,9 +577,18 @@ def vendor_dashboard(request):
             low_count += p.stock_state == 'low'
             out_count += p.stock_state == 'out'
 
+    new_orders = SaleOrder.objects.filter(vendor=vendor, status='pending').count()
+    dispute_pending = _dispute_pending(vendor)
+    kpis = _dashboard_kpis(vendor)
+    alert_list = dashboard_rules.alerts(
+        new_orders=new_orders, dispute_pending=dispute_pending, out_count=out_count, low_count=low_count,
+        is_approved=profile.is_approved, is_paused=bool(getattr(profile, 'is_paused', False)))
+
     return render(request, 'customer_portal/vendor/dashboard.html', {
         'vendor_role': vendor_role(request.user),
         'switch_stores': accessible_profiles(request.user),
+        'kpis': kpis,
+        'alert_list': alert_list,
         'page_title': 'Vendor Dashboard',
         'doc_warnings': _doc_warnings(profile) if vendor_role(request.user) == 'owner' else [],
         'profile': profile,
@@ -597,10 +607,27 @@ def vendor_dashboard(request):
                    'until': profile.commission_promo_until}
                   if promo_active(profile) and commission_percent(profile) < base_commission_percent(profile)
                   else None),
-        'new_orders': SaleOrder.objects.filter(vendor=vendor, status='pending').count(),
-        'dispute_pending': _dispute_pending(vendor),
+        'new_orders': new_orders,
+        'dispute_pending': dispute_pending,
         'company_name': _company_name(),
     })
+
+
+def _dashboard_kpis(vendor):
+    """Dashboard ke upar 4 cards. Kuch ghalat ho to cards khali data ke saath, page nahi tootta."""
+    from datetime import timedelta
+    from django.utils import timezone
+    from .views_vendor_performance import perf_metrics
+    from .views_vendor_tools import _day_start
+    today_m = week_m = None
+    try:
+        today = timezone.localdate()
+        start, end = _day_start(today), _day_start(today + timedelta(days=1))
+        today_m = perf_metrics(vendor, start, end)
+        week_m = perf_metrics(vendor, _day_start(today - timedelta(days=6)), end)
+    except Exception:
+        logger.exception('dashboard kpis failed (vendor=%s)', getattr(vendor, 'pk', None))
+    return dashboard_rules.kpi_cards(today_m, week_m)
 
 
 # ============================================
@@ -740,7 +767,7 @@ def vendor_product_add(request):
             messages.error(
                 request,
                 f'❌ {len(failed)} products were not saved. Fix the errors below and submit again '
-                f'(image dobara select karni hogi).'
+                f'(you will need to select the images again).'
             )
             return render(request, 'customer_portal/vendor/product_bulk_form.html',
                           _bulk_context(request, failed))
@@ -867,7 +894,7 @@ def vendor_create_master(request, kind):
         payload = {}
     name = ' '.join(str(payload.get('name', '')).split())
     if len(name) < 2 or len(name) > 100:
-        return JsonResponse({'success': False, 'message': f'{label} ka naam 2 se 100 characters ka likhein.'})
+        return JsonResponse({'success': False, 'message': f'{label} name must be 2 to 100 characters.'})
 
     existing = model.objects.filter(name__iexact=name).first()
     if existing:
@@ -935,7 +962,7 @@ def _parse_money(value, label, errors, maximum=Decimal('99999.99')):
             raise InvalidOperation
         return d.quantize(Decimal('0.01'))
     except InvalidOperation:
-        errors.append(f'{label} sahi likhein')
+        errors.append(f'Enter a valid {label}')
         return Decimal('0')
 
 
@@ -976,7 +1003,7 @@ def vendor_store_settings(request):
             opens_at = closes_at = None
             errors.append('Enter valid opening and closing times')
         if bool(opens_at) != bool(closes_at):
-            errors.append('Opening aur closing dono time likhein (ya dono khali chhoden)')
+            errors.append('Enter both opening and closing time (or leave both empty)')
 
         day_rows = {}
         for i, dname in enumerate(VendorProfile.DAY_NAMES):
@@ -984,12 +1011,12 @@ def vendor_store_settings(request):
             try:
                 d_open, d_close = _parse_time(post.get(f'day_open_{i}')), _parse_time(post.get(f'day_close_{i}'))
             except (ValueError, TypeError):
-                errors.append(f'{dname}: valid time likhein')
+                errors.append(f'{dname}: enter a valid time')
                 continue
             if closed:
                 day_rows[i] = (True, None, None)
             elif bool(d_open) != bool(d_close):
-                errors.append(f'{dname}: opening aur closing dono likhein (ya dono khali chhoden)')
+                errors.append(f'{dname}: enter both opening and closing time (or leave both empty)')
             elif d_open and d_close:
                 day_rows[i] = (False, d_open, d_close)
 
@@ -1033,7 +1060,7 @@ def vendor_store_settings(request):
         raw_areas = _areas_from_post(post)
         area_list = VendorProfile.clean_areas(raw_areas)
         if len([x for x in raw_areas.replace('\n', ',').replace(';', ',').split(',') if x.strip()]) > VendorProfile.MAX_AREAS:
-            errors.append(f'Zyada se zyada {VendorProfile.MAX_AREAS} areas likh sakte hain')
+            errors.append(f'You can add at most {VendorProfile.MAX_AREAS} areas')
 
         hide_sold_out = bool(post.get('hide_sold_out'))
         low_raw = (post.get('low_stock_level') or '').strip()
@@ -1237,7 +1264,7 @@ def vendor_order_action(request, pk, action):
                     except ValueError:
                         raise store_orders.OrderActionError('Enter the preparation time in minutes.')
                     if not 1 <= prep <= 600:
-                        raise store_orders.OrderActionError('Tayyari ka time 1 se 600 minute ke beech likhein.')
+                        raise store_orders.OrderActionError('Enter a preparation time between 1 and 600 minutes.')
 
             store_orders.apply_vendor_action(
                 order, action, user=request.user, prep_minutes=prep,
@@ -1249,10 +1276,10 @@ def vendor_order_action(request, pk, action):
         return redirect(back)
 
     done = {
-        'accept': f'✅ Order #{order.order_no} qubool kar liya.',
-        'reject': f'❌ Order #{order.order_no} reject kar diya. Customer ko wajah bata di gayi.',
-        'ready': f'📦 Order #{order.order_no} tayyar hai.',
-        'delivered': f'🎉 Order #{order.order_no} deliver ho gaya. Mukammal tab mein dekh sakte hain.',
+        'accept': f'✅ Order #{order.order_no} accepted.',
+        'reject': f'❌ Order #{order.order_no} rejected. The customer has been told the reason.',
+        'ready': f'📦 Order #{order.order_no} is ready.',
+        'delivered': f'🎉 Order #{order.order_no} delivered. You can see it in the Completed tab.',
     }[action]
     messages.success(request, done)
     # accept ke baad order "Chal rahe" mein chala jata hai

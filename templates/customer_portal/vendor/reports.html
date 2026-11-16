@@ -37,7 +37,7 @@
 </style>
 
 <div class="vr-wrap">
-    <a class="vr-back" href="{% url 'vendor_dashboard' %}">← Dashboard</a>
+    <a class="vr-back" href="{% url 'vendor_dashboard' %}">← Dashboard</a> &nbsp;·&nbsp; <a class="vr-back" href="{% url 'vendor_my_performance' %}">🎯 Performance</a>
 
     <div class="vr-card">
         <div class="vr-head"><h3>📊 Sales report</h3><p>{{ start|date:"d M Y" }}{% if start != end %} – {{ end|date:"d M Y" }}{% endif %}</p></div>
@@ -82,7 +82,7 @@
             <span class="v">Rs {{ r.revenue|floatformat:0 }}</span>
         </div>
         {% empty %}
-        <div class="vr-empty">Is muddat mein koi delivered order nahi.</div>
+        {% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-graph-up' title='No sales in this period' text='Delivered orders will appear here. Try a longer period.' compact=1 %}
         {% endfor %}
     </div></div>
 
@@ -103,7 +103,7 @@
         {% for h in busy_hours %}
         <div class="vr-row"><span class="n">{{ h.label }}</span><span class="v">{% if h.n == 1 %}{% t "{} order" h.n %}{% else %}{% t "{} orders" h.n %}{% endif %}</span></div>
         {% empty %}
-        <div class="vr-empty">Abhi koi order nahi.</div>
+        {% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-clock-history' title='No order data yet' text='Your busiest hours will show after your first orders.' compact=1 %}
         {% endfor %}
     </div></div>
 </div>

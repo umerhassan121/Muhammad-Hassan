@@ -24,7 +24,7 @@
   <div class="vdd-card">
     <h5>{% t "Order #{}: {}" order.order_no d.get_reason_display %}</h5>
     <div class="vdd-meta">{% t "Customer: {}" customer %} &middot; {{ d.created_at|date:"d M Y, h:i A" }}</div>
-    {% if d.description %}<p>{{ d.description|linebreaksbr }}</p>{% else %}<p class="text-muted">Customer ne tafseel nahi likhi.</p>{% endif %}
+    {% if d.description %}<p>{{ d.description|linebreaksbr }}</p>{% else %}<p class="text-muted">The customer did not add details.</p>{% endif %}
     {% if d.photo %}<a href="{{ d.photo.url }}" target="_blank" rel="noopener"><img class="vdd-photo" src="{{ d.photo.url }}" alt="Customer ki photo"></a>{% endif %}
   </div>
 
@@ -36,11 +36,11 @@
   {% if d.status == 'resolved' %}
     <div class="vdd-note ok">Dispute resolved.{% if d.refund_amount %} {% t "{} was refunded to the customer." d.refund_amount %}{% endif %}{% if d.admin_note %} {{ d.admin_note }}{% endif %}</div>
   {% elif d.status == 'rejected' %}
-    <div class="vdd-note bad">Dispute reject ho gaya.{% if d.admin_note %} {{ d.admin_note }}{% endif %}</div>
+    <div class="vdd-note bad">The dispute was rejected.{% if d.admin_note %} {{ d.admin_note }}{% endif %}</div>
   {% endif %}
 
   <div class="vdd-card">
-    <h5>Aap ka jawab</h5>
+    <h5>Your reply</h5>
     {% if responded %}
       <div class="vdd-note info">Your reply has reached the admin.</div>
       <p>{{ my_response|linebreaksbr }}</p>
@@ -49,7 +49,7 @@
       <form method="post" enctype="multipart/form-data">{% csrf_token %}
         <textarea name="response" rows="4" maxlength="1000" required placeholder="What do you say about this issue? (e.g. the order was fully packed)"></textarea>
         <input type="file" name="photo" accept="image/*">
-        <button class="vdd-send">Jawab bhejein</button>
+        <button class="vdd-send">Send reply</button>
       </form>
       <div class="vdd-meta mt-2">You can reply only once.</div>
     {% else %}

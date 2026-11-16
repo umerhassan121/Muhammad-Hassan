@@ -1,5 +1,5 @@
 {# Goals ki progress + cash limit. Context: goal_list, cash #}
-{% if cash and cash.level != 'ok' %}
+{% if cash and cash.level != 'ok' and not hide_cash %}
 <div class="cash-alert {{ cash.level }}">
   {% if cash.level == 'over' %}🚨 You are holding Rs. {{ cash.cash|floatformat:0 }} in cash — over the limit (Rs. {{ cash.limit|floatformat:0 }}). Please deposit it with the admin now.
   {% else %}⚠️ Cash Rs. {{ cash.cash|floatformat:0 }} / Rs. {{ cash.limit|floatformat:0 }} — please deposit it soon.{% endif %}

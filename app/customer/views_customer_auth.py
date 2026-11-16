@@ -219,6 +219,8 @@ def auto_place_order(request, customer):
             
             # Step 7b: Coupon ka istemal likho, wallet se paisa kato
             offers.finalize(order, summary, customer, request.session)
+            from .sponsored import record_order        # sponsored click ke baad ka order
+            record_order(request, order)
 
             # Step 8: Trust update
             customer.portal_profile.record_successful_order()

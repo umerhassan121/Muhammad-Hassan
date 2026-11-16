@@ -87,3 +87,37 @@ class ActivateTests(SimpleTestCase):
             self.assertTrue(sp.is_running)
         with mock.patch('app.models.trade.vendor_portal.timezone.localdate', return_value=date(2026, 11, 13)):
             self.assertFalse(sp.is_running)
+
+
+# ---------------- Budget / tracking (pure helpers; no database) ----------------
+class BudgetTests(SimpleTestCase):
+    def test_clean_budget_values(self):
+        c = {'min_budget': D('100')}
+        self.assertEqual(sponsored.clean_budget('', c), D('0'))
+        self.assertEqual(sponsored.clean_budget('0', c), D('0'))
+        self.assertEqual(sponsored.clean_budget('1,500', c), D('1500.00'))
+        with self.assertRaises(ValueError):
+            sponsored.clean_budget('50', c)          # below the minimum
+        with self.assertRaises(ValueError):
+            sponsored.clean_budget('-5', c)
+        with self.assertRaises(ValueError):
+            sponsored.clean_budget('abc', c)
+
+    def test_pct(self):
+        self.assertEqual(sponsored._pct(1, 4), 25.0)
+        self.assertEqual(sponsored._pct(3, 0), 0.0)
+
+    def test_no_cpc_means_nobody_exhausted(self):
+        self.assertEqual(sponsored._budget_exhausted_profile_ids(TODAY, {'cpc': D('0')}), set())
+
+    def test_click_needs_a_sponsored_impression_first(self):
+        req = mock.MagicMock()
+        req.session = {}
+        self.assertFalse(sponsored.record_click(req, 7))        # never seen in the list -> not billable
+
+    def test_click_counted_once_per_session_per_day(self):
+        req = mock.MagicMock()
+        key = TODAY.isoformat()
+        req.session = {sponsored.SESSION_SEEN: {'7': key}, sponsored.SESSION_BILLED: {'7': key}}
+        with mock.patch('app.customer.sponsored.timezone.localdate', return_value=TODAY):
+            self.assertFalse(sponsored.record_click(req, 7))

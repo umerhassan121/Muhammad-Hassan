@@ -543,6 +543,10 @@
                         <textarea id="pdInstr" rows="2" maxlength="200" placeholder="Jaise: pyaaz na daalein, kam mirch"></textarea>
                     </div>
                     {% endif %}
+                    {% if sched_note %}
+                    <div class="pd-out" style="background:#fff7ed;color:#9a3412;"><i class="bi bi-clock"></i> {{ sched_note }}</div>
+                    <style>#pdBar{opacity:.45;pointer-events:none}</style>
+                    {% endif %}
                     {% if product.available_stock > 0 %}
                     <div class="pd-bar" id="pdBar" data-product-id="{{ product.id }}" data-price="{{ product.price|stringformat:'.2f' }}"
                          data-max="{% if product.available_stock > 99 %}99{% else %}{{ product.available_stock|floatformat:0 }}{% endif %}">

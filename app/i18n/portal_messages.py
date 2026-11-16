@@ -399,3 +399,9 @@ CATALOG = CATALOG + [
     ('The new passwords do not match', 'نئے پاس ورڈ آپس میں نہیں ملتے'),
     ('Password changed', 'پاس ورڈ بدل گیا'),
 ]
+
+from .vendor_step6 import VENDOR_TAG  # noqa: E402
+TAG_ONLY = TAG_ONLY + VENDOR_TAG
+
+from .vendor_step6 import VENDOR_CATALOG  # noqa: E402
+CATALOG = CATALOG + VENDOR_CATALOG

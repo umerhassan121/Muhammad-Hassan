@@ -226,6 +226,9 @@ def store_list(request):
     spons_ids = sponsored_profile_ids()
     for st in stores:
         st.sponsored = st.pk in spons_ids
+    if spons_ids:
+        from .sponsored import record_impressions
+        record_impressions(request, [st.pk for st in stores if st.sponsored])
 
     sort_keys = {
         'recommended': lambda s: (STATUS_ORDER[s.status], 0 if s.sponsored else 1, s.business_name.lower()),
@@ -273,6 +276,8 @@ def store_list(request):
 @flag_required('shop_stores_enabled')
 def store_detail(request, pk):
     store = get_object_or_404(VendorProfile.objects.select_related('vendor', 'store_category'), pk=pk, is_approved=True)
+    from .sponsored import record_click          # sponsored list se aaya ho to ek click (budget ke hisaab se)
+    record_click(request, store.pk)
     base = _live_products().filter(vendor=store.vendor)
     if store.hide_sold_out:      # vendor ne sold-out maal chhupane ko kaha (restock par khud wapas)
         from .stock_alerts import hide_sold_out
@@ -331,6 +336,8 @@ def store_detail(request, pk):
     from ..models import ProductOptionGroup
     option_pids = set(ProductOptionGroup.objects.filter(
         product__in=list(page_obj) + popular, is_active=True).values_list('product_id', flat=True))
+    from .item_schedule import annotate as annotate_schedule
+    annotate_schedule(list(page_obj) + popular)      # p.sched_off / p.sched_text (item schedule)
     for p in list(page_obj) + popular:
         p.has_options = p.id in option_pids   # size / extras wala product: card se nahi, product page se
         p.final_price = get_product_final_price(p)

@@ -42,11 +42,11 @@ def vendor_payouts(request):
             if action == 'save_account':
                 # Account badalna paise ka rasta badalta hai, is liye password dobara maangte hain
                 if not request.user.check_password(request.POST.get('password', '')):
-                    raise PayoutError('Password galat hai. Account badalne ke liye apna password likhen.')
+                    raise PayoutError('Wrong password. Enter your password to change the account.')
                 payout_requests.save_account(
                     profile, request.POST.get('method', ''), request.POST.get('account_title', ''),
                     request.POST.get('account_no', ''))
-                messages.success(request, '✅ Payout account save ho gaya.')
+                messages.success(request, '✅ Payout account saved.')
             elif action == 'request':
                 req = payout_requests.create_request(profile, request.POST.get('amount', ''),
                                                      request.POST.get('note', ''))
@@ -58,7 +58,7 @@ def vendor_payouts(request):
             messages.error(request, f'❌ {exc}')
         except Exception:
             logger.exception('vendor payout POST failed (vendor=%s)', vendor.pk)
-            messages.error(request, '❌ Kuch masla aa gaya. Dobara koshish karen.')
+            messages.error(request, '❌ Something went wrong. Please try again.')
         return redirect('vendor_payouts')
 
     profile = VendorProfile.objects.get(pk=profile.pk)

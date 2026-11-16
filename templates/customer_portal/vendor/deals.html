@@ -34,7 +34,7 @@
             <div><b>{{ d.title }}</b> <span class="dl-badge">{{ d.text }}</span><br><small style="color:#6b7280;">{{ d.names }}{% if d.ends_at %} &middot; ends {{ d.ends_at|date:"d M, h:i A" }}{% else %} &middot; until you end it{% endif %}</small></div>
             <form method="post" action="{% url 'vendor_deal_end' d.pk %}">{% csrf_token %}<button class="dl-end" type="submit">End</button></form>
         </div>
-        {% empty %}<p style="margin:0;color:#6b7280;">No deal is running. Create one below.</p>{% endfor %}
+        {% empty %}{% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-tag' title='No deal is running' text='Create a deal below to bring in more orders.' compact=1 %}{% endfor %}
     </div>
 
     <div class="dl-card">

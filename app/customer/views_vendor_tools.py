@@ -308,7 +308,7 @@ def _scope_products(request, vendor):
         try:
             qs = qs.filter(category_id=int(post.get('category_id')))
         except (TypeError, ValueError):
-            return None, 'Category chunein'
+            return None, 'Choose a category'
     elif scope == 'selected':
         ids = []
         for v in post.getlist('product_ids'):
@@ -317,7 +317,7 @@ def _scope_products(request, vendor):
             except ValueError:
                 continue
         if not ids:
-            return None, 'Kam az kam ek product chunein'
+            return None, 'Choose at least one product'
         qs = qs.filter(id__in=ids)
     return list(qs), None
 
@@ -381,14 +381,47 @@ def vendor_promote(request):
         messages.info(request, 'ℹ️ Sponsored stores are not available right now.')
         return redirect('vendor_dashboard')
 
+    if request.GET.get('export') == 'csv':          # ads report ki CSV
+        rep = sponsored.report(profile, days=_report_days(request))
+        resp = HttpResponse(content_type='text/csv; charset=utf-8')
+        resp['Content-Disposition'] = f'attachment; filename="ads_report_{rep["start"]}_{rep["end"]}.csv"'
+        resp.write('\ufeff')
+        w = csv.writer(resp)
+        w.writerow(['Date', 'Impressions', 'Clicks', 'CTR %', 'Orders', 'Order value', 'Spend', 'Cost per order'])
+        for r in rep['rows'] + [dict(rep['total'], day='TOTAL')]:
+            w.writerow([r['day'], r['impressions'], r['clicks'], r['ctr'], r['orders'], r['order_value'],
+                        r['spend'], r['cost_per_order'] if r['cost_per_order'] is not None else ''])
+        return resp
+
+    if request.method == 'POST' and request.POST.get('action') == 'budget':
+        # Chalti (ya intezar mein) sponsorship ka roz ka budget badlo
+        try:
+            budget = sponsored.clean_budget(request.POST.get('daily_budget'), cfg)
+            st = sponsored.vendor_status(profile)
+            target = st['running'] or st['pending']
+            if not target:
+                messages.info(request, 'You have no active or pending promotion to set a budget on.')
+            else:
+                target.daily_budget = budget
+                target.save(update_fields=['daily_budget'])
+                messages.success(request, '✅ Daily budget saved.' if budget else '✅ Daily budget limit removed.')
+        except ValueError as exc:
+            messages.error(request, f'❌ {exc}')
+        return redirect('vendor_promote')
+
     if request.method == 'POST':
+        try:
+            budget = sponsored.clean_budget(request.POST.get('daily_budget'), cfg)
+        except ValueError as exc:
+            messages.error(request, f'❌ {exc}')
+            return redirect('vendor_promote')
         try:
             with transaction.atomic():
                 st = sponsored.vendor_status(profile)
                 if st['pending']:
                     messages.info(request, 'Your request is already with us. We will activate it once payment is received.')
                 else:
-                    StoreSponsorship.objects.create(profile=profile, amount=cfg['price'])
+                    StoreSponsorship.objects.create(profile=profile, amount=cfg['price'], daily_budget=budget)
                     from django.contrib.auth.models import User
                     for admin in User.objects.filter(is_superuser=True, is_active=True):
                         _notify(admin, f'📣 Sponsored store request: {profile.business_name}',
@@ -408,5 +441,14 @@ def vendor_promote(request):
         'running': st['running'],
         'pending': st['pending'],
         'history': list(profile.sponsorships.exclude(status='pending')[:10]),
+        'report': sponsored.report(profile, days=_report_days(request)),
+        'today': sponsored.today_spend(profile),
     })
+
+
+def _report_days(request):
+    try:
+        return min(max(int(request.GET.get('days', 30)), 1), 365)
+    except (TypeError, ValueError):
+        return 30
 

@@ -51,7 +51,7 @@
         .pf-earn { line-height: 1.7; }
         .pf-earn b { white-space: nowrap; }
         /* Submit button hamesha neeche nazar aaye */
-        #saveBtn { position: sticky; bottom: 10px; z-index: 5; box-shadow: 0 6px 20px rgba(37, 99, 235,.45); }
+        #saveBtn { position: sticky; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 5; box-shadow: 0 6px 20px rgba(37, 99, 235,.45); }
     }
 </style>
 
@@ -201,6 +201,11 @@
 
     // ---- + button popup (Category / Brand / Unit) ----
     var LABELS = {category: 'Category', brand: 'Brand', unit: 'Unit'};
+    var MSG_NAME = '{% t "{} name is required." "{}" as m_name %}{{ m_name|escapejs }}';
+    var MSG_EXISTED = '{% t "✔ “{}” already existed, selected it" "{}" as m_ex %}{{ m_ex|escapejs }}';
+    var MSG_ADDED = '{% t "✅ “{}” added" "{}" as m_ad %}{{ m_ad|escapejs }}';
+    var MSG_NET = '{% t "Network error, please try again." as m_net %}{{ m_net|escapejs }}';
+    var MSG_ERR = '{% t "Something went wrong. Please try again." as m_err %}{{ m_err|escapejs }}';
     var curKind = null, curRow = null, modal = null;
 
     function csrf() {
@@ -225,7 +230,7 @@
         var btn = document.getElementById('masterSave');
         var name = input.value.trim();
         err.textContent = '';
-        if (name.length < 2) { err.textContent = LABELS[curKind] + ' ka naam likhein.'; input.focus(); return; }
+        if (name.length < 2) { err.textContent = MSG_NAME.replace('{}', LABELS[curKind]); input.focus(); return; }
 
         btn.disabled = true;
         fetch('/shop/vendor/api/create/' + curKind + '/', {
@@ -236,7 +241,7 @@
         .then(function (r) { return r.json(); })
         .then(function (d) {
             btn.disabled = false;
-            if (!d.success) { err.textContent = d.message || 'Error aa gaya.'; return; }
+            if (!d.success) { err.textContent = d.message || MSG_ERR; return; }
             // Naya option page ki saari rows ke dropdown mein daalo, sirf is row mein select karo.
             document.querySelectorAll('.sel-' + curKind).forEach(function (sel) {
                 var has = Array.prototype.some.call(sel.options, function (o) { return o.value == d.id; });
@@ -247,11 +252,11 @@
             });
             curRow.querySelector('.sel-' + curKind).value = d.id;
             curRow.querySelector('[data-hint="' + curKind + '"]').textContent = d.existed
-                ? '✔ "' + d.name + '" pehle se maujood tha, select kar liya'
-                : '✅ "' + d.name + '" add ho gaya';
+                ? MSG_EXISTED.replace('{}', function () { return d.name; })
+                : MSG_ADDED.replace('{}', function () { return d.name; });
             modal.hide();
         })
-        .catch(function () { btn.disabled = false; err.textContent = 'Network error, dobara koshish karein.'; });
+        .catch(function () { btn.disabled = false; err.textContent = MSG_NET; });
     }
 
     document.getElementById('masterSave').addEventListener('click', saveMaster);

@@ -25,13 +25,13 @@
       <button class="btn o">Request payout</button>
     </form>
   {% else %}
-    <small style="color:#6b7280;display:block;margin-top:8px">The minimum request is Rs. {{ payout.s.min|floatformat:0 }}.</small>
+    <small class="mut blk mt">The minimum request is Rs. {{ payout.s.min|floatformat:0 }}.</small>
   {% endif %}
 
   {% if payout.history %}
   <div class="sep"></div>
   <table>
-    {% for x in payout.history %}<tr><td>{{ x.requested_at|date:"d M" }}<br><small style="color:#6b7280">{{ x.get_method_display }}{% if x.status == 'rejected' and x.reject_reason %} · {{ x.reject_reason }}{% elif x.status == 'paid' and x.reference_no %} · ref {{ x.reference_no }}{% endif %}</small></td>
+    {% for x in payout.history %}<tr><td>{{ x.requested_at|date:"d M" }}<br><small class="mut">{{ x.get_method_display }}{% if x.status == 'rejected' and x.reject_reason %} · {{ x.reject_reason }}{% elif x.status == 'paid' and x.reference_no %} · ref {{ x.reference_no }}{% endif %}</small></td>
       <td style="text-align:right"><b>Rs. {{ x.amount|floatformat:0 }}</b><br><small>{{ x.get_status_display }}</small></td></tr>{% endfor %}
   </table>
   {% endif %}

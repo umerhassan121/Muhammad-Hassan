@@ -6,6 +6,7 @@
 {% block title %}Vendor Dashboard - {{ company_name }}{% endblock %}
 
 {% block content %}
+{% url 'vendor_product_add' as add_url %}
 <style>
     .vd-wrap { max-width: 1100px; margin: 30px auto; padding: 0 15px; }
     .vd-head { background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%); color: #fff;
@@ -76,6 +77,26 @@
     .vd-btn { border-radius: 24px; font-weight: 700; }
     .vd-stat, .vd-card { border-radius: 22px; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
     .vd-badge { border-radius: 20px; }
+
+    /* ---------- Dashboard: alerts, KPI cards, quick actions ---------- */
+    .vd-alerts { margin-top: 14px; display: grid; gap: 8px; }
+    .vd-al { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px; font-weight: 600; font-size: 14px; }
+    .vd-al a { white-space: nowrap; text-decoration: none; font-weight: 700; color: inherit; }
+    .vd-al-danger { background: #fee2e2; color: #b91c1c; }
+    .vd-al-warn { background: #fff3cd; color: #664d03; }
+    .vd-al-info { background: #d1ecf1; color: #0c5460; }
+    .vd-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+    .vd-kpi { background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 6px 20px rgba(0,0,0,.06); text-decoration: none; color: #111827; display: block; border-top: 4px solid #cbd5e1; }
+    .vd-kpi small { display: block; color: #6b7280; font-weight: 600; font-size: 12.5px; }
+    .vd-kpi b { display: block; font-size: 26px; line-height: 1.2; margin: 4px 0 2px; overflow-wrap: anywhere; }
+    .vd-kpi span { font-size: 12.5px; color: #6b7280; }
+    .vd-tone-good { border-top-color: #16a34a; } .vd-tone-good b { color: #15803d; }
+    .vd-tone-ok { border-top-color: #2563eb; } .vd-tone-ok b { color: #1d4ed8; }
+    .vd-tone-warn { border-top-color: #f59e0b; } .vd-tone-warn b { color: #b45309; }
+    .vd-tone-bad { border-top-color: #dc3545; } .vd-tone-bad b { color: #b91c1c; }
+    .vd-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    .vd-quick a { flex: 1 1 140px; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #fff; color: #2563eb; border-radius: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgba(0,0,0,.05); }
+    @media (max-width: 768px) { .vd-kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; } .vd-kpi b { font-size: 22px; } }
 </style>
 
 <div class="vd-wrap">
@@ -92,29 +113,41 @@
             </form>
             {% endif %}
         </div>
-        <div class="vd-head-btns">
-            {% if vendor_role == 'owner' %}<a href="{% url 'vendor_branches' %}" class="vd-btn"><i class="bi bi-diagram-3"></i> Branches</a>{% endif %}
-            {% if vendor_role == 'owner' %}<a href="{% url 'vendor_staff' %}" class="vd-btn"><i class="bi bi-people"></i> Staff</a>{% endif %}
-            {% if vendor_role == 'owner' %}<a href="{% url 'vendor_documents' %}" class="vd-btn"><i class="bi bi-file-earmark-text"></i> Documents</a>{% endif %}
-            <a href="{% url 'vendor_menu' %}" class="vd-btn"><i class="bi bi-list-stars"></i> Menu</a>
-            <a href="{% url 'vendor_reports' %}" class="vd-btn"><i class="bi bi-graph-up"></i> Reports</a>
-            {% if profile.is_approved %}<a href="{% url 'vendor_offers' %}" class="vd-btn"><i class="bi bi-tag"></i> Offers</a>{% endif %}
-            {% if profile.is_approved and SHOP.vendor_deals_enabled %}<a href="{% url 'vendor_deals' %}" class="vd-btn"><i class="bi bi-gift"></i> Deals</a>{% endif %}
-            {% if profile.is_approved and SHOP.shop_sponsored_enabled %}<a href="{% url 'vendor_promote' %}" class="vd-btn"><i class="bi bi-megaphone"></i> Promote</a>{% endif %}
-            <a href="{% url 'vendor_orders' %}" class="vd-btn"><i class="bi bi-bag-check"></i> Orders{% if new_orders %} <span class="vd-badge" style="background:#dc3545;color:#fff;">{{ new_orders }}</span>{% endif %}</a>
-            <a href="{% url 'vendor_reviews' %}" class="vd-btn"><i class="bi bi-star"></i> Reviews</a>
-            <a href="{% url 'vendor_disputes' %}" class="vd-btn"><i class="bi bi-exclamation-triangle"></i> Disputes{% if dispute_pending %} <span class="vd-badge" style="background:#dc3545;color:#fff;">{{ dispute_pending }}</span>{% endif %}</a>
-            <a href="{% url 'vendor_store_settings' %}" class="vd-btn"><i class="bi bi-gear"></i> Store</a>
-            {% if profile.is_approved %}
-                <a href="{% url 'vendor_product_add' %}" class="vd-btn"><i class="bi bi-plus-circle"></i> Add Products</a>
-            {% endif %}
-            <a href="{% url 'vendor_logout' %}" class="vd-btn" style="background:rgba(255,255,255,.2);color:#fff;">Logout</a>
-        </div>
     </div>
 
     {% for level, text in doc_warnings %}
     <a href="{% url 'vendor_documents' %}" style="display:block;text-decoration:none;margin-top:12px;padding:11px 15px;border-radius:12px;font-weight:600;{% if level == 'danger' %}background:#fee2e2;color:#b91c1c;{% else %}background:#fff3cd;color:#664d03;{% endif %}">📄 {{ text }}</a>
     {% endfor %}
+
+    {% if alert_list %}
+    <div class="vd-alerts">
+        {% for a in alert_list %}
+        <div class="vd-al vd-al-{{ a.level }}">
+            <span>{{ a.text }}</span>
+            {% if a.cta %}<a href="{% url a.url_name %}">{{ a.cta }} &rarr;</a>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="vd-kpis">
+        {% for k in kpis %}
+        <a href="{% url k.url_name %}" class="vd-kpi vd-tone-{{ k.tone }}">
+            <small>{{ k.label }}</small>
+            <b>{{ k.value }}</b>
+            <span>{{ k.sub }}</span>
+        </a>
+        {% endfor %}
+    </div>
+
+    <div class="vd-quick">
+        <a href="{% url 'vendor_orders' %}"><i class="bi bi-bag-check"></i> Orders</a>
+        {% if vendor_role != 'orders' %}
+            {% if profile.is_approved %}<a href="{% url 'vendor_product_add' %}"><i class="bi bi-plus-circle"></i> Add product</a>{% endif %}
+            <a href="{% url 'vendor_reports' %}"><i class="bi bi-graph-up"></i> Reports</a>
+            {% if profile.is_approved and SHOP.shop_sponsored_enabled %}<a href="{% url 'vendor_promote' %}"><i class="bi bi-megaphone"></i> Promote</a>{% endif %}
+        {% endif %}
+    </div>
 
     {% if profile.is_approved %}
     <div style="background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.06);padding:14px 16px;margin-top:16px;">
@@ -122,7 +155,7 @@
             <div style="font-weight:800;color:#b45309;">⏸️ Busy mode ON</div>
             <div style="font-size:14px;color:#6b7280;margin:2px 0 10px;">{% t "New orders are paused. The store will reopen by itself at {}." profile.paused_until_text %}</div>
             <form method="post" action="{% url 'vendor_pause' %}">{% csrf_token %}<input type="hidden" name="minutes" value="0">
-                <button type="submit" style="border:0;border-radius:10px;padding:10px 16px;font-weight:700;color:#fff;background:#198754;">▶ Abhi dobara kholein</button></form>
+                <button type="submit" style="border:0;border-radius:10px;padding:10px 16px;font-weight:700;color:#fff;background:#198754;">▶ Reopen now</button></form>
         {% else %}
             <div style="font-weight:800;">⏸️ Busy mode</div>
             <div style="font-size:13.5px;color:#6b7280;margin:2px 0 10px;">Too busy? Pause new orders for a while. The store reopens by itself when the time is up.</div>
@@ -145,8 +178,7 @@
 
     {% if promo %}
     <div class="vd-card" style="padding:12px 14px;margin-bottom:14px;background:#ecfdf5;border:1px solid #a7f3d0;">
-        🎁 <b>Launch offer:</b> aap par abhi sirf <b>{{ promo.percent|floatformat:"-2" }}%</b> commission lag raha hai
-        ({{ promo.until|date:"d M Y" }} tak). Is ke baad normal rate ({{ promo.normal|floatformat:"-2" }}%) lagega.
+        {% t "🎁 <b>Launch offer:</b> you currently pay only <b>{}%</b> commission (until {}). After that the normal rate ({}%) applies." promo.percent|floatformat:"-2" promo.until|date:"d M Y" promo.normal|floatformat:"-2" %}
     </div>
     {% endif %}
 
@@ -168,7 +200,7 @@
 
     <div class="vd-card" style="padding:14px;margin-bottom:14px;">
         <h5 style="margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span>💸 Payments jo aap ko mil chuki hain</span>
+            <span>💸 Payments you have received</span>
             {% if SHOP.vendor_payout_request_enabled %}
             <a href="{% url 'vendor_payouts' %}" style="font-size:13px;text-decoration:none;background:#059669;color:#fff;padding:6px 14px;border-radius:10px;">Payout maangein</a>
             {% endif %}
@@ -182,22 +214,12 @@
                 <small style="color:#6b7280;">{{ po.paid_at|date:"d M Y" }}</small>
             </div>
         {% empty %}
-            <small style="color:#6b7280;">Abhi tak koi payment record nahi hui.</small>
+            <small style="color:#6b7280;">No payments recorded yet.</small>
         {% endfor %}
     </div>
 
-    {% if low_count or out_count %}
-    <div class="vd-card" style="border-left:4px solid #f59e0b;">
-        <b>&#128230; Stock alert</b>
-        <div style="font-size:14px;margin-top:4px;">
-            {% if out_count %}<span style="color:#b91c1c;">{{ out_count }} product{{ out_count|pluralize }} sold out</span> &mdash; customers see "Out of stock" until you add more.{% endif %}
-            {% if low_count %}<br><span style="color:#92400e;">{{ low_count }} product{{ low_count|pluralize }} running low</span> ({{ low_level }} or fewer left).{% endif %}
-        </div>
-    </div>
-    {% endif %}
-
     <div class="vd-card">
-        <h5 style="margin:0 0 8px;">⭐ Customer ki rating:
+        <h5 style="margin:0 0 8px;">⭐ Customer rating:
             {% if rating.avg %}<b style="color:#f59e0b;">{{ rating.avg }}/5</b> <small>({% t "{} reviews" rating.count %})</small>
             {% else %}<small>No ratings yet</small>{% endif %}</h5>
         {% for rv in recent_reviews %}
@@ -259,9 +281,10 @@
                     </td>
                 </tr>
             {% empty %}
-                <tr class="vd-empty"><td colspan="6" style="text-align:center;padding:40px;color:#888;">
-                    Abhi koi product list nahi hua.
-                    {% if profile.is_approved %}<br><a href="{% url 'vendor_product_add' %}">Add products first</a>{% endif %}
+                <tr class="vd-empty"><td colspan="6">
+                    {% if profile.is_approved %}{% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-basket' title='Your menu is empty' text='Add your first product so customers can order from you.' cta_url=add_url cta_label='Add first product' %}
+                    {% else %}{% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-hourglass-split' title='Waiting for approval' text='You can add products once the admin approves your store.' %}
+                    {% endif %}
                 </td></tr>
             {% endfor %}
             </tbody>

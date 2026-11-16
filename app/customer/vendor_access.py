@@ -11,13 +11,14 @@ ROLE_OWNER = 'owner'
 # Sirf owner: paise, store ki settings, staff, branches
 OWNER_ONLY = {
     'vendor_payouts', 'vendor_payout_cancel', 'vendor_store_settings',
+    'vendor_statements', 'vendor_statement_pdf', 'vendor_pos',
     'vendor_staff', 'vendor_staff_action', 'vendor_set_location', 'vendor_documents',
     'vendor_branches', 'vendor_branch_action', 'vendor_branch_copy',
 }
 
 # 'orders' role sirf ye pages dekh sakta hai
 ORDERS_ROLE_ALLOWED = {
-    'vendor_dashboard', 'vendor_orders', 'vendor_order_action', 'vendor_assign_rider', 'vendor_switch_store',
+    'vendor_dashboard', 'vendor_orders', 'vendor_order_action', 'vendor_order_receipt', 'vendor_order_escpos', 'vendor_assign_rider', 'vendor_switch_store',
     'vendor_orders_poll', 'vendor_pause', 'vendor_logout', 'vendor_disputes', 'vendor_dispute_detail',
 }
 

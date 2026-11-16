@@ -1,14 +1,8 @@
 {% extends 'customer_portal/rider/base.html' %}
 {% block title %}Documents{% endblock %}
+{% block header %}<div class="top"><div class="nm">📄 My documents</div><div class="hi">{{ rider.name }} · {{ rider.phone }}</div></div>{% endblock %}
 {% block body %}
-<style>
-  .dbox{border-radius:14px;padding:12px 14px;margin-bottom:10px;font-weight:700;font-size:14px}
-  .dbox.ok{background:#dcfce7;color:#166534}.dbox.wait{background:#fef3c7;color:#92400e}.dbox.bad{background:#fee2e2;color:#991b1b}
-  .dform{margin-top:8px}.dform input[type=text],.dform input[type=date],.dform input[type=file]{width:100%;padding:9px;border:1px solid #d1d5db;border-radius:10px;font-size:14px;background:#fff;margin-bottom:6px}
-  .dform label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:3px}
-</style>
 <div class="wrap">
-  <h3>📄 My documents</h3>
   {% if approval == 'approved' %}<div class="dbox ok">✅ You are approved.</div>
   {% elif approval == 'pending' %}<div class="dbox wait">⏳ Under review. Upload all documents — once the admin approves them, you can go Online.</div>
   {% elif approval == 'rejected' %}<div class="dbox bad">❌ Application rejected{% if approval_note %}: {{ approval_note }}{% endif %}. Please upload again.</div>
@@ -19,14 +13,14 @@
     <div class="row"><b>{{ it.label }}</b>
       {% if not it.doc %}<span class="pill">Pending</span>
       {% elif it.doc.status == 'approved' %}<span class="pill g">✅ Approved</span>
-      {% elif it.doc.status == 'rejected' %}<span class="pill" style="background:#fee2e2;color:#991b1b">❌ Rejected</span>
-      {% else %}<span class="pill" style="background:#fef3c7;color:#92400e">⏳ Under review</span>{% endif %}</div>
+      {% elif it.doc.status == 'rejected' %}<span class="pill bad">❌ Rejected</span>
+      {% else %}<span class="pill wait">⏳ Under review</span>{% endif %}</div>
     {% if it.doc %}
       <small>{% if it.doc.number %}Number: {{ it.doc.number }} · {% endif %}{% if it.doc.expiry %}Expiry: {{ it.doc.expiry|date:"d M Y" }}{% endif %}
         · <a href="{% url 'rider_document_file' it.doc.id %}" target="_blank" rel="noopener">View</a></small>
-      {% if it.expired %}<div class="dbox bad" style="margin:6px 0 0">⛔ Expired — please upload a new one.</div>
-      {% elif it.expiring %}<div class="dbox wait" style="margin:6px 0 0">⚠️ Expires soon — please upload a new one.</div>{% endif %}
-      {% if it.doc.status == 'rejected' and it.doc.reject_reason %}<div class="dbox bad" style="margin:6px 0 0">Reason: {{ it.doc.reject_reason }}</div>{% endif %}
+      {% if it.expired %}<div class="dbox bad tight">⛔ Expired — please upload a new one.</div>
+      {% elif it.expiring %}<div class="dbox wait tight">⚠️ Expires soon — please upload a new one.</div>{% endif %}
+      {% if it.doc.status == 'rejected' and it.doc.reject_reason %}<div class="dbox bad tight">Reason: {{ it.doc.reject_reason }}</div>{% endif %}
     {% endif %}
     {% if not it.doc or it.doc.status != 'approved' or it.expired or it.expiring %}
     <form method="post" enctype="multipart/form-data" class="dform">{% csrf_token %}
@@ -40,6 +34,6 @@
     {% endif %}
   </div>
   {% endfor %}
-  <small style="color:var(--mut)">Only you and the admin can see your documents. Files up to 8 MB (JPG, PNG, WebP or PDF).</small>
+  <small class="mut">Only you and the admin can see your documents. Files up to 8 MB (JPG, PNG, WebP or PDF).</small>
 </div>
 {% endblock %}

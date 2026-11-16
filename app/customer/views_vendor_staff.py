@@ -69,21 +69,21 @@ def _create(request, owner):
     password = post.get('password', '')
 
     if len(name) < 2:
-        return '❌ Staff ka naam likhein'
+        return '❌ Enter the staff name'
     if role not in dict(VendorStaff.ROLE_CHOICES):
-        return '❌ Role chunein'
+        return '❌ Choose a role'
     if not phone_raw or not is_valid_phone(phone_raw):
-        return '❌ Sahi phone number likhein'
+        return '❌ Enter a valid phone number'
     phone = normalize_phone(phone_raw)
     if _phone_taken(phone):
-        return '❌ Ye phone pehle se kisi account me hai'
+        return '❌ This phone number is already used by another account'
     err = _pw_error(password, (name, phone))
     if err:
         return f'❌ {err}'
     if not stores:
-        return '❌ Kam az kam ek store chunein jahan staff kaam karega'
+        return '❌ Choose at least one store where the staff will work'
     if _owner_staff(owner).count() >= MAX_STAFF:
-        return f'❌ Zyada se zyada {MAX_STAFF} staff ho sakte hain'
+        return f'❌ You can have at most {MAX_STAFF} staff'
 
     with transaction.atomic():
         user = User.objects.create_user(
@@ -91,7 +91,7 @@ def _create(request, owner):
             first_name=name[:150])
         rec = VendorStaff.objects.create(store=stores[0], user=user, name=name, phone=phone, role=role)
         rec.extra_stores.set(stores[1:])
-    messages.success(request, f'✅ {name} ka login ban gaya. Wo {phone} aur apne password se login karega.')
+    messages.success(request, f'✅ Login created for {name}. They will log in with {phone} and their own password.')
     return None
 
 
@@ -131,7 +131,7 @@ def vendor_staff_action(request, pk, action):
     if action == 'toggle':
         rec.is_active = not rec.is_active
         rec.save(update_fields=['is_active'])
-        messages.success(request, f'✅ {rec.name} ' + ('chalu kar diya.' if rec.is_active else 'band kar diya (login nahi kar sakega).'))
+        messages.success(request, f'✅ {rec.name} ' + ('turned on.' if rec.is_active else 'turned off (they cannot log in).'))
     elif action == 'password':
         password = request.POST.get('password', '')
         err = _pw_error(password, (rec.name, rec.phone))
@@ -140,7 +140,7 @@ def vendor_staff_action(request, pk, action):
         else:
             rec.user.set_password(password)
             rec.user.save(update_fields=['password'])
-            messages.success(request, f'✅ {rec.name} ka naya password set ho gaya.')
+            messages.success(request, f'✅ A new password was set for {rec.name}.')
     elif action == 'role':
         role = request.POST.get('role', '')
         if role in dict(VendorStaff.ROLE_CHOICES):
@@ -150,7 +150,7 @@ def vendor_staff_action(request, pk, action):
     elif action == 'stores':
         stores = _chosen_stores(request.POST, owner)
         if not stores:
-            messages.error(request, '❌ Kam az kam ek store chunein.')
+            messages.error(request, '❌ Choose at least one store.')
         else:
             _set_stores(rec, stores)
             messages.success(request, f'✅ {rec.name} ke stores update ho gaye.')
@@ -178,11 +178,11 @@ def vendor_switch_store(request):
         wanted = 0
     target = next((p for p in profiles if p.pk == wanted), None)
     if target is None:
-        messages.error(request, '❌ Ye store aap ke access me nahi hai.')
+        messages.error(request, '❌ You do not have access to this store.')
         return redirect('vendor_dashboard')
     if target.pk == profiles[0].pk:
         request.session.pop(SESSION_KEY, None)      # apna asal (main) store
     else:
         request.session[SESSION_KEY] = target.pk
-    messages.success(request, f'🏪 Ab aap "{target.business_name}" chala rahe hain.')
+    messages.success(request, f'🏪 You are now managing "{target.business_name}".')
     return redirect('vendor_dashboard')

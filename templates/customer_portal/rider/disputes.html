@@ -3,11 +3,11 @@
 {% block header %}<div class="top"><div class="nm">⚠️ Issues</div><div class="hi">Customer reports on your deliveries</div></div>{% endblock %}
 {% block body %}
 <div class="wrap">
-  <div class="acts" style="margin:0 0 12px">
+  <div class="tabs">
     {% for key, label in tabs.items %}<a class="btn s {% if tab == key %}o{% else %}l{% endif %}" href="?tab={{ key }}">{{ label }}</a>{% endfor %}
   </div>
   {% for r in rows %}
-  <a class="card" href="{% url 'rider_dispute_detail' r.d.pk %}" style="display:block">
+  <a class="card link" href="{% url 'rider_dispute_detail' r.d.pk %}">
     <div class="row"><span class="no">#{{ r.d.sale_order.order_no }}</span>
       {% if r.d.is_open %}
         {% if r.responded %}<span class="pill g">Replied</span>{% else %}<span class="pill">Reply needed</span>{% endif %}

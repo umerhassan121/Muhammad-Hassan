@@ -1,4 +1,5 @@
 {% extends 'customer_portal/base_shop.html' %}
+{% load portal_i18n %}
 {% block title %}Payout Requests - {{ company_name }}{% endblock %}
 
 {% block content %}
@@ -33,21 +34,21 @@
 <div class="vpo-wrap">
   <div class="vpo-top">
     <h3>💸 Payout Requests</h3>
-    <a class="vpo-back" href="{% url 'vendor_dashboard' %}">Dashboard</a>
+    <span><a class="vpo-back" href="{% url 'vendor_statements' %}">🧾 Statements (PDF)</a> <a class="vpo-back" href="{% url 'vendor_dashboard' %}">Dashboard</a></span>
   </div>
 
   <div class="vpo-card">
     <h5>Aap ka hisaab</h5>
     <div class="vpo-stats">
       <div class="vpo-stat"><b>Rs. {{ w.balance|floatformat:2 }}</b>Total baqi (Balance)</div>
-      <div class="vpo-stat"><b>Rs. {{ w.held_recent|floatformat:2 }}</b>Abhi ruki hui ({{ w.hold_days }} din ki bikri)</div>
+      <div class="vpo-stat"><b>Rs. {{ w.held_recent|floatformat:2 }}</b>{% t "On hold ({} days of sales)" w.hold_days %}</div>
       <div class="vpo-stat"><b>Rs. {{ w.held_cash|floatformat:2 }}</b>Rider ke paas COD cash</div>
       <div class="vpo-stat"><b>Rs. {{ w.pending|floatformat:2 }}</b>Pending request</div>
-      <div class="vpo-stat main"><b>Rs. {{ w.available|floatformat:2 }}</b>Abhi nikalne ke qabil</div>
+      <div class="vpo-stat main"><b>Rs. {{ w.available|floatformat:2 }}</b>Available to withdraw</div>
     </div>
     <div class="vpo-note">
-      Nayi bikri ki raqam {{ w.hold_days }} din tak ruki rehti hai (customer ke return/dispute ke liye), aur jab tak rider COD cash shop ko jama na karaye us order ki raqam bhi ruki rehti hai.
-      Kam az kam request: Rs. {{ w.min_amount|floatformat:0 }}.
+      {% t "The amount of new sales is held for {} days (for customer returns and disputes), and until the rider deposits the COD cash with the shop, the amount of that order is also held." w.hold_days %}
+      {% t "Minimum request: Rs. {}." w.min_amount|floatformat:0 %}
     </div>
   </div>
 
@@ -59,14 +60,14 @@
       <div>
         <label for="po-method">Tareeqa</label>
         <select id="po-method" name="method" required>
-          <option value="">-- chunen --</option>
+          <option value="">-- choose --</option>
           {% for key, label in methods %}
           <option value="{{ key }}" {% if profile.payout_method == key %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
       </div>
       <div>
-        <label for="po-title">Account holder ka naam</label>
+        <label for="po-title">Account holder name</label>
         <input id="po-title" name="account_title" maxlength="100" value="{{ profile.payout_account_title }}" required>
       </div>
       <div>
@@ -74,34 +75,34 @@
         <input id="po-no" name="account_no" maxlength="50" value="{{ profile.payout_account_no }}" required>
       </div>
       <div>
-        <label for="po-pw">Aap ka password (hifazat ke liye)</label>
+        <label for="po-pw">Your password (for security)</label>
         <input id="po-pw" type="password" name="password" required autocomplete="current-password">
       </div>
-      <div><button class="vpo-btn" type="submit">Account save karen</button></div>
+      <div><button class="vpo-btn" type="submit">Save account</button></div>
     </form>
   </div>
 
   <div class="vpo-card">
     <h5>2. Raqam maangen</h5>
     {% if not profile.payout_account_no %}
-      <div class="vpo-meta">Pehle upar payout account save karen.</div>
+      <div class="vpo-meta">Save the payout account above first.</div>
     {% elif w.pending > 0 %}
-      <div class="vpo-meta">Aap ki ek request pending hai. Us ke nipatne ke baad nayi bhej sakte hain.</div>
+      <div class="vpo-meta">You have one request pending. You can send a new one after it is settled.</div>
     {% else %}
       <form method="post" class="vpo-form">
         {% csrf_token %}
         <input type="hidden" name="action" value="request">
         <div>
-          <label for="po-amount">Raqam (Rs.) &mdash; zyada se zyada {{ w.available|floatformat:2 }}</label>
+          <label for="po-amount">{% t "Amount (Rs.) &mdash; at most {}" w.available|floatformat:2 %}</label>
           <input id="po-amount" name="amount" inputmode="decimal" value="{{ w.available|floatformat:2 }}" required>
         </div>
         <div>
-          <label for="po-note">Paigham (zaroori nahi)</label>
+          <label for="po-note">Message (optional)</label>
           <input id="po-note" name="note" maxlength="200">
         </div>
         <div class="vpo-meta">Paise is account par jayenge: {{ profile.get_payout_method_display }} &middot; {{ profile.payout_account_title }} &middot; {{ profile.payout_account_no }}</div>
-        <div><button class="vpo-btn green" type="submit" {% if w.available < w.min_amount %}disabled{% endif %}>Request bhejen</button></div>
-        {% if w.available < w.min_amount %}<div class="vpo-meta">Abhi nikalne ke qabil raqam kam az kam Rs. {{ w.min_amount|floatformat:0 }} se kam hai.</div>{% endif %}
+        <div><button class="vpo-btn green" type="submit" {% if w.available < w.min_amount %}disabled{% endif %}>Send request</button></div>
+        {% if w.available < w.min_amount %}<div class="vpo-meta">{% t "The amount available to withdraw is below the minimum of Rs. {}." w.min_amount|floatformat:0 %}</div>{% endif %}
       </form>
     {% endif %}
   </div>
@@ -127,7 +128,7 @@
         </span>
       </div>
     {% empty %}
-      <div class="vpo-meta">Abhi tak koi request nahi.</div>
+      {% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-cash-coin' title='No payout requests yet' text='Your withdrawal requests will be listed here.' compact=1 %}
     {% endfor %}
   </div>
 </div>

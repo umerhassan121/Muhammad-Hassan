@@ -37,7 +37,7 @@
         </div>
         {% if unanswered %}<div style="margin-top:10px;font-size:13.5px;color:#92400e;">&#128172; {{ unanswered }} review{{ unanswered|pluralize }} without a reply. A polite reply builds trust.</div>{% endif %}
         {% else %}
-        <p style="margin:0;color:#6b7280;">No ratings yet.</p>
+        {% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-star' title='No ratings yet' text='Your rating appears after customers rate delivered orders.' compact=1 %}
         {% endif %}
     </div>
 
@@ -62,7 +62,7 @@
         {% endif %}
     </div>
     {% empty %}
-    <div class="vr-card" style="color:#6b7280;">Reviews will show here after customers rate their delivered orders.</div>
+    <div class="vr-card">{% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-chat-heart' title='No reviews yet' text='Reviews will show here after customers rate their delivered orders.' compact=1 %}</div>
     {% endfor %}
 </div>
 {% endblock %}

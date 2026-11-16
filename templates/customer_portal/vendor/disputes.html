@@ -37,7 +37,7 @@
     <div class="vdp-row">
       <span class="vdp-no">{% t "Order #{}" r.d.sale_order.order_no %}</span>
       {% if r.d.is_open %}
-        {% if r.responded %}<span class="vdp-pill vdp-done">Jawab de diya</span>{% else %}<span class="vdp-pill vdp-need">Jawab chahiye</span>{% endif %}
+        {% if r.responded %}<span class="vdp-pill vdp-done">Replied</span>{% else %}<span class="vdp-pill vdp-need">Reply needed</span>{% endif %}
       {% else %}
         <span class="vdp-pill vdp-closed">{{ r.d.get_status_display }}</span>
       {% endif %}
@@ -45,7 +45,7 @@
     <div class="vdp-meta">{{ r.d.get_reason_display }} &middot; {{ r.customer }} &middot; {{ r.d.created_at|date:"d M, h:i A" }}</div>
   </a>
   {% empty %}
-  <div class="vdp-empty">{% if tab == 'open' %}Koi open dispute nahi hai.{% else %}Abhi koi band dispute nahi.{% endif %}</div>
+  <div class="vdp-empty">{% if tab == 'open' %}{% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-shield-check' title='No open disputes' text='Great, no customer is waiting for your reply.' compact=1 %}{% else %}{% include 'customer_portal/vendor/_vendor_empty.html' with icon='bi-archive' title='No closed disputes yet' compact=1 %}{% endif %}</div>
   {% endfor %}
 </div>
 {% endblock %}

@@ -8,6 +8,7 @@ from app.customer import views_vendor_portal
 from app.customer import views_password_reset
 from app.customer import views_product_options
 from app.customer import views_vendor_menu
+from app.customer import views_vendor_performance
 from app.customer import views_favorites
 from app.customer import views_order_chat
 from app.customer import views_vendor_tools
@@ -30,6 +31,11 @@ from app.customer import views_vendor_deals
 from app.customer import views_disputes
 from app.customer import views_dispute_responses
 from app.customer import views_vendor_payouts
+from app.customer import views_vendor_statements
+from app.customer import views_vendor_support
+from app.customer import views_vendor_pos
+from app.customer import views_vendor_menu_quality
+from app.customer import views_vendor_schedule
 from app.customer import views_vendor_staff
 from app.customer import views_vendor_branches
 from app.views_frontend.purchase import disputes as views_admin_disputes
@@ -1194,6 +1200,7 @@ urlpatterns = [
      path('shop/vendor/orders/', views_vendor_portal.vendor_orders, name='vendor_orders'),
      path('shop/vendor/menu/', views_vendor_menu.vendor_menu, name='vendor_menu'),
      path('shop/vendor/reports/', views_vendor_tools.vendor_reports, name='vendor_reports'),
+     path('shop/vendor/performance/', views_vendor_performance.vendor_my_performance, name='vendor_my_performance'),
      path('shop/vendor/offers/', views_vendor_tools.vendor_offers, name='vendor_offers'),
      path('shop/vendor/busy/', views_vendor_tools.vendor_pause, name='vendor_pause'),
      path('shop/vendor/test-push/', views_vendor_tools.vendor_test_push, name='vendor_test_push'),
@@ -1215,6 +1222,14 @@ urlpatterns = [
      path('shop/favourites/store/<int:pk>/toggle/', views_favorites.favorite_store_toggle, name='favorite_store_toggle'),
      path('shop/favourites/item/<int:pk>/toggle/', views_favorites.wishlist_toggle, name='wishlist_toggle'),
      path('shop/favourites/item/<int:pk>/alert/<str:kind>/', views_favorites.wishlist_alert_toggle, name='wishlist_alert_toggle'),
+     path('shop/vendor/orders/<int:pk>/receipt/', views_vendor_pos.vendor_order_receipt, name='vendor_order_receipt'),
+     path('shop/vendor/orders/<int:pk>/receipt/escpos/', views_vendor_pos.vendor_order_escpos, name='vendor_order_escpos'),
+     path('shop/vendor/pos/', views_vendor_pos.vendor_pos, name='vendor_pos'),
+     path('shop/vendor/menu-quality/', views_vendor_menu_quality.vendor_menu_quality, name='vendor_menu_quality'),
+     path('shop/vendor/pos-api/orders/', views_vendor_pos.pos_orders, name='pos_orders'),
+     path('shop/vendor/pos-api/orders/<int:pk>/<str:action>/', views_vendor_pos.pos_order_action, name='pos_order_action'),
+     path('shop/vendor/pos-api/menu/', views_vendor_pos.pos_menu, name='pos_menu'),
+     path('shop/vendor/pos-api/menu/<int:pk>/availability/', views_vendor_pos.pos_product_availability, name='pos_product_availability'),
      path('shop/vendor/orders/<int:pk>/assign-rider/', views_rider_portal.vendor_assign_rider, name='vendor_assign_rider'),
      path('shop/vendor/orders/<int:pk>/<str:action>/', views_vendor_portal.vendor_order_action, name='vendor_order_action'),
      path('shop/vendor/api/orders-poll/', views_vendor_portal.vendor_orders_poll, name='vendor_orders_poll'),
@@ -1292,6 +1307,12 @@ urlpatterns = [
      path('shop/vendor/reviews/<int:review_id>/reply/', views_reviews.vendor_reply_review, name='vendor_reply_review'),
      path('shop/order/<int:order_id>/dispute/', views_disputes.dispute_create, name='dispute_create'),
      path('shop/vendor/payouts/', views_vendor_payouts.vendor_payouts, name='vendor_payouts'),
+     path('shop/vendor/schedule/', views_vendor_schedule.vendor_item_schedule, name='vendor_item_schedule'),
+     path('shop/vendor/help/', views_vendor_support.vendor_help, name='vendor_help'),
+     path('shop/vendor/support/', views_vendor_support.vendor_support, name='vendor_support'),
+     path('shop/vendor/support/<int:pk>/', views_vendor_support.vendor_support_detail, name='vendor_support_detail'),
+     path('shop/vendor/statements/', views_vendor_statements.vendor_statements, name='vendor_statements'),
+     path('shop/vendor/statements/pdf/', views_vendor_statements.vendor_statement_pdf, name='vendor_statement_pdf'),
      path('shop/vendor/staff/', views_vendor_staff.vendor_staff, name='vendor_staff'),
      path('shop/vendor/documents/', views_vendor_documents.vendor_documents, name='vendor_documents'),
      path('shop/vendor/documents/<int:pk>/file/', views_vendor_documents.vendor_document_file, name='vendor_document_file'),

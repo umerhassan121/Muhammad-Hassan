@@ -36,11 +36,11 @@ def delivered_at(order):
 def can_open_dispute(order):
     """(True, '') ya (False, wajah). Order delivered ho, window ke andar ho, aur pehle dispute na ho."""
     if order.status not in ELIGIBLE_STATUSES:
-        return False, 'Dispute sirf deliver hue order par ho sakta hai.'
+        return False, 'A dispute can only be opened on a delivered order.'
     if hasattr(order, 'dispute'):
-        return False, 'Is order par dispute pehle se mojood hai.'
+        return False, 'A dispute already exists for this order.'
     if timezone.now() > delivered_at(order) + timedelta(hours=window_hours()):
-        return False, f'Dispute deliver hone ke {window_hours()} ghante ke andar hi ho sakta hai.'
+        return False, f'A dispute can only be opened within {window_hours()} hours of delivery.'
     return True, ''
 
 
@@ -52,9 +52,9 @@ def check_photo(photo):
     if photo is None:
         return
     if photo.size > MAX_PHOTO_BYTES:
-        raise DisputeError('Photo 5 MB se choti honi chahiye.')
+        raise DisputeError('The photo must be smaller than 5 MB.')
     if not (getattr(photo, 'content_type', '') or '').startswith('image/'):
-        raise DisputeError('Sirf image (photo) upload karein.')
+        raise DisputeError('Please upload an image (photo) only.')
 
 
 def short_name(customer):
@@ -88,7 +88,7 @@ def open_dispute(order, reason, description='', photo=None):
                 sale_order=order, customer_id=order.customer_id, vendor_id=order.vendor_id,
                 rider=di.rider if di else None, reason=reason, description=description, photo=photo)
     except IntegrityError:
-        raise DisputeError('Is order par dispute pehle se mojood hai.')
+        raise DisputeError('A dispute already exists for this order.')
 
     label = dispute.get_reason_display()
     try:                                  # Admin ko bhi alert (kabhi dispute khulne se nahi rokta)
@@ -113,7 +113,7 @@ def mark_under_review(dispute, user):
     dispute.status = 'under_review'
     dispute.save(update_fields=['status', 'updated_at'])
     store_orders._notify(store_orders._customer_user(dispute.sale_order), 'Dispute is under review',
-                         f'Order #{dispute.sale_order.order_no} ka masla dekha ja raha hai.',
+                         f'The issue with order #{dispute.sale_order.order_no} is being reviewed.',
                          f'/shop/order/{dispute.sale_order_id}/', 'info')
     return dispute
 
@@ -128,7 +128,7 @@ def resolve_dispute(dispute, action, user, amount=None, note=''):
     with transaction.atomic():
         dispute = OrderDispute.objects.select_for_update().select_related('sale_order').get(pk=dispute.pk)
         if not dispute.is_open:
-            raise DisputeError('Is dispute ka faisla ho chuka hai.')
+            raise DisputeError('This dispute has already been decided.')
         order = dispute.sale_order
         cap = max_refund(order)
 
@@ -141,7 +141,7 @@ def resolve_dispute(dispute, action, user, amount=None, note=''):
             except Exception:
                 raise DisputeError('Enter a valid refund amount.')
             if refund <= 0 or refund > cap:
-                raise DisputeError(f'Refund 0 se zyada aur {cap} se kam ya barabar honi chahiye.')
+                raise DisputeError(f'The refund must be more than 0 and not more than {cap}.')
         elif not note:
             raise DisputeError('A reason is required to reject.')
 
@@ -153,7 +153,7 @@ def resolve_dispute(dispute, action, user, amount=None, note=''):
                 defaults={'customer_id': dispute.customer_id, 'amount': refund,
                           'note': f'Dispute refund: order #{order.order_no}', 'created_by': user})
             if not created:
-                raise DisputeError('Is order ka dispute refund pehle ho chuka hai.')
+                raise DisputeError('The dispute refund for this order was already made.')
 
         dispute.status = 'rejected' if action == 'reject' else 'resolved'
         dispute.resolution = 'no_refund' if action == 'reject' else action
@@ -164,8 +164,8 @@ def resolve_dispute(dispute, action, user, amount=None, note=''):
         dispute.save()
 
     if refund > 0:
-        msg = f'Aap ke wallet mein {refund} wapas aa gaye hain.'
-        title = 'Dispute resolve ho gaya'
+        msg = f'{refund} has been returned to your wallet.'
+        title = 'Dispute resolved'
     else:
         msg = note or 'The dispute was rejected.'
         title = 'Dispute par faisla'

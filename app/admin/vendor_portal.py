@@ -494,11 +494,28 @@ class OrderDealAdmin(admin.ModelAdmin):
 
 @admin.register(StoreSponsorship, site=admin.site)
 class StoreSponsorshipAdmin(admin.ModelAdmin):
-    list_display = ('profile', 'status', 'requested_at', 'starts_on', 'ends_on', 'amount')
+    list_display = ('profile', 'status', 'requested_at', 'starts_on', 'ends_on', 'amount', 'daily_budget',
+                    'total_clicks', 'total_orders', 'total_spend')
     list_filter = ('status',)
     search_fields = ('profile__business_name', 'profile__vendor__vendor_code')
     raw_id_fields = ('profile',)
     actions = ['activate_selected', 'cancel_selected']
+
+    def _sum(self, obj, field):
+        from django.db.models import Sum
+        return obj.daily_stats.aggregate(t=Sum(field))['t'] or 0
+
+    @admin.display(description='Clicks')
+    def total_clicks(self, obj):
+        return self._sum(obj, 'clicks')
+
+    @admin.display(description='Orders')
+    def total_orders(self, obj):
+        return self._sum(obj, 'orders')
+
+    @admin.display(description='Spend')
+    def total_spend(self, obj):
+        return self._sum(obj, 'spend')
 
     @admin.action(description='✅ Activate (payment mil gayi) - Settings ki mudat ke liye')
     def activate_selected(self, request, queryset):
@@ -628,3 +645,89 @@ class VendorStaffAdmin(admin.ModelAdmin):
     list_filter = ('role', 'is_active')
     search_fields = ('name', 'phone', 'store__business_name')
     readonly_fields = ('user', 'last_login_at', 'created_at')
+
+
+# ============================================
+# VENDOR SUPPORT TICKETS
+# ============================================
+class SupportTicketAdminForm(forms.ModelForm):
+    reply = forms.CharField(
+        label='Reply to vendor', required=False, max_length=2000,
+        widget=forms.Textarea(attrs={'rows': 5, 'style': 'width:60%'}),
+        help_text='Saves as a support reply and notifies the vendor. Status becomes "Answered" '
+                  '(or "Closed" if you pick Closed below).')
+
+    class Meta:
+        model = SupportTicket
+        fields = ('status',)
+
+
+@admin.register(SupportTicket, site=admin.site)
+class SupportTicketAdmin(admin.ModelAdmin):
+    form = SupportTicketAdminForm
+    list_display = ('number', 'store', 'subject', 'category', 'status_badge', 'updated_at')
+    list_display_links = ('number', 'subject')
+    list_filter = ('status', 'category')
+    search_fields = ('subject', 'profile__business_name', 'messages__body')
+    date_hierarchy = 'created_at'
+    fields = ('store', 'subject', 'category', 'created_at', 'thread', 'status', 'reply')
+    readonly_fields = ('store', 'subject', 'category', 'created_at', 'thread')
+    list_select_related = ('profile',)
+
+    def has_add_permission(self, request):
+        return False        # ticket sirf vendor kholta hai
+
+    @admin.display(description='Ticket', ordering='id')
+    def number(self, obj):
+        return obj.number
+
+    @admin.display(description='Store', ordering='profile__business_name')
+    def store(self, obj):
+        return obj.profile.business_name
+
+    @admin.display(description='Status', ordering='status')
+    def status_badge(self, obj):
+        colors = {'open': '#b45309', 'answered': '#047857', 'closed': '#6b7280'}
+        return format_html('<b style="color:{}">{}</b>', colors.get(obj.status, '#333'), obj.get_status_display())
+
+    @admin.display(description='Conversation')
+    def thread(self, obj):
+        if not obj.pk:
+            return '-'
+        from django.utils.timezone import localtime
+        rows = []
+        for m in obj.messages.select_related('author'):
+            who = 'Support' if m.is_admin else obj.profile.business_name
+            bg = '#ecfdf5' if m.is_admin else '#f3f4f6'
+            rows.append(format_html(
+                '<div style="background:{};border-radius:8px;padding:8px 12px;margin:6px 0;max-width:60%">'
+                '<b>{}</b> <small style="color:#6b7280">{:%d %b %Y, %I:%M %p}</small>'
+                '<div style="white-space:pre-wrap">{}</div></div>', bg, who, localtime(m.created_at), m.body))
+        from django.utils.safestring import mark_safe
+        return mark_safe(''.join(str(r) for r in rows)) if rows else '-'
+
+    def save_model(self, request, obj, form, change):
+        from app.customer import vendor_support as logic
+        reply = (form.cleaned_data.get('reply') or '').strip()
+        want_closed = form.cleaned_data.get('status') == 'closed'
+        if reply:
+            try:
+                super().save_model(request, obj, form, change)
+                logic.admin_reply(obj, request.user, reply, close=want_closed)
+                messages.success(request, f'Reply sent to {obj.profile.business_name}.')
+            except logic.SupportError as exc:
+                messages.error(request, str(exc))
+            return
+        if want_closed and form.initial.get('status') != 'closed':
+            obj.closed_at = now()
+        elif not want_closed:
+            obj.closed_at = None
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(ProductSchedule, site=admin.site)
+class ProductScheduleAdmin(admin.ModelAdmin):
+    list_display = ('product', 'avail_from', 'avail_to', 'days', 'updated_at')
+    search_fields = ('product__name',)
+    autocomplete_fields = ()
+    raw_id_fields = ('product',)

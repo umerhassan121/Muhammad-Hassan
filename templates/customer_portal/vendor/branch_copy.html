@@ -1,4 +1,5 @@
 {% extends 'customer_portal/base_shop.html' %}
+{% load portal_i18n %}
 {% block title %}Copy products{% endblock %}
 
 {% block content %}
@@ -57,9 +58,9 @@
                 <input class="cp-in" type="number" name="stock" min="0" value="0"></label>
             <button class="cp-btn" type="submit">Copy to {{ dst.business_name }}</button>
         </form>
-        <p class="cp-note">Jo product naam se pehle se maujood ho wo chhor diya jata hai. Stock 0 rakhein to branch me product "out of stock" dikhega jab tak aap stock add na karein. Agar admin ne naye products ke liye approval on rakha hai to copy hue products bhi approval ka intezar karenge.</p>
+        <p class="cp-note">{% t "Products that already exist by name are skipped. If you keep stock at 0, the product shows as “out of stock” in the branch until you add stock. If the admin requires approval for new products, copied products also wait for approval." %}</p>
         {% else %}
-        <p style="margin:0;color:#6b7280;">{% if src.pk == dst.pk %}Do alag stores chunein.{% else %}Is store me copy karne ke liye products nahi hain.{% endif %}</p>
+        <p style="margin:0;color:#6b7280;">{% if src.pk == dst.pk %}Choose two different stores.{% else %}This store has no products to copy.{% endif %}</p>
         {% endif %}
     </div>
     {% endif %}
