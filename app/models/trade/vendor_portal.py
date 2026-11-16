@@ -665,3 +665,20 @@ class SponsoredDaily(models.Model):
 
     def __str__(self):
         return f"{self.sponsorship_id} {self.day}: {self.clicks} clicks"
+
+
+class VendorPosToken(models.Model):
+    """POS / printer API token of a store. Sirf hash save hota hai; asal token sirf ek dafa dikhta hai."""
+    profile = models.OneToOneField('VendorProfile', on_delete=models.CASCADE, related_name='pos_token')
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    prefix = models.CharField(max_length=12, blank=True, default='', editable=False,
+                              help_text="Token ke pehle chand harf (pehchan ke liye)")
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Vendor POS Token'
+        verbose_name_plural = 'Vendor POS Tokens'
+
+    def __str__(self):
+        return f'{self.profile.business_name} ({self.prefix}...)'
