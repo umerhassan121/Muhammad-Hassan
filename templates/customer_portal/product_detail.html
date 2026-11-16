@@ -168,6 +168,7 @@
                         <textarea id="pdInstr" rows="2" maxlength="200" placeholder="For example: no onions, less spice"></textarea>
                     </div>
                     {% endif %}
+                    {% include 'customer_portal/_trust_strip.html' %}
                     {% if sched_note %}
                     <div class="pd-out pdx5"><i class="bi bi-clock"></i> {{ sched_note }}</div>
                     {% endif %}

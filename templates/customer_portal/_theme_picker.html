@@ -8,7 +8,8 @@
 <script>
 /* Boot: cookie ki theme body par foran lagao (cached / purana HTML ho tab bhi flash na ho) */
 (function () {
-    var NAMES = ['maximal', 'glass', 'clay', 'liquid', 'spatial', 'bento', 'soft'];
+    var NAMES = ['maximal', 'glass', 'clay', 'liquid', 'spatial', 'bento', 'soft', 'minimal', 'market', 'luxury', 'fresh'];
+    var DARK = ['spatial', 'luxury'];
     function cookieTheme() {
         var m = document.cookie.match(/(?:^|;\s*)shop_theme=([a-z]+)/);
         return m && NAMES.indexOf(m[1]) > -1 ? m[1] : 'maximal';
@@ -20,7 +21,7 @@
         NAMES.forEach(function (n) { b.classList.remove('th-' + n); });
         if (t === 'maximal') { b.classList.add('mx'); }
         else { b.classList.add('th', 'th-' + t); }
-        if (t === 'spatial') { b.setAttribute('data-bs-theme', 'dark'); } else { b.removeAttribute('data-bs-theme'); }
+        if (DARK.indexOf(t) > -1) { b.setAttribute('data-bs-theme', 'dark'); } else { b.removeAttribute('data-bs-theme'); }
         document.querySelectorAll('[data-shop-theme]').forEach(function (btn) {
             var on = btn.getAttribute('data-shop-theme') === t;
             btn.classList.toggle('on', on);
@@ -57,6 +58,10 @@
         <button type="button" class="thp-opt" data-shop-theme="spatial"><span class="thp-sw" style="background:linear-gradient(135deg,#0f1524,#3b82f6)"></span><span class="thp-tx"><b>Spatial UI</b><small>Dark, floating panels</small></span></button>
         <button type="button" class="thp-opt" data-shop-theme="bento"><span class="thp-sw" style="background:linear-gradient(135deg,#ece8ff 50%,#5b3df5 50%)"></span><span class="thp-tx"><b>Bento Grid</b><small>Neat mixed-size tiles</small></span></button>
         <button type="button" class="thp-opt" data-shop-theme="soft"><span class="thp-sw" style="background:linear-gradient(135deg,#e4eaf4,#ff7a45)"></span><span class="thp-tx"><b>Skeuomorphism</b><small>Soft raised and pressed surfaces</small></span></button>
+        <button type="button" class="thp-opt" data-shop-theme="minimal"><span class="thp-sw" style="background:linear-gradient(135deg,#fff 50%,#111827 50%)"></span><span class="thp-tx"><b>Clean Minimal</b><small>White, big photos, clear price</small></span></button>
+        <button type="button" class="thp-opt" data-shop-theme="market"><span class="thp-sw" style="background:linear-gradient(135deg,#ff8a3d,#ff5a00)"></span><span class="thp-tx"><b>Modern Marketplace</b><small>Bold brand colour, app-like</small></span></button>
+        <button type="button" class="thp-opt" data-shop-theme="luxury"><span class="thp-sw" style="background:linear-gradient(135deg,#0b0b0d 50%,#d4af37 50%)"></span><span class="thp-tx"><b>Dark Luxury</b><small>Black and gold, premium feel</small></span></button>
+        <button type="button" class="thp-opt" data-shop-theme="fresh"><span class="thp-sw" style="background:linear-gradient(135deg,#dcfce7,#16a34a)"></span><span class="thp-tx"><b>Fresh Organic</b><small>Soft green, fresh and natural</small></span></button>
     </div>
 </div>
 

@@ -349,3 +349,138 @@ body.th-soft .btn-outline-primary, body.th-soft .btn-light { border: 0; }
   body.th .product-card, body.th .cat-tile, body.th .btn-primary, body.th .btn-add-cart, .thp-overlay { transition: none; }
   body.th .product-card:hover, body.th .cat-tile:hover { transform: none; }
 }
+
+/* =====================================================================
+   BUY-FLOW PIECES  (sab 10 themes: Add to cart bar, cart bar, free-delivery bar, trust strip)
+   ===================================================================== */
+body.th .pd-add, body.th .cb-btn { background: var(--t-btn-bg); color: var(--t-btn-text); border: var(--t-btn-border, 0); border-radius: var(--t-btn-radius); box-shadow: var(--t-btn-shadow); }
+body.th .pd-add.done { background: #16a34a; color: #fff; }
+body.th .cb-btn:hover { background: var(--t-btn-bg); color: var(--t-btn-text); filter: brightness(1.06); }
+body.th .cb-n { background: var(--t-surface-solid); color: var(--t-accent); }
+body.th .pd-qty { background: var(--t-input-bg); border: 1px solid var(--t-line); box-shadow: var(--t-input-shadow); }
+body.th .pd-qty button { background: var(--t-surface-solid); color: var(--t-accent); }
+body.th .pd-qty span { color: var(--t-text); }
+body.th .pd-buy { border-color: var(--t-accent); color: var(--t-accent); background: transparent; }
+body.th .pd-note { color: var(--t-text); }
+@media (max-width: 991.98px) {
+  body.th .pd-bar { background: var(--t-bar-bg); -webkit-backdrop-filter: var(--t-blur); backdrop-filter: var(--t-blur); border-top: 1px solid var(--t-line); box-shadow: var(--t-nav-shadow); }
+  body.th .cb { background: var(--t-bar-bg); -webkit-backdrop-filter: var(--t-blur); backdrop-filter: var(--t-blur); }
+}
+body.th .free-ship { background: var(--t-surface); border: 1px solid var(--t-line); border-radius: var(--t-radius-sm); box-shadow: var(--t-shadow-sm); }
+body.th .free-ship-text, body.th .free-ship.unlocked .free-ship-text { color: var(--t-text); }
+body.th .free-ship-bar { background: var(--t-line); }
+body.th .free-ship-fill { background: var(--t-btn-bg); }
+
+.trust-strip { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0; padding: 10px 12px; border-radius: 14px;
+  background: rgba(127, 127, 127, .08); border: 1px solid rgba(127, 127, 127, .18); font-size: .8rem; font-weight: 600; }
+.trust-strip a, .trust-strip span { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
+.trust-strip i { color: #16a34a; font-size: 1rem; }
+body.th .trust-strip { background: var(--t-surface); border-color: var(--t-line); color: var(--t-text); border-radius: var(--t-radius-sm); }
+body.th .trust-strip i { color: var(--t-accent); }
+
+/* =====================================================================
+   7) CLEAN MINIMAL
+   ===================================================================== */
+body.th-minimal {
+  --t-bg-solid: #fafafa; --t-bg: #fafafa;
+  --t-text: #111827; --t-muted: #6b7280; --t-link: #111827; --t-heading: #111827;
+  --t-surface: #ffffff; --t-surface-solid: #ffffff; --t-sheet-bg: #ffffff; --t-line: #e5e7eb; --t-blur: none;
+  --t-radius: 16px; --t-radius-sm: 12px;
+  --t-shadow: 0 1px 2px rgba(17, 24, 39, .05); --t-shadow-sm: none; --t-shadow-hover: 0 10px 26px rgba(17, 24, 39, .1);
+  --t-accent: #ea580c; --t-focus: rgba(234, 88, 12, .22);
+  --t-btn-bg: #111827; --t-btn-text: #fff; --t-btn-radius: 12px; --t-btn-shadow: none;
+  --t-nav-bg: #ffffff; --t-nav-shadow: none; --t-bar-bg: #ffffff;
+  --t-header-bg: #ffffff; --t-header-text: #111827;
+  --t-input-bg: #f3f4f6; --t-input-shadow: none; --t-img-bg: #f9fafb;
+  --t-footer-bg: #111827; --t-footer-text: #f9fafb;
+}
+body.th-minimal .app-header { border-bottom: 1px solid var(--t-line); border-radius: 0; box-shadow: none; }
+body.th-minimal .app-search { border-color: transparent; }
+body.th-minimal .app-search i.search-icon, body.th-minimal .app-search .search-action-btn { color: #6b7280; }
+body.th-minimal .product-card { border-color: transparent; }
+body.th-minimal .product-card:hover { transform: none; }
+body.th-minimal .product-image img { background: transparent; mix-blend-mode: multiply; }
+body.th-minimal .discount-badge { background: #ea580c; box-shadow: none; }
+body.th-minimal .cat-tile { background: #fff; }
+body.th-minimal .sm-tab.active { color: #111827; font-weight: 800; }
+body.th-minimal .row-head a { background: transparent; border: 0; text-decoration: underline; }
+
+/* =====================================================================
+   8) MODERN MARKETPLACE  (app jaisa, bold brand rang)
+   ===================================================================== */
+body.th-market {
+  --t-bg-solid: #f4f4f6; --t-bg: #f4f4f6;
+  --t-text: #1f2430; --t-muted: #6b7280; --t-link: #e84c00; --t-heading: #1f2430;
+  --t-surface: #ffffff; --t-surface-solid: #ffffff; --t-sheet-bg: #ffffff; --t-line: #ececf0; --t-blur: none;
+  --t-radius: 18px; --t-radius-sm: 12px;
+  --t-shadow: 0 2px 10px rgba(31, 36, 48, .06); --t-shadow-sm: 0 1px 4px rgba(31, 36, 48, .06); --t-shadow-hover: 0 10px 26px rgba(255, 90, 0, .18);
+  --t-accent: #ff5a00; --t-focus: rgba(255, 90, 0, .25);
+  --t-btn-bg: linear-gradient(135deg, #ff7a1a, #ff5a00); --t-btn-text: #fff; --t-btn-radius: 14px; --t-btn-shadow: 0 6px 16px rgba(255, 90, 0, .35);
+  --t-nav-bg: #ffffff; --t-nav-shadow: 0 2px 10px rgba(31, 36, 48, .06); --t-bar-bg: #ffffff;
+  --t-header-bg: linear-gradient(135deg, #ff7a1a, #ff4d00); --t-header-text: #fff;
+  --t-input-bg: #ffffff; --t-input-shadow: none; --t-img-bg: #fff6ef;
+  --t-footer-bg: #1f2430; --t-footer-text: #fff;
+}
+body.th-market .app-header { border-radius: 0 0 28px 28px; box-shadow: 0 8px 22px rgba(255, 90, 0, .28); }
+body.th-market .discount-badge { background: #e11d48; color: #fff; box-shadow: none; border-radius: 8px; }
+body.th-market .product-card { border-color: transparent; }
+body.th-market .sm-tab.active { color: #ff5a00; }
+body.th-market .sm-tab.active .sm-ico { background: #fff1e8; border-radius: 14px; }
+body.th-market .cat-tile:nth-child(6n+1) { background: #fff1e8; } body.th-market .cat-tile:nth-child(6n+2) { background: #eaf7ee; }
+body.th-market .cat-tile:nth-child(6n+3) { background: #eef2ff; } body.th-market .cat-tile:nth-child(6n+4) { background: #fff7d6; }
+body.th-market .cat-tile:nth-child(6n+5) { background: #fde8ee; } body.th-market .cat-tile:nth-child(6n+6) { background: #e6f6fb; }
+
+/* =====================================================================
+   9) DARK LUXURY  (<body data-bs-theme="dark">)
+   ===================================================================== */
+body.th-luxury {
+  --t-bg-solid: #0b0b0d; --t-bg: radial-gradient(900px 480px at 80% -10%, #231d0e 0, transparent 60%), #0b0b0d;
+  --t-text: #f5efe0; --t-muted: #b8ad95; --t-link: #e6c35c; --t-heading: #f5e6b8;
+  --t-surface: #151518; --t-surface-solid: #151518; --t-sheet-bg: #121215; --t-line: rgba(212, 175, 55, .28); --t-blur: none;
+  --t-radius: 16px; --t-radius-sm: 12px;
+  --t-shadow: 0 10px 30px rgba(0, 0, 0, .5); --t-shadow-sm: 0 4px 12px rgba(0, 0, 0, .4); --t-shadow-hover: 0 16px 40px rgba(212, 175, 55, .16);
+  --t-accent: #d4af37; --t-focus: rgba(212, 175, 55, .3);
+  --t-btn-bg: linear-gradient(135deg, #f0d27a, #b8902a); --t-btn-text: #1a1405; --t-btn-radius: 12px; --t-btn-shadow: 0 6px 18px rgba(212, 175, 55, .3);
+  --t-nav-bg: #0e0e10; --t-nav-shadow: 0 1px 0 rgba(212, 175, 55, .25); --t-bar-bg: #0e0e10;
+  --t-header-bg: linear-gradient(135deg, #1b1608, #0e0e10); --t-header-text: #f5e6b8;
+  --t-input-bg: #1b1b1f; --t-input-shadow: none; --t-img-bg: #1b1b1f;
+  --t-footer-bg: #050506; --t-footer-text: #e9dfc4;
+  color-scheme: dark;
+}
+body.th-luxury h1, body.th-luxury h2, body.th-luxury h3, body.th-luxury .brand-name, body.th-luxury .product-name a, body.th-luxury .product-price,
+body.th-luxury .row-head h2 { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; letter-spacing: .01em; }
+body.th-luxury .app-header { border-bottom: 1px solid var(--t-line); box-shadow: none; }
+body.th-luxury .product-image img, body.th-luxury .brand-logo-wrap { background: #fff; }
+body.th-luxury .form-control, body.th-luxury .form-select { color-scheme: dark; }
+body.th-luxury .bg-white, body.th-luxury .bg-light { background: var(--t-surface) !important; color: var(--t-text) !important; }
+body.th-luxury .btn-close { filter: invert(1); }
+body.th-luxury .discount-badge { background: #d4af37; color: #1a1405; box-shadow: none; }
+body.th-luxury .cart-count { color: #1a1405; }
+body.th-luxury .sm-tab.active { color: #e6c35c; }
+body.th-luxury .alert-success { background: rgba(22, 163, 74, .2); color: #bbf7d0; }
+body.th-luxury .alert-danger { background: rgba(220, 38, 38, .2); color: #fecaca; }
+body.th-luxury .alert-warning { background: rgba(234, 179, 8, .18); color: #fde68a; }
+body.th-luxury .alert-info { background: rgba(59, 130, 246, .2); color: #bfdbfe; }
+
+/* =====================================================================
+   10) FRESH ORGANIC
+   ===================================================================== */
+body.th-fresh {
+  --t-bg-solid: #f2faf3; --t-bg: linear-gradient(180deg, #e9f7ec, #f7fcf8 55%, #eef8f0);
+  --t-text: #14301f; --t-muted: #5b7a66; --t-link: #15803d; --t-heading: #0f3d24;
+  --t-surface: #ffffff; --t-surface-solid: #ffffff; --t-sheet-bg: #ffffff; --t-line: #d6eedd; --t-blur: none;
+  --t-radius: 22px; --t-radius-sm: 14px;
+  --t-shadow: 0 6px 20px rgba(21, 128, 61, .1); --t-shadow-sm: 0 2px 8px rgba(21, 128, 61, .08); --t-shadow-hover: 0 14px 30px rgba(21, 128, 61, .2);
+  --t-accent: #16a34a; --t-focus: rgba(22, 163, 74, .25);
+  --t-btn-bg: linear-gradient(135deg, #34d058, #15803d); --t-btn-text: #fff; --t-btn-radius: 16px; --t-btn-shadow: 0 6px 16px rgba(21, 128, 61, .32);
+  --t-nav-bg: #ffffff; --t-nav-shadow: 0 2px 12px rgba(21, 128, 61, .08); --t-bar-bg: #ffffff;
+  --t-header-bg: linear-gradient(135deg, #22a559, #15803d); --t-header-text: #fff;
+  --t-input-bg: #ffffff; --t-input-shadow: none; --t-img-bg: #f0faf2;
+  --t-footer-bg: #0f3d24; --t-footer-text: #eafbef;
+}
+body.th-fresh .app-header { border-radius: 0 0 34px 34px; }
+body.th-fresh .discount-badge { background: #f59e0b; color: #fff; box-shadow: none; }
+body.th-fresh .cat-tile:nth-child(4n+1) { background: #e3f6e7; } body.th-fresh .cat-tile:nth-child(4n+2) { background: #fff4d6; }
+body.th-fresh .cat-tile:nth-child(4n+3) { background: #ffe9e0; } body.th-fresh .cat-tile:nth-child(4n+4) { background: #e6f4fb; }
+body.th-fresh .sm-tab.active { color: #15803d; }
+body.th-fresh .product-image img { background: transparent; }

@@ -7,7 +7,7 @@ from django import template
 
 register = template.Library()
 
-THEMES = ('maximal', 'glass', 'clay', 'liquid', 'spatial', 'bento', 'soft')
+THEMES = ('maximal', 'glass', 'clay', 'liquid', 'spatial', 'bento', 'soft', 'minimal', 'market', 'luxury', 'fresh')
 DEFAULT_THEME = 'maximal'
 COOKIE_NAME = 'shop_theme'
 
