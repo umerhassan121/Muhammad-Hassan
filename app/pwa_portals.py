@@ -20,7 +20,7 @@ PORTALS = {
     },
     'shop': {
         'prefixes': ('/shop/',), 'suffix': 'Shop', 'short': 'Shop',
-        'start': '/shop/', 'scope': '/shop/', 'theme': '#064e3b', 'bg': '#f5f8f6',
+        'start': '/shop/', 'scope': '/shop/', 'theme': '#fbf7f0', 'bg': '#fbf7f0',
         'desc': 'Order products online with fast delivery.',
     },
     'investor': {
