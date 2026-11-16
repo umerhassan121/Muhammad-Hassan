@@ -918,14 +918,13 @@ jobs:
                   break
           if not pick and root_imgs:
               pick = root_imgs[0]
-          # Vendor APK: Rider se alag icon chahiye (ek hi phone par dono ho sakti hain). Root mein vendor_icon.* ho to wo,
-          # warna static/pwa/icons/vendor-512.png (hara 'V').
+          # Sab APK (Rider, Vendor, Customer, Admin) par repo root ki company wali image (logo) lagti hai.
+          # Root mein koi image na ho tabhi vendor / customer ke liye static/pwa/icons ka default icon use hota hai.
           vendor_fallback = None
           APK_N = os.environ.get('APK_NAME')
-          if APK_N in ('vendor', 'customer'):       # customer: customer_icon.* ya static shop-512.png
-              pick = next((f for f in root_imgs if os.path.splitext(f)[0].lower() == APK_N + '_icon'), None)
+          if not pick and APK_N in ('vendor', 'customer'):
               vp = os.path.join(ws, 'static', 'pwa', 'icons', ('vendor-512.png' if APK_N == 'vendor' else 'shop-512.png'))
-              if not pick and os.path.exists(vp):
+              if os.path.exists(vp):
                   vendor_fallback = vp
           if pick or vendor_fallback:
               from PIL import ImageDraw
