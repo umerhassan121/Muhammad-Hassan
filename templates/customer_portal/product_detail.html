@@ -15,13 +15,13 @@
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb pdx1">
             <li class="breadcrumb-item">
-                <a href="{% url 'shop_home' %}" style="color: #2563eb; text-decoration: none;">
+                <a href="{% url 'shop_home' %}" style="color: #0b7a5b; text-decoration: none;">
                     <i class="bi bi-shop"></i> Shop
                 </a>
             </li>
             {% if product.category %}
             <li class="breadcrumb-item">
-                <a href="{% url 'shop_home' %}?category={{ product.category.id }}" style="color: #2563eb; text-decoration: none;">
+                <a href="{% url 'shop_home' %}?category={{ product.category.id }}" style="color: #0b7a5b; text-decoration: none;">
                     {{ product.category.name }}
                 </a>
             </li>
@@ -196,7 +196,7 @@
                     {% else %}
                     <div class="pd-out"><i class="bi bi-x-circle"></i> Out of stock</div>
                     {% if favorites_on and SHOP.shop_wishlist_alerts_enabled %}
-                    <button type="button" id="pdNotify" class="fv-chip {% if is_wished %}on{% endif %}" style="margin-top:8px;padding:9px 16px;font-size:14px;border:1.5px solid #6366f1;background:#eef2ff;color:#4338ca;border-radius:999px;font-weight:700;cursor:pointer;"
+                    <button type="button" id="pdNotify" class="fv-chip {% if is_wished %}on{% endif %}" style="margin-top:8px;padding:9px 16px;font-size:14px;border:1.5px solid #6366f1;background:#e8f6ef;color:#4338ca;border-radius:999px;font-weight:700;cursor:pointer;"
                             {% if is_wished %}disabled{% endif %}
                             onclick="notifyWhenBack(this,'{% url 'wishlist_toggle' product.pk %}')">
                         <i class="bi bi-bell-fill"></i> <span>{% if is_wished %}{% t "We will notify you when it is back" %}{% else %}{% t "Notify me when it is back" %}{% endif %}</span></button>
