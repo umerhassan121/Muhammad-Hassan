@@ -6,6 +6,7 @@
 {% block title %}Stores - {{ company_name }}{% endblock %}
 
 {% block content %}
+{% include 'customer_portal/_store_tile_css.html' %}
 <style>
     .st-wrap { max-width: 1200px; width: 100%; min-width: 0; margin: 20px auto 40px; padding: 0 15px; overflow-x: clip; }
     .st-hero, .st-search, .st-bar { min-width: 0; }
@@ -112,16 +113,7 @@
     /* ===== App look (brand) ===== */
     :root { --primary: #2563eb; --secondary: #7c3aed; }
     body { background: #fff; }
-    .app-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; background: #fff; border-top: 1px solid #eee;
-        display: flex; justify-content: space-around; padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-        box-shadow: 0 -6px 18px rgba(0,0,0,.06); }
-    .app-bottom-nav a { flex: 1; text-align: center; text-decoration: none; color: #8d8d8d; font-size: 11.5px; font-weight: 600;
-        display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; position: relative; }
-    .app-bottom-nav a i { font-size: 22px; }
-    .app-bottom-nav a.active { color: #2563eb; }
-    .app-bottom-nav .nav-badge { position: absolute; top: 0; left: 55%; background: #2563eb; color: #fff; font-size: 10px; font-weight: 700;
-        min-width: 17px; height: 17px; border-radius: 9px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
-    @media (min-width: 992px) { .app-bottom-nav { display: none; } }
+    @media (min-width: 992px) {}
 
     .st-wrap { margin-top: 0; padding-bottom: 90px; }
     .st-hero { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 52%, #7c3aed 100%); border-radius: 0 0 28px 28px;
@@ -248,34 +240,9 @@
   </div>
 
   {% if stores %}
-  <div class="st-grid">
+  <div class="stl-grid">
     {% for s in stores %}
-    <a class="st-card {% if s.status == 'closed' %}closed{% endif %}" href="{% url 'store_detail' s.pk %}">
-      <div class="st-cover" {% if s.cover_image %}style="background-image:url('{{ s.cover_image.url }}')"{% endif %}>
-        {% if s.status == 'closed' %}<div class="st-cover-overlay">CLOSED</div>{% else %}<span class="st-eta"><i class="bi bi-lightning-charge-fill"></i> {{ s.eff_time_min }}-{{ s.eff_time_max }} min</span>{% endif %}
-      </div>
-      {% if s.is_free_delivery %}<span class="st-free">Free delivery</span>{% endif %}
-      {% if favorites_on %}<button type="button" class="fav-btn {% if s.is_fav %}on{% endif %}" style="position:absolute;top:48px;right:10px;z-index:3;width:34px;height:34px;font-size:17px;"
-              aria-label="Favourite" onclick="event.preventDefault();event.stopPropagation();toggleFav(this,'{% url 'favorite_store_toggle' s.pk %}',{% if fav_only %}true{% else %}false{% endif %})"><i class="bi {% if s.is_fav %}bi-heart-fill{% else %}bi-heart{% endif %}"></i></button>{% endif %}
-      <span class="st-badge st-{{ s.status }}">{% if s.status == 'open' %}Open{% elif s.status == 'busy' %}Busy{% else %}Closed{% endif %}</span>
-      <div class="st-logo" {% if s.logo %}style="background-image:url('{{ s.logo.url }}')"{% endif %}>{% if not s.logo %}{{ s.business_name|slice:":1"|upper }}{% endif %}</div>
-      <div class="st-body">
-        {% if s.sponsored %}<span class="st-spons">Sponsored</span>{% endif %}
-        <div class="st-name">{{ s.business_name }}</div>
-        <div class="st-tags">{% if s.store_category %}<span class="st-ctype">{{ s.store_category.icon }} {{ s.store_category.name }}</span> &middot; {% endif %}{% if s.cuisine_list %}{% for c in s.cuisine_list %}{{ c.icon }} {{ c.name }}{% if not forloop.last %} &bull; {% endif %}{% endfor %}{% elif s.tags %}{{ s.tags|join:" &bull; " }}{% else %}{{ s.product_count }} product{{ s.product_count|pluralize }}{% endif %}{% if s.city %} &middot; {{ s.city }}{% endif %}</div>
-        {% if s.matched_items %}<div style="font-size:12.5px;color:#4338ca;margin-top:4px;"><i class="bi bi-search"></i> {{ s.matched_items|join:", " }}</div>{% endif %}
-        {% if s.max_discount %}<div style="font-size:12.5px;color:#e11d48;font-weight:700;margin-top:3px;"><i class="bi bi-tag-fill"></i> {% t "Up to {}% off" s.max_discount|floatformat:0 %}</div>{% endif %}
-        {% if s.offer %}<div style="font-size:12.5px;color:#7c3aed;font-weight:700;margin-top:3px;"><i class="bi bi-ticket-perforated-fill"></i> {{ s.offer.badge }} &middot; code {{ s.offer.code }}</div>{% endif %}
-        <div class="st-meta">
-          {% if s.rating_avg %}<span style="background:#fff7e6;color:#b45309;font-weight:700;padding:1px 8px;border-radius:10px;"><i class="bi bi-star-fill" style="color:#f59e0b;"></i> {{ s.rating_avg }} <small style="font-weight:500;">({{ s.rating_count }})</small></span>
-          {% else %}<span style="background:#eef2ff;color:#4338ca;font-weight:700;padding:1px 8px;border-radius:10px;">New</span>{% endif %}
-          <span><i class="bi bi-clock"></i> {{ s.eff_time_min }}-{{ s.eff_time_max }} min</span>
-          <span><i class="bi bi-bicycle"></i> {% if s.is_free_delivery %}<span class="free">Free</span>{% else %}{{ currency }} {{ s.fee_now|floatformat:0 }}{% endif %}{% if s.distance_km is not None %} <small style="color:#777">&middot; {{ s.distance_km }} km</small>{% endif %}</span>
-          {% if s.too_far %}<span style="color:#b91c1c;font-weight:700"><i class="bi bi-geo-alt"></i> Too far</span>{% endif %}
-          {% if s.min_order_amount > 0 %}<span><i class="bi bi-basket"></i> {% t "Min {} {}" currency s.min_order_amount|floatformat:0 %}</span>{% endif %}
-        </div>
-      </div>
-    </a>
+    {% include 'customer_portal/_store_tile.html' with s=s fee=s.fee_now fav_remove=fav_only %}
     {% endfor %}
   </div>
   {% else %}
@@ -288,12 +255,6 @@
   {% endif %}
 </div>
 
-<nav class="app-bottom-nav" aria-label="Quick navigation">
-    <a href="{% url 'shop_home' %}"><i class="bi bi-house-door-fill"></i>Home</a>
-    <a href="{% url 'store_list' %}" class="active"><i class="bi bi-shop"></i>Stores</a>
-    <a href="{% url 'my_orders' %}"><i class="bi bi-receipt"></i>Orders</a>
-    <a href="{% url 'cart_view' %}"><i class="bi bi-cart3"></i>Cart{% if cart_count %}<span class="nav-badge">{{ cart_count }}</span>{% endif %}</a>
-</nav>
 <script>
 (function () {
   var track = document.getElementById('bnTrack');

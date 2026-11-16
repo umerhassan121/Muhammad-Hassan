@@ -231,6 +231,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'app.context_processors.system_settings',
+                'app.customer.shop_menu.menu_flags',   # customer shop: SHOP_MENU_ON / SHOP_BAR_ON (neeche ki bar)
             ],
         },
     },

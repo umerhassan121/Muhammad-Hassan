@@ -168,3 +168,27 @@ class RiderStep9Files(SimpleTestCase):
         self.assertIn('fallbackWeb', loc)                        # W12a: plugin fail to web GPS
         self.assertIn("'auth'", loc)                             # W12d: session khatam
         self.assertNotIn('using less GPS power', self._read('templates', 'customer_portal', 'rider', '_battery_saver.html'))
+
+    # ---- Step 9 baqi kaam: popup back, notification jawab Urdu, APK back plugin ----
+    def test_popup_back_button(self):
+        base = self._read('templates', 'customer_portal', 'rider', 'base.html')
+        self.assertIn("riderUx.trap('offer'", base)              # popup par back = "Later"
+        self.assertIn('function dismissAlert', base)
+        self.assertIn('t.leave(function(){ post(url); })', base)  # ACCEPT / Reject par extra history entry nahi bachti
+
+    def test_apk_back_plugin(self):
+        js = self._read('static', 'js', 'rider_ux.js')
+        wf = (ROOT / '.github' / 'workflows' / 'deploy.yml').read_text(encoding='utf-8')
+        self.assertIn("addListener('backButton'", js)           # A4
+        self.assertIn('@capacitor/app@^7', wf)
+
+    def test_notification_reply_language(self):
+        java = self._read('android_assets', 'rider_actions', 'RiderActionReceiver.java.txt')
+        self.assertIn('erp_lang=', java)                        # A3: cookie se language
+        self.assertIn('\\"lang\\"', java)
+        from app.i18n.server_t import translate
+        for en in ('Order declined.', 'Please go Online in the app first.', 'Your rider account is not active.',
+                   'This button has expired. Please open the app.', 'Something went wrong. Please open the app.'):
+            self.assertNotEqual(translate(en, 'ur'), en, 'Urdu nahi: ' + en)
+        for en in ('Order #5 is yours. Pick it up from Shop.', 'You already have 3 orders.'):
+            self.assertNotEqual(translate(en, 'ur'), en, 'Urdu nahi: ' + en)

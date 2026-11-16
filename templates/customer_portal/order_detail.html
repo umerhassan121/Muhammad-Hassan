@@ -4,19 +4,11 @@
 {% load static %}
 
 {% block title %}Order #{{ order.order_no }} - {{ company_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/shop_order_detail.css' %}?v=1">{% endblock %}
 
 {% block content %}
 
 <!-- ✅ Hide Mobile Bottom Navigation on Order Detail Page -->
-<style>
-    .mobile-bottom-nav {
-        display: none !important;
-    }
-    
-    body {
-        padding-bottom: 90px !important;
-    }
-</style>
 
 <div class="container py-4 so-shop">
     {% include 'customer_portal/_order_polish.html' %}
@@ -75,7 +67,7 @@
         <div class="so-hero-right">
             <div class="so-total-lbl">Order Total</div>
             <div class="so-total-val">Rs. {% if is_store_order %}{{ grand_total|floatformat:0 }}{% else %}{{ total_amount|floatformat:0 }}{% endif %}</div>
-            <div style="font-size:.78rem;opacity:.9;"><i class="bi bi-cash-coin"></i> Cash on Delivery</div>
+            <div class="odx1"><i class="bi bi-cash-coin"></i> Cash on Delivery</div>
         </div>
     </div>
 
@@ -150,7 +142,7 @@
     {% if delivery_otp %}
     <div class="card border-0 shadow-sm mb-3" style="border-left:4px solid #f59e0b !important"><div class="card-body py-3 text-center">
         <div class="small text-muted">🔑 {% if LANG_CODE == 'ur' %}ڈیلیوری کوڈ — صرف رائیڈر کو سامان وصول کرتے وقت بتائیں{% else %}Delivery code — tell it to the rider only when you receive your order{% endif %}</div>
-        <div style="font-size:2rem;font-weight:800;letter-spacing:.5rem">{{ delivery_otp }}</div>
+        <div class="odx2">{{ delivery_otp }}</div>
     </div></div>
     {% endif %}
 
@@ -176,12 +168,6 @@
     {% endif %}
 
     {% if can_review %}
-    <style>
-      .rv-stars{display:inline-flex;flex-direction:row-reverse;gap:2px}
-      .rv-stars input{display:none}
-      .rv-stars label{font-size:34px;color:#d1d5db;cursor:pointer;line-height:1}
-      .rv-stars input:checked ~ label,.rv-stars label:hover,.rv-stars label:hover ~ label{color:#f59e0b}
-    </style>
     <div class="card border-0 shadow-sm mb-4"><div class="card-body">
       <h5 class="mb-3">⭐ {% if LANG_CODE == 'ur' %}اپنا تجربہ بتائیں{% else %}Tell us about your experience{% endif %}</h5>
       <form method="post" action="{% url 'rate_order' order.id %}">{% csrf_token %}
@@ -205,9 +191,9 @@
     {% elif review %}
     <div class="card border-0 shadow-sm mb-4"><div class="card-body">
       <h6 class="mb-2">⭐ {% if LANG_CODE == 'ur' %}آپ کی ریٹنگ{% else %}Your rating{% endif %}</h6>
-      {% if review.vendor_rating %}<div>🏪 {{ store_name }}: <b style="color:#f59e0b">{{ review.vendor_rating }}/5 ★</b>{% if review.vendor_comment %} — {{ review.vendor_comment }}{% endif %}</div>{% endif %}
-      {% if review.vendor_reply %}<div style="margin:6px 0 4px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:8px;padding:7px 11px;font-size:14px;">💬 <b>{{ store_name }}</b> {% t "replied:" %} {{ review.vendor_reply }}</div>{% endif %}
-      {% if review.rider_rating %}<div>🏍️ {% t "Rider:" %} <b style="color:#f59e0b">{{ review.rider_rating }}/5 ★</b>{% if review.rider_comment %} — {{ review.rider_comment }}{% endif %}</div>{% endif %}
+      {% if review.vendor_rating %}<div>🏪 {{ store_name }}: <b class="odx3">{{ review.vendor_rating }}/5 ★</b>{% if review.vendor_comment %} — {{ review.vendor_comment }}{% endif %}</div>{% endif %}
+      {% if review.vendor_reply %}<div class="odx4">💬 <b>{{ store_name }}</b> {% t "replied:" %} {{ review.vendor_reply }}</div>{% endif %}
+      {% if review.rider_rating %}<div>🏍️ {% t "Rider:" %} <b class="odx3">{{ review.rider_rating }}/5 ★</b>{% if review.rider_comment %} — {{ review.rider_comment }}{% endif %}</div>{% endif %}
     </div></div>
     {% endif %}
 
@@ -330,8 +316,8 @@
                                 {% endif %}
                                 {% if order.pro_delivery_waived > 0 %}
                                 <tr>
-                                    <td colspan="3" class="text-end" style="color:#7c3aed;">⭐ {% if LANG_CODE == 'ur' %}پرو: ڈیلیوری فیس معاف:{% else %}Pro: delivery fee waived:{% endif %}</td>
-                                    <td class="text-end" style="color:#7c3aed;">Rs. {{ order.pro_delivery_waived|floatformat:0 }}</td>
+                                    <td colspan="3" class="text-end odx5">⭐ {% if LANG_CODE == 'ur' %}پرو: ڈیلیوری فیس معاف:{% else %}Pro: delivery fee waived:{% endif %}</td>
+                                    <td class="text-end odx5">Rs. {{ order.pro_delivery_waived|floatformat:0 }}</td>
                                 </tr>
                                 {% endif %}
                                 <tr>
@@ -443,82 +429,6 @@
     </div>
 </div>
 
-<style>
-.timeline {
-    display: flex;
-    justify-content: space-between;
-    position: relative;
-    padding: 20px 0;
-}
-.timeline::before {
-    content: '';
-    position: absolute;
-    top: 40px;
-    left: 5%;
-    right: 5%;
-    height: 3px;
-    background: #eef0f5;
-    z-index: 0;
-}
-.timeline-step {
-    flex: 1;
-    text-align: center;
-    position: relative;
-    z-index: 1;
-}
-.timeline-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: #f3f5ff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 8px;
-    font-size: 1.2rem;
-    border: 3px solid white;
-}
-.timeline-step.completed .timeline-icon {
-    background: #10b981;
-    color: white;
-}
-.timeline-step.current .timeline-icon {
-    background: #f2994a;
-    color: white;
-    animation: pulse 1.5s infinite;
-    transform: scale(1.1);
-}
-@keyframes pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(242, 153, 74, 0.4); }
-    50% { box-shadow: 0 0 0 15px rgba(242, 153, 74, 0); }
-}
-.timeline-label {
-    font-size: 0.7rem;
-    color: #94a3b8;
-    font-weight: 600;
-}
-.timeline-step.completed .timeline-label,
-.timeline-step.current .timeline-label {
-    color: #1a1a2e;
-}
-
-@media (max-width: 768px) {
-    .timeline {
-        flex-wrap: wrap;
-    }
-    .timeline::before {
-        display: none;
-    }
-    .timeline-step {
-        flex: 0 0 50%;
-        margin-bottom: 15px;
-    }
-}
-
-    body { background: #f3f5ff; }
-    .card { border-radius: 20px; border: 0; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
-    .timeline-icon { box-shadow: 0 3px 8px rgba(37, 99, 235,.25); }
-</style>
 
 <script>
 (function () {
@@ -573,12 +483,4 @@ function confirmCancel() {
 </script>
 
 
-<nav class="app-bottom-nav" aria-label="Quick navigation">
-    <a href="{% url 'shop_home' %}"><i class="bi bi-house-door-fill"></i>Home</a>
-    {% if SHOP.shop_stores_enabled %}
-    <a href="{% url 'store_list' %}"><i class="bi bi-shop"></i>Stores</a>
-    {% endif %}
-    <a href="{% url 'my_orders' %}" class="active"><i class="bi bi-receipt"></i>Orders</a>
-    <a href="{% url 'cart_view' %}"><i class="bi bi-cart3"></i>Cart</a>
-</nav>
 {% endblock %}

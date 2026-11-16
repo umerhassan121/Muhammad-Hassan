@@ -451,6 +451,27 @@ def guards(br, w, h, top, bottom, doc, serve, poll_idle, poll_offer):
     page.wait_for_timeout(400)
     out['popup_offline_no_navigation'] = page.url.endswith('/shop/rider/') and page.evaluate("!document.getElementById('oaYes').disabled")
     ctx.close()
+    # d) popup: Android back = "Later" (popup band, page se bahar nahi); "Later" dabane se history saaf rahe
+    ctx = br.new_context(viewport={'width': w, 'height': h}, **geo)
+    page = ctx.new_page()
+    serve(page, doc, top, bottom, poll_offer)
+    page.goto('http://t.local/shop/rider/')
+    page.wait_for_selector('#offerAlert', timeout=4000)
+    n1 = page.evaluate("history.length")
+    page.go_back()
+    page.wait_for_timeout(400)
+    out['popup_back_closes'] = page.evaluate("!document.getElementById('offerAlert')") and page.url.endswith('/shop/rider/')
+    ctx.close()
+    ctx = br.new_context(viewport={'width': w, 'height': h}, **geo)
+    page = ctx.new_page()
+    serve(page, doc, top, bottom, poll_offer)
+    page.goto('http://t.local/shop/rider/')
+    page.wait_for_selector('#offerAlert', timeout=4000)
+    n2 = page.evaluate("history.length")
+    page.click('#oaLater')
+    page.wait_for_timeout(500)
+    out['popup_later_keeps_history_clean'] = page.evaluate("!document.getElementById('offerAlert')") and page.url.endswith('/shop/rider/') and not page.evaluate("history.state && history.state.rtrap")
+    ctx.close()
     return out
 
 

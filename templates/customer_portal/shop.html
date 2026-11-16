@@ -925,17 +925,7 @@
     .info-chip i { color: #2563eb; font-size: 17px; }
 
     /* Bottom nav */
-    .app-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; background: #fff;
-        border-top: 1px solid #eee; display: flex; justify-content: space-around; padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-        box-shadow: 0 -6px 18px rgba(0,0,0,.06); }
-    .app-bottom-nav a { flex: 1; text-align: center; text-decoration: none; color: #8d8d8d; font-size: 11.5px; font-weight: 600;
-        display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; position: relative; }
-    .app-bottom-nav a i { font-size: 22px; }
-    .app-bottom-nav a.active { color: #2563eb; }
-    .app-bottom-nav .nav-badge { position: absolute; top: 0; left: 55%; background: #2563eb; color: #fff; font-size: 10px;
-        font-weight: 700; min-width: 17px; height: 17px; border-radius: 9px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
     @media (min-width: 992px) {
-        .app-bottom-nav { display: none; }
         .shop-container { padding-bottom: 20px; }
         .cat-grid { grid-template-columns: repeat(8, 1fr); }
         .promo-card { flex-basis: 480px; }
@@ -1139,7 +1129,6 @@
         background: linear-gradient(135deg, #eff6ff, #f5f3ff); font-weight: 700; color: #1d4ed8; text-align: center; font-size: .85rem;
     }
     .store-more i { font-size: 2rem; color: #2563eb; }
-    .app-bottom-nav a { font-size: 11px; }
     @media (max-width: 575px) { .store-card { flex-basis: 78%; } }
     @media (max-width: 575px) {
         .app-header { padding: 8px 14px 20px; border-radius: 0 0 28px 28px; }
@@ -1162,8 +1151,20 @@
         .product-info-strip { padding: 3px 8px 0 !important; }
         .product-info { padding: 3px 10px 10px !important; }
     }
+
+    /* ========== STEP 3: bara Add button, saaf card, bade tap area ========== */
+    .product-action-buttons { display: flex; gap: 8px; }
+    .product-action-buttons .btn.btn-add-cart { flex: 1 1 auto; min-height: 44px; font-size: .95rem; font-weight: 800; padding: 8px 12px; border-radius: 12px; gap: 6px; }
+    .product-action-buttons .btn.btn-add-cart i { font-size: 1.1rem; }
+    .product-action-buttons .btn.btn-add-cart .btn-text { display: inline; font-size: .95rem; }
+    .product-action-buttons .btn.btn-buy-icon { flex: 0 0 44px; width: 44px; min-height: 44px; padding: 0; border-radius: 12px; }
+    .product-action-buttons .btn.btn-buy-icon i { font-size: 1.15rem; }
+    .product-info .btn-cart-view, .product-info .btn-secondary[disabled] { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; font-weight: 700; }
+    .app-location { min-height: 44px; }
+    .info-chip { min-height: 40px; }
 </style>
 
+{% include 'customer_portal/_store_tile_css.html' %}
 <div class="shop-container">
     
     <!-- ========== APP HEADER ========== -->
@@ -1171,13 +1172,6 @@
         <button type="button" class="app-location" id="areaOpen" aria-haspopup="dialog">
             <i class="bi bi-geo-alt-fill"></i> Deliver to <strong id="areaLabel">{% if delivery_area %}{{ delivery_area }}{% else %}Select location{% endif %}</strong> <i class="bi bi-chevron-down"></i>
         </button>
-        {% if not search and not selected_category and not selected_brand %}
-        <div class="hero-copy">
-            <span class="hero-eyebrow"><i class="bi bi-stars"></i> Premium Shopping</span>
-            <h1>{% t "Welcome to {}" company_name %}</h1>
-            <p>{% if company_tagline %}{{ company_tagline }}{% else %}Quality products, best prices and fast delivery.{% endif %}</p>
-        </div>
-        {% endif %}
         <form action="{% url 'shop_home' %}" method="GET" id="navbarSearchForm" role="search">
             <div class="app-search search-input-group" id="searchInputGroup">
                 <i class="bi bi-search search-icon"></i>
@@ -1300,7 +1294,6 @@
         <div class="info-chip"><i class="bi bi-clock-history"></i> {% if store_eta %}{{ store_eta }}{% else %}{{ delivery_settings.standard_time|default:"Fast delivery" }}{% endif %}</div>
         {% if delivery_settings.pickup_enabled %}<div class="info-chip"><i class="bi bi-bag-check-fill"></i> Store pickup</div>{% endif %}
         <div class="info-chip"><i class="bi bi-cash-coin"></i> Cash on delivery</div>
-        <div class="info-chip"><i class="bi bi-headset"></i> 24/7 support</div>
     </div>
 
     {% if featured_stores %}
@@ -1308,23 +1301,7 @@
     <div class="row-head"><h2>Stores near you</h2><a href="{% url 'store_list' %}" aria-label="See all stores"><i class="bi bi-chevron-right"></i></a></div>
     <div class="store-track">
         {% for st in featured_stores %}
-        <a href="{% url 'store_detail' st.pk %}" class="store-card {% if st.status == 'closed' %}is-closed{% endif %}">
-            <div class="store-cover"{% if st.cover_image %} style="background-image:url('{{ st.cover_image.url }}')"{% endif %}>
-                {% if st.status == 'closed' %}<span class="store-flag flag-closed">Closed</span>
-                {% elif st.eff_delivery_fee == 0 %}<span class="store-flag flag-free"><i class="bi bi-bicycle"></i> Free delivery</span>
-                {% elif st.status == 'busy' %}<span class="store-flag flag-busy">Busy</span>{% endif %}
-                <span class="store-logo">{% if st.logo %}<img src="{{ st.logo|thumb:160 }}" alt="{{ st.business_name }}" loading="lazy">{% else %}{{ st.business_name|slice:":1"|upper }}{% endif %}</span>
-            </div>
-            <div class="store-body">
-                {% if st.sponsored %}<span class="store-spons">Sponsored</span>{% endif %}
-                <div class="store-name">{{ st.business_name }}</div>
-                <div class="store-meta">
-                    {% if st.rating_avg %}<span style="color:#b45309;"><i class="bi bi-star-fill" style="color:#f59e0b;"></i> {{ st.rating_avg }} <small>({{ st.rating_count }})</small></span>{% endif %}
-                    <span><i class="bi bi-clock"></i> {{ st.eff_time_min }}-{{ st.eff_time_max }} min</span>
-                    <span><i class="bi bi-bicycle"></i> {% if st.eff_delivery_fee > 0 %}Rs {{ st.eff_delivery_fee|floatformat:0 }}{% else %}Free{% endif %}</span>
-                </div>
-            </div>
-        </a>
+        {% include 'customer_portal/_store_tile.html' with s=st fee=st.eff_delivery_fee %}
         {% endfor %}
         <a href="{% url 'store_list' %}" class="store-card store-more"><i class="bi bi-arrow-right-circle-fill"></i><span>See all stores</span></a>
     </div>
@@ -1504,10 +1481,6 @@
                         <span class="strip-badge badge-low">
                             <i class="bi bi-exclamation-triangle-fill"></i> Low Stock
                         </span>
-                    {% else %}
-                        <span class="strip-badge badge-in">
-                            <i class="bi bi-check-circle-fill"></i> In Stock
-                        </span>
                     {% endif %}
                 {% else %}
                     <span class="strip-badge badge-out">
@@ -1529,7 +1502,7 @@
             </div>
             
             <div class="product-info">
-                {% if product.category or product.brand %}
+                {% if search and product.category or search and product.brand %}
                 <div class="product-meta-row">
                     {% if product.category %}
                     <span class="product-category">{{ product.category.name }}</span>
@@ -1577,16 +1550,15 @@
                                 <button type="button" 
                                         class="btn btn-add-cart btn-sm"
                                         onclick="addToCartFromCard({{ product.id }}, this)"
-                                        title="Add to Cart">
+                                        title="Add to Cart" aria-label="Add {{ product.name }} to cart">
                                     <i class="bi bi-cart-plus"></i>
-                                    <span class="btn-text">Cart</span>
+                                    <span class="btn-text">Add</span>
                                 </button>
                                 {% if SHOP.shop_ordering_enabled %}
                                 <a href="{% url 'buy_now' product.id %}" 
-                                   class="btn btn-buy-now btn-sm"
-                                   title="Buy Now — Direct Checkout">
+                                   class="btn btn-buy-now btn-buy-icon"
+                                   title="Buy Now — Direct Checkout" aria-label="Buy now">
                                     <i class="bi bi-lightning-charge-fill"></i>
-                                    <span class="btn-text">Buy Now</span>
                                 </a>
                                 {% endif %}
                             </div>
@@ -1758,14 +1730,6 @@
         </div>
     </div>
 </div>
-<nav class="app-bottom-nav" aria-label="Quick navigation">
-    <a href="{% url 'shop_home' %}" class="active"><i class="bi bi-house-door-fill"></i>Home</a>
-    {% if SHOP.shop_stores_enabled %}
-    <a href="{% url 'store_list' %}"><i class="bi bi-shop"></i>Stores</a>
-    {% endif %}
-    <a href="{% url 'my_orders' %}"><i class="bi bi-receipt"></i>Orders</a>
-    <a href="{% url 'cart_view' %}"><i class="bi bi-cart3"></i>Cart{% if cart_count %}<span class="nav-badge">{{ cart_count }}</span>{% endif %}</a>
-</nav>
 {% endblock %}
 
 {% block extra_js %}

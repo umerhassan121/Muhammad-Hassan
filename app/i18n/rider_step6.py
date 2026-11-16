@@ -178,4 +178,14 @@ RIDER_CATALOG = [
     ('You can request up to Rs. {} right now.', 'آپ ابھی زیادہ سے زیادہ Rs. {} کی درخواست کر سکتے ہیں۔'),
     ('Request not found.', 'درخواست نہیں ملی۔'),
     ('This request can no longer be cancelled.', 'یہ درخواست اب منسوخ نہیں ہو سکتی۔'),
+    # ---- Step 9 (A3): notification ke Accept / Decline ka jawab (push_action) ----
+    ('Order declined.', 'آرڈر مسترد کر دیا۔'),
+    ('Please go Online in the app first.', 'پہلے ایپ میں آن لائن ہو جائیں۔'),
+    ('Accepting orders is turned off right now.', 'ابھی آرڈر قبول کرنا بند ہے۔'),
+    ('Your rider account is not active.', 'آپ کا رائیڈر اکاؤنٹ فعال نہیں ہے۔'),
+    ('This button has expired. Please open the app.', 'یہ بٹن ختم ہو چکا ہے۔ براہ کرم ایپ کھولیں۔'),
+    ('Something went wrong. Please open the app.', 'کچھ غلط ہو گیا۔ براہ کرم ایپ کھولیں۔'),
+    ('User not found.', 'صارف نہیں ملا۔'),
+    ('Order #{} is yours. Pick it up from {}.', 'آرڈر #{} آپ کا ہو گیا۔ {} سے اٹھائیں۔'),
+    ('You already have {} orders.', 'آپ کے پاس پہلے سے {} آرڈرز ہیں۔'),
 ]

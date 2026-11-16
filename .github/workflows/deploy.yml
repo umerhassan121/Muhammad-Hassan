@@ -814,7 +814,7 @@ jobs:
         run: |
           cd rider-app
           PLUGINS="@capacitor/push-notifications@^7 @capawesome/capacitor-badge@^7"
-          if [ "${APK_NAME}" = "rider" ]; then PLUGINS="$PLUGINS @capacitor-community/background-geolocation@^1.2.26"; fi
+          if [ "${APK_NAME}" = "rider" ]; then PLUGINS="$PLUGINS @capacitor-community/background-geolocation@^1.2.26 @capacitor/app@^7"; fi   # @capacitor/app: Android back button (rider_ux.js)
           npm install --no-audit --no-fund $PLUGINS
           if [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d ' \r\n\t"' | base64 -d > android/app/google-services.json \

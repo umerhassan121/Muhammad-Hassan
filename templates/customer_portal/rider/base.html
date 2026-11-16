@@ -94,7 +94,10 @@ BG.removeWatcher({id:id}).then(done,done);}catch(e){}})();
     document.body.appendChild(f); f.submit();
   }
   function isHome(){ return window.location.pathname.replace(/\/$/,'').endsWith('/rider'); }
-  function closeAlert(){
+  var offerTrap = null;   // Android back button popup ko "Later" ki tarah band kare (riderUx.trap)
+  function closeAlert(){ if(offerTrap){ offerTrap.close(); } else { dismissAlert(); } }
+  function dismissAlert(){
+    offerTrap = null;
     clearInterval(tick); clearInterval(ring);
     var el=document.getElementById('offerAlert'); if(el) el.remove();
     cur = null;
@@ -125,13 +128,15 @@ BG.removeWatcher({id:id}).then(done,done);}catch(e){}})();
       if(window.riderUx && !riderUx.isOnline()){ riderUx.error(riderUx.text.offline); return; }
       clearInterval(tick); clearInterval(ring);
       ['oaYes','oaNo','oaLater'].forEach(function(id){ var b=document.getElementById(id); if(b){ b.disabled=true; } });
-      btn.classList.add('is-loading'); post(url);
+      btn.classList.add('is-loading');
+      if(offerTrap){ var t=offerTrap; offerTrap=null; t.leave(function(){ post(url); }); } else { post(url); }
     }
     var yesB=document.getElementById('oaYes'), noB=document.getElementById('oaNo');
     yesB.onclick=function(){ go(yesB,o.accept_url); };
     noB.onclick=function(){ go(noB,o.decline_url); };
     document.getElementById('oaLater').onclick=closeAlert;
     document.getElementById('oaYes').focus();
+    offerTrap = window.riderUx ? riderUx.trap('offer', dismissAlert) : null;
     beep(true);
     ring = setInterval(function(){ beep(true); }, 3000);
     var t0 = Date.now();

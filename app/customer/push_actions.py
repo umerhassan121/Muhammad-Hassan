@@ -127,28 +127,45 @@ def _rider_action(user, order_id, action):
     return _ok('Order #%s is yours. Pick it up from %s.' % (order.order_no, store_orders.store_name(order.vendor_id)))
 
 
+def _localized(resp, lang):
+    """Rider ki language Urdu ho to jawab ka message Urdu mein (APK ka receiver cookie se `lang` bhejta hai)."""
+    if lang != 'ur':
+        return resp
+    try:
+        from ..i18n.server_t import translate
+        data = json.loads(resp.content.decode('utf-8'))
+        data['message'] = translate(data.get('message', ''), 'ur')
+        return JsonResponse(data, status=resp.status_code)
+    except Exception as exc:            # tarjume mein masla ho to English jawab hi jaye
+        logger.error('push_action translate error: %s', exc)
+        return resp
+
+
 @csrf_exempt
 @require_POST
 def push_action(request):
     """Notification button -> {ok, message}."""
+    lang = 'en'
     try:
-        token = str(json.loads(request.body or b'{}').get('token') or '')
+        body = json.loads(request.body or b'{}')
+        lang = 'ur' if str(body.get('lang') or '') == 'ur' else 'en'
+        token = str(body.get('token') or '')
         data = signing.loads(token, salt=SALT, max_age=MAX_AGE)
     except signing.SignatureExpired:
-        return _fail('This button has expired. Please open the app.', 400)
+        return _localized(_fail('This button has expired. Please open the app.', 400), lang)
     except (signing.BadSignature, ValueError, AttributeError):
         return _fail('Galat request.', 400)
     user = User.objects.filter(pk=data.get('u'), is_active=True).first()
     if user is None:
-        return _fail('User not found.', 400)
+        return _localized(_fail('User not found.', 400), lang)
     try:
         if data.get('k') == 'vendor':
             return _vendor_action(user, data.get('o'), data.get('a'))
         if data.get('k') == 'rider':
-            return _rider_action(user, data.get('o'), data.get('a'))
+            return _localized(_rider_action(user, data.get('o'), data.get('a')), lang)
     except Exception as exc:       # button se kabhi 500 na jaye
         logger.error('push_action error: %s', exc)
-        return _fail('Something went wrong. Please open the app.')
+        return _localized(_fail('Something went wrong. Please open the app.'), lang)
     return _fail('Galat request.', 400)
 
 

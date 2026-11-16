@@ -8,8 +8,6 @@ iphone-390x844-ur: 0
 
 == 2. Takrao ==
   koi nahi
-  iphone-390x844-en: location ki patti: SOS se takra=False, bar se takra=True
-  iphone-390x844-ur: location ki patti: SOS se takra=False, bar se takra=True
 
 == 3. More sheet ==
   small-320x568-en: {'top': 129, 'bottom': 568, 'vh': 568, 'scrolls': False, 'sosPoint': 'lb', 'minLink': 52}
@@ -28,9 +26,9 @@ iphone-390x844-ur: 0
   iphone-390x844-ur: {'switchTop': 226.53125, 'switchBottom': 288.53125, 'barBottom': 85.890625, 'covered': False, 'langCovered': False}
 
 == 5. Naye order ka popup ==
-  small-320x568: {'vh': 568, 'yesTop': 376, 'yesBottom': 436, 'noBottom': 504, 'laterBottom': 566, 'scrolls': True, 'yesH': 60, 'yesVisible': True}
-  android-360x640: {'vh': 640, 'yesTop': 396, 'yesBottom': 456, 'noBottom': 524, 'laterBottom': 586, 'scrolls': False, 'yesH': 60, 'yesVisible': True}
-  iphone-390x844: {'vh': 844, 'yesTop': 419, 'yesBottom': 479, 'noBottom': 547, 'laterBottom': 609, 'scrolls': False, 'yesH': 60, 'yesVisible': True}
+  small-320x568: {'vh': 568, 'yesTop': 376, 'yesBottom': 435, 'noBottom': 503, 'laterBottom': 565, 'scrolls': True, 'yesH': 59, 'yesVisible': True}
+  android-360x640: {'vh': 640, 'yesTop': 396, 'yesBottom': 455, 'noBottom': 523, 'laterBottom': 585, 'scrolls': False, 'yesH': 59, 'yesVisible': True}
+  iphone-390x844: {'vh': 844, 'yesTop': 419, 'yesBottom': 478, 'noBottom': 546, 'laterBottom': 608, 'scrolls': False, 'yesH': 59, 'yesVisible': True}
 
 == 6. Urdu: neeche ki bar ke labels kat rahe hain ==
   small-320x568-ur: [{'t': '🛵', 'sh': 27, 'ch': 24, 'sw': 60, 'cw': 60}, {'t': '🧾', 'sh': 27, 'ch': 24, 'sw': 60, 'cw': 60}, {'t': '💰', 'sh': 27, 'ch': 24, 'sw': 60, 'cw': 60}, {'t': '💬', 'sh': 27, 'ch': 24, 'sw': 60, 'cw': 60}, {'t': '☰', 'sh': 27, 'ch': 24, 'sw': 60, 'cw': 60}]
@@ -38,8 +36,8 @@ iphone-390x844-ur: 0
   iphone-390x844-ur: [{'t': '🛵', 'sh': 27, 'ch': 24, 'sw': 74, 'cw': 74}, {'t': '🧾', 'sh': 27, 'ch': 24, 'sw': 74, 'cw': 74}, {'t': '💰', 'sh': 27, 'ch': 24, 'sw': 74, 'cw': 74}, {'t': '💬', 'sh': 27, 'ch': 24, 'sw': 74, 'cw': 74}, {'t': '☰', 'sh': 27, 'ch': 24, 'sw': 74, 'cw': 74}]
 
 == 7. Step 9 guards (True = theek) ==
-  small-320x568: {'reload_blocked_while_typing': True, 'reload_happens_when_idle': True, 'more_back_closes_sheet': True, 'more_ui_close_keeps_history_clean': True, 'sos_back_closes_sheet': True, 'popup_offline_no_navigation': True}
-  android-360x640: {'reload_blocked_while_typing': True, 'reload_happens_when_idle': True, 'more_back_closes_sheet': True, 'more_ui_close_keeps_history_clean': True, 'sos_back_closes_sheet': True, 'popup_offline_no_navigation': True}
-  iphone-390x844: {'reload_blocked_while_typing': True, 'reload_happens_when_idle': True, 'more_back_closes_sheet': True, 'more_ui_close_keeps_history_clean': True, 'sos_back_closes_sheet': True, 'popup_offline_no_navigation': True}
+  small-320x568: {'reload_blocked_while_typing': True, 'reload_happens_when_idle': True, 'more_back_closes_sheet': True, 'more_ui_close_keeps_history_clean': True, 'sos_back_closes_sheet': True, 'popup_offline_no_navigation': True, 'popup_back_closes': True, 'popup_later_keeps_history_clean': True}
+  android-360x640: {'reload_blocked_while_typing': True, 'reload_happens_when_idle': True, 'more_back_closes_sheet': True, 'more_ui_close_keeps_history_clean': True, 'sos_back_closes_sheet': True, 'popup_offline_no_navigation': True, 'popup_back_closes': True, 'popup_later_keeps_history_clean': True}
+  iphone-390x844: {'reload_blocked_while_typing': True, 'reload_happens_when_idle': True, 'more_back_closes_sheet': True, 'more_ui_close_keeps_history_clean': True, 'sos_back_closes_sheet': True, 'popup_offline_no_navigation': True, 'popup_back_closes': True, 'popup_later_keeps_history_clean': True}
 
 Neeche ki bar ki unchai (px): {'small-320x568-en': 57, 'small-320x568-ur': 59.6875, 'android-360x640-en': 57, 'android-360x640-ur': 59.6875, 'iphone-390x844-en': 91, 'iphone-390x844-ur': 93.6875}

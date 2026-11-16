@@ -164,4 +164,17 @@
     },
     text: T
   };
+
+  // ---- Step 9 (A4): APK ka back button (sirf jab @capacitor/app plugin APK mein ho; browser mein kuch nahi hota) ----
+  // Sheet / popup khuli ho to wo band hoti hai (trap), warna pichla page; Home par app minimize (rider online / location chalti rahe, app band na ho).
+  try {
+    var capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (capApp && capApp.addListener) {
+      capApp.addListener('backButton', function (ev) {
+        if (history.state && history.state.rtrap) { history.back(); return; }
+        if (ev && ev.canGoBack) { history.back(); return; }
+        if (capApp.minimizeApp) { capApp.minimizeApp(); } else if (capApp.exitApp) { capApp.exitApp(); }
+      });
+    }
+  } catch (e) { /* plugin nahi: WebView ka apna back chalega */ }
 })();
