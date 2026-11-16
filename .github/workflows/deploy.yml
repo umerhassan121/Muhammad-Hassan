@@ -24,7 +24,7 @@ on:
         required: false
         default: ''
       build_apk:
-        description: 'true = is run ke sath Rider + Vendor + Admin Android APK bhi banao (Artifacts mein milegi). Push par APK khud banti hai, yeh sirf manual run ke liye hai.'
+        description: 'true = is run ke sath Rider + Vendor + Customer + Admin Android APK bhi banao (Artifacts mein milegi). Push par APK khud banti hai, yeh sirf manual run ke liye hai.'
         required: false
         default: 'false'
   repository_dispatch:
@@ -707,12 +707,14 @@ jobs:
             done || true
 
   # ======================================================================================================
-  # RIDER + VENDOR + ADMIN ANDROID APK (Capacitor wrapper)
+  # RIDER + VENDOR + CUSTOMER + ADMIN ANDROID APK (Capacitor wrapper)
   # - Alag job hai: server wale job (build-and-test) ko bilkul nahi chhoota, parallel chalta hai (~6-10 min).
-  # - Kab banta hai: AUTO - main branch par har push par Rider + Vendor + Admin APK khud ban jati hain (kuch manual nahi).
+  # - Kab banta hai: AUTO - main branch par har push par Rider + Vendor + Customer + Admin APK khud ban jati hain (kuch manual nahi).
   #   Push par APK nahi chahiye to commit message mein [skip-apk] likho. Manual: Actions > Run workflow > build_apk = true.
   #   Auto-restart (har ~5 ghante ka naya run) par APK NAHI banta, sirf push par banta hai.
-  # - Download: run page > Artifacts > rider-apk-<number>, vendor-apk-<number>, admin-apk-<number>  (zip khol kar rider.apk / vendor.apk / admin.apk phone mein install karo).
+  # - Download: run page > Artifacts > rider-apk-<number>, vendor-apk-<number>, customer-apk-<number>, admin-apk-<number>  (zip khol kar rider.apk / vendor.apk / customer.apk / admin.apk phone mein install karo).
+  # - Customer APK (store.uqn88.customer): Firebase push (order status, offers), icon badge. Ring / Accept buttons nahi (wo sirf Rider + Vendor ke liye).
+  #   Firebase project mein Android app 'store.uqn88.customer' bhi jodo aur google-services.json (teeno apps wali) dobara secret mein rakho.
   # - Vendor APK (store.uqn88.vendor): Rider jaisi hi - Firebase push, lambi order ring, notification par Accept / Reject buttons, icon badge.
   #   Zaroori: Firebase project mein Android app 'store.uqn88.vendor' jodo aur nayi google-services.json (dono apps wali) ka base64 GOOGLE_SERVICES_JSON_BASE64 secret mein rakho.
   # - Update install ke liye SAME signing key chahiye. Secrets set karo (warna debug APK banti hai jis ki key
@@ -724,7 +726,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     continue-on-error: true   # APK fail ho to server wale run ko red na kare
-    # Ek hi job teen APK banata hai: Rider + Vendor + Admin (parallel). URL neeche matrix mein badlo.
+    # Ek hi job chaar APK banata hai: Rider + Vendor + Customer + Admin (parallel). URL neeche matrix mein badlo.
     strategy:
       fail-fast: false
       matrix:
@@ -737,6 +739,10 @@ jobs:
             app_name: "Vendor"
             app_id: "store.uqn88.vendor"
             url: "https://kwl.uqn88.store/shop/vendor/"
+          - name: customer
+            app_name: "Shop"
+            app_id: "store.uqn88.customer"
+            url: "https://kwl.uqn88.store/shop/"
           - name: admin
             app_name: "Admin"
             app_id: "store.uqn88.admin"
@@ -796,14 +802,15 @@ jobs:
           }
           EOF
           # Vendor APK ka WebView marker: page (_native_push.html) isi se jaanta hai ke ye Vendor app hai (Rider nahi)
-          if [ "${APK_NAME}" = "vendor" ]; then
-            node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));c.android=Object.assign({},c.android,{appendUserAgent:'VendorApp/1'});fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2));"
+          if [ "${APK_NAME}" = "vendor" ] || [ "${APK_NAME}" = "customer" ]; then
+            UA_APP=$([ "${APK_NAME}" = "vendor" ] && echo VendorApp/1 || echo CustomerApp/1)
+            node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));c.android=Object.assign({},c.android,{appendUserAgent:'${UA_APP}'});fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2));"
           fi
           npx cap add android
           npx cap sync android
 
-      - name: Native plugins (Rider + Vendor - Firebase push + icon badge; background location sirf Rider)
-        if: ${{ matrix.name == 'rider' || matrix.name == 'vendor' }}
+      - name: Native plugins (Rider + Vendor + Customer - Firebase push + icon badge; background location sirf Rider)
+        if: ${{ matrix.name == 'rider' || matrix.name == 'vendor' || matrix.name == 'customer' }}
         run: |
           cd rider-app
           PLUGINS="@capacitor/push-notifications@^7 @capawesome/capacitor-badge@^7"
@@ -914,9 +921,10 @@ jobs:
           # Vendor APK: Rider se alag icon chahiye (ek hi phone par dono ho sakti hain). Root mein vendor_icon.* ho to wo,
           # warna static/pwa/icons/vendor-512.png (hara 'V').
           vendor_fallback = None
-          if os.environ.get('APK_NAME') == 'vendor':
-              pick = next((f for f in root_imgs if os.path.splitext(f)[0].lower() == 'vendor_icon'), None)
-              vp = os.path.join(ws, 'static', 'pwa', 'icons', 'vendor-512.png')
+          APK_N = os.environ.get('APK_NAME')
+          if APK_N in ('vendor', 'customer'):       # customer: customer_icon.* ya static shop-512.png
+              pick = next((f for f in root_imgs if os.path.splitext(f)[0].lower() == APK_N + '_icon'), None)
+              vp = os.path.join(ws, 'static', 'pwa', 'icons', ('vendor-512.png' if APK_N == 'vendor' else 'shop-512.png'))
               if not pick and os.path.exists(vp):
                   vendor_fallback = vp
           if pick or vendor_fallback:
@@ -987,6 +995,8 @@ jobs:
           ]
           if os.environ.get('APK_NAME') == 'vendor':     # vendor ko location / foreground service nahi chahiye
               perms = [p for p in perms if 'LOCATION' not in p and 'FOREGROUND_SERVICE' not in p]
+          elif os.environ.get('APK_NAME') == 'customer': # customer: delivery pin ke liye location (foreground), background nahi
+              perms = [p for p in perms if 'BACKGROUND_LOCATION' not in p and 'FOREGROUND_SERVICE' not in p]
           add = ''.join('    <uses-permission android:name="%s" />\n' % p for p in perms if p not in xml)
           xml = xml.replace('</manifest>', add + '</manifest>')
           open(mf, 'w', encoding='utf-8').write(xml)

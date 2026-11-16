@@ -10,9 +10,9 @@
   if (!PN) return;
   var csrf = "{{ csrf_token }}", KEY = 'fcmToken';
   var UA = navigator.userAgent || '';
-  var APP = /VendorApp\//.test(UA) ? 'vendor' : 'rider';          // APK ka marker (workflow: appendUserAgent)
+  var APP = /VendorApp\//.test(UA) ? 'vendor' : (/CustomerApp\//.test(UA) ? 'customer' : 'rider');   // APK ka marker (workflow: appendUserAgent)
   var ACT = /(Rider|Vendor)Actions\//.test(UA) ? 1 : 0;           // APK mein Accept / Decline|Reject buttons wali service hai
-  var LOGOUT = 'a[href*="/rider/logout/"], a[href*="/vendor/logout/"]';
+  var LOGOUT = 'a[href*="/rider/logout/"], a[href*="/vendor/logout/"], a[href*="/shop/logout/"]';
   function noop() {}
   function hdr() {   // native HTTP mein Origin/Referer khud nahi jate; Django CSRF (https) ko chahiye. Browser inhein ignore kar deta hai.
     return {'Content-Type': 'application/json', 'X-CSRFToken': csrf, 'Origin': location.origin, 'Referer': location.href};
@@ -69,8 +69,9 @@
   var C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform() || !C.registerPlugin) return;
   var B = (C.Plugins && C.Plugins.Badge) || C.registerPlugin('Badge');
-  var APP = /VendorApp\//.test(navigator.userAgent || '') ? 'vendor' : 'rider';
-  var LOGOUT = 'a[href*="/rider/logout/"], a[href*="/vendor/logout/"]';
+  var UA2 = navigator.userAgent || '';
+  var APP = /VendorApp\//.test(UA2) ? 'vendor' : (/CustomerApp\//.test(UA2) ? 'shop' : 'rider');   // badge portal key
+  var LOGOUT = 'a[href*="/rider/logout/"], a[href*="/vendor/logout/"], a[href*="/shop/logout/"]';
   var last = -1, busy = false;
   function apply(n) {
     n = Math.max(0, Math.min(99, +n || 0));

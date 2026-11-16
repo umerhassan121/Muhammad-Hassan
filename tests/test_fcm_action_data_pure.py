@@ -68,3 +68,12 @@ def test_rider_push_skips_vendor_app_and_other_kinds_get_everything():
     assert [d['id'] for d in devices_for_kind('rider', devs)] == [1, 3]
     assert [d['id'] for d in devices_for_kind('order', devs)] == [1, 2, 3]
     assert [d['id'] for d in devices_for_kind('admin', devs)] == [1, 2, 3]
+
+
+def test_customer_app_gets_only_order_push_and_order_push_skips_rider_vendor_when_customer_app_exists():
+    devs = [{'id': 1, 'app': 'rider'}, {'id': 2, 'app': 'vendor'}, {'id': 3, 'app': 'customer'}]
+    assert [d['id'] for d in devices_for_kind('order', devs)] == [3]
+    assert [d['id'] for d in devices_for_kind('vendor', devs)] == [2]
+    assert [d['id'] for d in devices_for_kind('rider', devs)] == [1]
+    assert [d['id'] for d in devices_for_kind('admin', devs)] == [1, 2]
+    assert [d['id'] for d in devices_for_kind('order', devs[:2])] == [1, 2]    # customer app nahi: pehle jaisa

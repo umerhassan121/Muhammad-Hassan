@@ -240,10 +240,14 @@ def fcm_message_parts(title, body, url, prof):
 def devices_for_kind(kind, devices):
     """Pure: ek user ke Rider aur Vendor dono APK hon to vendor ki push sirf Vendor APK ko aur rider ki push sirf Rider APK ko.
     (admin / purani entries jin ka 'app' nahi, unhein pehle ki tarah har push milti hai.)"""
+    if kind == 'order':          # customer ki push: Customer APK ho to Rider/Vendor APK ko na jaye
+        if any(d.get('app') == 'customer' for d in devices):
+            return [d for d in devices if d.get('app') not in ('rider', 'vendor')]
+        return list(devices)
     other = {'vendor': 'rider', 'rider': 'vendor'}.get(kind)
     if not other:
-        return list(devices)
-    return [d for d in devices if d.get('app') != other]
+        return [d for d in devices if d.get('app') != 'customer']   # Customer APK ko sirf customer (order) push
+    return [d for d in devices if d.get('app') not in (other, 'customer')]
 
 
 def _deliver_fcm(devices, title, body, url, prof):

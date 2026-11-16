@@ -69,7 +69,7 @@ def push_unsubscribe(request):
 
 
 # ---- Native app (Capacitor APK): Firebase token ----------------------------------------------------
-_FCM_APPS = ('rider', 'vendor', 'admin')
+_FCM_APPS = ('rider', 'vendor', 'customer', 'admin')
 
 
 @require_POST
