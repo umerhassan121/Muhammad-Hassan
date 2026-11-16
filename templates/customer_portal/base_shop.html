@@ -2,6 +2,8 @@
 {% load vendor_nav_tags %}
 {% load shop_menu_tags %}
 {% load portal_i18n %}
+{% load shop_theme_tags %}
+{% shop_theme as SHOP_THEME %}   {# customer ki chuni hui theme (cookie); vendor / rider par khali #}
 <!DOCTYPE html>
 <html lang="{{ LANG_CODE|default:'en' }}" dir="{{ LANG_DIR|default:'ltr' }}">
 <head>
@@ -27,7 +29,7 @@
 {% if not SHOP.shop_voice_search_enabled %}<style>.mic-btn,#voiceSearchBtn,.voice-indicator,.voice-lang-btn,.st-mic{display:none !important}</style>{% endif %}
     {% include "pwa/_pwa.html" %}
 </head>
-<body class="{% if SHOP_MENU_ON %}has-shop-menu{% endif %}{% if SHOP_BAR_ON %} has-shop-bar{% endif %}{% if '/shop/vendor/' not in request.path and '/shop/rider/' not in request.path %} mx{% endif %}">
+<body class="{% if SHOP_MENU_ON %}has-shop-menu{% endif %}{% if SHOP_BAR_ON %} has-shop-bar{% endif %}{% if SHOP_THEME == 'maximal' %} mx{% elif SHOP_THEME %} th th-{{ SHOP_THEME }}{% endif %}"{% if SHOP_THEME == 'spatial' %} data-bs-theme="dark"{% endif %}>
 
 <a href="#main-content" class="skip-link">Skip to main content</a>
 <noscript>
@@ -67,6 +69,7 @@
         <!-- RIGHT: Track, Chat, Voice, User, Cart -->
         <div class="navbar-right-group">
             {% include 'components/lang_switch.html' %}
+            {% include 'customer_portal/_theme_picker.html' %}   {# 7 shop themes: chunte hi lag jati hain #}
             
             {% if SHOP.order_tracking_enabled %}
             <a href="{% url 'track_order' %}" class="nav-action-btn d-none d-md-inline-flex">
@@ -802,6 +805,7 @@
 </footer>
 
 {% if '/shop/vendor/' not in request.path and '/shop/rider/' not in request.path %}<link rel="stylesheet" href="{% static 'css/shop_maximal.css' %}?v=1">{% endif %}   {# Maximalism theme: shop.html ke inline <style> ke BAAD load hona zaroori hai #}
+{% if SHOP_THEME %}<link rel="stylesheet" href="{% static 'css/shop_themes.css' %}?v=1">{% endif %}   {# baaqi 6 themes + picker: maximal.css ke BAAD #}
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
