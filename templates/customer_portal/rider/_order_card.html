@@ -8,7 +8,7 @@
   <div class="stop{% if st == 'assigned' %} now{% endif %}"><span class="ic">📍</span><span><b>{{ r.store }}</b>{% if r.store_addr %}<small>{{ r.store_addr }}</small>{% endif %}</span></div>
   <div class="stop{% if st != 'assigned' %} now{% endif %}"><span class="ic">🏠</span><span><b>{{ r.order.customer.name }}</b>{% if r.cust_addr %}<small>{{ r.cust_addr }}</small>{% endif %}</span></div>
 
-  {% if r.is_cod %}<div class="cod">💵 Cash on Delivery — {% t "collect Rs. {} from the customer" r.total|floatformat:0 %}</div>
+  {% if r.is_cod %}<div class="cod">💵 {% t "Cash on Delivery — collect Rs. {} from the customer" r.total|floatformat:0 %}</div>
   {% else %}<div class="paid">✅ Already paid — do not collect cash</div>{% endif %}
 
   <details class="items"><summary>🧾 {{ r.items|length }} item(s)</summary>
@@ -19,7 +19,7 @@
   <div class="next">
   {% if st == 'assigned' %}
     {% if r.store_issue %}
-      <div class="cod">⚠️ Reported: <b>{{ r.store_issue.get_reason_display }}</b> ({{ r.store_issue.reported_at|time:"H:i" }}). The store was told. Wait for them, or give the order back.</div>
+      <div class="cod">⚠️ {% t "Reported: <b>{}</b> ({}). The store was told. Wait for them, or give the order back." r.store_issue.get_reason_display r.store_issue.reported_at|time:"H:i" %}</div>
     {% endif %}
     {% if r.di.arrived_store_at %}
       <div class="paid">📍 Arrived at store {{ r.di.arrived_store_at|time:"H:i" }}</div>
@@ -33,10 +33,10 @@
     {% if r.fail %}
       <div class="cod">⚠️ Problem reported: <b>{{ r.fail.get_reason_display }}</b>
         {% if r.fail.customer_ready %}<br>🙋 The customer says they are ready — please deliver.
-        {% elif r.fail_left > 0 %}<br>⏳ Wait {{ r.fail_min }} more minute(s) for the customer, then you can return the order.
+        {% elif r.fail_left > 0 %}<br>⏳ {% t "Wait {} more minute(s) for the customer, then you can return the order." r.fail_min %}
         {% else %}<br>You can now return the order to the store.{% endif %}</div>
       {% if not r.fail.customer_ready and r.fail_left <= 0 %}
-      <form method="post" action="{% url 'rider_order_action' r.order.id 'return' %}" onsubmit="return confirm('Take this order back to the store?');">{% csrf_token %}
+      <form method="post" action="{% url 'rider_order_action' r.order.id 'return' %}" onsubmit="return confirm('{% t "Take this order back to the store?" %}');">{% csrf_token %}
         <button class="hb l">↩️ Return to store</button></form>
       {% endif %}
     {% endif %}
@@ -80,7 +80,7 @@
         </form></details>
       {% endif %}
       <details class="sub"><summary>↩️ Can't take this order</summary>
-        <form method="post" action="{% url 'rider_order_action' r.order.id 'unassign' %}" onsubmit="return confirm('Give this order back? Another rider will get it.');">{% csrf_token %}
+        <form method="post" action="{% url 'rider_order_action' r.order.id 'unassign' %}" onsubmit="return confirm('{% t "Give this order back? Another rider will get it." %}');">{% csrf_token %}
           <select name="reason" class="proof-in hin" required>
             {% for k, label in unassign_reasons %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
           </select>

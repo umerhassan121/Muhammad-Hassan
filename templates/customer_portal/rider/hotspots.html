@@ -1,4 +1,5 @@
 {% extends 'customer_portal/rider/base.html' %}
+{% load portal_i18n %}
 {% block title %}Demand{% endblock %}
 {% block header %}<div class="top"><div class="nm">🔥 Demand</div><div class="hi">Where orders are high</div></div>{% endblock %}
 {% block body %}
@@ -10,7 +11,7 @@
   <div class="card">
     <div class="tabs">
       <button type="button" class="btn o s hs-tab" data-k="now">Now (next 3 hours)</button>
-      <button type="button" class="btn l s hs-tab" data-k="day">Today ({{ today_name }})</button>
+      <button type="button" class="btn l s hs-tab" data-k="day">{% t "Today ({})" today_name %}</button>
       <button type="button" class="btn l s hs-tab" data-k="all">Whole week</button>
     </div>
     {% if has_zones %}
@@ -23,11 +24,11 @@
     <small class="mut">Based on orders from the last 4 weeks. Zone = about 1 km around a store.</small>
   </div>
 
-  <h3>⏰ Today's hours ({{ today_name }})</h3>
+  <h3>⏰ {% t "Today's hours ({})" today_name %}</h3>
   <div class="card">
-    {% if today_window %}<div class="batch-tag">Best shift: {{ today_window.start }}:00 – {{ today_window.end }}:00 (~{{ today_window.avg }} orders/hour)</div>{% endif %}
+    {% if today_window %}<div class="batch-tag">{% t "Best shift: {}:00 – {}:00 (~{} orders/hour)" today_window.start today_window.end today_window.avg %}</div>{% endif %}
     <div class="hs-bars">
-      {% for v in data.profile %}<div class="hs-col{% if forloop.counter0 == data.hour %} now{% endif %}" title="{{ forloop.counter0 }}:00 — {{ v }} orders/hour"><span style="height:{% widthratio v max_hour 100 %}%"></span><small>{% if forloop.counter0|divisibleby:3 %}{{ forloop.counter0 }}{% endif %}</small></div>{% endfor %}
+      {% for v in data.profile %}<div class="hs-col{% if forloop.counter0 == data.hour %} now{% endif %}" title="{% t "{}:00 — {} orders/hour" forloop.counter0 v %}"><span style="height:{% widthratio v max_hour 100 %}%"></span><small>{% if forloop.counter0|divisibleby:3 %}{{ forloop.counter0 }}{% endif %}</small></div>{% endfor %}
     </div>
   </div>
 
@@ -37,7 +38,7 @@
       {% for p in plan %}
       <tr><td><b>{{ p.day }}</b></td>
         <td>{% if p.window %}{{ p.window.start }}:00 – {{ p.window.end }}:00{% else %}—{% endif %}</td>
-        <td style="text-align:right">{% if p.window %}~{{ p.window.avg }} orders/hour{% else %}<small>low data</small>{% endif %}</td></tr>
+        <td style="text-align:right">{% if p.window %}~{% t "{} orders/hour" p.window.avg %}{% else %}<small>low data</small>{% endif %}</td></tr>
       {% endfor %}
     </table>
     <small class="mut">The busiest 3-hour window of each day.</small>

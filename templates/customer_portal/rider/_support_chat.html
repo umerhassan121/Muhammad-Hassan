@@ -1,3 +1,4 @@
+{% load portal_i18n %}
 <div class="sc-box">
   <div class="sc-list" id="scList"><div class="sc-empty" id="scEmpty">{{ chat_empty|default:"No messages yet. Write to us below." }}</div></div>
   <form class="sc-form" id="scForm" autocomplete="off">
@@ -31,8 +32,8 @@
     e.preventDefault(); var text=input.value.trim(); if(!text) return; input.value='';
     fetch(SEND,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},
       body:JSON.stringify({message:text})}).then(function(r){return r.json();}).then(function(d){
-      if(d.success){add(d.message);box.scrollTop=box.scrollHeight;}else{alert(d.message||'Could not send.');input.value=text;}
-    }).catch(function(){alert('Network error. Please try again.');input.value=text;});
+      if(d.success){add(d.message);box.scrollTop=box.scrollHeight;}else{alert(d.message||'{% t "Could not send." %}');input.value=text;}
+    }).catch(function(){alert('{% t "Network error. Please try again." %}');input.value=text;});
   });
   poll(); setInterval(poll,4000); document.addEventListener('visibilitychange',poll);
 })();

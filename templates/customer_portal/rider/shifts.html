@@ -1,12 +1,13 @@
 {% extends 'customer_portal/rider/base.html' %}
+{% load portal_i18n %}
 {% block title %}Shifts{% endblock %}
 {% block header %}<div class="top"><div class="nm">🗓️ Shifts</div><div class="hi">Book your work hours</div></div>{% endblock %}
 {% block body %}
 <div class="wrap">
-  {% if not approved %}<div class="card note">⏳ To book a shift, your <a href="{% url 'rider_documents' %}">documents</a> must be approved first.</div>{% endif %}
+  {% if not approved %}<div class="card note">⏳ {% url 'rider_documents' as docs_url %}{% t "To book a shift, your <a href='{}'>documents</a> must be approved first." docs_url %}</div>{% endif %}
   <div class="card">
     <div class="row"><span>Shifts this week</span><b>{{ week_count }}{% if week_max %} / {{ week_max }}{% endif %}</b></div>
-    <small class="mut">You can cancel up to {{ cancel_hours }} hours before the shift starts.{% if required %} You can go Online only during your booked shifts.{% endif %}</small>
+    <small class="mut">{% t "You can cancel up to {} hours before the shift starts." cancel_hours %}{% if required %} You can go Online only during your booked shifts.{% endif %}</small>
   </div>
 
   {% if my_list %}
@@ -27,7 +28,7 @@
     {% if c.state == 'open' and approved %}
       <form method="post" action="{% url 'rider_shift_book' c.shift.id %}" class="acts">{% csrf_token %}<button class="btn">Book</button></form>
     {% elif c.state == 'mine' %}
-      {% if c.can_cancel %}<form method="post" action="{% url 'rider_shift_cancel' c.shift.id %}" class="acts" onsubmit="return confirm('Cancel this shift?')">{% csrf_token %}<button class="btn g">Cancel</button></form>
+      {% if c.can_cancel %}<form method="post" action="{% url 'rider_shift_cancel' c.shift.id %}" class="acts" onsubmit="return confirm('{% t "Cancel this shift?" %}')">{% csrf_token %}<button class="btn g">Cancel</button></form>
       {% else %}<small class="mut">It can no longer be cancelled.</small>{% endif %}
     {% elif c.state == 'full' %}<small class="mut">This shift is full.</small>
     {% elif c.state == 'closed' %}<small class="mut">Booking is closed.</small>

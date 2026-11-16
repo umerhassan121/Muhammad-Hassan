@@ -27,9 +27,9 @@
   <div class="alerts">
     {% if gate_msg %}<div class="al warn"><span>{{ gate_msg }}</span>{% if rider.approval_status != 'approved' %}<a href="{% url 'rider_documents' %}">Documents →</a>{% endif %}</div>{% endif %}
     {% for w in doc_warnings %}<div class="al warn"><span>{{ w }}</span><a href="{% url 'rider_documents' %}">Upload →</a></div>{% endfor %}
-    {% if cash.level == 'over' %}<div class="al over"><span>🚨 You are holding Rs. {{ cash.cash|floatformat:0 }} in cash — over the limit (Rs. {{ cash.limit|floatformat:0 }}). Please deposit it with the admin now.</span></div>
-    {% elif cash.level == 'warn' %}<div class="al warn"><span>⚠️ Cash Rs. {{ cash.cash|floatformat:0 }} / Rs. {{ cash.limit|floatformat:0 }} — please deposit it soon.</span></div>{% endif %}
-    {% if peak_now %}<div class="al peak"><span>🔥 Peak hour: {{ peak_now.name }} until {{ peak_now.until }} — orders you accept now pay <b>+Rs. {{ peak_now.extra|floatformat:0 }}</b> extra</span></div>{% endif %}
+    {% if cash.level == 'over' %}<div class="al over"><span>🚨 {% t "You are holding Rs. {} in cash — over the limit (Rs. {}). Please deposit it with the admin now." cash.cash|floatformat:0 cash.limit|floatformat:0 %}</span></div>
+    {% elif cash.level == 'warn' %}<div class="al warn"><span>⚠️ {% t "Cash Rs. {} / Rs. {} — please deposit it soon." cash.cash|floatformat:0 cash.limit|floatformat:0 %}</span></div>{% endif %}
+    {% if peak_now %}<div class="al peak"><span>🔥 {% t "Peak hour: {} until {} — orders you accept now pay <b>+Rs. {}</b> extra" peak_now.name peak_now.until peak_now.extra|floatformat:0 %}</span></div>{% endif %}
     {% if next_shift %}<div class="al"><span>🗓️ {% if next_shift.live %}Shift in progress{% else %}Next shift{% endif %}</span><span>{{ next_shift.start|date:"D d M" }} · {{ next_shift.start|time:"H:i" }}–{{ next_shift.end|time:"H:i" }}</span></div>{% endif %}
   </div>
   {% endif %}
@@ -37,7 +37,7 @@
   <h3>🛵 {% t "My deliveries ({}/{})" mine|length max_active %}</h3>
   {% if plan %}
   <div class="card batch">
-    <div class="navttl">🔗 Batch route — {{ mine|length }} orders together</div>
+    <div class="navttl">🔗 {% t "Batch route — {} orders together" mine|length %}</div>
     <ol class="stops">
       {% for s in plan.stops %}
       <li><b>{% if s.kind == 'pickup' %}📦 Pick up{% else %}🏠 Drop off{% endif %}:</b> {{ s.label }}
@@ -61,7 +61,7 @@
     {% for o in offers %}
     <div class="card">
       <div class="row"><span class="no">#{{ o.order.order_no }}</span><span class="fee">Rs. {{ o.fee|floatformat:0 }}</span></div>
-      {% if o.peak %}<div class="row"><small>🔥 includes +Rs. {{ o.peak|floatformat:0 }} peak bonus</small></div>{% endif %}
+      {% if o.peak %}<div class="row"><small>🔥 {% t "includes +Rs. {} peak bonus" o.peak|floatformat:0 %}</small></div>{% endif %}
       {% if o.batch %}<div class="batch-tag">{{ o.batch }}</div>{% endif %}
       <div class="row"><span>📍 <b>{{ o.store }}</b>{% if o.store_addr %}<br><small>{{ o.store_addr }}</small>{% endif %}</span></div>
       <div class="row"><span>🏠 {{ o.cust_addr|default:"—" }}</span></div>
