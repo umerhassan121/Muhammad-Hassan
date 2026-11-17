@@ -328,3 +328,46 @@ html body .no-orders h5{font-size:1rem}
 html body .no-orders p{font-size:.8rem;margin-bottom:0}
 html body .btn-shop-now{min-height:40px;padding:8px 18px;font-size:.85rem;margin-top:10px;background:var(--t-brand)!important;border:1.5px solid var(--t-ink);box-shadow:2px 2px 0 var(--t-ink);border-radius:12px}
 html body .btn-shop-now:hover{transform:none;box-shadow:2px 2px 0 var(--t-ink)}
+
+/* ---------- 19. /track-order/ (track_order_public.html): theme + compact ---------- */
+html body:has(.track-hero){background:var(--t-paper,#faf5ee)!important}
+html body .container.py-4:has(.track-hero){padding-top:10px!important}
+html body .track-hero{background:var(--t-sun,#ffd66b)!important;color:var(--t-ink);border:1.5px solid var(--t-ink);border-radius:20px;
+  box-shadow:3px 3px 0 var(--t-ink);padding:16px 16px 18px;margin-bottom:14px}
+html body .track-hero h1{font-size:1.2rem;font-weight:700;color:var(--t-ink);margin:0 0 4px}
+html body .track-hero p{font-size:.8rem;opacity:1;color:rgba(28,25,23,.78)}
+html body .search-card{padding:14px 14px 16px;border-radius:18px;border:1.5px solid var(--t-ink);box-shadow:3px 3px 0 var(--t-ink);margin-bottom:14px}
+html body .search-card .row{--bs-gutter-y:.6rem}
+html body .search-card .form-label{font-size:.7rem;margin-bottom:4px;color:var(--t-ink);letter-spacing:.4px}
+html body .search-card .form-control{padding:9px 12px;font-size:.9rem;border:1.5px solid var(--t-line);border-radius:12px}
+html body .search-card .form-control:focus{border-color:var(--t-ink);box-shadow:3px 3px 0 var(--t-brand)}
+html body .search-btn{background:var(--t-ink)!important;color:#fff;border-radius:12px;padding:10px 18px;font-size:.92rem;box-shadow:none;border:1.5px solid var(--t-ink)}
+html body .search-btn:hover{transform:none;box-shadow:none;background:var(--t-brand)!important}
+
+html body .order-info-card{background:var(--t-ink)!important;border-radius:18px;padding:14px 16px;margin-bottom:12px}
+html body .order-info-card h5{font-size:.95rem;margin-bottom:8px;color:var(--t-sun,#ffd66b)}
+html body .order-info-row{padding:6px 0;font-size:.82rem}
+html body .rider-card,html body .pickup-card{background:#fff!important;border:1.5px solid var(--t-ink);border-radius:16px;padding:12px 14px;margin:12px 0;box-shadow:2px 2px 0 var(--t-ink)}
+html body .rider-card h6,html body .pickup-card h6{color:var(--t-ink);font-size:.9rem;margin-bottom:8px}
+html body .rider-info{font-size:.82rem;margin-bottom:4px}
+html body .pickup-card p{color:var(--t-ink);font-size:.82rem;margin-bottom:4px}
+html body .rider-call-btn{background:var(--t-ink);border-radius:12px;padding:8px 16px;font-size:.85rem;margin-top:6px}
+html body .rider-call-btn:hover{background:var(--t-brand);transform:none}
+html body .error-box{padding:10px 14px;font-size:.85rem;border-radius:12px}
+
+html body .timeline-container{padding:14px 14px 16px;border-radius:18px;border:1.5px solid var(--t-line);box-shadow:none}
+html body .timeline-container h5{font-size:.95rem;margin-bottom:10px!important}
+html body .timeline-step{gap:12px;padding-bottom:16px}
+html body .timeline-step::before{left:17px;top:38px}
+html body .timeline-icon{width:36px;height:36px;font-size:16px;border:1.5px solid var(--t-line);background:#fff}
+html body .timeline-step.completed::before{background:var(--t-leaf,#2e7d32)}
+html body .timeline-step.completed .timeline-icon{background:var(--t-leaf,#2e7d32);border-color:var(--t-ink);box-shadow:none}
+html body .timeline-step.current .timeline-icon{background:var(--t-sun,#ffd66b);color:var(--t-ink);border-color:var(--t-ink);box-shadow:0 0 0 4px rgba(217,72,15,.16);animation:none}
+html body .timeline-content{padding-top:3px}
+html body .timeline-title{font-size:.88rem;margin-bottom:1px}
+html body .timeline-time{font-size:.72rem;margin-bottom:3px}
+html body .timeline-desc{font-size:.8rem;line-height:1.4;margin-bottom:3px}
+html body .timeline-meta{font-size:.72rem;padding:3px 9px;background:var(--t-paper,#faf5ee)}
+html body .proof-photo{max-width:150px;border-radius:12px}
+html body .empty-state{padding:30px 16px}
+html body .empty-state i{font-size:2.4rem;margin-bottom:10px}
