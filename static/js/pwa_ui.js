@@ -224,8 +224,12 @@
       if (!ptrOn || busyPtr) return;
       if ((window.scrollY || document.documentElement.scrollTop) > 0) { ptrOn = false; reset(false); return; }
       var d = e.touches[0].clientY - startY, dx = Math.abs(e.touches[0].clientX - startX);
+      if (d < -4) {                                   // ungli upar ki taraf = page neeche scroll karna hai: refresh nahi, scroll ko mat rokna
+        if (pulling) { pulling = false; armed = false; reset(false); }
+        ptrOn = false; return;
+      }
       if (!pulling) {
-        if (d < 10) return;
+        if (d < 24) return;                           // halki jhatak (10px) par scroll na roko
         if (dx > d) { ptrOn = false; return; }        // side ko scroll (carousel)
         pulling = true;
       }
