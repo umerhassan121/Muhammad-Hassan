@@ -1,0 +1,126 @@
+/* =====================================================================
+   SHOP POLISH (v10) - customer home / header / nav bar / RTL / skeleton
+   shop_theme.css ke BAAD load hoti hai (base_shop.html). Sirf yahi file badal kar look tune karein.
+   1 header brand | 2 language | 5 hero | 7 category chips | 12 tab pill | 13 trust row
+   14 skeleton | 15 Urdu RTL | 16 PWA lift
+   ===================================================================== */
+
+/* ---------- 1. Header: bada logo + ek hi jagah poora naam ---------- */
+html body .shop-brand{flex-direction:row!important;align-items:center!important;gap:10px!important;text-align:start;padding:0}
+html body .shop-brand .brand-logo-wrap{height:48px;min-width:48px;padding:3px;border-radius:14px;box-shadow:none;border:1px solid var(--t-line);background:#fff}
+html body .shop-brand .brand-logo-img{height:40px!important;max-width:120px!important;width:auto;object-fit:contain}
+html body .shop-brand .brand-monogram{width:48px;font-size:1.4rem}
+html body .shop-brand .brand-name{
+  display:block;max-width:min(42vw,170px)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:'Fraunces',Georgia,serif;font-size:1.1rem;font-weight:700;letter-spacing:0;text-transform:none;line-height:1.15;
+  background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;
+  color:var(--t-ink)!important;-webkit-text-fill-color:currentColor}
+html body .shop-brand:hover .brand-name{color:var(--t-brand)!important}
+html body .shop-navbar{border-bottom:1px solid var(--t-line);box-shadow:0 2px 10px rgba(28,25,23,.05);padding:6px 0}
+@media (max-width:575px){
+  html body .shop-brand .brand-logo-wrap{height:44px;min-width:44px}
+  html body .shop-brand .brand-logo-img{height:36px!important;max-width:96px!important}
+  html body .shop-brand .brand-monogram{width:44px}
+}
+
+/* ---------- 2. Language: ek saaf toggle (voice ki zubaan site ki zubaan se chalti hai) ---------- */
+.voice-lang-btn,[data-voice-lang-btn]{display:none!important}
+html body .shop-navbar .erp-lang-switch{gap:0!important;padding:2px;border:1.5px solid var(--t-ink);border-radius:999px;background:#fff}
+html body .shop-navbar .erp-lang-switch a{border:0!important;opacity:1!important;background:transparent!important;color:var(--t-ink)!important;
+  padding:5px 12px!important;border-radius:999px!important;font-size:.8rem!important;font-weight:600;line-height:1.3;min-height:32px;display:inline-flex;align-items:center}
+html body .shop-navbar .erp-lang-switch a[style*="font-weight:700"]{background:var(--t-ink)!important;color:#fff!important}
+
+/* ---------- 5. Hero: chhota, taake pehli screen par products nazar aayein ---------- */
+html{scroll-padding-top:calc(var(--navbar-h,64px) + 8px)}
+html body .app-header{padding:8px 16px 0!important}
+html body .app-location{margin-bottom:8px;border-width:1px;font-size:13px}
+html body .hero-eyebrow{display:none}
+html body .hero-copy{margin:0 2px 10px}
+html body .hero-copy h1{font-size:25px;line-height:1.12;margin:0 0 4px}
+html body .hero-copy p{font-size:13px;line-height:1.4;margin:0}
+html body .app-search{height:50px;border-width:1px;box-shadow:0 2px 0 var(--t-ink)}
+
+/* ---------- 7. Category chips: har category ka apna icon, horizontal scroll ---------- */
+html body .cat-grid{scroll-snap-type:x proximity;margin:12px 0 2px;padding-inline-end:40px;
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+html[dir=rtl] body .cat-grid{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent)}
+html body .cat-tile{scroll-snap-align:start;border-width:1px;min-height:48px}
+html body .cat-icon{border-width:1px}
+
+/* ---------- 12. Neeche ki bar: patli, active tab ki chhoti saaf pill (sirf icon ke peeche) ---------- */
+@media (max-width:991.98px){
+  :root{--sm-h:78px}
+  html body .sm-bar{padding:4px}
+  html body .sm-tab{min-height:52px;gap:3px;font-size:11px;padding:4px 2px;border-radius:16px}
+  html body .sm-tab.active{background:transparent;color:#fff}
+  html body .sm-tab .sm-ico{font-size:20px;padding:4px 16px;border-radius:999px;transition:background .2s,color .2s}
+  html body .sm-tab.active .sm-ico{background:var(--t-sun);color:var(--t-ink)}
+  html body .sm-tab.active .sm-lbl{color:#fff;font-weight:700}
+  html body .sm-badge{top:-3px;inset-inline-start:auto;inset-inline-end:4px;border-width:1.5px}
+}
+.sm-item[hidden]{display:none!important}
+button.sm-item{width:100%;border:0;background:none;text-align:start;font:inherit;color:inherit;cursor:pointer}
+
+/* ---------- 13. Trust row: delivery time, COD, WhatsApp ---------- */
+html body .info-strip{padding:12px 16px 2px;gap:8px}
+html body .info-chip{background:#fff!important;border:1px solid var(--t-line)!important;border-radius:999px!important;padding:8px 14px;
+  font-size:13px;font-weight:600;color:var(--t-ink)!important;white-space:nowrap;text-decoration:none;box-shadow:none!important}
+html body .info-chip i{color:var(--t-leaf)!important;font-size:16px}
+html body .info-chip.info-wa i{color:#25d366!important}
+html body a.info-chip:hover{border-color:var(--t-ink)!important}
+
+/* ---------- 14. Skeleton: image aane tak halki chamak ---------- */
+@keyframes sk-shim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.sk-on{background-image:linear-gradient(100deg,#f1e9db 30%,#fffaf1 50%,#f1e9db 70%)!important;background-size:200% 100%;animation:sk-shim 1.3s linear infinite}
+img.sk-img{opacity:0;transition:opacity .35s ease}
+img.sk-img.is-loaded{opacity:1}
+@media (prefers-reduced-motion:reduce){.sk-on{animation:none}img.sk-img{transition:none}}
+
+/* ---------- 15. Urdu: poora RTL layout + Nastaliq font ---------- */
+html[lang=ur]{--erp-rtl-font:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif}
+html[lang=ur] body *:not(.bi):not([class^="bi-"]):not([class*=" bi-"]){letter-spacing:0!important}
+html[lang=ur] body .hero-copy h1{font-size:1.65rem;line-height:1.9}
+html[lang=ur] body .hero-copy p{font-size:.95rem;line-height:1.9}
+html[lang=ur] body .shop-brand .brand-name{font-family:var(--erp-rtl-font);font-size:1.05rem}
+html[lang=ur] body .sm-lbl,html[lang=ur] body .info-chip,html[lang=ur] body .cat-name{line-height:1.9}
+html[lang=ur] body .sm-tab{font-size:12px}
+html[dir=rtl]{--t-hard:-3px 3px 0 var(--t-ink)}
+html[dir=rtl] body .promo-card .promo-emoji{right:auto;left:14px}
+html[dir=rtl] body .promo-card h3,html[dir=rtl] body .promo-card p{text-align:start}
+html[dir=rtl] body .deal-off{left:auto;right:8px}
+html[dir=rtl] body .product-price .currency{margin-right:0;margin-left:2px}
+html[dir=rtl] body .row-head .bi-chevron-right,html[dir=rtl] body .sm-go,html[dir=rtl] body .bi-arrow-right-circle-fill,html[dir=rtl] body .bi-chevron-right{transform:scaleX(-1)}
+html[dir=rtl] body .app-search .search-actions{margin-inline-start:auto}
+
+/* ---------- 16. PWA install patti neeche ki bar ke ooper ---------- */
+@media (max-width:991.98px){body.has-shop-bar{--pwa-lift:78px}}
+
+/* =====================================================================
+   v11: Quick access grid (Account sheet) | Orders live dot | Urdu tab labels
+   ===================================================================== */
+.sm-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:6px 16px 4px}
+.sm-q{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:16px;text-decoration:none;
+  background:var(--t-paper,#f6efe3);border:1px solid var(--t-line,#e9e1d4);color:var(--t-ink,#1c1917);font-weight:700;font-size:14px;line-height:1.25;
+  -webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s}
+.sm-q:hover,.sm-q:active{background:#fff;border-color:var(--t-ink,#1c1917);color:var(--t-ink,#1c1917)}
+.sm-q:focus-visible{outline:2px solid var(--t-ink,#1c1917);outline-offset:2px}
+.sm-q:last-child:nth-child(odd){grid-column:1/-1}
+.sm-qi{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;
+  background:var(--t-sun,#ffd66b);color:var(--t-ink,#1c1917)}
+.sm-qt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+html[lang=ur] body .sm-qt{overflow:visible;line-height:1.9;font-weight:400;font-size:15px}
+
+/* Orders tab: order raaste mein ho to halka sa dhadakta hara dot (icon ke upar, badge se alag kone mein) */
+.sm-live{position:absolute;top:-2px;inset-inline-start:4px;width:9px;height:9px;border-radius:50%;background:#22c55e;
+  border:1.5px solid var(--t-ink,#1c1917)}
+.sm-live::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #22c55e;opacity:0;animation:sm-live-pulse 1.8s ease-out infinite}
+@keyframes sm-live-pulse{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sm-live::after{animation:none}}
+@media (min-width:992px){.sm-live{position:static;margin-inline-start:2px;border-color:#fff}}
+
+/* Tab labels: chhoti screen par bhi poore, Urdu (Nastaliq) ke upar-neeche ke nishan kat'te nahi */
+html body .sm-lbl{font-size:11px}
+@media (max-width:359px){html body .sm-lbl{font-size:10.5px}html body .sm-tab{padding-inline:0}}
+html[lang=ur] body .sm-lbl{overflow:visible;text-overflow:clip;font-size:12px;line-height:1.9;padding-block:1px;font-weight:400!important}
+html[lang=ur] body .sm-tab{min-height:56px;gap:1px}
+html[lang=ur] body .sm-tab.active .sm-lbl{font-weight:400!important}

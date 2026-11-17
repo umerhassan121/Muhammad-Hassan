@@ -22,6 +22,8 @@
     <link rel="stylesheet" href="{% static 'css/shop_theme.css' %}?v=4">   {# Naya theme: cream + ink + tangerine, editorial layout — shop.css ke baad #}
     
     {% if request.path|slice:":13" != "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/shop_theme_pages.css' %}?v=1">{% endif %}   {# Naya theme baqi saare customer pages par (cart, checkout, product, store, auth, account…); vendor par nahi #}
+    {% if request.path|slice:":13" != "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/shop_polish.css' %}?v=1">{% endif %}   {# v10: header, hero, chips, nav pill, trust row, skeleton, Urdu RTL #}
+    {% if LANG_DIR == 'rtl' %}<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600&display=swap" rel="stylesheet">{% endif %}
     {% if request.path|slice:":13" == "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/vendor.css' %}?v=2">{% endif %}   {# Vendor ka ek style #}
     {% block extra_css %}{% endblock %}
 {% if not SHOP.shop_search_enabled %}<style>.shop-search-section,.sidebar-search-box,.app-search,form#navbarSearchForm{display:none !important}</style>{% endif %}
@@ -147,8 +149,6 @@
                            autocomplete="off">
                     
                     <div class="search-actions">
-                        <button type="button" class="voice-lang-btn" data-voice-lang-btn onclick="toggleVoiceLang()"
-                                title="Voice language: English / اردو" aria-label="Voice language">EN</button>
                         <button type="button" 
                                 class="search-action-btn mic-btn" 
                                 id="voiceSearchBtn"
@@ -1493,12 +1493,9 @@ function clearSearch() {
 let voiceRecognition = null;
 let voiceRecognitionActive = false;
 
-/* Voice language: English (en-US) ya Urdu (ur-PK). Choice browser mein yaad rehti hai; pehli dafa site ki zubaan se. */
+/* Voice language ab site ki zubaan ke saath chalti hai (alag EN/اردو button hata diya). */
 function getVoiceLang() {
-    var saved = null;
-    try { saved = localStorage.getItem('shopVoiceLang'); } catch (e) {}
-    if (saved === 'ur-PK' || saved === 'en-US') return saved;
-    return '{% if LANG_CODE == 'ur' %}ur-PK{% else %}en-US{% endif %}';
+    return '{% if LANG_CODE == 'ur' %}ur-PK{% else %}en-US{% endif %}';   /* ek hi zubaan ka option: header ka English / اردو */
 }
 function refreshVoiceLangButtons() {
     var ur = getVoiceLang() === 'ur-PK';
@@ -1693,7 +1690,7 @@ document.addEventListener('DOMContentLoaded', function() {
 {% include 'customer_portal/_push_prompt.html' %}
 {% include 'customer_portal/_native_push.html' %}   {# Vendor APK: Firebase push (browser mein kuch nahi karta) #}
 
-{% if request.path|slice:":13" != "/shop/vendor/" %}<script src="{% static 'js/shop_ux.js' %}?v=1"></script>{% endif %}   {# Step 8: internet patti, toast, spinner #}
+{% if request.path|slice:":13" != "/shop/vendor/" %}<script src="{% static 'js/shop_ux.js' %}?v=1"></script><script src="{% static 'js/shop_polish.js' %}?v=1" defer></script>{% endif %}   {# Step 8: internet patti, toast, spinner #}
 
 {% block extra_js %}{% endblock %}
 

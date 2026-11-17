@@ -78,6 +78,26 @@ def cart_count(request):
         return 0
 
 
+# Rider ne order utha liya / raaste mein hai (DeliveryInfo.status)
+ON_THE_WAY_STATUSES = ['picked_up', 'in_transit']
+
+
+def orders_on_the_way(user):
+    """True = kam az kam ek order raaste mein hai (Orders tab par live dot). Kuch bhi ghalat ho to False."""
+    try:
+        if not getattr(user, 'is_authenticated', False) or not hasattr(user, 'customer_profile'):
+            return False
+        from app.models import SaleOrder
+        return SaleOrder.objects.filter(
+            customer=user.customer_profile.customer,
+            status__in=ACTIVE_ORDER_STATUSES,
+            delivery_info__status__in=ON_THE_WAY_STATUSES,
+        ).exists()
+    except Exception:
+        logger.exception('shop_menu.orders_on_the_way')
+        return False
+
+
 def active_orders_count(user):
     """Login customer ke jari orders ki ginti (badge). Kuch bhi ghalat ho to 0."""
     try:
@@ -115,7 +135,8 @@ def build_tabs(request, flags):
                  'url': reverse('cart_view'), 'badge': cart_count(request), 'is_cart': True})
     if logged_in:
         tabs.append({'key': 'orders', 'label': 'Orders', 'icon': 'bi-receipt', 'icon_on': 'bi-receipt',
-                     'url': reverse('my_orders'), 'badge': active_orders_count(user)})
+                     'url': reverse('my_orders'), 'badge': active_orders_count(user),
+                     'live': orders_on_the_way(user)})
     elif on('order_tracking_enabled'):
         tabs.append({'key': 'orders', 'label': 'Track', 'icon': 'bi-geo-alt', 'icon_on': 'bi-geo-alt-fill',
                      'url': reverse('track_order')})

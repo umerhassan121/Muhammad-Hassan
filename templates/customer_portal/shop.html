@@ -1,6 +1,7 @@
 {% extends 'customer_portal/base_shop.html' %}
 {% load portal_i18n %}
 {% load img_tools %}
+{% load shop_ui %}
 {% load static %}
 
 {% block title %}Shop - {{ company_name }}{% endblock %}
@@ -1173,7 +1174,6 @@
             <i class="bi bi-geo-alt-fill"></i> <strong id="areaLabel">{% if delivery_area %}{{ delivery_area }}{% else %}Choose your area{% endif %}</strong> <i class="bi bi-chevron-down"></i>
         </button>
         <div class="hero-copy">
-            <span class="hero-eyebrow">{{ company_name }}</span>
             <h1>{% t "What do you <em>need</em> today?" %}</h1>
             <p>Fresh picks, honest prices &mdash; delivered to your door.</p>
         </div>
@@ -1183,7 +1183,6 @@
                 <input type="text" name="search" id="liveSearchInput" placeholder="Search products &amp; more"
                        aria-label="Search products" enterkeyhint="search" value="{{ search|default:'' }}" autocomplete="off">
                 <div class="search-actions">
-                    <button type="button" class="voice-lang-btn" data-voice-lang-btn onclick="toggleVoiceLang()" title="Voice language: English / اردو" aria-label="Voice language">EN</button>
                     <button type="button" class="search-action-btn mic-btn" id="voiceSearchBtn" onclick="toggleVoiceSearch()" aria-label="Voice Search"><i class="bi bi-mic-fill" id="micIcon"></i></button>
                     <button type="button" class="search-action-btn clear-btn {% if search %}show{% endif %}" id="clearSearchBtn" onclick="clearSearch()" aria-label="Clear"><i class="bi bi-x-lg"></i></button>
                 </div>
@@ -1242,7 +1241,7 @@
         <div class="cat-grid">
             {% for cat in categories|slice:":7" %}
             <a href="?category={{ cat.id }}#products-section" class="cat-tile c{{ forloop.counter }}">
-                <span class="cat-icon"><i class="bi {% cycle 'bi-basket2-fill' 'bi-cup-hot-fill' 'bi-bag-heart-fill' 'bi-capsule-pill' 'bi-flower1' 'bi-phone-fill' 'bi-house-heart-fill' %}"></i></span>
+                <span class="cat-icon"><i class="bi {{ cat.name|cat_icon:forloop.counter0 }}"></i></span>
                 <span class="cat-name">{{ cat.name }}</span>
             </a>
             {% endfor %}
@@ -1251,6 +1250,14 @@
                 <span class="cat-name">All Products</span>
             </a>
         </div>
+    </div>
+
+    <!-- ========== INFO STRIP ========== -->
+    <div class="info-strip">
+        <div class="info-chip"><i class="bi bi-clock-history"></i> {% if store_eta %}{{ store_eta }}{% else %}{{ delivery_settings.standard_time|default:"Fast delivery" }}{% endif %}</div>
+        {% if delivery_settings.pickup_enabled %}<div class="info-chip"><i class="bi bi-bag-check-fill"></i> Store pickup</div>{% endif %}
+        <div class="info-chip"><i class="bi bi-cash-coin"></i> Cash on delivery</div>
+        {% if company_whatsapp_url %}<a class="info-chip info-wa" href="{{ company_whatsapp_url }}?text=Hello%20{{ company_name|urlencode }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp support</a>{% endif %}
     </div>
 
     <!-- ========== PROMO CAROUSEL ========== -->
@@ -1294,12 +1301,6 @@
     </div>
     <div class="promo-dots" id="promoDots"></div>
 
-    <!-- ========== INFO STRIP ========== -->
-    <div class="info-strip">
-        <div class="info-chip"><i class="bi bi-clock-history"></i> {% if store_eta %}{{ store_eta }}{% else %}{{ delivery_settings.standard_time|default:"Fast delivery" }}{% endif %}</div>
-        {% if delivery_settings.pickup_enabled %}<div class="info-chip"><i class="bi bi-bag-check-fill"></i> Store pickup</div>{% endif %}
-        <div class="info-chip"><i class="bi bi-cash-coin"></i> Cash on delivery</div>
-    </div>
 
     {% if featured_stores %}
     <!-- ========== FEATURED STORES ========== -->
