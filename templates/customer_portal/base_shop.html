@@ -28,6 +28,7 @@
     {% block extra_css %}{% endblock %}
 {% if not SHOP.shop_search_enabled %}<style>.shop-search-section,.sidebar-search-box,.app-search,form#navbarSearchForm{display:none !important}</style>{% endif %}
 {% if not SHOP.shop_voice_search_enabled %}<style>.mic-btn,#voiceSearchBtn,.voice-indicator,.voice-lang-btn,.st-mic{display:none !important}</style>{% endif %}
+    {% if SHOP_APK_URL %}<script>window.SHOP_APK_URL = "{{ SHOP_APK_URL }}";</script>{% endif %}
     {% include "pwa/_pwa.html" %}
 </head>
 <body class="{% if SHOP_MENU_ON %}has-shop-menu{% endif %}{% if SHOP_BAR_ON %} has-shop-bar{% endif %}">
@@ -70,6 +71,19 @@
         <!-- RIGHT: Track, Chat, Voice, User, Cart -->
         <div class="navbar-right-group">
             {% include 'components/lang_switch.html' %}
+            {% if SHOP_APK_URL and request.resolver_match.url_name == 'shop_home' %}
+            <a href="{{ SHOP_APK_URL }}" class="nav-install-app" id="navInstallApp" download hidden aria-label="Install app">
+                <i class="bi bi-download" aria-hidden="true"></i><span>Install app</span>
+            </a>
+            <script>
+            (function(){
+                var b=document.getElementById('navInstallApp');
+                var android=/android/i.test(navigator.userAgent);
+                var inApp=window.matchMedia('(display-mode: standalone)').matches||/; wv\)/.test(navigator.userAgent);
+                if(b&&android&&!inApp) b.hidden=false;
+            })();
+            </script>
+            {% endif %}
             
             {% if SHOP.order_tracking_enabled %}
             <a href="{% url 'track_order' %}" class="nav-action-btn d-none d-md-inline-flex">

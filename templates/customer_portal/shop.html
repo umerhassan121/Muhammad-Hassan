@@ -8,7 +8,7 @@
 
 {% block search_section %}{% endblock %}
 
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/shop_home.css' %}?v=1">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/shop_home.css' %}?v=4">{% endblock %}
 
 {% block content %}
 
@@ -539,6 +539,34 @@
 {% endblock %}
 
 {% block extra_js %}
+<script>
+/* Info strip: sirf ek dafa halka sa scroll (hint), phir ruk jata hai. Touch par foran band. */
+(function () {
+    var s = document.querySelector('.info-strip');
+    if (!s || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var max = s.scrollWidth - s.clientWidth;
+    if (max < 24) return;                       // sab chips screen par aa gaye, hint ki zarurat nahi
+    var rtl = document.documentElement.dir === 'rtl', stop = false;
+    ['touchstart', 'mousedown', 'wheel', 'keydown'].forEach(function (ev) { s.addEventListener(ev, function () { stop = true; }, { passive: true }); });
+    function pos(p) { s.scrollLeft = (rtl ? -1 : 1) * max * p; }
+    function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+    function run(from, to, ms, done) {
+        var t0 = null;
+        function step(ts) {
+            if (stop) return;
+            if (t0 === null) t0 = ts;
+            var k = Math.min(1, (ts - t0) / ms);
+            pos(from + (to - from) * ease(k));
+            if (k < 1) requestAnimationFrame(step); else if (done) done();
+        }
+        requestAnimationFrame(step);
+    }
+    setTimeout(function () {
+        if (stop) return;
+        run(0, 1, 1800, function () { setTimeout(function () { run(1, 0, 1800); }, 700); });
+    }, 1200);
+})();
+</script>
 <script>
 /* ============================================ */
 /* ✅ FIX #4: Add to Cart WITHOUT page reload   */

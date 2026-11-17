@@ -1180,6 +1180,7 @@ urlpatterns = [
      # ---- Support & trust pages ----
      path('shop/faq/', views_info_pages.faq, name='shop_faq'),
      path('shop/help/', views_info_pages.help_center, name='shop_help'),
+     path('shop/app/download/', views_info_pages.shop_app_download, name='shop_app_download'),
      path('shop/about/', views_info_pages.about_us, name='shop_about'),
      path('shop/terms/', views_info_pages.terms, name='shop_terms'),
      path('shop/privacy/', views_info_pages.privacy, name='shop_privacy'),

@@ -54,7 +54,8 @@ class ShopPolishTests(SimpleTestCase):
         self.assertIn('Noto Nastaliq Urdu', css)
 
     def test_pwa_install_entry(self):
-        self.assertIn('data-pwa-install', _read(T / 'customer_portal' / '_shop_menu.html'))
+        self.assertNotIn('data-pwa-install', _read(T / 'customer_portal' / '_shop_menu.html'))
+        self.assertIn('navInstallApp', _read(T / 'customer_portal' / 'base_shop.html'))
         pwa = _read(T / 'pwa' / '_pwa.html')
         self.assertIn('--pwa-lift', pwa)
         self.assertNotIn('App install karein', pwa)

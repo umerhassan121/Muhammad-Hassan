@@ -117,7 +117,8 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); deferred = e;
     if (standalone()) return;
-    entries(true);   // Account sheet ka "Install app" button
+    entries(true);
+    if (window.SHOP_APK_URL) return;   // shop par APK button hai, PWA bar nahi
     if (dismissed()) return;
     var show = function () {
       bar(T.android, function () {

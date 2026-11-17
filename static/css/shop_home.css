@@ -405,3 +405,23 @@ body { background: linear-gradient(180deg, #fbf6ef 0%, #ffffff 380px); }
 .product-info .btn-cart-view, .product-info .btn-secondary[disabled] { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; font-weight: 700; }
 .app-location { min-height: 44px; }
 .info-chip { min-height: 40px; }
+
+/* Home navbar: Install app (APK download) */
+.nav-install-app { display: inline-flex; align-items: center; gap: 5px; background: #1c1917; color: #fff; border-radius: 999px; padding: 4px 11px; font-size: .78rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.nav-install-app:hover { color: #fff; }
+.nav-install-app[hidden] { display: none; }
+
+/* ===== Professional headline ===== */
+html body .hero-copy { margin: 4px 2px 14px; }
+html body .hero-copy h1 { font-size: 27px; font-weight: 700; line-height: 1.18; letter-spacing: -.3px; margin: 10px 0 6px; color: #1c1917; }
+html body .hero-copy h1 em { font-style: normal; font-weight: 800; color: #d9480f; background: none; padding: 0; text-decoration: none; white-space: nowrap; }
+html body .hero-copy h1 em::after { content: none; display: none; }
+html body .hero-copy p { font-size: 13.5px; line-height: 1.5; color: #6b6258; max-width: 440px; }
+@media (min-width: 992px) { html body .hero-copy h1 { font-size: 40px; } html body .hero-copy p { font-size: 15.5px; } }
+html[lang=ur] body .hero-copy h1 { font-size: 1.55rem; line-height: 1.9; }
+
+/* ===== Info strip: chhoti swipeable strip (ek dafa halka hint-scroll) ===== */
+html body .info-strip { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 12px 16px 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+html body .info-strip::-webkit-scrollbar { display: none; }
+html body .info-strip .info-chip { flex: 0 0 auto; background: #fff !important; border: 1px solid #eadfce !important; border-radius: 999px !important; padding: 7px 13px !important; font-size: 12px; font-weight: 600; color: #1c1917; box-shadow: 0 2px 6px rgba(28,25,23,.06); white-space: nowrap; min-height: 0; gap: 6px; }
+html body .info-strip .info-chip i { color: #d9480f !important; font-size: 14px; }
