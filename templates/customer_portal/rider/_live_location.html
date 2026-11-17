@@ -1,5 +1,5 @@
 {% comment %} Rider ka phone apni location server ko bhejta hai (sirf online + active order ke dauran).
-   Internet na ho to point IndexedDB queue mein jati hai aur wapas aane par (Background Sync / online event) bheji jati hai.
+   Internet na ho to point IndexedDB queue mein jati hai aur wapas aane par (online event) bheji jati hai.
    Battery saver: kam GPS power, kam baar bhejna, screen jagaye rakhna band. {% endcomment %}
 <script>
 (function(){
@@ -108,9 +108,6 @@
   function enqueue(ll){
     return qAdd({lat: ll[0], lng: ll[1], at: Math.round(Date.now() / 1000), url: url, csrf: csrf}).then(function(){
       chip();
-      if(navigator.serviceWorker && navigator.serviceWorker.ready){
-        navigator.serviceWorker.ready.then(function(reg){ if(reg.sync) return reg.sync.register(TAG); }).catch(noop);
-      }
     }, noop);
   }
 

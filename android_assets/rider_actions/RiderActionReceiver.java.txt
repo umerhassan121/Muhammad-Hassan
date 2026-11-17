@@ -18,7 +18,7 @@ import java.net.URL;
 
 /**
  * Notification ke Accept / Decline (vendor: Accept / Reject) button dabne par: app khole baghair server ko signed token bhejta hai
- * (POST /shop/push/action/ - wahi endpoint jo PWA ka service worker use karta hai).
+ * (POST /shop/push/action/).
  */
 public class RiderActionReceiver extends BroadcastReceiver {
     static final String BASE = "__BASE__";

@@ -5,7 +5,7 @@
 - Media ke folder, sab se bari files
 - Database ke sab se bare tables
 - Safe safai: thumbnails (khud dobara ban jate hain) aur purane logs
-Is device ka (browser/PWA) storage page ke JS se dikhta hai.
+Is device ka storage ab nahi dikhaya jata.
 """
 import heapq
 import os

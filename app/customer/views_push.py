@@ -1,4 +1,4 @@
-"""Web Push: service worker, public key, subscribe / unsubscribe (login wale users: customer, vendor, rider)."""
+"""Native app (APK) push: Firebase token register / unregister + icon badge count (login wale users: customer, vendor, rider)."""
 import json
 
 from django.http import HttpResponse, JsonResponse
@@ -6,70 +6,28 @@ from .vendor_access import get_vendor_profile
 from django.views.decorators.http import require_GET, require_POST
 
 from .. import push_service
-from ..models import FcmDevice, PushSubscription
+from ..models import FcmDevice
 
 SERVICE_WORKER_JS = r"""
-// /shop/ scope ka service worker: offline/static caching + push + badge, sab root /serviceworker.js mein hai.
-importScripts('/serviceworker.js');
-self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+// Purana service worker (PWA) hata diya gaya hai. Ye chhota script purane phones se usay khud hata deta hai
+// (saved cache saaf + unregister + page ek baar reload). Kuch mahine baad ye view aur URL bhi hata sakte hain.
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (e) {
+  e.waitUntil((async function () {
+    try { var keys = await caches.keys(); await Promise.all(keys.map(function (k) { return caches.delete(k); })); } catch (err) {}
+    try { await self.registration.unregister(); } catch (err) {}
+    try { var cs = await self.clients.matchAll({type: 'window'}); cs.forEach(function (c) { try { c.navigate(c.url); } catch (err) {} }); } catch (err) {}
+  })());
+});
 """
+
 
 @require_GET
 def push_service_worker(request):
     resp = HttpResponse(SERVICE_WORKER_JS, content_type='application/javascript')
-    resp['Service-Worker-Allowed'] = '/shop/'
+    resp['Service-Worker-Allowed'] = '/'
     resp['Cache-Control'] = 'no-cache'
     return resp
-
-
-@require_GET
-def push_public_key(request):
-    ok = push_service.is_configured() and push_service._enabled()
-    return JsonResponse({'enabled': bool(ok), 'key': push_service.public_key() if ok else ''})
-
-
-@require_POST
-def push_subscribe(request):
-    if not request.user.is_authenticated:
-        return JsonResponse({'success': False, 'message': 'Please log in.'}, status=401)
-    try:
-        data = json.loads(request.body or b'{}')
-        endpoint = str(data.get('endpoint') or '')
-        keys = data.get('keys') or {}
-        p256dh, auth = str(keys.get('p256dh') or ''), str(keys.get('auth') or '')
-    except (ValueError, AttributeError):
-        return JsonResponse({'success': False, 'message': 'Galat data.'}, status=400)
-    if not endpoint.startswith('https://') or len(endpoint) > 1000 or not p256dh or not auth \
-            or len(p256dh) > 200 or len(auth) > 100:
-        return JsonResponse({'success': False, 'message': 'Galat subscription.'}, status=400)
-
-    # Ek browser = ek endpoint: naya login ho to wo browser naye user ka ho jata ha
-    PushSubscription.objects.update_or_create(
-        endpoint_hash=PushSubscription.hash_endpoint(endpoint),
-        defaults={
-            'user': request.user, 'endpoint': endpoint, 'p256dh': p256dh, 'auth': auth,
-            'user_agent': (request.META.get('HTTP_USER_AGENT') or '')[:255],
-        },
-    )
-    return JsonResponse({'success': True})
-
-
-@require_POST
-def push_unsubscribe(request):
-    if not request.user.is_authenticated:
-        return JsonResponse({'success': False}, status=401)
-    try:
-        endpoint = str(json.loads(request.body or b'{}').get('endpoint') or '')
-    except (ValueError, AttributeError):
-        endpoint = ''
-    if endpoint:
-        PushSubscription.objects.filter(
-            user=request.user, endpoint_hash=PushSubscription.hash_endpoint(endpoint)).delete()
-    return JsonResponse({'success': True})
-
-
-# ---- Native app (Capacitor APK): Firebase token ----------------------------------------------------
-_FCM_APPS = ('rider', 'vendor', 'customer', 'admin')
 
 
 @require_POST
@@ -145,12 +103,3 @@ def _badge_count(user, portal):
         return Notification.objects.filter(user=user, is_read=False).count()     # investor + erp
     except Exception:
         return 0
-
-
-@require_GET
-def push_badge(request):
-    """JSON {count}. Page (pwa_badge.js) aur service worker (push aane par) dono ye poochte hain."""
-    portal = (request.GET.get('p') or '').strip().lower()
-    resp = JsonResponse({'count': min(_badge_count(request.user, portal), 99)})
-    resp['Cache-Control'] = 'no-store'
-    return resp

@@ -200,7 +200,7 @@ def _iter_urls(patterns, prefix=""):
 
 
 def _clean_route(route):
-    # Turn re_path patterns (like django-pwa's ^manifest\\.json$) into clean URLs: remove ^ $ and backslash escapes
+    # Turn re_path patterns (like patterns like ^page\\.json$) into clean URLs: remove ^ $ and backslash escapes
     route = route.replace("^", "").replace("$", "")
     return re.sub(r"\\(.)", r"\1", route)
 

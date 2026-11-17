@@ -161,7 +161,6 @@ INSTALLED_APPS = [
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
-    'pwa',
     'django.contrib.messages',
     'cloudinary_storage',
     'django.contrib.staticfiles',
@@ -478,25 +477,3 @@ BACKUP_KEEP = {'daily': 7, 'weekly': 4, 'monthly': 12, 'recent_hours': 24}
 BACKUP_INCLUDE_MEDIA = True       # media/ folder (logo, documents) bhi backup ho
 BACKUP_MAX_AGE_HOURS = 26         # is se purana last backup = "unhealthy"
 BACKUP_NOTIFY_EMAIL = []          # backup fail ho to email, e.g. ['owner@example.com']
-
-PWA_APP_NAME = 'Business Management System'
-PWA_APP_SHORT_NAME = 'BMS'
-PWA_APP_DESCRIPTION = "Executive & Business Management Platform"
-PWA_APP_THEME_COLOR = '#0d6efd'
-PWA_APP_BACKGROUND_COLOR = '#ffffff'
-PWA_APP_DISPLAY = 'standalone'
-PWA_APP_SCOPE = '/'
-PWA_APP_ORIENTATION = 'any'
-PWA_APP_START_URL = '/'
-PWA_APP_STATUS_BAR_COLOR = 'default'
-PWA_APP_ICONS = [
-    {'src': '/static/pwa/icons/erp-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
-    {'src': '/static/pwa/icons/erp-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
-    {'src': '/static/pwa/icons/erp-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
-]
-PWA_APP_ICONS_APPLE = [
-    {'src': '/static/pwa/icons/erp-apple.png', 'sizes': '180x180', 'type': 'image/png'},
-]
-PWA_APP_DIR = 'ltr'
-PWA_APP_LANG = 'en-US'
-PWA_SERVICE_WORKER_PATH = os.path.join(BASE_DIR, 'static', 'serviceworker.js')

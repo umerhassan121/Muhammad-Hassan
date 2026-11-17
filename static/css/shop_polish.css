@@ -2,7 +2,7 @@
    SHOP POLISH (v10) - customer home / header / nav bar / RTL / skeleton
    shop_theme.css ke BAAD load hoti hai (base_shop.html). Sirf yahi file badal kar look tune karein.
    1 header brand | 2 language | 5 hero | 7 category chips | 12 tab pill | 13 trust row
-   14 skeleton | 15 Urdu RTL | 16 PWA lift
+   14 skeleton | 15 Urdu RTL
    ===================================================================== */
 
 /* ---------- 1. Header: bada logo + ek hi jagah poora naam ---------- */
@@ -91,9 +91,6 @@ html[dir=rtl] body .deal-off{left:auto;right:8px}
 html[dir=rtl] body .product-price .currency{margin-right:0;margin-left:2px}
 html[dir=rtl] body .row-head .bi-chevron-right,html[dir=rtl] body .sm-go,html[dir=rtl] body .bi-arrow-right-circle-fill,html[dir=rtl] body .bi-chevron-right{transform:scaleX(-1)}
 html[dir=rtl] body .app-search .search-actions{margin-inline-start:auto}
-
-/* ---------- 16. PWA install patti neeche ki bar ke ooper ---------- */
-@media (max-width:991.98px){body.has-shop-bar{--pwa-lift:78px}}
 
 /* =====================================================================
    v11: Quick access grid (Account sheet) | Orders live dot | Urdu tab labels
@@ -408,7 +405,7 @@ html body .product-price-section .product-price-value .currency{color:var(--t-in
   html body .sm-badge{border-color:#fff}
 }
 
-/* ---------- 15. APK (Android WebView) / installed app scroll fix ---------- */
+/* ---------- 15. APK (Android WebView) scroll fix ---------- */
 /* Masla: shop.css mein html + body dono par overflow-x:hidden aur html{height:100%} tha, aur pichhla patch
    html/body ko overflow:auto + touch-action:pan-y bana raha tha. Android WebView / installed app mein ye
    nested scroll-container ban jate hain aur touch-scroll atak jata hai.
