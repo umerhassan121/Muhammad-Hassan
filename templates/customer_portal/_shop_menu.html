@@ -137,5 +137,21 @@
     window.addEventListener('pageshow', function (e) { if (e.persisted && isOpen()) close(); });
     window.shopMenuClose = close;
 })();
+/* Safety: APK/WebView mein back ya app-switch ke baad scroll-lock atka reh sakta hai.
+   Agar koi sheet / sidebar khula nahi, to lock hata do taake page hamesha scroll ho. */
+(function () {
+    function unlockIfIdle() {
+        var sheet = document.getElementById('smSheet');
+        var sb = document.querySelector('#adminSidebar.open');
+        if (sheet && sheet.classList.contains('open')) return;
+        if (sb) return;
+        document.body.classList.remove('sm-lock');
+        if (document.body.style.overflow === 'hidden') document.body.style.overflow = '';
+    }
+    window.addEventListener('pageshow', unlockIfIdle);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) unlockIfIdle(); });
+    window.addEventListener('focus', unlockIfIdle);
+    document.addEventListener('touchstart', unlockIfIdle, { passive: true });
+})();
 </script>
 {% endif %}
