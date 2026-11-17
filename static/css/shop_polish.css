@@ -396,3 +396,14 @@ html body .product-price-section .product-price-value .currency{color:var(--t-in
   html body .sm-sheet:not(.open){transform:translateY(calc(100% + 60px));box-shadow:none;pointer-events:none}
   html body .sm-bar{left:14px!important;right:14px!important;width:auto}
 }
+
+/* ---------- 14. Neeche ki bar: safed dock (dark footer ke saath mil nahi jati) ---------- */
+@media (max-width:991.98px){
+  html body .sm-bar{background:#fff!important;border:1.5px solid var(--t-ink,#1c1917)!important;
+    box-shadow:0 8px 24px rgba(28,25,23,.28)!important}
+  html body .sm-tab{color:#78716c}
+  html body .sm-tab.active{color:var(--t-ink,#1c1917);background:transparent}
+  html body .sm-tab.active .sm-lbl{color:var(--t-ink,#1c1917);font-weight:800}
+  html body .sm-tab.active .sm-ico{background:var(--t-sun,#ffd66b);color:var(--t-ink,#1c1917)}
+  html body .sm-badge{border-color:#fff}
+}
