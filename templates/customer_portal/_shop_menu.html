@@ -50,11 +50,6 @@
         {% endif %}
         {% endif %}
 
-        <div class="sm-title">Language</div>
-        <div class="sm-lang" data-no-i18n>
-            {% for l in LANGUAGES %}{% if l.code == 'en' or l.code == 'ur' %}<a href="{% url 'set_language' l.code %}?next={{ request.get_full_path|urlencode }}"{% if l.code == LANG_CODE %} class="on" aria-current="true"{% endif %}>{{ l.native }}</a>{% endif %}{% endfor %}
-        </div>
-
         <button type="button" class="sm-item sm-install" data-pwa-install hidden><span class="sm-ic"><i class="bi bi-download"></i></span><span class="sm-tx">Install app<small>Add to home screen</small></span></button>
 
         <div class="sm-title">Help</div>
