@@ -384,6 +384,8 @@ document.addEventListener('DOMContentLoaded', function() {
 <script>
 (function(){
     var bar=document.getElementById('pdBar'); if(!bar) return;
+    /* Bar ko <body> mein le jao: koi parent (transform/overflow) fixed bar ko tang ya dhundla na kare */
+    if(bar.parentNode!==document.body && window.matchMedia('(max-width: 991.98px)').matches){ document.body.appendChild(bar); }
     var pid=parseInt(bar.dataset.productId,10), price=parseFloat(bar.dataset.price)||0, max=parseInt(bar.dataset.max,10)||1, qty=1;
     var qEl=document.getElementById('pdQty'), tEl=document.getElementById('pdTotal'), addBtn=document.getElementById('pdAdd'),
         addTxt=document.getElementById('pdAddText'), note=document.getElementById('pdNote'), noteTxt=document.getElementById('pdNoteText');

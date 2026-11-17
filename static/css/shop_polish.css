@@ -371,3 +371,28 @@ html body .timeline-meta{font-size:.72rem;padding:3px 9px;background:var(--t-pap
 html body .proof-photo{max-width:150px;border-radius:12px}
 html body .empty-state{padding:30px 16px}
 html body .empty-state i{font-size:2.4rem;margin-bottom:10px}
+
+/* ---------- 13. Fix: product page Add to Cart bar + price box + neeche ki bar ---------- */
+/* Price box halka hai (theme), isliye label / purani qeemat gehre rang mein (pehle safed thi = nazar nahi aati thi) */
+html body .product-price-section,html body .product-price-section .product-price-label,html body .product-price-section .original-price{color:var(--t-ink,#1c1917)}
+html body .product-price-section .product-price-label{opacity:.75}
+html body .product-price-section .original-price{opacity:.7}
+html body .product-price-section .product-price-value .currency{color:var(--t-ink,#1c1917)}
+@media (max-width:991.98px){
+  /* Bar poori chauri, theek (opaque) background, dock ke bilkul ooper */
+  html body .pd-bar{left:0!important;right:0!important;width:auto!important;max-width:100vw;box-sizing:border-box;opacity:1!important;
+    background:#fff!important;border-top:1.5px solid var(--t-ink,#1c1917);border-radius:20px 20px 0 0;padding:10px 12px 12px;overflow:hidden}
+  html body.has-shop-bar .pd-bar{bottom:calc(var(--sm-h,78px) + 10px + env(safe-area-inset-bottom,0px))!important;z-index:1029}
+  html body .pd-bar .pd-actions{gap:8px;flex-wrap:nowrap;min-width:0}
+  html body .pd-bar .pd-qty{flex:0 0 auto}
+  html body .pd-bar .pd-qty button{width:38px;height:38px;font-size:18px}
+  html body .pd-bar .pd-qty span{min-width:24px}
+  html body .pd-bar .pd-add{flex:1 1 0;min-width:0;padding:10px 8px;font-size:13.5px;gap:6px;justify-content:center;overflow:hidden}
+  html body .pd-bar .pd-add>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html body .pd-bar .pd-buy{flex:0 0 44px;width:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center}
+  /* Content bar ke neeche chhup na jaye */
+  html body.has-shop-bar{padding-bottom:calc(150px + var(--sm-h,78px) + env(safe-area-inset-bottom,0px))!important}
+  /* Account sheet band ho to kabhi bhi bar ke peeche jhalak na de */
+  html body .sm-sheet:not(.open){transform:translateY(calc(100% + 60px));box-shadow:none;pointer-events:none}
+  html body .sm-bar{left:14px!important;right:14px!important;width:auto}
+}
