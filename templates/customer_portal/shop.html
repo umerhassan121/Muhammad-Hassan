@@ -540,31 +540,57 @@
 
 {% block extra_js %}
 <script>
-/* Info strip: sirf ek dafa halka sa scroll (hint), phir ruk jata hai. Touch par foran band. */
+/* Info strip: lagataar (continuous) chalti rehti hai - seamless loop.
+   Touch/mouse/focus par ruk jati hai, chhorne ke baad dobara chal parti hai.
+   Agar sab chips screen par aa jayen (desktop) to chalane ki zarurat nahi. */
 (function () {
     var s = document.querySelector('.info-strip');
-    if (!s || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-    var max = s.scrollWidth - s.clientWidth;
-    if (max < 24) return;                       // sab chips screen par aa gaye, hint ki zarurat nahi
-    var rtl = document.documentElement.dir === 'rtl', stop = false;
-    ['touchstart', 'mousedown', 'wheel', 'keydown'].forEach(function (ev) { s.addEventListener(ev, function () { stop = true; }, { passive: true }); });
-    function pos(p) { s.scrollLeft = (rtl ? -1 : 1) * max * p; }
-    function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
-    function run(from, to, ms, done) {
-        var t0 = null;
-        function step(ts) {
-            if (stop) return;
-            if (t0 === null) t0 = ts;
-            var k = Math.min(1, (ts - t0) / ms);
-            pos(from + (to - from) * ease(k));
-            if (k < 1) requestAnimationFrame(step); else if (done) done();
+    if (!s) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var orig = Array.prototype.slice.call(s.children);
+    if (!orig.length || s.scrollWidth - s.clientWidth < 8) return;
+    var rtl = getComputedStyle(s).direction === 'rtl';
+    orig.forEach(function (c) {
+        var k = c.cloneNode(true);
+        k.setAttribute('aria-hidden', 'true');
+        k.setAttribute('tabindex', '-1');
+        k.classList.add('info-clone');
+        s.appendChild(k);
+    });
+    var gap = parseFloat(getComputedStyle(s).columnGap || getComputedStyle(s).gap) || 0;
+    var loopW = function () {
+        var w = 0;
+        orig.forEach(function (c) { w += c.getBoundingClientRect().width + gap; });
+        return w;
+    };
+    var SPEED = 32;                       // px per second
+    var pos = 0, last = null, paused = false, resumeT = null;
+    function pause() { paused = true; clearTimeout(resumeT); }
+    function resume(delay) { clearTimeout(resumeT); resumeT = setTimeout(function () { pos = Math.abs(s.scrollLeft); paused = false; last = null; }, delay); }
+    ['touchstart', 'mousedown', 'wheel', 'focusin'].forEach(function (ev) { s.addEventListener(ev, pause, { passive: true }); });
+    ['touchend', 'touchcancel', 'mouseup', 'focusout'].forEach(function (ev) { s.addEventListener(ev, function () { resume(1800); }, { passive: true }); });
+    s.addEventListener('mouseenter', pause);
+    s.addEventListener('mouseleave', function () { resume(300); });
+    document.addEventListener('visibilitychange', function () { last = null; });
+    function step(ts) {
+        if (!paused && !document.hidden) {
+            if (last !== null) {
+                var w = loopW();
+                pos += SPEED * Math.min(0.1, (ts - last) / 1000);
+                if (w > 0 && pos >= w) pos -= w;
+                s.scrollLeft = rtl ? -pos : pos;
+            }
+            last = ts;
         }
         requestAnimationFrame(step);
     }
-    setTimeout(function () {
-        if (stop) return;
-        run(0, 1, 1800, function () { setTimeout(function () { run(1, 0, 1800); }, 700); });
-    }, 1200);
+    requestAnimationFrame(step);
+    /* manual swipe ke waqt loop se bahar na jaye */
+    s.addEventListener('scroll', function () {
+        if (!paused) return;
+        var w = loopW(), x = Math.abs(s.scrollLeft);
+        if (w > 0 && x >= w) s.scrollLeft = rtl ? -(x - w) : (x - w);
+    }, { passive: true });
 })();
 </script>
 <script>
