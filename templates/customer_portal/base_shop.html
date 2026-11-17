@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     
     <link rel="stylesheet" href="{% static 'css/shop.css' %}?v=3">   {# Customer ka ek style (Step 4) #}
-    <link rel="stylesheet" href="{% static 'css/shop_theme.css' %}?v=2">   {# Naya theme: cream + ink + tangerine, editorial layout — shop.css ke baad #}
+    <link rel="stylesheet" href="{% static 'css/shop_theme.css' %}?v=4">   {# Naya theme: cream + ink + tangerine, editorial layout — shop.css ke baad #}
     
     {% if request.path|slice:":13" != "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/shop_theme_pages.css' %}?v=1">{% endif %}   {# Naya theme baqi saare customer pages par (cart, checkout, product, store, auth, account…); vendor par nahi #}
     {% if request.path|slice:":13" == "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/vendor.css' %}?v=2">{% endif %}   {# Vendor ka ek style #}

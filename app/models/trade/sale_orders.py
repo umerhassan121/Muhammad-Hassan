@@ -68,6 +68,8 @@ class SaleOrder(models.Model):
     ready_at = models.DateTimeField(null=True, blank=True)
     delivery_lat = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
     delivery_lng = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    # Order ke waqt ka address (customer profile baad mein badle to bhi is order ka address wahi rahe)
+    delivery_address = models.TextField(blank=True, default='', verbose_name="Delivery Address")
     
     # ✅ NEW field: Client IP (to detect duplicates)
     client_ip = models.GenericIPAddressField(
@@ -90,6 +92,14 @@ class SaleOrder(models.Model):
     def __str__(self):
         return f"Order #{self.order_no} - {self.customer.name}"
     
+    def ship_address(self):
+        """Is order ka delivery address (purane orders: customer ka address)."""
+        return (self.delivery_address or getattr(self.customer, 'address', '') or '').strip()
+
+    def can_change_address(self):
+        """Address sirf tab badal sakta hai jab order abhi pending ho (store ne accept na kiya ho)."""
+        return self.status == 'pending'
+
     def total_amount(self):
         return sum(item.total_amt for item in self.items.all())
     

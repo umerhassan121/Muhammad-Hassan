@@ -360,11 +360,38 @@
                         <div class="text-muted small">Phone</div>
                         <div class="fw-bold">{{ order.customer.contact_number }}</div>
                     </div>
-                    {% if order.customer.address %}
+                    {% if order.ship_address %}
                     <div>
-                        <div class="text-muted small">Address</div>
-                        <div>{{ order.customer.address }}</div>
+                        <div class="text-muted small">Delivery Address</div>
+                        <div id="orderShipAddress">{{ order.ship_address }}</div>
                     </div>
+                    {% endif %}
+                    {% if order.can_change_address %}
+                    <form method="post" action="{% url 'change_order_address' order.id %}" class="mt-3" id="changeAddrForm">
+                        {% csrf_token %}
+                        <label class="form-label small fw-bold" for="newShipAddress">Address badlein (sirf is order ke liye)</label>
+                        <textarea name="address" id="newShipAddress" class="form-control" rows="2" maxlength="500" required>{{ order.ship_address }}</textarea>
+                        <input type="hidden" name="lat" id="newShipLat"><input type="hidden" name="lng" id="newShipLng">
+                        <button type="button" id="newShipPinBtn" class="btn btn-sm btn-outline-secondary mt-2">📍 Pin my current location</button>
+                        <button type="submit" class="btn btn-sm btn-primary mt-2">Address update karein</button>
+                        <div class="small mt-1" id="newShipPinMsg"></div>
+                        <script>
+                        (function(){
+                          var b=document.getElementById('newShipPinBtn'),m=document.getElementById('newShipPinMsg');
+                          if(!b)return;
+                          b.addEventListener('click',function(){
+                            if(!navigator.geolocation){m.textContent='Browser location support nahi karta';return;}
+                            m.textContent='Location le raha hoon...';
+                            navigator.geolocation.getCurrentPosition(function(p){
+                              document.getElementById('newShipLat').value=p.coords.latitude;
+                              document.getElementById('newShipLng').value=p.coords.longitude;
+                              m.textContent='✅ Pin lag gaya. Ab "Address update karein" dabayen.';
+                            },function(){m.textContent='❌ Location ki ijazat dein';},{enableHighAccuracy:true,timeout:20000});
+                          });
+                        })();
+                        </script>
+                        <div class="text-muted small mt-1">Store accept karne ke baad address nahi badal sakta. Door ke area mein jane par delivery fee badal sakti hai.</div>
+                    </form>
                     {% endif %}
                 </div>
             </div>

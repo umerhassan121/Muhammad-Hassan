@@ -146,7 +146,7 @@
   <form method="get" id="stForm">
 
     <div class="st-hero">
-      <a href="{% url 'shop_home' %}?pick_area=1" class="st-area"><i class="bi bi-geo-alt-fill"></i> Deliver to <strong>{% if delivery_area %}{{ delivery_area }}{% else %}Select location{% endif %}</strong> <i class="bi bi-chevron-down"></i></a>
+      <a href="{% url 'shop_home' %}?pick_area=1" class="st-area"><i class="bi bi-geo-alt-fill"></i> <strong>{% if delivery_area %}{{ delivery_area }}{% else %}Choose your area{% endif %}</strong> <i class="bi bi-chevron-down"></i></a>
       <h1><i class="bi bi-shop"></i> Order from your favourite stores</h1>
       <p>Fast delivery from local stores near you</p>
       <div class="st-search">

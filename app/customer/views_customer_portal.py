@@ -57,6 +57,7 @@ from ..decorators import customer_login_required
 from ..security.security_utils import safe_error
 from . import store_orders
 from . import drop_pin
+from . import address_change
 from . import cart_options
 from .voice_terms import q_any
 from . import offers
@@ -1755,6 +1756,7 @@ def place_order(request):
             ),
             **offers.order_fields(summary),
             **drop_pin.order_fields(request.session),
+            delivery_address=(getattr(customer, 'address', '') or '').strip(),
             advance_payment=delivery_charges,  # Delivery charges as advance
             created_by=request.user if request.user.is_authenticated else None,
         )
@@ -2267,6 +2269,64 @@ def order_success_page(request, order_id):
         'page_title': f'Order #{order.order_no} Placed!',
     }
     return render(request, 'customer_portal/order_success_auto.html', context)
+
+
+# ============================================
+# CHANGE ADDRESS OF ONE ORDER (sirf pending order)
+# ============================================
+
+@customer_login_required
+@require_POST
+def change_order_address(request, order_id):
+    """Customer apne pending order ka address badle (profile ka address nahi badalta).
+    Store accept kar le to nahi badal sakta."""
+    if not hasattr(request.user, 'customer_profile'):
+        messages.error(request, 'Access denied')
+        return redirect('shop_home')
+    customer = request.user.customer_profile.customer
+    order = get_object_or_404(SaleOrder, id=order_id, customer=customer)
+
+    new_addr = ' '.join((request.POST.get('address') or '').split())[:500]
+    if not new_addr:
+        messages.error(request, 'Address likhna zaroori hai.')
+        return redirect('order_detail_customer', order_id=order.id)
+
+    with transaction.atomic():
+        order = SaleOrder.objects.select_for_update().get(pk=order.pk)
+        if not order.can_change_address():
+            messages.error(request, 'Store order accept kar chuka hai, ab address nahi badal sakta. Store se rabta karein.')
+            return redirect('order_detail_customer', order_id=order.id)
+        old_addr = order.ship_address()
+        fee_msg = ''
+        from .views_live_tracking import parse_coords
+        coords = parse_coords(request.POST.get('lat'), request.POST.get('lng'))
+        if new_addr != old_addr or coords:
+            old_fee = Decimal(order.delivery_fee or 0)
+            dist_fee, dist_err = address_change.distance_plan(order, new_addr, coords)
+            if dist_err:
+                messages.error(request, dist_err)
+                return redirect('order_detail_customer', order_id=order.id)
+            if dist_fee is not None:
+                new_fee, fee_changed = dist_fee, dist_fee != old_fee
+            else:
+                new_fee, fee_changed = address_change.fee_for_change(order, old_addr, new_addr)
+            order.delivery_address = new_addr
+            # Naya pin mila to wahi, warna purana pin naye address ka nahi raha
+            order.delivery_lat, order.delivery_lng = (coords if coords else (None, None))
+            fields = ['delivery_address', 'delivery_lat', 'delivery_lng', 'notes', 'updated_at']
+            if fee_changed:
+                if Decimal(order.advance_payment or 0) == old_fee:      # advance = delivery charges
+                    order.advance_payment = new_fee
+                    fields.append('advance_payment')
+                order.delivery_fee = new_fee
+                fields.append('delivery_fee')
+                fee_msg = f' Delivery fee Rs. {old_fee:,.0f} se Rs. {new_fee:,.0f} ho gayi.'
+            order.notes = (order.notes or '') + address_change.note_line(
+                old_addr, new_addr, old_fee, new_fee, now().strftime('%d %b %H:%M'))
+            order.save(update_fields=fields)
+            address_change.notify_vendor(order, old_addr, new_addr, old_fee, new_fee)
+    messages.success(request, '✅ Is order ka address update ho gaya.' + fee_msg)
+    return redirect('order_detail_customer', order_id=order.id)
 
 
 # ============================================

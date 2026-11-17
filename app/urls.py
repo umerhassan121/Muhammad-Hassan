@@ -1349,6 +1349,7 @@ urlpatterns = [
     path('shop/api/otp-remaining/', views_customer_portal.get_otp_remaining_api, name='get_otp_remaining_api'),
     path('shop/buy-now/<int:product_id>/', views_customer_portal.buy_now, name='buy_now'),
     path('shop/update-address/', views_customer_portal.update_delivery_address, name='update_delivery_address'),
+    path('shop/order/<int:order_id>/address/', views_customer_portal.change_order_address, name='change_order_address'),
     path('shop/order-chat/unread/', views_order_chat.order_chat_unread, name='order_chat_unread'),
     path('shop/order-chat/<int:order_id>/<str:channel>/messages/', views_order_chat.order_chat_messages, name='order_chat_messages'),
     path('shop/order-chat/<int:order_id>/<str:channel>/send/', views_order_chat.order_chat_send, name='order_chat_send'),

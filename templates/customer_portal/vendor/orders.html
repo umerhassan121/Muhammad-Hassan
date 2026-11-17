@@ -115,11 +115,12 @@
 
         {% if SHOP.shop_order_chat_enabled and o.status != 'cancelled' %}<div class="mb-2"><button type="button" class="btn btn-sm btn-outline-primary"
             onclick="OrderChat.open({{ o.id }}, 'vendor')">💬 {% if LANG_CODE == 'ur' %}گاہک سے بات{% else %}Chat with customer{% endif %}<span class="oc-badge" data-chat-badge="{{ o.id }}" data-chat-channel="vendor"></span></button></div>{% endif %}
+        {% if o.notes and 'ADDRESS CHANGED' in o.notes %}<div class="vo-note info">📍 Customer ne address badla hai — naya address neeche dekhein.</div>{% endif %}
         <div class="vo-cust">
             <b><i class="bi bi-person"></i> {{ o.customer.name }}</b>
             {% if o.customer.contact_number %} &middot; {% if row.show_contact %}{{ o.customer.contact_number }}{% else %}{{ o.customer.contact_number|mask_phone }}{% endif %}{% endif %}
-            {% if o.customer.address %}
-                {% if row.show_address %}<br><i class="bi bi-geo-alt"></i> {{ o.customer.address }}
+            {% if o.ship_address %}
+                {% if row.show_address %}<br><i class="bi bi-geo-alt"></i> {{ o.ship_address }}
                 {% else %}<br><i class="bi bi-shield-lock"></i> <small class="text-muted">Address hidden for privacy</small>{% endif %}
             {% endif %}
         </div>

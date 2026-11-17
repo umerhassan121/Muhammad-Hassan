@@ -271,3 +271,107 @@ html body .product-card,html body .cat-tile,html body .stl,html body .promo-card
   html body .app-search{max-width:680px}
 }
 @media (max-width:575px){html body .hero-copy h1{font-size:31px}}
+
+/* =====================================================================
+   v2.1 — Store tile + "Trending / Favourites" cards ka naya design
+   Store: lamba cover, ink border, chhote chips (time / fee / rating), neeche dashed "Min order" patti.
+   Trending: square photo (poori dikhti hai, kategi nahi), 2-line naam, store ka naam chip, price bold.
+   ===================================================================== */
+html body .store-track{gap:14px;padding:6px 16px 18px}
+html body .store-track .stl{flex:0 0 min(80%,300px)}
+html body .stl{border:1.5px solid var(--t-ink);border-radius:22px;box-shadow:var(--t-hard);background:#fff}
+html body .stl:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--t-ink)}
+html body .stl-cover{height:124px;border-bottom:1.5px solid var(--t-ink);background-size:cover;background-position:center}
+html body .stl-cover::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(transparent,rgba(28,25,23,.28));pointer-events:none}
+html body .stl-logo{left:14px;bottom:-26px;width:56px;height:56px;border-radius:50%;background:#fff;z-index:2;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem}
+html body .stl-logo img{border-radius:50%}
+html body .stl-flag{top:10px;left:10px;border:1.5px solid var(--t-ink);font-size:.7rem;z-index:2}
+html body .stl-free{background:var(--t-leaf)}
+html body .stl-busy{background:var(--t-sun);color:var(--t-ink)}
+html body .stl-closed{background:var(--t-ink)}
+html body .stl .stl-fav i{border:1.5px solid var(--t-ink);background:#fff}
+html body .stl-body{padding:36px 16px 14px}
+html body .stl-name{font-size:1.2rem;font-weight:700;color:var(--t-ink)}
+html body .stl-tags{margin-top:3px;font-size:.82rem;color:var(--t-mut)}
+html body .stl-spons{background:var(--t-sun);color:var(--t-ink);border:1px solid var(--t-ink)}
+html body .stl-meta{gap:6px;margin-top:12px}
+html body .stl-meta>span{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1.5px solid var(--t-line);border-radius:999px;background:#fff;
+  font-size:.78rem;font-weight:700;color:var(--t-ink);white-space:nowrap}
+html body .stl-meta>span i{color:var(--t-mut)}
+html body .stl-meta .stl-rate{background:var(--t-sun);border-color:var(--t-ink);color:var(--t-ink)}
+html body .stl-meta .stl-rate i{color:var(--t-ink)}
+html body .stl-meta .stl-new{background:var(--t-soft);border-color:var(--t-brand);color:var(--t-brand-d)}
+html body .stl-meta .stl-ok{color:var(--t-leaf)}
+html body .stl-meta>span:has(.bi-basket){flex:1 0 100%;justify-content:flex-start;border:0;border-top:1.5px dashed var(--t-line);border-radius:0;
+  padding:9px 0 0;margin-top:4px;color:var(--t-mut);font-weight:600;background:none}
+html body .stl-meta .stl-bad{border-color:#b91c1c;color:#b91c1c}
+html body .store-more{flex:0 0 130px;border-radius:22px;background:var(--t-sun);border:1.5px solid var(--t-ink);box-shadow:var(--t-hard);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--t-ink);text-decoration:none}
+html body .store-more i{font-size:2rem}
+
+/* ---- Trending / Favourites ---- */
+html body .reco-track{gap:14px;padding:6px 16px 18px}
+html body .reco-card,html body .stl,html body .store-more{text-decoration:none}
+html body .reco-card{flex:0 0 168px;border:1.5px solid var(--t-ink);border-radius:20px;box-shadow:var(--t-hard);background:#fff;overflow:hidden;
+  transition:transform .15s,box-shadow .15s}
+html body .reco-card:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--t-ink)}
+html body .reco-img{height:auto;aspect-ratio:1/1;background-color:var(--t-paper);background-size:contain;background-repeat:no-repeat;background-position:center;
+  border-bottom:1.5px solid var(--t-ink)}
+html body .reco-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+html body .reco-name{font-size:.92rem;font-weight:700;line-height:1.25;color:var(--t-ink);max-height:none;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html body .reco-sub{display:inline-block;align-self:flex-start;max-width:100%;padding:2px 9px;border-radius:999px;background:var(--t-paper);
+  border:1px solid var(--t-line);font-size:.72rem;font-weight:700;color:var(--t-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .reco-price{margin-top:2px;font-size:1.05rem;font-weight:800;color:var(--t-ink)}
+html body .reco-again{border-radius:20px}
+
+/* =====================================================================
+   v2.2 — Hot deals + All products ka naya design
+   Deals: bara photo (poora dikhta), sticker "% OFF", price ink + purani price katti hui.
+   Products: ink border, square photo, 2-line naam, bold price, ink "Add" + sun "Buy" button.
+   ===================================================================== */
+html body .deal-track{gap:14px;padding:6px 16px 18px}
+html body .deal-card{flex:0 0 164px;padding:0;border:1.5px solid var(--t-ink);border-radius:20px;background:#fff;box-shadow:var(--t-hard);
+  overflow:hidden;text-decoration:none;color:var(--t-ink);transition:transform .15s,box-shadow .15s}
+html body .deal-card:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--t-ink);color:var(--t-ink)}
+html body .deal-img{height:auto;aspect-ratio:1/1;border-radius:0;border-bottom:1.5px solid var(--t-ink);background:var(--t-paper);padding:10px;box-sizing:border-box}
+html body .deal-img img{object-fit:contain;mix-blend-mode:multiply;border-radius:0}
+html body .deal-off{left:8px;top:8px;background:var(--t-brand);color:#fff;border:1.5px solid var(--t-ink);border-radius:8px;
+  box-shadow:2px 2px 0 var(--t-ink);transform:rotate(-4deg);font-size:11px;font-weight:800}
+html body .deal-name{margin:10px 12px 2px;font-size:.9rem;font-weight:700;line-height:1.25;color:var(--t-ink);
+  -webkit-line-clamp:2;min-height:2.5em}
+html body .deal-price{margin:0 12px 12px;font-size:1.05rem;font-weight:800;color:var(--t-ink)}
+html body .deal-price s{color:#a8a29e;font-size:.8rem;font-weight:600}
+
+html body .products-grid{gap:12px;padding:6px 14px 0}
+html body .product-card{border:1.5px solid var(--t-ink);border-radius:20px;background:#fff;box-shadow:none;overflow:hidden;
+  transition:transform .15s,box-shadow .15s}
+html body .product-card:hover{transform:translate(-2px,-2px);box-shadow:var(--t-hard)}
+html body .product-card.has-cart-item{border-color:var(--t-leaf);box-shadow:3px 3px 0 var(--t-leaf)}
+html body .product-image{position:relative;height:auto;aspect-ratio:1/1;padding:0;background:var(--t-paper);border-bottom:1.5px solid var(--t-ink);border-radius:0}
+html body .product-image-static{position:absolute;inset:0;padding:10px;box-sizing:border-box}
+html body .product-image img{max-width:100%;max-height:100%;object-fit:contain;filter:none;mix-blend-mode:multiply;border-radius:0;background:transparent}
+html body .discount-badge{top:8px;left:8px;transform:rotate(-4deg);z-index:3;padding:3px 8px;border-radius:8px;line-height:1.1}
+html body .product-info-strip{padding:8px 12px 0!important;background:none;gap:4px;display:flex;flex-wrap:wrap}
+html body .strip-badge{border:1.5px solid var(--t-ink)!important;border-radius:999px!important;font-size:.68rem;font-weight:800;padding:2px 8px}
+html body .strip-badge.badge-low{background:var(--t-sun);color:var(--t-ink)}
+html body .strip-badge.badge-out{background:#fee2e2;color:#991b1b}
+html body .product-info{padding:8px 12px 12px!important}
+html body .products-grid .product-name{font-size:.9rem;font-weight:700;line-height:1.25;margin-bottom:4px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em!important}
+html body .product-price-wrapper{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;padding-top:2px;margin-bottom:8px}
+html body .product-price{font-size:1.15rem;font-weight:800;color:var(--t-ink)}
+html body .product-price .currency{font-size:.78rem;font-weight:700;color:var(--t-mut);margin-right:2px}
+html body .original-price-strike{font-size:.78rem;text-decoration:line-through;color:#a8a29e}
+html body .price-unavailable{font-size:.8rem;color:var(--t-mut)}
+html body .product-action-buttons{display:flex;gap:8px}
+html body .product-action-buttons .btn.btn-add-cart{flex:1 1 auto;min-height:44px;border-radius:14px;background:var(--t-ink);color:#fff;
+  border:1.5px solid var(--t-ink)!important;box-shadow:none!important;outline:0;font-weight:800}
+html body .product-action-buttons .btn.btn-add-cart:hover{background:var(--t-brand);border-color:var(--t-brand)!important}
+html body .product-action-buttons .btn.btn-buy-icon{flex:0 0 44px;width:44px;min-height:44px;border-radius:14px;background:var(--t-sun);
+  color:var(--t-ink);border:1.5px solid var(--t-ink);box-shadow:none}
+html body .product-action-buttons .btn.btn-buy-icon:hover{background:var(--t-brand);color:#fff}
+html body .product-info .btn-cart-view{border-radius:14px;background:#dcfce7;border:1.5px solid var(--t-leaf);color:#166534;font-weight:800}
+html body .product-info .btn-secondary[disabled]{border-radius:14px;background:#e7e5e4;border:1.5px solid #d6d3d1;color:#78716c}
+@media (min-width:768px){html body .products-grid{gap:18px;padding:6px 20px 0}}

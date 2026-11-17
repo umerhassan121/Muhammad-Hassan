@@ -1170,11 +1170,11 @@
     <!-- ========== APP HEADER ========== -->
     <div class="app-header">
         <button type="button" class="app-location" id="areaOpen" aria-haspopup="dialog">
-            <i class="bi bi-geo-alt-fill"></i> Deliver to <strong id="areaLabel">{% if delivery_area %}{{ delivery_area }}{% else %}Select location{% endif %}</strong> <i class="bi bi-chevron-down"></i>
+            <i class="bi bi-geo-alt-fill"></i> <strong id="areaLabel">{% if delivery_area %}{{ delivery_area }}{% else %}Choose your area{% endif %}</strong> <i class="bi bi-chevron-down"></i>
         </button>
         <div class="hero-copy">
             <span class="hero-eyebrow">{{ company_name }}</span>
-            <h1>What are you <em>craving</em> today?</h1>
+            <h1>{% t "What do you <em>need</em> today?" %}</h1>
             <p>Fresh picks, honest prices &mdash; delivered to your door.</p>
         </div>
         <form action="{% url 'shop_home' %}" method="GET" id="navbarSearchForm" role="search">
@@ -1530,15 +1530,15 @@
                 <div class="product-price-wrapper">
                     {% if product.price and product.price > 0 %}
                     <div class="product-price">
-                        <span class="currency">Rs.</span>
-                        {{ product.price|floatformat:2 }}
+                        <span class="currency">Rs</span>
+                        {{ product.price|floatformat:"-2" }}
                     </div>
                     {% else %}
                     <div class="price-unavailable">Price not set</div>
                     {% endif %}
                     {% if product.has_discount and product.original_price and product.original_price > product.price %}
                     <div class="original-price-strike">
-                        Rs. {{ product.original_price|floatformat:2 }}
+                        Rs {{ product.original_price|floatformat:"-2" }}
                     </div>
                     {% endif %}
                 </div>
@@ -1705,7 +1705,7 @@
 <div class="area-overlay" id="areaOverlay" role="dialog" aria-modal="true" aria-labelledby="areaTitle">
     <div class="area-sheet">
         {% csrf_token %}
-        <h3 id="areaTitle">Deliver to</h3>
+        <h3 id="areaTitle">Your area</h3>
         <p>Choose your city or type an area (e.g. "Gulberg, Lahore").</p>
         {% if delivery_cities %}
         <div class="area-chips" id="areaChips">
@@ -2016,7 +2016,7 @@ function getCookie(name) {
         fetch('{% url "set_delivery_area" %}',{method:'POST',headers:{'X-CSRFToken':token(),'Content-Type':'application/x-www-form-urlencoded'},body:body})
           .then(function(r){return r.json();})
           .then(function(d){
-              if(d.success){ label.textContent=d.area||'Select location'; close(); }
+              if(d.success){ label.textContent=d.area||'Choose your area'; close(); }
               else shopUx.error('{% t "Could not save your location. Please try again." %}');
           }).catch(function(){ shopUx.netError(); });
     }
