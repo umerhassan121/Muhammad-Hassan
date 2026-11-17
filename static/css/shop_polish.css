@@ -407,3 +407,10 @@ html body .product-price-section .product-price-value .currency{color:var(--t-in
   html body .sm-tab.active .sm-ico{background:var(--t-sun,#ffd66b);color:var(--t-ink,#1c1917)}
   html body .sm-badge{border-color:#fff}
 }
+
+/* ---------- 15. APK (Android WebView) scroll fix ---------- */
+/* shop.css mein html aur body dono par overflow-x:hidden + html{height:100%} hai.
+   Kuch Android WebView versions mein is se touch-scroll atak jata hai (Chrome mein theek rehta hai).
+   Ab sirf body par overflow-x rakha hai (wo viewport par lagta hai), html par nahi. */
+html{height:auto!important;min-height:100%;overflow-x:visible!important;overflow-y:auto!important}
+html body{overflow-x:hidden;overflow-y:visible;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
