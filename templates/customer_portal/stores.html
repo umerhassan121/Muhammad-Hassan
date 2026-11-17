@@ -309,4 +309,38 @@
     box.appendChild(c);
   })();
 </script>
+<script>
+/* Filter strip (Open now / Free delivery / Deals ...): khud aaram se aage-peeche chalti rehti hai.
+   Touch/mouse/focus par ruk jati hai, chhorne ke baad dobara chalti hai. Chips duplicate nahi hote (form safe). */
+(function () {
+    var s = document.querySelector('.st-pills');
+    if (!s || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var rtl = getComputedStyle(s).direction === 'rtl';
+    var pos = 0, dir = 1, last = null, hold = 0, paused = false, t = null, SPEED = 28;
+    function pause() { paused = true; clearTimeout(t); }
+    function resume(d) { clearTimeout(t); t = setTimeout(function () { pos = Math.abs(s.scrollLeft); last = null; paused = false; }, d); }
+    ['touchstart', 'mousedown', 'wheel', 'focusin'].forEach(function (e) { s.addEventListener(e, pause, { passive: true }); });
+    ['touchend', 'touchcancel', 'mouseup', 'focusout'].forEach(function (e) { s.addEventListener(e, function () { resume(2500); }, { passive: true }); });
+    s.addEventListener('mouseenter', pause);
+    s.addEventListener('mouseleave', function () { resume(400); });
+    function step(ts) {
+        if (!paused && !document.hidden) {
+            var max = s.scrollWidth - s.clientWidth;
+            if (max > 8 && last !== null) {
+                var dt = Math.min(0.1, (ts - last) / 1000);
+                if (hold > 0) { hold -= dt; }
+                else {
+                    pos += dir * SPEED * dt;
+                    if (pos >= max) { pos = max; dir = -1; hold = 0.8; }
+                    else if (pos <= 0) { pos = 0; dir = 1; hold = 0.8; }
+                    s.scrollLeft = rtl ? -pos : pos;
+                }
+            }
+            last = ts;
+        } else { last = null; }
+        requestAnimationFrame(step);
+    }
+    setTimeout(function () { requestAnimationFrame(step); }, 1000);
+})();
+</script>
 {% endblock %}
