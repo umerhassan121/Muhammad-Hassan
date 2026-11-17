@@ -408,9 +408,18 @@ html body .product-price-section .product-price-value .currency{color:var(--t-in
   html body .sm-badge{border-color:#fff}
 }
 
-/* ---------- 15. APK (Android WebView) scroll fix ---------- */
-/* shop.css mein html aur body dono par overflow-x:hidden + html{height:100%} hai.
-   Kuch Android WebView versions mein is se touch-scroll atak jata hai (Chrome mein theek rehta hai).
-   Ab sirf body par overflow-x rakha hai (wo viewport par lagta hai), html par nahi. */
-html{height:auto!important;min-height:100%;overflow-x:visible!important;overflow-y:auto!important}
-html body{overflow-x:hidden;overflow-y:visible;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
+/* ---------- 15. APK (Android WebView) / installed app scroll fix ---------- */
+/* Masla: shop.css mein html + body dono par overflow-x:hidden aur html{height:100%} tha, aur pichhla patch
+   html/body ko overflow:auto + touch-action:pan-y bana raha tha. Android WebView / installed app mein ye
+   nested scroll-container ban jate hain aur touch-scroll atak jata hai.
+   Ab: html aur body overflow:visible (sirf viewport scroll karta hai), side ka overflow body par
+   overflow-x:clip se roka jata hai (clip scroll-container nahi banata). touch-action default (auto) hai,
+   taake neeche scroll + carousel ki side swipe dono chalen. */
+html{height:auto!important;min-height:100%;overflow:visible!important}
+html body{overflow:visible!important;overflow-x:clip!important;touch-action:auto!important;-webkit-overflow-scrolling:touch}
+@supports not (overflow-x:clip){ html body{overflow-x:hidden!important;overflow-y:visible!important} }
+/* Menu / sidebar khula ho tabhi page lock ho */
+html body.sm-lock{overflow:hidden!important}
+
+/* Double-tap zoom band, normal tap/scroll/swipe chalte rahen */
+html body{touch-action:manipulation!important}

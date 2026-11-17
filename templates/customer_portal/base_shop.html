@@ -6,7 +6,7 @@
 <html lang="{{ LANG_CODE|default:'en' }}" dir="{{ LANG_DIR|default:'ltr' }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0{% if SHOP_MENU_ON %}, viewport-fit=cover{% endif %}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no{% if SHOP_MENU_ON %}, viewport-fit=cover{% endif %}">
     <meta name="description" content="{% block meta_description %}{{ company_name }} - Quality products, best prices, fast delivery.{% endblock %}">
     <title>{% block title %}{{ company_name }}{% endblock %}</title>
     {% if company_logo %}<link rel="icon" href="{{ company_logo }}">{% endif %}
@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="{% static 'css/shop_theme.css' %}?v=5">   {# Naya theme: cream + ink + tangerine, editorial layout — shop.css ke baad #}
     
     {% if request.path|slice:":13" != "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/shop_theme_pages.css' %}?v=1">{% endif %}   {# Naya theme baqi saare customer pages par (cart, checkout, product, store, auth, account…); vendor par nahi #}
-    {% if request.path|slice:":13" != "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/shop_polish.css' %}?v=9">{% endif %}   {# v10: header, hero, chips, nav pill, trust row, skeleton, Urdu RTL #}
+    {% if request.path|slice:":13" != "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/shop_polish.css' %}?v=12">{% endif %}   {# v10: header, hero, chips, nav pill, trust row, skeleton, Urdu RTL #}
     {% if LANG_DIR == 'rtl' %}<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600&display=swap" rel="stylesheet">{% endif %}
     {% if request.path|slice:":13" == "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/vendor.css' %}?v=2">{% endif %}   {# Vendor ka ek style #}
     {% block extra_css %}{% endblock %}
