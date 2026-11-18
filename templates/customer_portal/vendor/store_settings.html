@@ -91,7 +91,9 @@
         <label style="display:flex;gap:8px;align-items:center;font-weight:700;"><input type="checkbox" name="auto_accept" value="1" {% if profile.auto_accept %}checked{% endif %}> Auto-accept new orders</label>
         <div class="ss-row" style="margin-top:8px;">
           <div class="ss-group"><label>Prep time shown to customer (minutes)</label><input type="number" name="auto_accept_prep_minutes" min="1" max="600" value="{{ profile.auto_accept_prep_minutes }}"></div>
+          <div class="ss-group"><label>Pickup ready time (minutes)</label><input type="number" name="pickup_prep_minutes" min="1" max="600" placeholder="{{ profile.auto_accept_prep_minutes }}" value="{{ profile.pickup_prep_minutes|default_if_none:'' }}"></div>
         </div>
+        <div class="ss-help">Pickup ready time: when a customer chooses Pickup, they see "Ready for pickup in about N min". Leave empty to use the prep time above.</div>
         <div class="ss-help">OFF: a loud ringtone plays on the Orders page until you Accept or Reject each new order. ON: orders are accepted automatically and the customer gets the ETA. Stock is still checked at checkout.</div>
 
         <div class="ss-sec">Stock</div>

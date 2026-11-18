@@ -86,6 +86,23 @@
     </div>
     {% endif %}
 
+    {% if pickup_info %}
+    <div class="alert alert-success border mb-3">
+        <b>🚶 Pickup order — collect it from the store</b>
+        <div class="small mt-1">🏪 <b>{{ pickup_info.store }}</b></div>
+        {% if pickup_info.address %}<div class="small">📍 {{ pickup_info.address }}</div>{% endif %}
+        {% if pickup_info.map_url %}<a class="btn btn-sm btn-outline-success mt-2" href="{{ pickup_info.map_url }}" target="_blank" rel="noopener"><i class="bi bi-geo-alt-fill"></i> Directions</a>{% endif %}
+        {% if pickup_info.phone %}<a class="btn btn-sm btn-outline-secondary mt-2" href="tel:{{ pickup_info.phone }}"><i class="bi bi-telephone"></i> Call store</a>{% endif %}
+        {% if pickup_info.code %}
+        <div class="mt-3">
+            🔑 Your pickup code:
+            <b style="font-size:1.6em;letter-spacing:4px;">{{ pickup_info.code }}</b>
+            <div class="small text-muted">Show this code at the store when you collect your order.{% if not pickup_info.ready %} Please go only after the store marks the order Ready.{% endif %}</div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
     {% if store_rejected %}
     <div class="card border-danger shadow-sm mb-4">
         <div class="card-body">

@@ -85,6 +85,7 @@ DEFAULT_DELIVERY = {
     'free_enabled': True,
     'express_enabled': True,
     'pickup_enabled': True,
+    'pickup_time': '2-4 hours',
     'standard_time': '2-4 working days',
     'express_time': 'Same day (within city)',
     'city_charges': {
@@ -122,6 +123,7 @@ def get_delivery_settings():
                     'free_enabled': db_settings.free_delivery_enabled,
                     'express_enabled': db_settings.express_delivery_enabled,
                     'pickup_enabled': db_settings.store_pickup_enabled,
+                    'pickup_time': (db_settings.pickup_time or '').strip() or '2-4 hours',
                     'standard_time': db_settings.standard_delivery_time,
                     'express_time': db_settings.express_delivery_time,
                     'city_charges': db_settings.city_charges or DEFAULT_DELIVERY['city_charges'],
@@ -224,7 +226,7 @@ def calculate_delivery_charges(subtotal, customer=None, delivery_type='standard'
         return {
             'charges': Decimal('0.00'),
             'type': 'pickup',
-            'time_estimate': 'Ready for pickup in 2-4 hours',
+            'time_estimate': f"Ready for pickup in {(settings.get('pickup_time') or '2-4 hours')}",
             'message': '🏪 Store pickup',
             'is_free': True,
         }
@@ -1865,6 +1867,7 @@ def place_order(request):
             advance_payment=delivery_charges,  # Delivery charges as advance
             created_by=request.user if request.user.is_authenticated else None,
         )
+        store_orders.mark_customer_pickup(order, delivery_type, request.user)   # Pickup: rider dispatch mein nahi jata
         
         total_amount = Decimal('0.00')
         order_summary = []
@@ -2179,6 +2182,30 @@ def _tip_ctx(order, customer, rider_di):
     return out
 
 
+def _customer_pickup_info(order):
+    """Customer-pickup order ho to store ka address, map link aur 4 digit code (nahi to None)."""
+    try:
+        if not order.vendor_id or not store_orders.is_customer_pickup(order):
+            return None
+        from . import pickup_code, dispatch
+        prof = getattr(order.vendor, 'portal_profile', None)
+        lat, lng = dispatch._store_coords(order)
+        show_code = order.status in ('confirmed', 'processing', 'ready')
+        return {
+            'store': store_orders.store_name(order.vendor_id),
+            'address': (getattr(prof, 'address', '') or getattr(order.vendor, 'address', '') or '').strip(),
+            'phone': getattr(prof, 'phone', '') or '',
+            'map_url': (f'https://www.google.com/maps/dir/?api=1&destination={lat},{lng}'
+                        if lat is not None and lng is not None else ''),
+            'code': pickup_code.customer_code_for(order) if show_code else '',
+            'ready': order.status == 'ready',
+            'minutes': order.prep_minutes,
+        }
+    except Exception as exc:
+        logger.error('Customer pickup info error: %s', exc)
+        return None
+
+
 def order_detail_customer(request, order_id):
     if not hasattr(request.user, 'customer_profile'):
         messages.error(request, 'Access denied')
@@ -2248,6 +2275,7 @@ def order_detail_customer(request, order_id):
         'review_rider': rider_di.rider if (rider_di and rider_di.status == 'delivered') else None,
         'rider_di': rider_di,
         'delivery_otp': _delivery_otp_for(order, rider_di),
+        'pickup_info': _customer_pickup_info(order),
         **_tip_ctx(order, customer, rider_di),
         'failure': order.delivery_failures.exclude(status='closed').first(),
         'dispute': dispute,

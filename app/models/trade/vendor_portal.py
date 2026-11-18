@@ -161,6 +161,9 @@ class VendorProfile(models.Model):
     auto_accept_prep_minutes = models.PositiveSmallIntegerField(
         default=20, verbose_name="Auto-accept prep time (min)",
         help_text="Auto-accept par customer ko itne minute mein tayyar hone ka ETA dikhta hai.")
+    pickup_prep_minutes = models.PositiveSmallIntegerField(
+        null=True, blank=True, verbose_name="Pickup ready time (min)",
+        help_text="Customer pickup par itne minute mein order tayyar. Khali = auto-accept prep time.")
     paused_until = models.DateTimeField(
         null=True, blank=True,
         help_text="Busy mode: is waqt tak naye orders band (khud khul jata hai). Khali = pause nahi."

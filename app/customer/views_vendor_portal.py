@@ -1082,6 +1082,17 @@ def vendor_store_settings(request):
             auto_prep = profile.auto_accept_prep_minutes
             errors.append('Auto-accept prep time must be 1 to 600 minutes')
 
+        pickup_raw = (post.get('pickup_prep_minutes') or '').strip()
+        pickup_prep = None
+        if pickup_raw:
+            try:
+                pickup_prep = int(pickup_raw)
+                if not 1 <= pickup_prep <= 600:
+                    raise ValueError
+            except ValueError:
+                pickup_prep = profile.pickup_prep_minutes
+                errors.append('Pickup ready time must be 1 to 600 minutes (or leave it empty)')
+
         logo, cover = request.FILES.get('logo'), request.FILES.get('cover_image')
         for f in (logo, cover):
             if f:
@@ -1106,6 +1117,7 @@ def vendor_store_settings(request):
                 profile.fee_per_km, profile.free_radius_km = fee_per_km, free_radius
                 profile.delivery_time_min, profile.delivery_time_max = t_min, t_max
             profile.auto_accept, profile.auto_accept_prep_minutes = auto_accept, auto_prep
+            profile.pickup_prep_minutes = pickup_prep
             profile.hide_sold_out, profile.low_stock_level = hide_sold_out, low_level
             profile.delivery_areas = ', '.join(area_list)
             if logo:
@@ -1154,6 +1166,11 @@ ORDER_TABS = {
 
 def _vendor_orders(vendor):
     return SaleOrder.objects.filter(vendor=vendor)
+
+
+def _customer_code(order):
+    from . import pickup_code
+    return pickup_code.customer_code_for(order)
 
 
 def _pickup_code_for(order, delivery):
@@ -1220,6 +1237,9 @@ def vendor_orders(request):
             'is_cod': (o.payment_method or 'cod') == 'cod',
             'delivery': delivery,
             'pickup_code': _pickup_code_for(o, delivery),
+            'is_pickup': bool(delivery and delivery.delivery_type == 'customer_pickup'),
+            'customer_pickup_code': (_customer_code(o) if (delivery and delivery.delivery_type == 'customer_pickup'
+                                                          and o.status in ('confirmed', 'processing', 'ready')) else ''),
             'accept_deadline': store_orders.accept_deadline(o),
         })
 

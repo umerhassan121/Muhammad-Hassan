@@ -117,6 +117,24 @@ TEMPLATES = {
         'body': '{store}: {detail}',
         'type': 'info', 'category': 'orders', 'priority': 'normal',
     },
+    'pickup_reminder_customer': {
+        'title': '🚶 Order #{order_no} is waiting for you',
+        'body': '{store}: your order is ready for pickup. Show code {code} at the store.',
+        'type': 'info', 'category': 'orders', 'priority': 'high',
+        'group': 'pickup_reminder:{order_no}',
+    },
+    'pickup_not_collected_vendor': {
+        'title': '🚶 Order #{order_no} not collected yet',
+        'body': 'The customer has not collected this pickup order for {minutes} minutes. Please call them.',
+        'type': 'warning', 'category': 'orders', 'priority': 'high',
+        'group': 'pickup_not_collected_vendor:{order_no}',
+    },
+    'pickup_not_collected_admin': {
+        'title': '🚶 Pickup order #{order_no} not collected',
+        'body': '{store}: ready for {minutes} minutes and the customer has not come yet.',
+        'type': 'warning', 'category': 'orders', 'priority': 'high',
+        'group': 'pickup_not_collected_admin:{order_no}',
+    },
     'rider_assigned_customer': {
         'title': '🏍️ Order #{order_no}: rider assigned',
         'body': 'Rider {rider} ({phone}) is on the way to pick up your order.',

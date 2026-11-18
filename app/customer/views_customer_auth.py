@@ -183,6 +183,7 @@ def auto_place_order(request, customer):
                 advance_payment=Decimal('0.00'),
                 created_by=customer.portal_profile.user,
             )
+            store_orders.mark_customer_pickup(order, delivery_type, customer.portal_profile.user)   # Pickup: rider dispatch mein nahi jata
             
             # Step 7: Add items
             total_amount = Decimal('0.00')

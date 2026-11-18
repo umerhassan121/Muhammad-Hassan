@@ -44,6 +44,11 @@ class DeliverySettings(models.Model):
         default=True,
         verbose_name="Enable Store Pickup"
     )
+    pickup_time = models.CharField(
+        max_length=100, default="2-4 hours", blank=True,
+        verbose_name="Pickup Ready Time (shop ka apna maal)",
+        help_text="Customer ko 'Ready for pickup in ...' mein dikhta hai, jaise 2-4 hours ya 30 min"
+    )
     
     # Free delivery
     free_delivery_enabled = models.BooleanField(

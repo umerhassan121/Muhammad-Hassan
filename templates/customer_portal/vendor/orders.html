@@ -166,6 +166,12 @@
                 </form>
                 {% endif %}
             {% elif o.status == 'ready' and profile.is_approved %}
+                {% if row.is_pickup %}
+                <div class="vo-note info" style="flex-basis:100%;">
+                    🚶 <b>Customer pickup</b> — no rider needed. Customer will come to the store.
+                    {% if row.customer_pickup_code %}Ask for their code: <b style="font-size:1.3em;letter-spacing:3px;">{{ row.customer_pickup_code }}</b>{% endif %}
+                </div>
+                {% endif %}
                 {% if row.delivery and row.delivery.rider %}
                     <div class="vo-note info" style="flex-basis:100%;">
                         🏍️ Rider: <b>{{ row.delivery.rider.name }}</b> ({{ row.delivery.rider.phone }}) —
@@ -178,7 +184,7 @@
                     </div>
                     {% endif %}
                 {% endif %}
-                {% if not row.delivery or row.delivery.status == 'assigned' or not row.delivery.rider %}
+                {% if not row.is_pickup %}{% if not row.delivery or row.delivery.status == 'assigned' or not row.delivery.rider %}
                     {% if riders %}
                     {% if SHOP.vendor_can_assign_riders %}
                     <form method="post" action="{% url 'vendor_assign_rider' o.id %}" style="display:inline-flex;gap:6px;align-items:center;">
@@ -191,12 +197,12 @@
                     </form>
                     {% endif %}
                     {% endif %}
-                {% endif %}
+                {% endif %}{% endif %}
                 {% if not row.delivery or not row.delivery.rider %}
                 <form method="post" action="{% url 'vendor_order_action' o.id 'delivered' %}" style="display:inline;"
-                      onsubmit="return confirm('Kya order customer tak pahunch gaya{% if row.is_cod %} aur cash (Rs. {{ row.cash_due|floatformat:0 }}) mil gaya{% endif %}?');">
+                      onsubmit="return confirm('{% if row.is_pickup %}Kya customer ne order le liya{% else %}Kya order customer tak pahunch gaya{% endif %}{% if row.is_cod %} aur cash (Rs. {{ row.cash_due|floatformat:0 }}) mil gaya{% endif %}?');">
                     {% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}">
-                    <button type="submit" class="vo-btn vo-accept">🎉 Delivered (by me){% if row.is_cod %} / Cash received{% endif %}</button>
+                    <button type="submit" class="vo-btn vo-accept">🎉 {% if row.is_pickup %}Handed over to customer{% else %}Delivered (by me){% endif %}{% if row.is_cod %} / Cash received{% endif %}</button>
                 </form>
                 {% endif %}
             {% endif %}

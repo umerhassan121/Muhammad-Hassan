@@ -63,7 +63,8 @@ def check_live_orders(now=None):
     from ..models import SaleOrder
     from ..utils.admin_alerts import notify_admins
     now = now or timezone.now()
-    out = {'manager': 0, 'admin': 0, 'late': 0, 'rider_needed': 0}
+    out = {'manager': 0, 'admin': 0, 'late': 0, 'rider_needed': 0,
+           'pickup_customer': 0, 'pickup_vendor': 0, 'pickup_admin': 0}
     expire_min = store_orders.accept_timeout_minutes()
     qs = (SaleOrder.objects.filter(vendor__isnull=False, status__in=ACTIVE)
           .select_related('vendor', 'delivery_info').order_by('created_at'))
@@ -99,6 +100,11 @@ def check_live_orders(now=None):
                     out['admin'] += 1
                 continue
 
+            # Customer-pickup order: rider ki zaroorat nahi. Ready ho kar na uthaya jaye to yaad-dehani (cancel nahi).
+            if d is not None and d.delivery_type == 'customer_pickup' and stage == ops.STAGE_READY:
+                _pickup_noshow(o, store, now, ctx, out)
+                continue
+
             has_rider = bool(d and d.rider_id)
             since_ready = ops.minutes_between(o.updated_at, now) if stage == ops.STAGE_READY else None
             since_pickup = ops.minutes_between(d.picked_up_at, now) if (d and d.picked_up_at) else None
@@ -119,6 +125,32 @@ def check_live_orders(now=None):
         except Exception:
             logger.exception('live order alert failed (order %s)', getattr(o, 'pk', '?'))
     return out
+
+
+def _pickup_noshow(o, store, now, ctx, out):
+    """Ready customer-pickup order: customer (30 min) -> store (90 min) -> admin (180 min). Har alert ek hi baar."""
+    from ..utils.admin_alerts import notify_admins
+    from . import pickup_code
+    ready_at = o.ready_at or o.updated_at
+    mins = int(ops.minutes_between(ready_at, now) or 0)
+    level = ar.pickup_noshow_stage(mins)
+    if level is None:
+        return
+    c = dict(ctx, minutes=mins, code=pickup_code.customer_code_for(o))
+    if not _sent('pickup_reminder_customer', _gk('pickup_reminder_customer', c)):
+        user = store_orders._customer_user(o)
+        if user:
+            store_orders._notify_event(user, 'pickup_reminder_customer', c, f'/shop/order/{o.pk}/')
+            out['pickup_customer'] += 1
+    if level in ('vendor', 'admin') and not _sent('pickup_not_collected_vendor', _gk('pickup_not_collected_vendor', c)):
+        prof = store_orders.get_store_profile(o.vendor_id)
+        if prof:
+            for u in _vendor_targets(prof):
+                store_orders._notify_event(u, 'pickup_not_collected_vendor', c, '/shop/vendor/orders/?tab=active')
+            out['pickup_vendor'] += 1
+    if level == 'admin' and not _sent('pickup_not_collected_admin', _gk('pickup_not_collected_admin', c)):
+        notify_admins('pickup_not_collected_admin', c, link=f'/orders/sale/{o.pk}/')
+        out['pickup_admin'] += 1
 
 
 # ---------------------------------------------------------------- 3: document expiry

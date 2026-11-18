@@ -263,8 +263,9 @@ def _card(di):
 def _offers_qs():
     """Ready orders jinka abhi koi rider nahi."""
     taken = DeliveryInfo.objects.filter(rider__isnull=False, sale_order__isnull=False).values('sale_order_id')
+    pickups = DeliveryInfo.objects.filter(delivery_type='customer_pickup', sale_order__isnull=False).values('sale_order_id')
     return (SaleOrder.objects.filter(status='ready', vendor__isnull=False)
-            .exclude(pk__in=taken).select_related('customer', 'vendor')
+            .exclude(pk__in=taken).exclude(pk__in=pickups).select_related('customer', 'vendor')
             .prefetch_related('items__product').order_by('vendor_responded_at')[:20])
 
 
@@ -949,6 +950,8 @@ def vendor_assign_rider(request, pk):
             order = get_object_or_404(SaleOrder.objects.select_for_update(), pk=pk, vendor=vendor)
             if order.status != 'ready':
                 raise store_orders.OrderActionError('A rider can only be assigned to a "Ready" order.')
+            if store_orders.is_customer_pickup(order):
+                raise store_orders.OrderActionError('This is a customer pickup order - no rider is needed.')
             di, _ = DeliveryInfo.objects.select_for_update().get_or_create(sale_order=order)
             if di.status in ('picked_up', 'in_transit', 'delivered'):
                 raise store_orders.OrderActionError('The rider has already picked up the order, so it cannot be changed now.')
