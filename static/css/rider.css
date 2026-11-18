@@ -153,6 +153,7 @@
 .card.link{display:block}
 .card.note{background:var(--warn-bg);color:var(--warn-ink);font-weight:700}
 .tabs{display:flex;gap:var(--gap-sm);margin:0 0 var(--gap);flex-wrap:wrap}
+.pwa-pad{padding-bottom:var(--gap)}
 /* form fields: ek jaise, kam az kam 48px (16px font se iPhone zoom nahi karta) */
 .proof-in,.dform input[type=text],.dform input[type=date],.dform input[type=file],.st input[type=text],.st input[type=password],.st select,.sel,.field{min-height:var(--tap);font-size:16px}
 .field{display:block;width:100%;padding:11px;border:1px solid var(--line2);border-radius:var(--r-md);font:inherit;font-size:16px;background:#fff;margin-bottom:var(--gap-sm)}

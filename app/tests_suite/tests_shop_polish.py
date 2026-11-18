@@ -1,4 +1,4 @@
-"""Customer home polish (v10): category icons, one language toggle, clean URL, skeleton, RTL."""
+"""Customer home polish (v10): category icons, one language toggle, clean URL, skeleton, RTL, PWA install."""
 import re
 from pathlib import Path
 from django.test import SimpleTestCase
@@ -53,6 +53,15 @@ class ShopPolishTests(SimpleTestCase):
         self.assertIn('html[dir=rtl]', css)
         self.assertIn('Noto Nastaliq Urdu', css)
 
+    def test_pwa_install_entry(self):
+        self.assertNotIn('data-pwa-install', _read(T / 'customer_portal' / '_shop_menu.html'))
+        self.assertIn('navInstallApp', _read(T / 'customer_portal' / 'base_shop.html'))
+        pwa = _read(T / 'pwa' / '_pwa.html')
+        self.assertIn('--pwa-lift', pwa)
+        self.assertNotIn('App install karein', pwa)
+
+
+class TabBarV11Tests(SimpleTestCase):
     def test_quick_access_grid_in_sheet(self):
         menu = _read(T / 'customer_portal' / '_shop_menu.html')
         self.assertIn('class="sm-quick"', menu)

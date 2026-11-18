@@ -21,7 +21,7 @@ DONE = [
     # Part 4: Orders, Order detail, Tracking, Chat
     'my_orders.html', 'order_detail.html', 'order_tracking.html', 'track_order.html', 'track_order_public.html',
     '_drop_pin.html', '_live_map.html', '_order_chat_panel.html', 'chat_widget.html', '_order_polish.html',
-    '_fav_js.html',
+    '_push_prompt.html', '_fav_js.html',
     # Part 5: Wallet, Favourites, Repeat orders, Pro, Account, Delete account
     'wallet.html', 'favorites.html', 'repeat_plans.html', 'pro.html',
     'account/dashboard.html', 'account/delete_account.html',

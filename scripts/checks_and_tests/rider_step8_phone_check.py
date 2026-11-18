@@ -31,7 +31,8 @@ sys.path.insert(0, ROOT)
 import jinja2  # noqa: E402
 
 # ---------------------------------------------------------------- Django -> Jinja
-_STUB = {'customer_portal/_native_push.html', 'customer_portal/_order_chat_panel.html'}
+_STUB = {'pwa/_pwa.html', 'customer_portal/_native_push.html', 'customer_portal/_push_prompt.html',
+         'customer_portal/_order_chat_panel.html'}
 
 
 def _expr(e):

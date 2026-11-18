@@ -139,5 +139,72 @@
     {% else %}<div class="st-sub">Koi file nahi mili.</div>{% endif %}
   </div>
 
+  {# ---------- This device (PWA / browser) ---------- #}
+  <div class="st-card mb-4" id="deviceCard">
+    <h6>📱 Is device ka storage (browser / PWA)</h6>
+    <div id="devEmpty" class="st-sub">Naap rahe hain...</div>
+    <div id="devBody" style="display:none">
+      <div class="row g-3 mb-2">
+        <div class="col-6 col-md-3"><div class="st-sub">Use hua</div><div class="st-big" id="devUsed">-</div></div>
+        <div class="col-6 col-md-3"><div class="st-sub">Kul hadd (quota)</div><div class="st-big" id="devQuota">-</div></div>
+        <div class="col-6 col-md-3"><div class="st-sub">Persistent storage</div><div class="fw-bold" id="devPersist">-</div></div>
+        <div class="col-6 col-md-3"><div class="st-sub">Offline worker</div><div class="fw-bold" id="devSw">-</div></div>
+      </div>
+      <div class="st-bar my-2"><span id="devBar" style="width:0;background:#3b5bdb"></span></div>
+      <div class="table-responsive"><table class="table table-sm st-table mb-2">
+        <thead><tr><th>Saved cache</th><th class="text-end">Entries</th></tr></thead>
+        <tbody id="devCaches"></tbody>
+      </table></div>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-outline-primary btn-sm" id="btnCleanup">Purani entries abhi saaf karein</button>
+        <button class="btn btn-outline-danger btn-sm" id="btnClear">Saved cache saaf karein</button>
+      </div>
+      <div class="st-sub mt-2">Yeh sirf isi phone / computer ka hisaab hai. Cache saaf karne se login ya data nahi jata; pages dobara download honge.</div>
+    </div>
+  </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var LABEL = {shell: 'Offline page', static: 'Static files (CSS/JS)', shop: 'Shop pages', rider: 'Rider pages',
+               media: 'Tasveerein', pos: 'POS screen', cdn: 'CDN libraries', prefetch: 'Pehle se load pages'};
+  function mb(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : (n / 1048576).toFixed(1) + ' MB'; }
+  function $(id) { return document.getElementById(id); }
+  function label(k) { var m = /^bms-([a-z]+)-v/.exec(k); return m ? (LABEL[m[1]] || m[1]) : (k.indexOf('tesseract') === 0 ? 'OCR (Tesseract)' : k); }
+
+  async function load() {
+    if (!(navigator.storage && navigator.storage.estimate)) { $('devEmpty').textContent = 'Is browser mein storage ka hisaab available nahi.'; return; }
+    var est = await navigator.storage.estimate();
+    var persisted = navigator.storage.persisted ? await navigator.storage.persisted() : null;
+    var reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    $('devUsed').textContent = mb(est.usage || 0);
+    $('devQuota').textContent = mb(est.quota || 0);
+    var pct = est.quota ? (est.usage / est.quota * 100) : 0;
+    $('devBar').style.width = Math.max(1, pct) + '%';
+    $('devBar').style.background = pct > 90 ? '#dc2626' : (pct > 70 ? '#f59e0b' : '#3b5bdb');
+    $('devPersist').textContent = persisted === null ? '-' : (persisted ? 'Haan (mehfooz)' : 'Nahi');
+    $('devSw').textContent = reg ? (navigator.serviceWorker.controller ? 'Chal raha hai' : 'Taiyar (page reload karein)') : 'Nahi';
+    var rows = '';
+    if (window.caches) {
+      var keys = await caches.keys();
+      for (var i = 0; i < keys.length; i++) {
+        var c = await caches.open(keys[i]); var n = (await c.keys()).length;
+        rows += '<tr><td>' + label(keys[i]) + '</td><td class="text-end">' + n + '</td></tr>';
+      }
+    }
+    $('devCaches').innerHTML = rows || '<tr><td colspan="2" class="st-sub">Koi saved cache nahi.</td></tr>';
+    $('devEmpty').style.display = 'none'; $('devBody').style.display = 'block';
+  }
+  function send(type) {
+    var c = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (!c) { alert('Offline worker abhi active nahi. Page reload karke dobara try karein.'); return false; }
+    c.postMessage({type: type}); setTimeout(load, 1200); return true;
+  }
+  $('btnCleanup').onclick = function () { send('CLEANUP'); };
+  $('btnClear').onclick = function () { if (confirm('Saved cache saaf karein?')) send('CLEAR_CACHE'); };
+  load().catch(function () { $('devEmpty').textContent = 'Device ka hisaab nahi mil saka.'; });
+})();
+</script>
 {% endblock %}

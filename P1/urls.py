@@ -3,8 +3,11 @@ from django.urls import path, include, re_path
 from django.conf import settings
 from django.shortcuts import redirect
 from django.views.static import serve
-from app.customer.views_push import push_service_worker
+from app.pwa_portals import pwa_manifest
+from app.pwa_icons import pwa_icon, connect_signals
 from app.image_tools import thumb_view
+
+connect_signals()   # logo badalne par PWA icon cache saaf
 
 # Custom Handlers
 handler404 = 'app.views.custom_page_not_found'
@@ -23,8 +26,10 @@ urlpatterns = [
     # CEO Module
     path('ceo/', include('ceo_module.urls')),
     
-    # Purane phones mein pehle se installed service worker ko khud hatane wala (kill-switch). Kuch mahine baad hata sakte hain.
-    path('serviceworker.js', push_service_worker, name='old_service_worker_cleanup'),
+    # Progressive Web App (PWA) URLs
+    path('pwa/manifest/<slug:portal>.json', pwa_manifest, name='pwa_manifest'),
+    path('pwa/icon/<slug:portal>/<slug:name>.png', pwa_icon, name='pwa_icon'),
+    path('', include('pwa.urls')),
     
     # Redirect /accounts/login/ to /login/
     path('accounts/login/', lambda request: redirect('/login/')),
