@@ -497,9 +497,13 @@ def calculate_cart_data(cart, customer=None, delivery_type='standard'):
     store = store_orders.cart_store_rules(cart, subtotal)
 
     if store['is_vendor_store']:
-        delivery_info = store_orders.vendor_delivery_info(store)
+        _pickup_on = bool(get_delivery_settings().get('pickup_enabled'))
+        if delivery_type == 'pickup' and _pickup_on:
+            delivery_info = store_orders.vendor_pickup_info(store)
+        else:
+            delivery_info = store_orders.vendor_delivery_info(store)
         delivery_charges = delivery_info['charges']
-        delivery_options = store_orders.vendor_delivery_options(store)
+        delivery_options = store_orders.vendor_delivery_options(store, pickup_enabled=_pickup_on)
         free_delivery_progress = None
         total_amount = subtotal + delivery_charges
         return {
@@ -1606,14 +1610,19 @@ def set_delivery_type(request):
         
         data_result = calculate_cart_data(cart, customer=customer, delivery_type=delivery_type)
         
+        # Khali cart (jaise shop home par) mein delivery_info None hota hai:
+        # pehle yahan crash hota tha aur Delivery/Pickup switch wapas palat jata tha.
+        info = data_result.get('delivery_info') or {}
+        
         return JsonResponse({
             'success': True,
+            'delivery_type': delivery_type,
             'delivery_charges': float(data_result['delivery_charges']),
             'total_amount': float(data_result['total_amount']),
             'delivery_info': {
-                'message': data_result['delivery_info']['message'],
-                'time': data_result['delivery_info']['time_estimate'],
-                'is_free': data_result['delivery_info']['is_free'],
+                'message': info.get('message', ''),
+                'time': info.get('time_estimate', ''),
+                'is_free': info.get('is_free', True),
             },
         })
     except Exception as e:
@@ -1821,7 +1830,7 @@ def place_order(request):
 
         # ✅ Store ke qaide: band store / minimum order / mixed cart
         scheduled_for = store_orders.session_schedule(request.session)
-        store_error = store_orders.validate_cart_for_order(cart, cart_data['subtotal'], scheduled_for)
+        store_error = store_orders.validate_cart_for_order(cart, cart_data['subtotal'], scheduled_for, delivery_type)
         if store_error:
             messages.error(request, store_error)
             return redirect('cart_view')

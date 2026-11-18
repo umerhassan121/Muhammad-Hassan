@@ -163,9 +163,20 @@ def vendor_delivery_info(rules):
     }
 
 
-def vendor_delivery_options(rules):
+def vendor_pickup_info(rules):
+    """Store pickup: delivery fee zero, customer store se khud le jata hai."""
+    return {
+        'charges': ZERO,
+        'type': 'pickup',
+        'time_estimate': 'Ready for pickup in 2-4 hours',
+        'message': f"🏪 Pickup from {rules['name']}",
+        'is_free': True,
+    }
+
+
+def vendor_delivery_options(rules, pickup_enabled=False):
     info = vendor_delivery_info(rules)
-    return [{
+    options = [{
         'type': 'standard',
         'label': f"🚚 {rules['name']} Delivery",
         'charges': info['charges'],
@@ -173,6 +184,17 @@ def vendor_delivery_options(rules):
         'is_free': info['is_free'],
         'is_default': True,
     }]
+    if pickup_enabled:
+        pk = vendor_pickup_info(rules)
+        options.append({
+            'type': 'pickup',
+            'label': '🏪 Store Pickup',
+            'charges': ZERO,
+            'time': pk['time_estimate'],
+            'is_free': True,
+            'is_default': False,
+        })
+    return options
 
 
 # ------------------------------------------------------------
@@ -231,7 +253,7 @@ def schedule_error(cart, when, subtotal=0):
     return None
 
 
-def validate_cart_for_order(cart, subtotal, scheduled_for=None):
+def validate_cart_for_order(cart, subtotal, scheduled_for=None, delivery_type='standard'):
     """Order se pehle check. Masla ho to message (str) lautata hai, theek ho to None.
     scheduled_for dein to store ke abhi khule hone ki shart nahi, schedule ke waqt ki jaanch hoti hai."""
     rules = cart_store_rules(cart, subtotal)
@@ -242,7 +264,7 @@ def validate_cart_for_order(cart, subtotal, scheduled_for=None):
         if err:
             return err
     if rules['is_vendor_store']:
-        if rules.get('out_of_range'):
+        if rules.get('out_of_range') and delivery_type != 'pickup':   # pickup mein door hona masla nahi
             return rules['range_message']
         if scheduled_for is None and not rules['is_open']:
             return rules['closed_message']

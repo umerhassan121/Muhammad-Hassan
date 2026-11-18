@@ -153,7 +153,7 @@ def auto_place_order(request, customer):
             delivery_type = request.session.get('delivery_type', 'standard')
             cart_data = calculate_cart_data(cart, customer=customer, delivery_type=delivery_type)
             scheduled_for = store_orders.session_schedule(request.session)
-            store_error = store_orders.validate_cart_for_order(cart, cart_data['subtotal'], scheduled_for)
+            store_error = store_orders.validate_cart_for_order(cart, cart_data['subtotal'], scheduled_for, delivery_type)
             if store_error:
                 return None, store_error
             delivery_charges = cart_data['delivery_charges']
