@@ -2958,3 +2958,6 @@ button.is-loading, a.is-loading, input.is-loading[type="submit"] { position: rel
 .s-notice__actions a, .s-notice__actions button { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
                  border-radius: 12px; font-weight: 700; font-size: .85rem; text-decoration: none; background: #fff; color: inherit;
                  border: 1px solid currentColor; }
+
+/* PRO tag on store cards (home, stores, favourites) */
+.stl-pro { background: #7c3aed; color: #fff; font-size: 10px; font-weight: 800; border-radius: 6px; padding: 1px 6px; letter-spacing: .2px; }

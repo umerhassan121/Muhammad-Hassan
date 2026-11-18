@@ -425,3 +425,50 @@ html body .info-strip { display: flex; gap: 8px; overflow-x: auto; overflow-y: h
 html body .info-strip::-webkit-scrollbar { display: none; }
 html body .info-strip .info-chip { flex: 0 0 auto; background: #fff !important; border: 1px solid #eadfce !important; border-radius: 999px !important; padding: 7px 13px !important; font-size: 12px; font-weight: 600; color: #1c1917; box-shadow: 0 2px 6px rgba(28,25,23,.06); white-space: nowrap; min-height: 0; gap: 6px; }
 html body .info-strip .info-chip i { color: #d9480f !important; font-size: 14px; }
+
+/* ===== Home: stores-first (Talabat jaisa) ===== */
+.home-stores { padding: 4px 16px 0; grid-template-columns: 1fr; gap: 14px; }
+.home-stores .stl-cover { height: 140px; }
+.home-stores-more { padding: 12px 16px 4px; }
+.home-stores-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border-radius: 14px; border: 1.5px solid #d9480f; color: #d9480f; font-weight: 800; text-decoration: none; background: #fff; }
+.home-stores-btn:hover { background: #fff4ec; color: #b93a0b; }
+@media (min-width: 768px) { .home-stores { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; } }
+
+/* ===== Home nav: Delivery/Pickup, store types, active order (Talabat style) ===== */
+.hn { padding: 10px 16px 2px; }
+.hn-switch { display: flex; background: #f3e9dc; border-radius: 999px; padding: 3px; max-width: 320px; }
+.hn-switch button { flex: 1; min-height: 40px; border: 0; background: transparent; border-radius: 999px; font-weight: 800; font-size: 13.5px; color: #6b6258; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.hn-switch button.on { background: #d9480f; color: #fff; box-shadow: 0 2px 8px rgba(217,72,15,.3); }
+.hn-note { font-size: 12px; color: #6b6258; margin: 6px 4px 0; min-height: 0; }
+.hn-note:empty { display: none; }
+.hn-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.hn-tabs::-webkit-scrollbar { display: none; }
+.hn-tab { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 8px 14px; border-radius: 14px; background: #fff; border: 1px solid #eadfce; color: #1c1917; font-weight: 700; font-size: 13px; text-decoration: none; }
+.hn-tab b { font-size: 16px; font-weight: 400; }
+.hn-tab:hover { color: #d9480f; border-color: #d9480f; }
+.hn-track { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; padding: 12px 14px; border-radius: 16px; background: #1c1917; color: #fff; text-decoration: none; }
+.hn-track:hover { color: #fff; }
+.hn-track-ic { width: 40px; height: 40px; border-radius: 12px; background: #d9480f; display: flex; align-items: center; justify-content: center; font-size: 20px; flex: 0 0 auto; }
+.hn-track-tx { flex: 1; min-width: 0; }
+.hn-track-tx b { display: block; font-size: 14px; }
+.hn-track-tx small { display: block; font-size: 12px; opacity: .75; }
+.hn-track-go { background: #fff; color: #d9480f; border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 13px; flex: 0 0 auto; }
+
+/* ===== Home: filter chips + Top rated / Fastest / New rows ===== */
+.hn-chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.hn-chips::-webkit-scrollbar { display: none; }
+.hn-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 7px 14px; border-radius: 999px; background: #fff; border: 1px solid #eadfce; color: #1c1917; font-weight: 700; font-size: 12.5px; text-decoration: none; }
+.hn-chip i { color: #d9480f; }
+.hn-chip:hover { border-color: #d9480f; color: #d9480f; }
+.stl-row { display: flex; gap: 12px; overflow-x: auto; padding: 4px 16px 10px; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.stl-row::-webkit-scrollbar { display: none; }
+.stl-row .stl { flex: 0 0 78%; max-width: 300px; scroll-snap-align: start; }
+.stl-row .stl-cover { height: 110px; }
+
+/* ===== Cuisine icons row + PRO tag ===== */
+.cz { display: flex; gap: 14px; overflow-x: auto; padding: 14px 16px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cz::-webkit-scrollbar { display: none; }
+.cz-i { flex: 0 0 auto; width: 68px; text-align: center; text-decoration: none; color: #1c1917; }
+.cz-i span { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin: 0 auto 5px; border-radius: 50%; background: #fff4ec; border: 1px solid #eadfce; font-size: 28px; }
+.cz-i em { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cz-i:hover span { border-color: #d9480f; }

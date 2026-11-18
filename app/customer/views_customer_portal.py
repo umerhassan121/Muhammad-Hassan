@@ -711,6 +711,101 @@ def _home_reorder(request, search, category_id, brand_id):
     return home_reorder(request)
 
 
+def _home_nav(request, search, category_id, brand_id, delivery_settings, featured_stores=()):
+    """
+    Home ke top ki rehnumai (Talabat jaisi): store-type tabs, Delivery/Pickup switch,
+    aur chalte order ki Track strip. Koi hissa kharab ho to sirf wahi khali; home nahi tootta.
+    """
+    nav = {'store_types': [], 'active_order': None, 'mode': 'delivery', 'pickup_enabled': False, 'rows': [], 'cuisines': []}
+    if search or category_id or brand_id or request.GET.get('page', '1') not in ('', '1'):
+        return nav
+    # 1) Delivery / Pickup (session['delivery_type'] wahi hai jo checkout padhta hai)
+    try:
+        nav['pickup_enabled'] = bool(delivery_settings.get('pickup_enabled'))
+        if nav['pickup_enabled'] and request.session.get('delivery_type') == 'pickup':
+            nav['mode'] = 'pickup'
+    except Exception as exc:
+        logger.error('Shop home mode error: %s', exc)
+    # 2) Store-type tabs (Restaurants, Grocery...) - sirf wo jin mein live stores hon
+    try:
+        if shop_flag('shop_stores_enabled'):
+            from django.db.models import Count
+            from ..models import StoreCategory, VendorProfile
+            live_vendors = Product.objects.filter(
+                is_active=True, approval_status='approved', vendor__isnull=False
+            ).values('vendor')
+            counts = dict(
+                VendorProfile.objects.filter(is_approved=True, vendor__in=live_vendors)
+                .exclude(store_category__isnull=True).values('store_category')
+                .annotate(n=Count('id')).values_list('store_category', 'n')
+            )
+            types = [t for t in StoreCategory.objects.filter(is_active=True) if counts.get(t.id)]
+            for t in types:
+                t.store_count = counts[t.id]
+            nav['store_types'] = types
+    except Exception as exc:
+        logger.error('Shop home store types error: %s', exc)
+    # 3b) Cuisine icons (Pizza, Burger, Biryani...) - sirf jin mein live stores hon
+    try:
+        if shop_flag('shop_stores_enabled') and shop_flag('shop_cuisines_enabled'):
+            from django.db.models import Count
+            from ..models import Cuisine, VendorProfile
+            live_vendors = Product.objects.filter(
+                is_active=True, approval_status='approved', vendor__isnull=False
+            ).values('vendor')
+            base = VendorProfile.objects.filter(is_approved=True, vendor__in=live_vendors).values('pk')
+            nav['cuisines'] = list(
+                Cuisine.objects.filter(is_active=True, stores__in=base)
+                .annotate(store_count=Count('stores', distinct=True))[:12]
+            )
+    except Exception as exc:
+        logger.error('Shop home cuisines error: %s', exc)
+    # 3) Chalta order (pichhle 3 din ka sab se naya) -> Track strip
+    try:
+        user = getattr(request, 'user', None)
+        if user is not None and user.is_authenticated and hasattr(user, 'customer_profile'):
+            from datetime import timedelta
+            from django.utils import timezone
+            customer = user.customer_profile.customer
+            o = (SaleOrder.objects.filter(
+                    customer=customer,
+                    status__in=['pending', 'confirmed', 'processing', 'ready', 'partially_delivered'],
+                    order_date__gte=timezone.now() - timedelta(days=3))
+                 .order_by('-order_date').first())
+            if o:
+                label = {
+                    'pending': 'Waiting for the store to accept',
+                    'confirmed': 'Order confirmed',
+                    'processing': 'Being prepared',
+                    'ready': 'Ready - on its way',
+                    'partially_delivered': 'Partly delivered',
+                }.get(o.status, 'In progress')
+                nav['active_order'] = {'id': o.pk, 'no': o.order_no, 'label': label}
+    except Exception as exc:
+        logger.error('Shop home active order error: %s', exc)
+    # 4) Talabat jaisi rows: Top rated / Fastest / New on the app (featured stores se; kam se kam 2 stores ho tabhi)
+    try:
+        from datetime import timedelta
+        from django.utils import timezone
+        live = [st for st in featured_stores if getattr(st, 'status', 'open') != 'closed']
+        top = sorted([st for st in live if (st.rating_avg or 0) >= 4 and st.rating_count],
+                     key=lambda st: (-(st.rating_avg or 0), -st.rating_count))[:8]
+        fast = sorted(live, key=lambda st: (st.eff_time_min, st.eff_time_max))[:8]
+        cutoff = timezone.now() - timedelta(days=30)
+        new = sorted([st for st in live if st.created_at and st.created_at >= cutoff],
+                     key=lambda st: st.created_at, reverse=True)[:8]
+        for title, icon, qs, items in (
+            ('Top rated', 'bi-star-fill', '?sort=rating', top),
+            ('Fastest delivery', 'bi-lightning-charge-fill', '?sort=fastest', fast),
+            ('New on the app', 'bi-stars', '', new),
+        ):
+            if len(items) >= 2:
+                nav['rows'].append({'title': title, 'icon': icon, 'qs': qs, 'stores': items})
+    except Exception as exc:
+        logger.error('Shop home store rows error: %s', exc)
+    return nav
+
+
 def _club_cards():
     """Homepage par Pro aur Loyalty ke cards. Flag band ho to khali; ghalti homepage nahi rokti."""
     cards = []
@@ -977,6 +1072,7 @@ def shop_home(request):
         'reco': _home_reco(request, search, category_id, brand_id),
         'reorder_widget': _home_reorder(request, search, category_id, brand_id),
         'featured_stores': featured_stores,
+        'home_nav': _home_nav(request, search, category_id, brand_id, delivery_settings, featured_stores),
         'company_name': company.name if company else 'Shop',
         'company': company,
         'products': page_obj,

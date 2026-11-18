@@ -8,7 +8,7 @@
 
 {% block search_section %}{% endblock %}
 
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/shop_home.css' %}?v=4">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/shop_home.css' %}?v=8">{% endblock %}
 
 {% block content %}
 
@@ -83,29 +83,48 @@
     {% endif %}
 
     {% if not search and not selected_category and not selected_brand %}
-    <!-- ========== CATEGORY TILES ========== -->
-    <div class="app-section">
-        <div class="cat-grid">
-            {% for cat in categories|slice:":7" %}
-            <a href="?category={{ cat.id }}#products-section" class="cat-tile c{{ forloop.counter }}">
-                <span class="cat-icon"><i class="bi {{ cat.name|cat_icon:forloop.counter0 }}"></i></span>
-                <span class="cat-name">{{ cat.name }}</span>
-            </a>
-            {% endfor %}
-            <a href="#products-section" class="cat-tile c8">
-                <span class="cat-icon"><i class="bi bi-grid-fill"></i></span>
-                <span class="cat-name">All Products</span>
-            </a>
+    {% if home_nav.pickup_enabled or home_nav.store_types or home_nav.active_order %}
+    <!-- ========== HOME NAV: Delivery/Pickup + store types + active order (Talabat style) ========== -->
+    <div class="hn">
+        {% if home_nav.pickup_enabled %}
+        <div class="hn-switch" id="hnSwitch" role="group" aria-label="Order type">
+            <button type="button" data-mode="standard" class="{% if home_nav.mode == 'delivery' %}on{% endif %}" aria-pressed="{% if home_nav.mode == 'delivery' %}true{% else %}false{% endif %}"><i class="bi bi-bicycle"></i> Delivery</button>
+            <button type="button" data-mode="pickup" class="{% if home_nav.mode == 'pickup' %}on{% endif %}" aria-pressed="{% if home_nav.mode == 'pickup' %}true{% else %}false{% endif %}"><i class="bi bi-bag-check-fill"></i> Pickup</button>
         </div>
+        <div class="hn-note" id="hnNote">{% if home_nav.mode == 'pickup' %}Pickup is free. You collect your order from the store.{% endif %}</div>
+        {% endif %}
+        {% if home_nav.store_types %}
+        <div class="hn-tabs" role="navigation" aria-label="Store types">
+            <a href="{% url 'store_list' %}" class="hn-tab"><b>🏬</b> All stores</a>
+            {% for t in home_nav.store_types %}<a href="{% url 'store_list' %}?type={{ t.id }}" class="hn-tab"><b>{{ t.icon }}</b> {{ t.name }}</a>{% endfor %}
+        </div>
+        {% endif %}
+        {% if home_nav.active_order %}
+        <a class="hn-track" href="{% url 'order_detail_customer' home_nav.active_order.id %}">
+            <span class="hn-track-ic"><i class="bi bi-truck"></i></span>
+            <span class="hn-track-tx"><b>{{ home_nav.active_order.label }}</b><small>Order {{ home_nav.active_order.no }}</small></span>
+            <span class="hn-track-go">Track</span>
+        </a>
+        {% endif %}
     </div>
-
-    <!-- ========== INFO STRIP ========== -->
-    <div class="info-strip">
-        <div class="info-chip"><i class="bi bi-clock-history"></i> {% if store_eta %}{{ store_eta }}{% else %}{{ delivery_settings.standard_time|default:"Fast delivery" }}{% endif %}</div>
-        {% if delivery_settings.pickup_enabled %}<div class="info-chip"><i class="bi bi-bag-check-fill"></i> Store pickup</div>{% endif %}
-        <div class="info-chip"><i class="bi bi-cash-coin"></i> Cash on delivery</div>
-        {% if company_whatsapp_url %}<a class="info-chip info-wa" href="{{ company_whatsapp_url }}?text=Hello%20{{ company_name|urlencode }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp support</a>{% endif %}
-    </div>
+    <script>
+    (function(){
+        var box=document.getElementById('hnSwitch'); if(!box) return;
+        function csrf(){var m=document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);return m?decodeURIComponent(m[1]):'';}
+        var note=document.getElementById('hnNote');
+        box.addEventListener('click',function(e){
+            var b=e.target.closest('button[data-mode]'); if(!b||b.classList.contains('on')) return;
+            var mode=b.getAttribute('data-mode'), prev=box.querySelector('button.on');
+            function paint(el){Array.prototype.forEach.call(box.querySelectorAll('button'),function(x){var on=x===el;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');});}
+            paint(b); if(note) note.textContent=mode==='pickup'?'Pickup is free. You collect your order from the store.':'';
+            fetch('{% url "set_delivery_type" %}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({delivery_type:mode})})
+            .then(function(r){return r.json();})
+            .then(function(d){ if(!d||!d.success) throw new Error('fail'); })
+            .catch(function(){ paint(prev); if(note) note.textContent='Could not change the order type. Please try again.'; });
+        });
+    })();
+    </script>
+    {% endif %}
 
     <!-- ========== PROMO CAROUSEL ========== -->
     <div class="promo-track" id="promoTrack">
@@ -148,17 +167,67 @@
     </div>
     <div class="promo-dots" id="promoDots"></div>
 
+    {% if home_nav.cuisines %}
+    <!-- ========== CUISINE ICONS (Talabat style) ========== -->
+    <div class="cz" role="navigation" aria-label="Cuisines">
+        {% for c in home_nav.cuisines %}
+        <a href="{% url 'store_list' %}?cuisine={{ c.id }}" class="cz-i"><span>{{ c.icon }}</span><em>{{ c.name }}</em></a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ========== CATEGORY TILES ========== -->
+    <div class="app-section">
+        <div class="cat-grid">
+            {% for cat in categories|slice:":7" %}
+            <a href="?category={{ cat.id }}#products-section" class="cat-tile c{{ forloop.counter }}">
+                <span class="cat-icon"><i class="bi {{ cat.name|cat_icon:forloop.counter0 }}"></i></span>
+                <span class="cat-name">{{ cat.name }}</span>
+            </a>
+            {% endfor %}
+            <a href="#products-section" class="cat-tile c8">
+                <span class="cat-icon"><i class="bi bi-grid-fill"></i></span>
+                <span class="cat-name">All Products</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ========== INFO STRIP ========== -->
+    <div class="info-strip">
+        <div class="info-chip"><i class="bi bi-clock-history"></i> {% if store_eta %}{{ store_eta }}{% else %}{{ delivery_settings.standard_time|default:"Fast delivery" }}{% endif %}</div>
+        {% if delivery_settings.pickup_enabled %}<div class="info-chip"><i class="bi bi-bag-check-fill"></i> Store pickup</div>{% endif %}
+        <div class="info-chip"><i class="bi bi-cash-coin"></i> Cash on delivery</div>
+        {% if company_whatsapp_url %}<a class="info-chip info-wa" href="{{ company_whatsapp_url }}?text=Hello%20{{ company_name|urlencode }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp support</a>{% endif %}
+    </div>
+
+
 
     {% if featured_stores %}
-    <!-- ========== FEATURED STORES ========== -->
+    <!-- ========== STORES NEAR YOU (Talabat style: vertical list) ========== -->
+    <div class="hn-chips" role="navigation" aria-label="Filter stores">
+        <a href="{% url 'store_list' %}?open=1" class="hn-chip"><i class="bi bi-clock"></i> Open now</a>
+        <a href="{% url 'store_list' %}?free=1" class="hn-chip"><i class="bi bi-bicycle"></i> Free delivery</a>
+        <a href="{% url 'store_list' %}?rating=4" class="hn-chip"><i class="bi bi-star-fill"></i> 4+</a>
+        <a href="{% url 'store_list' %}?deals=1" class="hn-chip"><i class="bi bi-tag-fill"></i> Deals</a>
+        <a href="{% url 'store_list' %}?sort=fastest" class="hn-chip"><i class="bi bi-lightning-charge-fill"></i> Fastest</a>
+    </div>
     <div class="row-head"><h2>Stores near you</h2><a href="{% url 'store_list' %}" aria-label="See all stores"><i class="bi bi-chevron-right"></i></a></div>
-    <div class="store-track">
+    <div class="stl-grid home-stores">
         {% for st in featured_stores %}
         {% include 'customer_portal/_store_tile.html' with s=st fee=st.eff_delivery_fee %}
         {% endfor %}
-        <a href="{% url 'store_list' %}" class="store-card store-more"><i class="bi bi-arrow-right-circle-fill"></i><span>See all stores</span></a>
     </div>
+    <div class="home-stores-more"><a href="{% url 'store_list' %}" class="home-stores-btn">See all stores <i class="bi bi-arrow-right"></i></a></div>
     {% endif %}
+
+    {% for row in home_nav.rows %}
+    <div class="row-head"><h2>{{ row.title }}</h2><a href="{% url 'store_list' %}{{ row.qs }}" aria-label="See all"><i class="bi bi-chevron-right"></i></a></div>
+    <div class="stl-row">
+        {% for st in row.stores %}
+        {% include 'customer_portal/_store_tile.html' with s=st fee=st.eff_delivery_fee %}
+        {% endfor %}
+    </div>
+    {% endfor %}
 
     <!-- ========== PERSONAL RECOMMENDATIONS ========== -->
     {% if reco %}
