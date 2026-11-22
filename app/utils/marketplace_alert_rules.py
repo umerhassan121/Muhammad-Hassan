@@ -10,23 +10,6 @@ ADMIN_AFTER_MIN = 10       # itni der -> admin ko
 DOC_MILESTONES = (30, 7, 0)  # document expiry se itne din pehle yaad dihani
 SHIFT_LEAD_MIN = 30        # shift shuru hone se itne minute pehle reminder
 CASH_REPEAT_HOURS = 6      # rider cash alert dobara itni der baad
-PICKUP_REMIND_MIN = 30     # customer-pickup order ready ho kar itni der se pada hai -> customer ko yaad
-PICKUP_VENDOR_MIN = 90     # itni der -> store ko (customer ko call kare)
-PICKUP_ADMIN_MIN = 180     # itni der -> admin ko
-
-
-def pickup_noshow_stage(minutes_since_ready, remind=PICKUP_REMIND_MIN, vendor=PICKUP_VENDOR_MIN, admin=PICKUP_ADMIN_MIN):
-    """Ready customer-pickup order ki umar (minute) se: None | 'customer' | 'vendor' | 'admin'.
-    Sirf yaad-dehani; order khud cancel nahi hota (stock / COD / accounts ka masla)."""
-    if minutes_since_ready is None:
-        return None
-    if minutes_since_ready >= admin:
-        return 'admin'
-    if minutes_since_ready >= vendor:
-        return 'vendor'
-    if minutes_since_ready >= remind:
-        return 'customer'
-    return None
 
 
 def escalation_levels(expire_min=0, manager_min=MANAGER_AFTER_MIN, admin_min=ADMIN_AFTER_MIN):

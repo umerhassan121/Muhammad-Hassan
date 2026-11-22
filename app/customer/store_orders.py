@@ -163,34 +163,9 @@ def vendor_delivery_info(rules):
     }
 
 
-def pickup_prep_minutes(rules):
-    """Store ka tayyari ka waqt (minute): vendor ki apni 'prep time' setting, warna 20."""
-    prof = rules.get('profile')
-    for field in ('pickup_prep_minutes', 'auto_accept_prep_minutes'):
-        try:
-            mins = int(getattr(prof, field, 0) or 0)
-        except (TypeError, ValueError):
-            mins = 0
-        if mins > 0:
-            return mins
-    return 20
-
-
-def vendor_pickup_info(rules):
-    """Store pickup: delivery fee zero, customer store se khud le jata hai."""
-    mins = pickup_prep_minutes(rules)
-    return {
-        'charges': ZERO,
-        'type': 'pickup',
-        'time_estimate': f'Ready for pickup in about {mins} min',
-        'message': f"🏪 Pickup from {rules['name']}",
-        'is_free': True,
-    }
-
-
-def vendor_delivery_options(rules, pickup_enabled=False):
+def vendor_delivery_options(rules):
     info = vendor_delivery_info(rules)
-    options = [{
+    return [{
         'type': 'standard',
         'label': f"🚚 {rules['name']} Delivery",
         'charges': info['charges'],
@@ -198,17 +173,6 @@ def vendor_delivery_options(rules, pickup_enabled=False):
         'is_free': info['is_free'],
         'is_default': True,
     }]
-    if pickup_enabled:
-        pk = vendor_pickup_info(rules)
-        options.append({
-            'type': 'pickup',
-            'label': '🏪 Store Pickup',
-            'charges': ZERO,
-            'time': pk['time_estimate'],
-            'is_free': True,
-            'is_default': False,
-        })
-    return options
 
 
 # ------------------------------------------------------------
@@ -267,53 +231,7 @@ def schedule_error(cart, when, subtotal=0):
     return None
 
 
-# ------------------------------------------------------------
-# CUSTOMER PICKUP (customer khud store se le jata hai - rider nahi)
-# ------------------------------------------------------------
-def is_customer_pickup(order):
-    """True agar order customer-pickup hai (DeliveryInfo.delivery_type == 'customer_pickup')."""
-    if not getattr(order, 'pk', None):
-        return False
-    from ..models import DeliveryInfo
-    return DeliveryInfo.objects.filter(sale_order=order, delivery_type='customer_pickup').exists()
-
-
-def mark_customer_pickup(order, delivery_type, user=None):
-    """Order banne ke foran baad: customer ne Pickup chuna ho to DeliveryInfo 'customer_pickup' bana do.
-    Is se order rider dispatch mein nahi jata. Delivery ho to kuch nahi karta."""
-    if delivery_type != 'pickup':
-        return None
-    from ..models import DeliveryInfo
-    where = store_name(order.vendor_id)
-    addr = getattr(getattr(order, 'vendor', None), 'address', '') if order.vendor_id else ''
-    di, _ = DeliveryInfo.objects.get_or_create(
-        sale_order=order,
-        defaults={
-            'delivery_type': 'customer_pickup',
-            'status': 'pending',
-            'pickup_location': (f"{where} - {addr}" if addr else where)[:500],
-            'created_by': user if getattr(user, 'pk', None) else None,
-        },
-    )
-    if di.delivery_type != 'customer_pickup':
-        di.delivery_type = 'customer_pickup'
-        di.save(update_fields=['delivery_type', 'updated_at'])
-    return di
-
-
-def _sync_pickup_ready(order):
-    from ..models import DeliveryInfo
-    DeliveryInfo.objects.filter(sale_order=order, delivery_type='customer_pickup', rider__isnull=True) \
-        .update(status='assigned', pickup_ready_at=now())
-
-
-def _sync_pickup_done(order):
-    from ..models import DeliveryInfo
-    DeliveryInfo.objects.filter(sale_order=order, delivery_type='customer_pickup') \
-        .update(status='delivered', delivered_at=now())
-
-
-def validate_cart_for_order(cart, subtotal, scheduled_for=None, delivery_type='standard'):
+def validate_cart_for_order(cart, subtotal, scheduled_for=None):
     """Order se pehle check. Masla ho to message (str) lautata hai, theek ho to None.
     scheduled_for dein to store ke abhi khule hone ki shart nahi, schedule ke waqt ki jaanch hoti hai."""
     rules = cart_store_rules(cart, subtotal)
@@ -324,7 +242,7 @@ def validate_cart_for_order(cart, subtotal, scheduled_for=None, delivery_type='s
         if err:
             return err
     if rules['is_vendor_store']:
-        if rules.get('out_of_range') and delivery_type != 'pickup':   # pickup mein door hona masla nahi
+        if rules.get('out_of_range'):
             return rules['range_message']
         if scheduled_for is None and not rules['is_open']:
             return rules['closed_message']
@@ -647,16 +565,7 @@ def apply_vendor_action(order, action, *, user, prep_minutes=None, reason_code='
     elif action == 'ready':
         order.ready_at = now()
     order.save()
-    if action == 'ready':
-        try:
-            _sync_pickup_ready(order)
-        except Exception as exc:
-            logger.error("Pickup ready sync error: %s", exc)
     if action == 'delivered':
-        try:
-            _sync_pickup_done(order)
-        except Exception as exc:
-            logger.error("Pickup done sync error: %s", exc)
         auto_invoice_delivered(order, user)
     after_vendor_action(order, action, user)
 
@@ -726,10 +635,7 @@ def after_vendor_action(order, action, user):
         eta = f' Ready in about {order.prep_minutes} minutes.' if order.prep_minutes else ''
         _status('✅', 'accepted', f'{shop} accepted your order.{eta}', 'success')
     elif action == 'ready':
-        if is_customer_pickup(order):
-            _status('📦', 'is ready for pickup', f'Your order is ready. Please collect it from {shop}.', 'info')
-        else:
-            _status('📦', 'is ready', 'Your order is prepared and waiting for the rider.', 'info')
+        _status('📦', 'is ready', 'Your order is prepared and waiting for the rider.', 'info')
     elif action == 'delivered':
         _status('🎉', 'delivered', 'Your order has arrived. Enjoy!', 'success')
         try:

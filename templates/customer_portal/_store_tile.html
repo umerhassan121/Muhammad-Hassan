@@ -19,7 +19,6 @@
       {% if s.rating_avg %}<span class="stl-rate"><i class="bi bi-star-fill"></i> {{ s.rating_avg }} <small>({{ s.rating_count }})</small></span>{% else %}<span class="stl-new">New</span>{% endif %}
       <span><i class="bi bi-clock"></i> {{ s.eff_time_min }}-{{ s.eff_time_max }} min</span>
       <span><i class="bi bi-bicycle"></i> {% if fee == 0 or fee is None %}<span class="stl-ok">Free</span>{% else %}{{ currency|default:"Rs" }} {{ fee|floatformat:0 }}{% endif %}{% if s.distance_km is not None %} <small>&middot; {{ s.distance_km }} km</small>{% endif %}</span>
-      {% if SHOP.shop_pro_enabled and fee %}<span class="stl-pro" title="Pro members get free delivery">PRO</span>{% endif %}
       {% if s.too_far %}<span class="stl-bad"><i class="bi bi-geo-alt"></i> Too far</span>{% endif %}
       {% if s.min_order_amount > 0 %}<span><i class="bi bi-basket"></i> {% t "Min {} {}" currency|default:"Rs" s.min_order_amount|floatformat:0 %}</span>{% endif %}
     </div>

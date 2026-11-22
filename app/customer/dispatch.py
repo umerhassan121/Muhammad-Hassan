@@ -126,9 +126,6 @@ def get_attempt(order, max_active, active_statuses):
 
 def can_take(order, rider, max_active, active_statuses):
     from django.utils import timezone
-    from . import store_orders
-    if store_orders.is_customer_pickup(order):     # customer khud store se lega - rider ka order nahi
-        return False
     att = get_attempt(order, max_active, active_statuses)
     elapsed = (timezone.now() - att.started_at).total_seconds()
     return is_visible(rider.id, att.ranking, att.declined, elapsed)

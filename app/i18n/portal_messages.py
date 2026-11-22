@@ -3,7 +3,6 @@
 Edit freely; new messages: add one line here (the middleware picks it up on restart)."""
 
 CATALOG = [
-    ('What do you <em>need</em> today?', 'آج آپ کو <em>کیا چاہیے</em>؟'),
     ('Coupon removed.', 'کوپن ہٹا دیا گیا۔'),
     ('Too many attempts. Please try again later.', 'بہت زیادہ کوششیں ہو گئیں۔ کچھ دیر بعد دوبارہ کوشش کریں۔'),
     ('Enter your full name', 'اپنا پورا نام لکھیں'),

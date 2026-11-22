@@ -153,7 +153,7 @@ def auto_place_order(request, customer):
             delivery_type = request.session.get('delivery_type', 'standard')
             cart_data = calculate_cart_data(cart, customer=customer, delivery_type=delivery_type)
             scheduled_for = store_orders.session_schedule(request.session)
-            store_error = store_orders.validate_cart_for_order(cart, cart_data['subtotal'], scheduled_for, delivery_type)
+            store_error = store_orders.validate_cart_for_order(cart, cart_data['subtotal'], scheduled_for)
             if store_error:
                 return None, store_error
             delivery_charges = cart_data['delivery_charges']
@@ -183,7 +183,6 @@ def auto_place_order(request, customer):
                 advance_payment=Decimal('0.00'),
                 created_by=customer.portal_profile.user,
             )
-            store_orders.mark_customer_pickup(order, delivery_type, customer.portal_profile.user)   # Pickup: rider dispatch mein nahi jata
             
             # Step 7: Add items
             total_amount = Decimal('0.00')

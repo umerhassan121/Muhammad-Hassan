@@ -1180,7 +1180,6 @@ urlpatterns = [
      # ---- Support & trust pages ----
      path('shop/faq/', views_info_pages.faq, name='shop_faq'),
      path('shop/help/', views_info_pages.help_center, name='shop_help'),
-     path('shop/app/download/', views_info_pages.shop_app_download, name='shop_app_download'),
      path('shop/about/', views_info_pages.about_us, name='shop_about'),
      path('shop/terms/', views_info_pages.terms, name='shop_terms'),
      path('shop/privacy/', views_info_pages.privacy, name='shop_privacy'),
@@ -1350,7 +1349,6 @@ urlpatterns = [
     path('shop/api/otp-remaining/', views_customer_portal.get_otp_remaining_api, name='get_otp_remaining_api'),
     path('shop/buy-now/<int:product_id>/', views_customer_portal.buy_now, name='buy_now'),
     path('shop/update-address/', views_customer_portal.update_delivery_address, name='update_delivery_address'),
-    path('shop/order/<int:order_id>/address/', views_customer_portal.change_order_address, name='change_order_address'),
     path('shop/order-chat/unread/', views_order_chat.order_chat_unread, name='order_chat_unread'),
     path('shop/order-chat/<int:order_id>/<str:channel>/messages/', views_order_chat.order_chat_messages, name='order_chat_messages'),
     path('shop/order-chat/<int:order_id>/<str:channel>/send/', views_order_chat.order_chat_send, name='order_chat_send'),

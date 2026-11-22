@@ -235,7 +235,7 @@ def _card(di):
     store_addr = getattr(o.vendor, 'address', '') if o.vendor_id else ''
     phone = (getattr(cust, 'contact_number', '') or '')
     digits = ''.join(ch for ch in phone if ch.isdigit())
-    cust_addr = o.ship_address()
+    cust_addr = getattr(cust, 'address', '') or ''
     nav_leg, nav = _nav_for_leg(di, o, store_addr, cust_addr)
     from . import delivery_returns, store_issues
     fail = delivery_returns.open_failure(di) if di.status in ('picked_up', 'in_transit') else None
@@ -251,7 +251,7 @@ def _card(di):
         'store': store_orders.store_name(o.vendor_id),
         'store_phone': getattr(o.vendor, 'contact_number', '') if o.vendor_id else '',
         'store_addr': store_addr, 'map_store': _maps(store_addr),
-        'cust_addr': cust_addr, 'map_cust': _maps(cust_addr),
+        'cust_addr': getattr(cust, 'address', '') or '', 'map_cust': _maps(getattr(cust, 'address', '') or ''),
         'map_pin': (f'https://www.google.com/maps/dir/?api=1&destination={o.delivery_lat},{o.delivery_lng}'
                     if o.delivery_lat is not None and o.delivery_lng is not None else ''),
         'cust_phone': phone, 'wa_cust': f'https://wa.me/{digits}' if digits else '',
@@ -263,9 +263,8 @@ def _card(di):
 def _offers_qs():
     """Ready orders jinka abhi koi rider nahi."""
     taken = DeliveryInfo.objects.filter(rider__isnull=False, sale_order__isnull=False).values('sale_order_id')
-    pickups = DeliveryInfo.objects.filter(delivery_type='customer_pickup', sale_order__isnull=False).values('sale_order_id')
     return (SaleOrder.objects.filter(status='ready', vendor__isnull=False)
-            .exclude(pk__in=taken).exclude(pk__in=pickups).select_related('customer', 'vendor')
+            .exclude(pk__in=taken).select_related('customer', 'vendor')
             .prefetch_related('items__product').order_by('vendor_responded_at')[:20])
 
 
@@ -284,7 +283,7 @@ def _batch_info(o):
         'store_addr': getattr(o.vendor, 'address', '') if o.vendor_id else '',
         'cust_name': getattr(cust, 'name', '') or '',
         'drop_ll': _ll(o.delivery_lat, o.delivery_lng),
-        'cust_addr': o.ship_address(),
+        'cust_addr': getattr(cust, 'address', '') or '',
     }
 
 
@@ -302,7 +301,7 @@ def _offer_card(o, rider, actives=None):
     return {
         'order': o, 'items_count': sum(1 for _ in o.items.all()),
         'store': store_orders.store_name(o.vendor_id), 'store_addr': store_addr,
-        'cust_addr': o.ship_address(),
+        'cust_addr': getattr(cust, 'address', '') or '',
         'total': store_orders.order_cash_due(o),
         'is_cod': (o.payment_method or 'cod') == 'cod',
         'fee': Decimal(rider.per_delivery_fee or 0) + _peak,
@@ -950,8 +949,6 @@ def vendor_assign_rider(request, pk):
             order = get_object_or_404(SaleOrder.objects.select_for_update(), pk=pk, vendor=vendor)
             if order.status != 'ready':
                 raise store_orders.OrderActionError('A rider can only be assigned to a "Ready" order.')
-            if store_orders.is_customer_pickup(order):
-                raise store_orders.OrderActionError('This is a customer pickup order - no rider is needed.')
             di, _ = DeliveryInfo.objects.select_for_update().get_or_create(sale_order=order)
             if di.status in ('picked_up', 'in_transit', 'delivered'):
                 raise store_orders.OrderActionError('The rider has already picked up the order, so it cannot be changed now.')

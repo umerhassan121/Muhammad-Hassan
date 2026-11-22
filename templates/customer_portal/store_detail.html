@@ -54,6 +54,7 @@
   <form class="sd-search" method="get">
     {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
     <input type="text" name="q" id="sdQ" value="{{ search }}" placeholder="Search in this store...">
+    <button type="button" class="voice-lang-btn sdx9" data-voice-lang-btn onclick="toggleVoiceLang()" title="Voice language: English / اردو" aria-label="Voice language">EN</button>
     <button type="button" class="st-mic sdx10" id="sdMic" onclick="toggleVoiceSearch('sdQ','sdMic',true)" title="Voice Search" aria-label="Voice Search"><i class="bi bi-mic-fill"></i></button>
     <button type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
   </form>

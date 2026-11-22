@@ -115,12 +115,11 @@
 
         {% if SHOP.shop_order_chat_enabled and o.status != 'cancelled' %}<div class="mb-2"><button type="button" class="btn btn-sm btn-outline-primary"
             onclick="OrderChat.open({{ o.id }}, 'vendor')">💬 {% if LANG_CODE == 'ur' %}گاہک سے بات{% else %}Chat with customer{% endif %}<span class="oc-badge" data-chat-badge="{{ o.id }}" data-chat-channel="vendor"></span></button></div>{% endif %}
-        {% if o.notes and 'ADDRESS CHANGED' in o.notes %}<div class="vo-note info">📍 Customer ne address badla hai — naya address neeche dekhein.</div>{% endif %}
         <div class="vo-cust">
             <b><i class="bi bi-person"></i> {{ o.customer.name }}</b>
             {% if o.customer.contact_number %} &middot; {% if row.show_contact %}{{ o.customer.contact_number }}{% else %}{{ o.customer.contact_number|mask_phone }}{% endif %}{% endif %}
-            {% if o.ship_address %}
-                {% if row.show_address %}<br><i class="bi bi-geo-alt"></i> {{ o.ship_address }}
+            {% if o.customer.address %}
+                {% if row.show_address %}<br><i class="bi bi-geo-alt"></i> {{ o.customer.address }}
                 {% else %}<br><i class="bi bi-shield-lock"></i> <small class="text-muted">Address hidden for privacy</small>{% endif %}
             {% endif %}
         </div>
@@ -166,12 +165,6 @@
                 </form>
                 {% endif %}
             {% elif o.status == 'ready' and profile.is_approved %}
-                {% if row.is_pickup %}
-                <div class="vo-note info" style="flex-basis:100%;">
-                    🚶 <b>Customer pickup</b> — no rider needed. Customer will come to the store.
-                    {% if row.customer_pickup_code %}Ask for their code: <b style="font-size:1.3em;letter-spacing:3px;">{{ row.customer_pickup_code }}</b>{% endif %}
-                </div>
-                {% endif %}
                 {% if row.delivery and row.delivery.rider %}
                     <div class="vo-note info" style="flex-basis:100%;">
                         🏍️ Rider: <b>{{ row.delivery.rider.name }}</b> ({{ row.delivery.rider.phone }}) —
@@ -184,7 +177,7 @@
                     </div>
                     {% endif %}
                 {% endif %}
-                {% if not row.is_pickup %}{% if not row.delivery or row.delivery.status == 'assigned' or not row.delivery.rider %}
+                {% if not row.delivery or row.delivery.status == 'assigned' or not row.delivery.rider %}
                     {% if riders %}
                     {% if SHOP.vendor_can_assign_riders %}
                     <form method="post" action="{% url 'vendor_assign_rider' o.id %}" style="display:inline-flex;gap:6px;align-items:center;">
@@ -197,12 +190,12 @@
                     </form>
                     {% endif %}
                     {% endif %}
-                {% endif %}{% endif %}
+                {% endif %}
                 {% if not row.delivery or not row.delivery.rider %}
                 <form method="post" action="{% url 'vendor_order_action' o.id 'delivered' %}" style="display:inline;"
-                      onsubmit="return confirm('{% if row.is_pickup %}Kya customer ne order le liya{% else %}Kya order customer tak pahunch gaya{% endif %}{% if row.is_cod %} aur cash (Rs. {{ row.cash_due|floatformat:0 }}) mil gaya{% endif %}?');">
+                      onsubmit="return confirm('Kya order customer tak pahunch gaya{% if row.is_cod %} aur cash (Rs. {{ row.cash_due|floatformat:0 }}) mil gaya{% endif %}?');">
                     {% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}">
-                    <button type="submit" class="vo-btn vo-accept">🎉 {% if row.is_pickup %}Handed over to customer{% else %}Delivered (by me){% endif %}{% if row.is_cod %} / Cash received{% endif %}</button>
+                    <button type="submit" class="vo-btn vo-accept">🎉 Delivered (by me){% if row.is_cod %} / Cash received{% endif %}</button>
                 </form>
                 {% endif %}
             {% endif %}
