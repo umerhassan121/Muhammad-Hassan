@@ -8,7 +8,8 @@ def _previous_migration():
     """Latest migration before this one (same approach as 0118_gst) - repo mein jo bhi aakhri ho."""
     here = os.path.dirname(os.path.abspath(__file__))
     names = sorted(f[:-3] for f in os.listdir(here)
-                   if re.match(r'^\d{4}_.+\.py$', f) and f[:-3] < '0142_product_purchase_rate')
+                   if re.match(r'^\d{4}_.+\.py$', f) and f[:-3] < '0142_product_purchase_rate'
+                   and 'purchase_rate' not in f)
     return names[-1]
 
 
