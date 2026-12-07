@@ -29343,3 +29343,5 @@ WARNING 2026-12-07 15:34:00,454 log Not Found: /pwa/manifest/shop.json
 WARNING 2026-12-07 15:34:06,603 log Not Found: /pwa/manifest/shop.json
 WARNING 2026-12-07 15:34:09,852 log Not Found: /pwa/manifest/shop.json
 WARNING 2026-12-07 15:34:13,663 log Not Found: /pwa/manifest/shop.json
+INFO 2026-12-07 15:59:56,227 signals ✅ All signals loaded successfully
+INFO 2026-12-07 15:59:56,881 apps AXES: BEGIN version 8.3.1, blocking by ip_address
