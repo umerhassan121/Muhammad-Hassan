@@ -29362,3 +29362,14 @@ WARNING 2026-12-07 17:29:00,943 log Not Found: /favicon.ico
 WARNING 2026-12-07 17:29:10,116 log Not Found: /pwa/manifest/shop.json
 WARNING 2026-12-07 17:29:10,149 log Not Found: /pwa/icon/shop/192.png
 WARNING 2026-12-07 17:29:10,706 log Not Found: /pwa/manifest/shop.json
+INFO 2026-12-07 17:53:21,377 autoreload Watching for file changes with StatReloader
+INFO 2026-12-07 17:55:22,253 signals ✅ All signals loaded successfully
+INFO 2026-12-07 17:55:22,976 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
+INFO 2026-12-07 17:55:31,294 signals ✅ All signals loaded successfully
+INFO 2026-12-07 17:55:31,528 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
+INFO 2026-12-07 17:55:31,616 autoreload Watching for file changes with StatReloader
+WARNING 2026-12-07 17:56:02,685 log Not Found: /pwa/icon/shop/192.png
+WARNING 2026-12-07 17:56:02,988 log Not Found: /pwa/manifest/shop.json
+WARNING 2026-12-07 17:56:03,849 log Not Found: /pwa/manifest/shop.json
+INFO 2026-12-07 17:58:45,681 signals ✅ All signals loaded successfully
+INFO 2026-12-07 17:58:46,036 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username

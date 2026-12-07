@@ -6,8 +6,3 @@ app/_backups/
 license_private.key
 *.key
 .env
-*.jks
-key.txt
-license.key
-*.b64
-.install_id
