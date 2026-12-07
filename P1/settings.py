@@ -204,6 +204,8 @@ MIDDLEWARE = [
 try:                                   # serves /static/ when DEBUG is False (pip install whitenoise)
     import whitenoise  # noqa: F401
     MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+    WHITENOISE_USE_FINDERS = True
+    WHITENOISE_AUTOREFRESH = DEBUG
 except ImportError:
     pass
 
