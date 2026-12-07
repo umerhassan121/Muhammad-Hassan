@@ -29345,3 +29345,20 @@ WARNING 2026-12-07 15:34:09,852 log Not Found: /pwa/manifest/shop.json
 WARNING 2026-12-07 15:34:13,663 log Not Found: /pwa/manifest/shop.json
 INFO 2026-12-07 15:59:56,227 signals ✅ All signals loaded successfully
 INFO 2026-12-07 15:59:56,881 apps AXES: BEGIN version 8.3.1, blocking by ip_address
+INFO 2026-12-07 17:24:30,008 signals ✅ All signals loaded successfully
+INFO 2026-12-07 17:24:30,756 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
+INFO 2026-12-07 17:26:43,293 signals ✅ All signals loaded successfully
+INFO 2026-12-07 17:26:43,783 apps AXES: BEGIN version 8.3.1, blocking by ip_address
+INFO 2026-12-07 17:27:24,271 signals ✅ All signals loaded successfully
+INFO 2026-12-07 17:27:24,619 apps AXES: BEGIN version 8.3.1, blocking by ip_address
+INFO 2026-12-07 17:28:24,441 signals ✅ All signals loaded successfully
+INFO 2026-12-07 17:28:25,011 apps AXES: BEGIN version 8.3.1, blocking by ip_address
+INFO 2026-12-07 17:28:33,309 signals ✅ All signals loaded successfully
+INFO 2026-12-07 17:28:33,710 apps AXES: BEGIN version 8.3.1, blocking by ip_address
+INFO 2026-12-07 17:28:33,817 autoreload Watching for file changes with StatReloader
+INFO 2026-12-07 17:28:55,213 database AXES: Cleaned up 0 expired access attempts from database that were older than 2026-12-07 11:28:55.204186+00:00
+INFO 2026-12-07 17:28:55,214 database AXES: Successful logout by {username: "********************", ip_address: "********************", user_agent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Mobile Safari/537.36", path_info: "/"}.
+WARNING 2026-12-07 17:29:00,943 log Not Found: /favicon.ico
+WARNING 2026-12-07 17:29:10,116 log Not Found: /pwa/manifest/shop.json
+WARNING 2026-12-07 17:29:10,149 log Not Found: /pwa/icon/shop/192.png
+WARNING 2026-12-07 17:29:10,706 log Not Found: /pwa/manifest/shop.json
