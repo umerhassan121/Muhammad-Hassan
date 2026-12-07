@@ -7,3 +7,6 @@ license_private.key
 *.key
 .env
 staticfiles/
+db.sqlite3
+django_cache/
+logs/
