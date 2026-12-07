@@ -29373,3 +29373,5 @@ WARNING 2026-12-07 17:56:02,988 log Not Found: /pwa/manifest/shop.json
 WARNING 2026-12-07 17:56:03,849 log Not Found: /pwa/manifest/shop.json
 INFO 2026-12-07 17:58:45,681 signals ✅ All signals loaded successfully
 INFO 2026-12-07 17:58:46,036 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
+INFO 2026-12-07 22:31:42,387 signals ✅ All signals loaded successfully
+INFO 2026-12-07 22:31:43,116 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
