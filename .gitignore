@@ -6,3 +6,4 @@ app/_backups/
 license_private.key
 *.key
 .env
+staticfiles/
