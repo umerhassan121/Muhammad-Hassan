@@ -7,7 +7,7 @@ from django.conf import settings
 from django.http import JsonResponse, Http404
 from django.shortcuts import redirect
 from django.views.static import serve
-from app import pwa_views, cdn_proxy
+from app.config import cdn_proxy
 
 # Custom Handlers
 handler404 = 'app.views.custom_page_not_found'
@@ -29,9 +29,6 @@ urlpatterns = [
     path('static/cdn/<path:asset>', cdn_proxy.cdn_asset, name='cdn_asset'),
 
     # PWA: own manifest + service worker (keep FIRST, always public)
-    path('manifest.json', pwa_views.pwa_manifest, name='pwa_manifest'),
-    path('pwa-icons/<str:name>.png', pwa_views.pwa_icon, name='pwa_icon'),
-    path('serviceworker.js', pwa_views.pwa_service_worker, name='pwa_serviceworker'),
 
     # Play Store (TWA) verification, keep public
     path('.well-known/assetlinks.json', assetlinks, name='assetlinks'),
