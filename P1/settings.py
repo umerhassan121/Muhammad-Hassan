@@ -26,21 +26,35 @@ HTTPS = _env_bool('HTTPS', False)                 # true when the site is served
 BEHIND_PROXY = _env_bool('BEHIND_PROXY', False)   # true only behind nginx/caddy/IIS that sets X-Forwarded-*
 
 # --- KEYS & GENERAL CONFIGURATION ---
-# CI_MODE=true is for GitHub Actions build/test jobs ONLY (set it in that job's env). It allows temporary
-# keys so makemigrations/test can run without real secrets. Never set it on a real server / deploy job.
-CI_MODE = _env_bool('CI_MODE', False)
-
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '').strip()
-SALT_KEY = os.environ.get('DJANGO_SALT_KEY', '').strip()
-if DEBUG or CI_MODE:
-    SECRET_KEY = SECRET_KEY or 'django-insecure-dev-only-key'
-    SALT_KEY = SALT_KEY or 'dev-only-salt-key'
-else:
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+SALT_KEY = os.environ.get('DJANGO_SALT_KEY', '')
+if not DEBUG:
     for _name, _value in (('DJANGO_SECRET_KEY', SECRET_KEY), ('DJANGO_SALT_KEY', SALT_KEY)):
         if not _value or 'insecure' in _value or 'fallback' in _value or 'change-me' in _value:
             raise ImproperlyConfigured(f'{_name} is missing or a placeholder. Run deploy/setup_install.py (it writes a .env '
-                                       f'with random keys) or set it in the .env file. '
-                                       f'(In GitHub Actions: pass the secret via env: in the workflow.)')
+                                       f'with random keys) or set it in the .env file.')
+else:
+    SECRET_KEY = SECRET_KEY or 'django-insecure-dev-only-key'
+    SALT_KEY = SALT_KEY or 'dev-only-salt-key'
+
+# --- DATA ENCRYPTION KEY (address / CNIC fields, see app/security/field_crypto.py) ---
+# One key, or "new_key,old_key" while rotating (first key encrypts, all keys decrypt).
+# Generate:  python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+# Put it ONLY in the server's .env, back it up somewhere else, and never commit or share it.
+# Losing it makes the encrypted addresses unreadable.
+DATA_ENCRYPTION_KEY = os.environ.get('DATA_ENCRYPTION_KEY', '').strip()
+if not DEBUG:
+    # On a real server never fall back to a key derived from SECRET_KEY: refuse to start instead.
+    if not DATA_ENCRYPTION_KEY:
+        raise ImproperlyConfigured('DATA_ENCRYPTION_KEY is missing. Generate one (command in settings.py) and add '
+                                   'DATA_ENCRYPTION_KEY="..." to the .env file.')
+    try:
+        from cryptography.fernet import Fernet as _Fernet
+        for _k in DATA_ENCRYPTION_KEY.split(','):
+            _Fernet(_k.strip().encode())
+    except Exception:
+        raise ImproperlyConfigured('DATA_ENCRYPTION_KEY is not a valid Fernet key (44 characters, ends with "="). '
+                                   'For several keys separate them with a comma, no spaces.')
 
 # Software license (see app/licensing). The PUBLIC key is not a secret, but keep it here in the code,
 # not in .env, so that deleting a .env line cannot switch licensing off. Empty = licensing off (development).
@@ -89,72 +103,29 @@ if BEHIND_PROXY:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # --- EMAIL CONFIGURATION ---
-def _env_first(*names):
-    """Pehla non-empty environment variable (GitHub Secrets / .env)."""
-    for n in names:
-        v = os.environ.get(n, '').strip()
-        if v:
-            return v
-    return ''
-
-# Brevo API (GitHub Secrets se): key + sender name + sender email
-BREVO_API_KEY = _env_first('BREVO_API_KEY', 'BREVO_KEY', 'SENDINBLUE_API_KEY')
-BREVO_SENDER_NAME = _env_first('BREVO_SENDER_NAME', 'SENDER_NAME', 'EMAIL_SENDER_NAME') or 'UQN88 Store'
-BREVO_SENDER_EMAIL = _env_first('BREVO_SENDER_EMAIL', 'SENDER_EMAIL', 'EMAIL_SENDER_EMAIL')
-
-# Purana SMTP tareeqa (sirf tab jab Brevo API ki secrets maujood na hon)
-EMAIL_HOST = os.environ.get('EMAIL_HOST', '').strip() or 'smtp.gmail.com'
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp-relay.brevo.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 't')
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
-
-if BREVO_API_KEY and BREVO_SENDER_EMAIL:
-    EMAIL_BACKEND = 'app.utils.brevo_backend.BrevoAPIEmailBackend'
-    DEFAULT_FROM_EMAIL = BREVO_SENDER_EMAIL      # sirf email (display name backend lagata hai)
-else:
-    # GitHub Secrets na hon to workflow khali string bhejta hai: is liye `or` (get ka default khali par kaam nahi karta)
-    # User + password maujood hon to SMTP (Gmail), warna console (sirf log mein print)
-    EMAIL_BACKEND = (os.environ.get('EMAIL_BACKEND', '').strip()
-                     or ('django.core.mail.backends.smtp.EmailBackend'
-                         if (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
-                         else 'django.core.mail.backends.console.EmailBackend'))
-    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', '').strip() or 'info@uqn88.store'
-
-# WhatsApp Business Cloud API (password reset code WhatsApp par bhejne ke liye). Detail: app/utils/whatsapp_otp.py
-WHATSAPP_PHONE_NUMBER_ID = os.environ.get('WHATSAPP_PHONE_NUMBER_ID', '').strip()
-WHATSAPP_ACCESS_TOKEN = os.environ.get('WHATSAPP_ACCESS_TOKEN', '').strip()
-WHATSAPP_OTP_TEMPLATE = os.environ.get('WHATSAPP_OTP_TEMPLATE', '').strip()
-WHATSAPP_TEMPLATE_LANG = os.environ.get('WHATSAPP_TEMPLATE_LANG', 'en').strip()
-WHATSAPP_API_VERSION = os.environ.get('WHATSAPP_API_VERSION', 'v21.0').strip()
-WHATSAPP_NOTICE_TEMPLATE = os.environ.get('WHATSAPP_NOTICE_TEMPLATE', '').strip()   # optional: 'password badal gaya' ki ittela
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'info@uqn88.store')
 
 # --- SESSION CONFIGURATION ---
-# Session & CSRF Settings
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 SESSION_COOKIE_AGE = 86400
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 SESSION_SAVE_EVERY_REQUEST = False
 SESSION_COOKIE_HTTPONLY = True
-
-# Updated Cookie Settings for Cross-Site / Frontend-Backend separation (e.g., React/Flutter & Django)
-SESSION_COOKIE_SAMESITE = "None"
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SAMESITE = "None"
-CSRF_COOKIE_SECURE = True
-
-# Security Settings
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SECURE = HTTPS
+CSRF_COOKIE_SECURE = HTTPS
 SECURE_SSL_REDIRECT = HTTPS and not DEBUG
 SECURE_HSTS_SECONDS = 31536000 if (HTTPS and not DEBUG) else 0
+# Only turn on when EVERY subdomain of your domain is served over https (HSTS_INCLUDE_SUBDOMAINS=true in .env).
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool('HSTS_INCLUDE_SUBDOMAINS', False) and HTTPS and not DEBUG
 SECURE_CONTENT_TYPE_NOSNIFF = True
-
-
-
-FRAME_ANCESTORS = ["https://kwlconnect.online"]   # jahan se Khanewal Connect app khulti hai
-
-
-
-
+SECURE_REFERRER_POLICY = 'same-origin'      # order / account URLs are not leaked to other sites
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -187,15 +158,12 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'app.middleware.request_context.CurrentRequestMiddleware',   # drop pin / area for distance-based delivery fee
-    'app.module_access.ModuleAccessMiddleware',   # blocks URLs of OFF modules / roles without access
     'axes.middleware.AxesMiddleware',
     'app.middleware.SecurityMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'app.middleware.frame_embed.AllowAppFraming',
     'app.middleware.license_gate.LicenseMiddleware',
-
+    
     # Custom Middleware
     'app.middleware.ShareholderRestrictionMiddleware',
     'app.security.security_2fa.TwoFactorMiddleware',
@@ -231,7 +199,6 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'app.context_processors.system_settings',
-                'app.customer.shop_menu.menu_flags',   # customer shop: SHOP_MENU_ON / SHOP_BAR_ON (neeche ki bar)
             ],
         },
     },
@@ -249,24 +216,6 @@ DATABASES = {
         'OPTIONS': {'timeout': 30},        # wait up to 30s for a lock instead of "database is locked"
     }
 }
-
-# ==========================================
-# ✅ DATABASE - MySQL (GitHub runner local MySQL)
-# Used only when DB_HOST is set (deploy.yml sets it). Without DB_HOST the SQLite above stays active,
-# so Termux / customer installs keep working unchanged. Needs: pip install mysqlclient
-# ==========================================
-if os.environ.get('DB_HOST'):
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.mysql',
-            'NAME': os.environ.get('DB_NAME', 'local_django_db'),
-            'USER': os.environ.get('DB_USER', 'root'),
-            'PASSWORD': os.environ.get('DB_PASS', ''),
-            'HOST': os.environ['DB_HOST'],
-            'PORT': os.environ.get('DB_PORT', '3306'),
-            'OPTIONS': {'charset': 'utf8mb4'},
-        }
-    }
 
 if not IS_TERMUX:
     # WAL lets readers and one writer work at the same time (several cashiers). Not used on Termux/shared
@@ -297,52 +246,23 @@ BACKUP_DIR = str(BASE_DIR / 'dbbackup')
 os.makedirs(BACKUP_DIR, exist_ok=True)
 BACKUP_PROGRESS_FILE = str(BASE_DIR / 'dbbackup' / 'backup_progress.json')
 
-# Cache: REDIS_URL set ho to Redis (sab workers ke darmiyan shared: rate limit / lockout sahi chalte hain).
-# Set na ho to purana FileBasedCache (single-server / development ke liye).
-# Redis ke liye:  pip install redis   aur   .env mein  REDIS_URL=redis://127.0.0.1:6379/1
-REDIS_URL = os.environ.get('REDIS_URL', '').strip()
-if REDIS_URL:
-    CACHES = {
-        'default': {
-            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-            'LOCATION': REDIS_URL,
-            'TIMEOUT': 300,
-            'KEY_PREFIX': 'erp',
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': BASE_DIR / 'django_cache',
+        'TIMEOUT': 300,
+        'OPTIONS': {
+            'MAX_ENTRIES': 1000,
         }
     }
-else:
-    CACHES = {
-        'default': {
-            'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
-            'LOCATION': BASE_DIR / 'django_cache',
-            'TIMEOUT': 300,
-            'OPTIONS': {
-                'MAX_ENTRIES': 1000,
-            }
-        }
-    }
+}
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 10}},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
-
-# Customer / vendor / rider / shareholder portal passwords: minimum length (rules: app/utils/password_policy.py)
-PORTAL_PASSWORD_MIN_LENGTH = 8
-
-# Password hashing: Argon2 (modern, memory-hard) agar `pip install argon2-cffi` ho, warna PBKDF2.
-# Purane hashes chalte rehte hain aur user ke agle login par khud naye hash mein badal jate hain.
-PASSWORD_HASHERS = [
-    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
-    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
-]
-try:
-    import argon2  # noqa: F401
-    PASSWORD_HASHERS.insert(0, 'django.contrib.auth.hashers.Argon2PasswordHasher')
-except ImportError:
-    pass
 
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Asia/Karachi'
@@ -356,9 +276,6 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-# WhiteNoise: serve /static/ (admin CSS, icons) even if collectstatic output is missing
-WHITENOISE_USE_FINDERS = True
-WHITENOISE_AUTOREFRESH = False
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -480,7 +397,7 @@ BACKUP_MAX_AGE_HOURS = 26         # is se purana last backup = "unhealthy"
 BACKUP_NOTIFY_EMAIL = []          # backup fail ho to email, e.g. ['owner@example.com']
 
 PWA_APP_NAME = 'Business Management System'
-PWA_APP_SHORT_NAME = 'BMS'
+PWA_APP_SHORT_NAME = 'BMS App'
 PWA_APP_DESCRIPTION = "Executive & Business Management Platform"
 PWA_APP_THEME_COLOR = '#0d6efd'
 PWA_APP_BACKGROUND_COLOR = '#ffffff'
@@ -490,13 +407,15 @@ PWA_APP_ORIENTATION = 'any'
 PWA_APP_START_URL = '/'
 PWA_APP_STATUS_BAR_COLOR = 'default'
 PWA_APP_ICONS = [
-    {'src': '/static/pwa/icons/erp-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
-    {'src': '/static/pwa/icons/erp-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
-    {'src': '/static/pwa/icons/erp-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
-]
-PWA_APP_ICONS_APPLE = [
-    {'src': '/static/pwa/icons/erp-apple.png', 'sizes': '180x180', 'type': 'image/png'},
+    {'src': '/static/ceo/images/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
+    {'src': '/static/ceo/images/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}
 ]
 PWA_APP_DIR = 'ltr'
 PWA_APP_LANG = 'en-US'
 PWA_SERVICE_WORKER_PATH = os.path.join(BASE_DIR, 'static', 'serviceworker.js')
+
+# ============================================
+# STORE ORDERS: auto-expire (Talabat jaisa)
+# Vendor itne minute mein Accept/Reject na kare to order khud cancel ho jata hai. 0 = band.
+# ============================================
+VENDOR_ACCEPT_TIMEOUT_MINUTES = 5

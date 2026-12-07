@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Overdue Invoices{% endblock %}
+{% block page_title %}⏰ Overdue Invoices{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+        <div>
+            <label class="form-label small mb-1">Customer</label>
+            <select name="customer" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">Sab wholesale customers</option>
+                {% for c in customers %}
+                <option value="{{ c.pk }}" {% if selected_customer == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}{% if c.shop_name %} - {{ c.shop_name }}{% endif %}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <a href="{% url 'overdue_invoices_report' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    </form>
+
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3"><div class="card p-3"><div class="small text-muted">Overdue customers</div><div class="fs-5 fw-bold">{{ groups|length }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="card p-3"><div class="small text-muted">Overdue invoices</div><div class="fs-5 fw-bold">{{ invoice_count }}</div></div></div>
+        <div class="col-12 col-md-6"><div class="card p-3 border-danger"><div class="small text-muted">Kul overdue raqam</div><div class="fs-5 fw-bold text-danger">Rs {{ grand_total|floatformat:2|intcomma }}</div></div></div>
+    </div>
+
+    {% for g in groups %}
+    <div class="card mb-3">
+        <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <div>
+                <strong>{{ g.customer.name }}</strong>{% if g.customer.shop_name %} <span class="text-muted">- {{ g.customer.shop_name }}</span>{% endif %}
+                {% if g.customer.contact_number %}<span class="text-muted small ms-2">{{ g.customer.contact_number }}</span>{% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <span class="badge bg-danger fs-6">Total: Rs {{ g.total|floatformat:2|intcomma }}</span>
+                <a href="{% url 'customer_statement_print' g.customer.pk %}" class="btn btn-outline-dark btn-sm" target="_blank">Statement</a>
+                <a href="{% url 'customer_ledger_pay' g.customer.pk %}" class="btn btn-outline-primary btn-sm">Payment lein</a>
+                {% if g.wa_url %}
+                <a href="{{ g.wa_url }}" target="_blank" rel="noopener" class="btn btn-success btn-sm">WhatsApp reminder</a>
+                {% else %}
+                <span class="text-muted small">Phone number nahi</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Bill No</th><th>Tareekh</th><th>Due date</th><th class="text-end">Baqi</th><th class="text-end">Late (din)</th></tr></thead>
+            <tbody>
+            {% for i in g.invoices %}
+            <tr>
+                <td><a href="{% url 'sale_detail' i.sale.pk %}">{{ i.bill_no }}</a></td>
+                <td>{{ i.sale_date|date:"d-m-Y" }}</td>
+                <td>{{ i.due_date|date:"d-m-Y" }}</td>
+                <td class="text-end">Rs {{ i.balance|floatformat:2|intcomma }}</td>
+                <td class="text-end"><span class="badge {% if i.days_late > 30 %}bg-danger{% elif i.days_late > 7 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ i.days_late }}</span></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+    {% empty %}
+    <div class="alert alert-success">🎉 Koi overdue invoice nahi.</div>
+    {% endfor %}
+    <p class="text-muted small">Overdue = wo invoice jis ki due date guzar chuki ho aur raqam baqi ho. Due date customer ke credit_days se bani hoti hai (credit_days 0 ho to due date nahi hoti).</p>
+</div>
+{% endblock %}

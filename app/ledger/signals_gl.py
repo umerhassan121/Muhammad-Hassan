@@ -17,7 +17,7 @@ from django.db import transaction
 from django.db.models.signals import post_delete, post_save
 
 from . import posting
-from ..models import (CashTransaction, CustomerPayment, DailyClosing, Expense, Payroll, Purchase, PurchaseItem, PurchaseRetrn,
+from ..models import (IncomeEntry, SavingEntry, ServiceIncome, ServicePayment, CashTransaction, CustomerPayment, DailyClosing, Expense, Payroll, Purchase, PurchaseItem, PurchaseRetrn,
                      PurchaseRetrnItem, Sale, SaleItem, SalePayment, SaleRetrn, SaleRetrnItem, StockAdjustment,
                      StockAdjustmentItem, Vendor, VendorPayment)
 
@@ -94,7 +94,10 @@ for _type, _model in [('sale', Sale), ('sale_payment', SalePayment), ('customer_
                       # Step 5 - cash book deposits / withdrawals, salaries, daily closing
                       ('cash_book', CashTransaction), ('payroll', Payroll), ('daily_closing', DailyClosing),
                       # Step 4 - a vendor's opening balance (booked again if the number on the vendor changes)
-                      ('vendor_opening', Vendor)]:
+                      ('vendor_opening', Vendor),
+                      # Income Sources - manual daily entries and saving (go through the main cash)
+                      ('income_entry', IncomeEntry), ('income_saving', SavingEntry),
+                      ('service_income', ServiceIncome), ('service_payment', ServicePayment)]:
     post_save.connect(_saved(_type), sender=_model, weak=False, dispatch_uid=f'gl_save_{_type}')
     post_delete.connect(_deleted(_type), sender=_model, weak=False, dispatch_uid=f'gl_delete_{_type}')
 

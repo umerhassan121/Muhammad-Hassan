@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if source %}Edit{% else %}Add{% endif %} Income Source - {{ company_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>{% if source %}✏️ Edit Source{% else %}➕ Add Income Source{% endif %}</h2>
+        <a href="{% if source %}{% url 'income_source_detail' source.pk %}{% else %}{% url 'income_dashboard' %}{% endif %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Back</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Source Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" required maxlength="120" value="{{ form.name|default:'' }}" placeholder="e.g., Poultry Farm / Eggs">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Parent Source</label>
+                        <select name="parent" class="form-select">
+                            <option value="">— None (this is a main / parent source) —</option>
+                            {% for c in parent_choices %}
+                            <option value="{{ c.id }}" {% if form.parent|stringformat:"s" == c.id|stringformat:"s" %}selected{% endif %}>{{ c.label }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Choose a parent to make this a child source.</small>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="2" placeholder="Optional">{{ form.description|default:'' }}</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Daily figures come from</label>
+                        <select name="link_type" id="linkType" class="form-select">
+                            <option value="manual" {% if form.link_type != 'sales' and form.link_type != 'category' %}selected{% endif %}>Manual daily entry (I type them)</option>
+                            <option value="category" {% if form.link_type == 'category' %}selected{% endif %}>Automatic by Product Category (recommended)</option>
+                            <option value="sales" {% if form.link_type == 'sales' %}selected{% endif %}>Automatic from Sales / POS (by warehouse)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6" id="linkWhBox">
+                        <label class="form-label">Which sales?</label>
+                        <select name="link_warehouse" class="form-select">
+                            <option value="">All sales (every warehouse / store)</option>
+                            {% for w in warehouses %}
+                            <option value="{{ w.id }}" {% if form.link_warehouse|stringformat:"s" == w.id|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12" id="linkCatBox">
+                        <label class="form-label">Product categories of this source</label>
+                        <div class="border rounded p-2" style="max-height:220px; overflow:auto;">
+                            {% for c in category_choices %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="categories" value="{{ c.id }}" id="cat{{ c.id }}"
+                                       {% if c.id in form.categories %}checked{% endif %}{% if c.taken_by %} disabled{% endif %}>
+                                <label class="form-check-label" for="cat{{ c.id }}">{{ c.name }}{% if c.taken_by %} <small class="text-muted">(already in {{ c.taken_by }})</small>{% endif %}</label>
+                            </div>
+                            {% empty %}<small class="text-muted">No product categories yet.</small>{% endfor %}
+                        </div>
+                        <small class="text-muted">Sales, purchases, stock and udhaar of the products in these categories go to this source - in every warehouse. A category can belong to only one source.</small>
+                    </div>
+                    <div class="col-md-6" id="linkBasisBox">
+                        <label class="form-label">Expense comes from</label>
+                        <select name="expense_basis" class="form-select">
+                            <option value="cogs" {% if form.expense_basis != 'purchase' %}selected{% endif %}>Cost of goods sold (only what was sold)</option>
+                            <option value="purchase" {% if form.expense_basis == 'purchase' %}selected{% endif %}>Purchases (everything bought that day)</option>
+                        </select>
+                        <small class="text-muted">Only one can be used per source, so nothing is counted twice. Sale returns lower the income; with Purchases basis, purchase returns lower the expense.</small>
+                    </div>
+                    <div class="col-12" id="linkHelp">
+                        <div class="alert alert-info mb-0 py-2 small">
+                            <strong>Automatic:</strong> income = net sales (after discount) and expense = cost of the goods sold, taken live from Sales / POS
+                            (same figures as Profit Analysis). Nothing to type, and nothing is counted twice.
+                            Other costs (rent, salaries) can go on a manual child source under this one.
+                            Sale returns are deducted from the income.
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input type="checkbox" name="is_active" class="form-check-input" id="isActive" {% if form.is_active %}checked{% endif %}>
+                            <label class="form-check-label" for="isActive">Active</label>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Save</button>
+                {% if not source %}<button type="submit" name="save_and_child" value="1" class="btn btn-outline-primary"><i class="bi bi-node-plus"></i> Save &amp; add a child under it</button>{% endif %}
+            </form>
+        </div>
+    </div>
+
+    {% if source %}
+    <div class="card mt-3 border-danger">
+        <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+            <form method="post" action="{% url 'income_source_toggle' source.pk %}">{% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'income_source_detail' source.pk %}">
+                <button class="btn btn-outline-warning">{% if source.is_active %}Make inactive{% else %}Make active{% endif %}</button>
+            </form>
+            <form method="post" action="{% url 'income_source_delete' source.pk %}" onsubmit="return confirm('Delete this source? Only possible if it has no entries and no children.');">{% csrf_token %}
+                <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Delete</button>
+            </form>
+            <small class="text-muted">A source with entries or children cannot be deleted — make it inactive instead.</small>
+        </div>
+    </div>
+    {% endif %}
+</div>
+<script>
+(function(){var t=document.getElementById('linkType');if(!t)return;
+function s(){var sl=t.value==='sales',ct=t.value==='category',on=sl||ct;document.getElementById('linkWhBox').style.display=sl?'':'none';document.getElementById('linkCatBox').style.display=ct?'':'none';document.getElementById('linkBasisBox').style.display=on?'':'none';document.getElementById('linkHelp').style.display=on?'':'none';}
+t.addEventListener('change',s);s();})();
+</script>
+{% endblock %}

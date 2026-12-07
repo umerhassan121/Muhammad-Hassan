@@ -6,6 +6,27 @@ from django.db import models
 from decimal import Decimal
 from app.security.field_crypto import EncryptedCharField, EncryptedTextField
 
+class Vehicle(models.Model):
+    """Apni gari / driver ka record (Wholesale Step 6). Challan banate waqt gari chuni jati hai."""
+    name = models.CharField(max_length=100, verbose_name="Vehicle Name")
+    vehicle_no = models.CharField(max_length=30, unique=True, verbose_name="Vehicle Number")
+    driver_name = models.CharField(max_length=100, blank=True, default='', verbose_name="Driver Name")
+    driver_phone = models.CharField(max_length=15, blank=True, default='', verbose_name="Driver Phone")
+    is_active = models.BooleanField(default=True, verbose_name="Active")
+
+    class Meta:
+        verbose_name_plural = '5.2.2 Vehicles'
+        ordering = ['name']
+
+    def __str__(self):
+        return f"{self.name} ({self.vehicle_no})"
+
+    def save(self, *args, **kwargs):
+        # Gari ka number hamesha ek jaisa (bade harf, faltu space nahi) taake unique sahi chale
+        self.vehicle_no = ' '.join((self.vehicle_no or '').split()).upper()
+        super().save(*args, **kwargs)
+
+
 class DeliverySettings(models.Model):
     """Delivery settings — admin configurable"""
     
@@ -43,11 +64,6 @@ class DeliverySettings(models.Model):
     store_pickup_enabled = models.BooleanField(
         default=True,
         verbose_name="Enable Store Pickup"
-    )
-    pickup_time = models.CharField(
-        max_length=100, default="2-4 hours", blank=True,
-        verbose_name="Pickup Ready Time (shop ka apna maal)",
-        help_text="Customer ko 'Ready for pickup in ...' mein dikhta hai, jaise 2-4 hours ya 30 min"
     )
     
     # Free delivery
@@ -115,7 +131,12 @@ class RiderProfile(models.Model):
     )
     name = models.CharField(max_length=100)
     phone = models.CharField(max_length=20, unique=True)
-    vehicle = models.CharField(max_length=50, blank=True, default='')
+    vehicle = models.CharField(max_length=50, blank=True, default='',
+                               help_text="Bike ke liye optional; bari gari ke liye gari ki qism (Suzuki, Pickup, Loader...)")
+    # Bari gari wale driver bhi isi login/online system se chalte hain, lekin bike orders ki dispatch mein nahi aate
+    KINDS = [('bike', 'Bike rider'), ('big_vehicle', 'Bari gari (Suzuki / Pickup / Loader...)')]
+    rider_kind = models.CharField(max_length=12, choices=KINDS, default='bike', db_index=True)
+    vehicle_no = models.CharField(max_length=30, blank=True, default='', help_text="Gari ka number (bari gari ke liye)")
     is_active = models.BooleanField(default=True)
     is_online = models.BooleanField(default=False, help_text="Rider abhi orders lene ke liye tayyar hai")
     per_delivery_fee = models.DecimalField(max_digits=10, decimal_places=2, default=50,
@@ -135,6 +156,10 @@ class RiderProfile(models.Model):
     class Meta:
         verbose_name_plural = "🏍️ Riders"
         ordering = ['name']
+
+    @property
+    def is_big_vehicle(self):
+        return self.rider_kind == 'big_vehicle'
 
     def __str__(self):
         return f"{self.name} ({self.phone})"

@@ -6,6 +6,13 @@ from django.db.models import Subquery, OuterRef
 from ...models import *
 from ...utils.phone_utils import find_by_phone, phone_changed
 from ...utils.account_log import log_action
+from ...utils.credit import check_credit
+from ...utils.wholesale_pricing import get_wholesale_price
+from ...utils import challan_rules
+from ...utils.order_invoicing import InvoiceError, convert_order, invoice_challan, order_invoices
+from ...utils.challan_dispatch import (
+    CHALLAN_ORDER_STATUSES, ChallanError, create_challan, dispatch_challan, receive_challan,
+    order_quantities as challan_order_quantities, pending_rows as challan_pending_rows)
 import logging
 from reportlab.lib.units import inch
 from django.shortcuts import render, redirect, get_object_or_404
@@ -597,6 +604,33 @@ def customer_suspend_action(request, pk, action):
     return _back()
 
 
+def _read_wholesale_fields(request, current=None):
+    """Form se customer_type / shop_name / credit_limit / credit_days.
+    Galat qeemat par ValueError (message user ko dikhane ke liye)."""
+    ctype = (request.POST.get('customer_type') or '').strip()
+    if ctype not in ('retail', 'wholesale'):
+        ctype = current.customer_type if current is not None else 'retail'
+    if ctype != 'wholesale':
+        # retail par credit ke fields nahi chhere jate (purani qeemat waisi hi rehti hai)
+        return {'customer_type': ctype}
+    try:
+        limit = Decimal(request.POST.get('credit_limit') or '0')
+    except Exception:
+        raise ValueError('Credit Limit sahi number likhein.')
+    try:
+        days = int(request.POST.get('credit_days') or '0')
+    except Exception:
+        raise ValueError('Credit Days poora number hona chahiye (jaise 15).')
+    if limit < 0 or days < 0:
+        raise ValueError('Credit Limit aur Credit Days minus nahi ho sakte.')
+    return {
+        'customer_type': 'wholesale',
+        'shop_name': (request.POST.get('shop_name') or '').strip()[:100],
+        'credit_limit': limit,
+        'credit_days': days,
+    }
+
+
 @login_required
 @perm_required('create_customers')
 def customer_create(request):
@@ -614,6 +648,11 @@ def customer_create(request):
             address = request.POST.get('address', '').strip()
             profit_margin = Decimal(request.POST.get('profit_margin', 0) or 0)
             group_id = request.POST.get('group') or None
+            try:
+                wh_fields = _read_wholesale_fields(request)
+            except ValueError as ve:
+                messages.error(request, f'❌ {ve}')
+                return redirect('customer_create')
             
             # ========================================== #
             # STEP 2: Validation                         #
@@ -671,6 +710,7 @@ def customer_create(request):
                 address=address,
                 profit_margin=profit_margin,
                 group_id=group_id,
+                **wh_fields,
             )
             customer.save()
             
@@ -719,6 +759,11 @@ def customer_update(request, pk):
             address = request.POST.get('address', '').strip()
             profit_margin = Decimal(request.POST.get('profit_margin', 0) or 0)
             group_id = request.POST.get('group') or None
+            try:
+                wh_fields = _read_wholesale_fields(request, current=customer)
+            except ValueError as ve:
+                messages.error(request, f'❌ {ve}')
+                return redirect('customer_update', pk=pk)
             
             # ========================================== #
             # STEP 2: Validation                         #
@@ -783,6 +828,8 @@ def customer_update(request, pk):
             customer.address = address
             customer.profit_margin = profit_margin
             customer.group_id = group_id
+            for _f, _v in wh_fields.items():
+                setattr(customer, _f, _v)
             customer.save()
             
             # ========================================== #
@@ -1085,9 +1132,10 @@ def challan_detail(request, pk):
 
 @login_required
 @perm_required('create_sales')
+@require_POST
 @transaction.atomic
 def challan_convert_to_sale(request, pk):
-    """Convert Delivery Challan to Sale/Invoice"""
+    """Challan se Invoice (Step 7): order se juda ho to sirf is challan ki qty ka partial invoice."""
     challan = get_object_or_404(DeliveryChallan, pk=pk)
     
     if challan.converted_to_sale:
@@ -1095,39 +1143,18 @@ def challan_convert_to_sale(request, pk):
         return redirect('challan_detail', pk=challan.pk)
     
     try:
-        # ✅ Create Sale from Challan
-        sale = Sale.objects.create(
-            warehouse=challan.warehouse,
-            customer=challan.customer,
-            bill_no=f"INV-{challan.challan_no}",
-            sale_date=now(),
-            paid=0,
-            discount_value=0,
-            created_by=request.user
-        )
-        
-        # ✅ Copy all items
-        for item in challan.items.all():
-            SaleItem.objects.create(
-                sale=sale,
-                product=item.product,
-                qty=item.qty,
-                price=item.price
-            )
-        
-        # ✅ Mark challan as converted
-        challan.converted_to_sale = True
-        challan.save()
-        
+        sale = invoice_challan(challan, request.user)
         messages.success(
             request, 
             f'✅ Challan {challan.challan_no} successfully converted to Invoice #{sale.bill_no}!\n'
             f'Total Amount: Rs. {sale.total_amount():,.2f}'
         )
-        
         return redirect('sale_detail', pk=sale.pk)
-        
+    except InvoiceError as e:
+        messages.error(request, f'❌ {e}')
+        return redirect('challan_detail', pk=challan.pk)
     except Exception as e:
+        transaction.set_rollback(True)
         messages.error(request, f'❌ Conversion failed: {str(e)}')
         return redirect('challan_detail', pk=challan.pk)
 
@@ -1166,9 +1193,32 @@ def get_customer_balance(request):
             'name': customer.name,
             'code': customer.customer_code,
             'balance': str(customer.adjusted_outstanding_balance()),
+            # Wholesale Step 3: staff order page par credit dikhane ke liye
+            'is_wholesale': customer.is_wholesale,
+            'credit_limit': str(customer.credit_limit or 0),
+            'credit_used': str(customer.credit_used()),
+            'credit_available': (None if customer.credit_available() is None
+                                 else str(customer.credit_available())),
         })
     except Customer.DoesNotExist:
         return JsonResponse({'success': False})
+
+
+@login_required
+@perm_required('manage_orders')
+def wholesale_price_lookup(request):
+    """AJAX (Step 3): wholesale customer + product + qty par rate. Rate na ho to price null."""
+    from ...utils.wholesale_pricing import get_wholesale_price
+    try:
+        customer = Customer.objects.get(pk=request.GET.get('customer_id'))
+        product = Product.objects.get(pk=request.GET.get('product_id'))
+        qty = float(request.GET.get('qty') or 1)
+    except (Customer.DoesNotExist, Product.DoesNotExist, ValueError, TypeError):
+        return JsonResponse({'success': False})
+    if not customer.is_wholesale:
+        return JsonResponse({'success': True, 'price': None})
+    price = get_wholesale_price(product, customer, qty)
+    return JsonResponse({'success': True, 'price': None if price is None else str(price)})
 
 
 @login_required
@@ -1194,6 +1244,32 @@ def sale_order_create(request):
                 messages.error(request, 'Add at least one product!')
                 return redirect('sale_order_create')
             
+            qtys = request.POST.getlist('qty[]')
+            prices = request.POST.getlist('price[]')
+
+            # ---- Wholesale Step 3: rate + credit check (order banane se PEHLE) ----
+            customer = Customer.objects.get(pk=customer_id)
+            lines = []
+            for i in range(len(product_ids)):
+                if not product_ids[i]:
+                    continue
+                qty = float(qtys[i])
+                price = None
+                raw_price = (prices[i] or '').strip()
+                if customer.is_wholesale and (raw_price == '' or Decimal(raw_price) == 0):
+                    # staff ne price khali chhodi to wholesale tier se
+                    price = get_wholesale_price(product_ids[i], customer, qty)
+                if price is None:
+                    price = Decimal(prices[i])      # retail / manual price: pehle jaisa
+                lines.append((product_ids[i], qty, price))
+
+            items_total = sum((Decimal(str(q)) * p for _, q, p in lines), Decimal('0.00'))
+            new_amount = max(items_total - Decimal(discount) - Decimal(advance), Decimal('0.00'))
+            ok, credit_msg = check_credit(customer, new_amount)
+            if not ok:
+                messages.error(request, credit_msg)
+                return redirect('sale_order_create')
+
             order = SaleOrder.objects.create(
                 customer_id=customer_id,
                 warehouse_id=warehouse_id,
@@ -1205,19 +1281,15 @@ def sale_order_create(request):
                 discount_value=Decimal(discount),
                 created_by=request.user
             )
-            
-            qtys = request.POST.getlist('qty[]')
-            prices = request.POST.getlist('price[]')
-            
-            for i in range(len(product_ids)):
-                if product_ids[i]:
-                    SaleOrderItem.objects.create(
-                        order=order,
-                        product_id=product_ids[i],
-                        qty=float(qtys[i]),
-                        price=Decimal(prices[i])
-                    )
-            
+
+            for product_id, qty, price in lines:
+                SaleOrderItem.objects.create(
+                    order=order,
+                    product_id=product_id,
+                    qty=qty,
+                    price=price
+                )
+
             messages.success(request, f'Order #{order.order_no} created!')
             return redirect('sale_order_list')
             
@@ -1260,12 +1332,16 @@ def sale_order_detail(request, pk):
         'company_name': CompanyInfo.objects.first().name if CompanyInfo.objects.exists() else 'ERP System',
         'order': order,
         'items': items,
-        'challans': order.challans.all(),
+        'challans': order.challans.select_related('vehicle').all(),
         'total_ordered': total_ordered,
         'total_delivered': total_delivered,
         'total_pending': total_pending,  # Pre-calculated
         'delivery_percent': delivery_percent,
         'steps': _sale_order_steps(order),
+        'challan_rows': challan_pending_rows(order) if order.status in CHALLAN_ORDER_STATUSES else [],
+        'vehicles': Vehicle.objects.filter(is_active=True).order_by('name'),
+        'invoices': list(order_invoices(order)),
+        'uninvoiced_challans': sum(1 for c in order.challans.all() if not c.converted_to_sale),
         'subtotal_before_discount': (order.total_amount or 0) + (order.discount_value or 0),
     }
     return render(request, 'orders/sale_order_detail.html', context)
@@ -1356,15 +1432,55 @@ def sale_order_update(request, pk):
 
 @login_required
 @perm_required('manage_orders')
+@require_POST
+def sale_order_approve(request, pk):
+    """Wholesale Step 4: wholesale portal ka pending order manzoor karo."""
+    from ...utils.order_approval import approve_order, ApprovalError
+    order = get_object_or_404(SaleOrder, pk=pk)
+    try:
+        approve_order(order, request.user)
+        messages.success(request, f'✅ Order #{order.order_no} manzoor ho gaya. Customer ko khabar de di gayi.')
+    except ApprovalError as exc:
+        messages.error(request, f'❌ {exc}')
+    return redirect('sale_order_detail', pk=order.pk)
+
+
+@login_required
+@perm_required('manage_orders')
+@require_POST
+def sale_order_reject(request, pk):
+    """Wholesale Step 4: wholesale portal ka pending order wajah ke saath reject karo."""
+    from ...utils.order_approval import reject_order, ApprovalError
+    order = get_object_or_404(SaleOrder, pk=pk)
+    try:
+        reject_order(order, request.user, request.POST.get('reason', ''))
+        messages.success(request, f'Order #{order.order_no} reject ho gaya. Customer ko wajah bhej di gayi.')
+    except ApprovalError as exc:
+        messages.error(request, f'❌ {exc}')
+    return redirect('sale_order_detail', pk=order.pk)
+
+
+@login_required
+@perm_required('manage_orders')
+@require_POST
 def sale_order_quick_status(request, pk, status):
     """Quick status update"""
+    from ...utils.order_status_rules import quick_change_error
     order = get_object_or_404(SaleOrder, pk=pk)
     valid_statuses = ['pending', 'confirmed', 'processing', 'ready', 'partially_delivered', 'delivered', 'invoiced', 'cancelled']
     
     if status in valid_statuses:
-        order.status = status
-        order.save()
-        messages.success(request, f'✅ Order #{order.order_no} → {order.get_status_display()}')
+        new_label = dict(SaleOrder.ORDER_STATUS).get(status, status)
+        problem = quick_change_error(order.status, status, order.get_status_display(), new_label)
+        if (not problem and order.order_source == 'wholesale_portal'
+                and order.status == 'pending' and status == 'confirmed'):
+            problem = 'Wholesale portal order ko Approve button se manzoor karein (stock aur credit check ke saath).'
+        if problem:
+            messages.error(request, f'❌ {problem}')
+        else:
+            order.status = status
+            order.save()      # cancelled par SaleOrder.save() reserved stock khud wapas karta hai
+            messages.success(request, f'✅ Order #{order.order_no} → {order.get_status_display()}')
     else:
         messages.error(request, 'Invalid status!')
     
@@ -1378,55 +1494,105 @@ def sale_order_quick_status(request, pk, status):
 @login_required
 @perm_required('manage_orders')
 def sale_order_create_challan(request, pk):
-    """Create Delivery Challan from Sale Order"""
+    """Order se challan (Step 6): gari chuno, har item ki qty likho (default = baqi, baqi se zyada nahi).
+
+    Sirf POST (order detail page ka form). GET par order page par wapas bhej dete hain.
+    """
     order = get_object_or_404(SaleOrder, pk=pk)
-    
-    if order.status not in ['confirmed', 'processing', 'ready', 'partially_delivered']:
+    if request.method != 'POST':
+        return redirect('sale_order_detail', pk=order.pk)
+
+    if order.status not in CHALLAN_ORDER_STATUSES:
         messages.error(request, '❌ Order must be Confirmed or Processing to create challan!')
         return redirect('sale_order_detail', pk=order.pk)
-    
+
+    vehicle = None
+    vid = (request.POST.get('vehicle') or '').strip()
+    if vid:
+        vehicle = Vehicle.objects.filter(pk=vid, is_active=True).first() if vid.isdigit() else None
+        if vehicle is None:
+            messages.error(request, '❌ Gari sahi nahi chuni.')
+            return redirect('sale_order_detail', pk=order.pk)
+    dispatch_now = request.POST.get('dispatch_now') == '1'
+    if dispatch_now and vehicle is None:
+        messages.error(request, '❌ Dispatch karne ke liye pehle gari chunein.')
+        return redirect('sale_order_detail', pk=order.pk)
+
+    ordered, delivered, names = challan_order_quantities(order)
+    pending = challan_rules.pending_by_product(ordered, delivered)
+    raw = {pid: request.POST.get(f'qty_{pid}') for pid in pending}
+    qtys, errors = challan_rules.parse_requested(raw, pending, names)
+    if errors:
+        for err in errors:
+            messages.error(request, f'❌ {err}')
+        return redirect('sale_order_detail', pk=order.pk)
+
     try:
-        with transaction.atomic():
-            challan = DeliveryChallan.objects.create(
-                order=order,
-                customer=order.customer,
-                warehouse=order.warehouse,
-                reason='sale',
-                created_by=request.user
-            )
-            
-            for item in order.items.all():
-                already_delivered = DeliveryChallanItem.objects.filter(
-                    challan__order=order,
-                    product=item.product
-                ).aggregate(total=Sum('qty'))['total'] or 0
-                
-                pending = item.qty - already_delivered
-                
-                if pending > 0:
-                    DeliveryChallanItem.objects.create(
-                        challan=challan,
-                        product=item.product,
-                        order_qty=item.qty,
-                        qty=pending,
-                        price=item.price
-                    )
-            
-            order.update_delivery_status()
-            messages.success(request, f'✅ Challan #{challan.challan_no} created! Order status: {order.get_status_display()}')
-            
-    except Exception as e:
-        messages.error(request, f'❌ Error: {str(e)}')
-    
+        challan = create_challan(order, request.user, requested=qtys, vehicle=vehicle,
+                                 notes=request.POST.get('notes', ''), dispatch=dispatch_now)
+    except ChallanError as e:
+        messages.error(request, f'❌ {e}')
+        return redirect('sale_order_detail', pk=order.pk)
+    except Exception:
+        logging.getLogger(__name__).exception('create challan failed (order %s)', order.pk)
+        messages.error(request, '❌ Challan nahi ban saka. Dobara koshish karein.')
+        return redirect('sale_order_detail', pk=order.pk)
+
+    order.refresh_from_db()
+    extra = ' Customer ko khabar de di gayi.' if dispatch_now else ' Gari rawana karte waqt "Dispatch" dabayein.'
+    messages.success(request, f'✅ Challan #{challan.challan_no} ban gaya! Order status: {order.get_status_display()}.{extra}')
     return redirect('sale_order_detail', pk=order.pk)
 
 
 @login_required
+@perm_required('manage_orders')
+@require_POST
+def challan_dispatch(request, pk):
+    """Challan 'Dispatched': customer ko gari no, driver phone aur items ki notification."""
+    challan = get_object_or_404(DeliveryChallan, pk=pk)
+    try:
+        dispatch_challan(challan, request.user)
+        messages.success(request, f'✅ Challan {challan.challan_no} dispatch ho gaya, customer ko khabar de di gayi.')
+    except ChallanError as e:
+        messages.error(request, f'❌ {e}')
+    return redirect('challan_detail', pk=challan.pk)
+
+
+@login_required
+@perm_required('manage_orders')
+@require_POST
+def challan_receive(request, pk):
+    """Customer ko maal mil gaya (received_at)."""
+    challan = get_object_or_404(DeliveryChallan, pk=pk)
+    try:
+        receive_challan(challan, request.user)
+        messages.success(request, f'✅ Challan {challan.challan_no}: maal mil gaya likh diya.')
+    except ChallanError as e:
+        messages.error(request, f'❌ {e}')
+    return redirect('challan_detail', pk=challan.pk)
+
+
+@login_required
+@perm_required('view_sales', 'manage_orders')
+def challan_print(request, pk):
+    """Challan ka A4 print page: company, customer, items, gari no, driver, receiver ke dastkhat."""
+    challan = get_object_or_404(
+        DeliveryChallan.objects.select_related('customer', 'warehouse', 'order', 'vehicle', 'created_by')
+        .prefetch_related('items__product'), pk=pk)
+    items = list(challan.items.all())
+    return render(request, 'orders/challan_print.html', {
+        'company': CompanyInfo.objects.first(),
+        'challan': challan,
+        'items': items,
+        'total_qty': sum(i.qty for i in items),
+    })
+
+
+@login_required
 @perm_required('create_sales')
+@require_POST
 def sale_order_convert_invoice(request, pk):
-    """Convert Sale Order to Sale/Invoice"""
-    from django.db import transaction as db_transaction
-    
+    """Order ka invoice (Step 7): sirf bheji hui (challan wali) qty ka. Challan na ho to poora order."""
     order = get_object_or_404(SaleOrder, pk=pk)
     
     if order.status not in ['delivered', 'partially_delivered', 'ready']:
@@ -1438,37 +1604,18 @@ def sale_order_convert_invoice(request, pk):
         return redirect('sale_order_detail', pk=order.pk)
     
     try:
-        from app.vendor_commission import option_sale_item_fields
-        with db_transaction.atomic():
-            sale = Sale.objects.create(
-                warehouse=order.warehouse,
-                customer=order.customer,
-                bill_no=f"INV-{order.order_no}",
-                sale_date=now(),
-                paid=order.advance_payment,
-                discount_value=order.discount_value,
-                created_by=request.user
-            )
-            
-            for item in order.items.all():
-                SaleItem.objects.create(
-                    sale=sale,
-                    product=item.product,
-                    qty=item.qty,
-                    price=item.price,
-                    **option_sale_item_fields(item)
-                )
-            
-            order.status = 'invoiced'
-            order.converted_to_sale = sale
-            order.save()
-            
-            messages.success(request, f'✅ Order converted to Invoice #{sale.bill_no}!')
-            return redirect('sale_detail', pk=sale.pk)
-            
+        sale = convert_order(order, request.user)
+    except InvoiceError as e:
+        messages.error(request, f'❌ {e}')
+        return redirect('sale_order_detail', pk=order.pk)
     except Exception as e:
         messages.error(request, f'❌ Error: {str(e)}')
         return redirect('sale_order_detail', pk=order.pk)
+
+    order.refresh_from_db()
+    left = ' Baqi maal ka invoice agle challan ke baad banayein.' if order.status != 'invoiced' else ''
+    messages.success(request, f'✅ Invoice #{sale.bill_no} ban gaya!{left}')
+    return redirect('sale_detail', pk=sale.pk)
 
 
 @login_required
@@ -1537,12 +1684,9 @@ def customer_ledger_pay(request, pk):
                     sale.save()
                     
                     # ✅ Also update Cash Balance (INFLOW)
-                    CashBalance.update_balance(
-                        amount=amount,
-                        transaction_type='sale',
-                        user=request.user,
-                        description=f"Customer payment: {customer.name} - Sale #{sale.bill_no}"
-                    )
+                    from ...utils.sale_cash import post_sale_cash
+                    post_sale_cash(sale, amount, request.user,
+                                   f"Customer payment: {customer.name} - Sale #{sale.bill_no}")
                     
                     messages.success(
                         request, 
@@ -1558,6 +1702,8 @@ def customer_ledger_pay(request, pk):
                     
                     remaining = amount
                     paid_sales = []
+                    from ...utils.sale_cash import post_sale_cash
+                    posted = []
                     
                     for s in sales:
                         if remaining <= 0:
@@ -1571,18 +1717,21 @@ def customer_ledger_pay(request, pk):
                         s.paid += pay_amount
                         s.save()
                         remaining -= pay_amount
+                        posted.append((s, pay_amount))
                         paid_sales.append({
                             'bill_no': s.bill_no or str(s.id),
                             'amount': pay_amount
                         })
                     
                     # ✅ Update Cash Balance (INFLOW)
-                    CashBalance.update_balance(
-                        amount=amount,
-                        transaction_type='sale',
-                        user=request.user,
-                        description=f"Customer payment: {customer.name} - Outstanding payment"
-                    )
+                    for _s, _amt in posted:           # each bill gets its own cash entry, linked to it
+                        post_sale_cash(_s, _amt, request.user,
+                                       f"Customer payment: {customer.name} - Sale #{_s.bill_no}")
+                    if remaining > 0:                 # more than all bills owe: the extra is not a sale's money
+                        # (D7: kisi sale / source se juda nahi -> main cash mein hi jata hai, child pocket mein nahi)
+                        CashBalance.update_balance(
+                            amount=remaining, transaction_type='deposit', user=request.user,
+                            description=f"Customer payment: {customer.name} - advance / extra")
                     
                     # Build success message
                     paid_summary = ", ".join([f"#{p['bill_no']} (Rs. {p['amount']:,.2f})" for p in paid_sales])
@@ -1899,12 +2048,9 @@ def sale_receive_payment(request, pk):
             )
             
             # 3. Add to cash balance (INFLOW)
-            CashBalance.update_balance(
-                amount=amount,
-                transaction_type='sale',
-                user=request.user,
-                description=f"Customer payment: {sale.customer.name} - {sale.bill_no}"
-            )
+            from ...utils.sale_cash import post_sale_cash
+            post_sale_cash(sale, amount, request.user,
+                           f"Customer payment: {sale.customer.name} - {sale.bill_no}")
         
         return JsonResponse({
             'success': True,

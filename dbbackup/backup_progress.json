@@ -1,0 +1,10 @@
+{
+  "step": 6,
+  "total": 6,
+  "current": 6,
+  "percentage": 100.0,
+  "message": "Backup complete (362.2 KB, verified)",
+  "status": "completed",
+  "timestamp": "2026-11-30T01:42:53.421110",
+  "step_name": "Retention cleanup"
+}

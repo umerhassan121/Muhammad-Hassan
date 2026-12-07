@@ -365,6 +365,8 @@
                 {% endfor %}
             </select>
             
+            <div id="creditBox" style="display:none; border-radius:10px; padding:10px 14px; margin:-4px 0 12px; font-size:0.8rem; font-weight:600; background:#eef6ff; color:#1a4f8b;"></div>
+
             <label class="form-label-mini">Warehouse *</label>
             <select name="warehouse" class="form-select" form="orderForm" required>
                 <option value="">Select Warehouse</option>
@@ -563,6 +565,81 @@
         }
     });
     
+    // ========== Wholesale Step 3: credit info + wholesale rate ==========
+    {% url 'get_customer_balance' as balance_url %}
+    {% url 'wholesale_price_lookup' as wh_price_url %}
+    const BALANCE_URL = '{{ balance_url }}';
+    const WH_PRICE_URL = '{{ wh_price_url }}';
+    let isWholesale = false;
+    const customerSelect = document.querySelector('select[name="customer"]');
+
+    function fmtRs(v) {
+        return 'Rs ' + Number(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    }
+
+    function loadCustomerCredit() {
+        const box = document.getElementById('creditBox');
+        isWholesale = false;
+        box.style.display = 'none';
+        if (!customerSelect.value || !BALANCE_URL) return;
+        fetch(BALANCE_URL + '?customer_id=' + encodeURIComponent(customerSelect.value))
+            .then(r => r.json())
+            .then(d => {
+                if (!d.success) return;
+                isWholesale = !!d.is_wholesale;
+                if (!isWholesale && Number(d.credit_limit) <= 0) return;   // retail: kuch na dikhao
+                let html = (isWholesale ? '🏪 Wholesale customer' : 'Customer') + '<br>';
+                if (d.credit_available === null) {
+                    html += 'Credit limit: koi hadd nahi';
+                    box.style.background = '#eef6ff'; box.style.color = '#1a4f8b';
+                } else {
+                    html += 'Limit: ' + fmtRs(d.credit_limit) + ' | Use: ' + fmtRs(d.credit_used) +
+                            '<br>Bachi hui: <b>' + fmtRs(d.credit_available) + '</b>';
+                    const low = Number(d.credit_available) <= 0;
+                    box.style.background = low ? '#fee2e2' : '#e8f5e9';
+                    box.style.color = low ? '#b02a37' : '#1e6b34';
+                }
+                box.innerHTML = html;
+                box.style.display = 'block';
+                document.querySelectorAll('#productsContainer .product-row').forEach(refreshWholesaleRate);
+            })
+            .catch(() => {});
+    }
+
+    function refreshWholesaleRate(row) {
+        if (!isWholesale || !WH_PRICE_URL || !customerSelect.value) return;
+        const sel = row.querySelector('select[name="product_id[]"]');
+        const qtyInput = row.querySelector('input[name="qty[]"]');
+        const priceInput = row.querySelector('input[name="price[]"]');
+        if (!sel || !sel.value || priceInput.dataset.manual === '1') return;
+        const url = WH_PRICE_URL + '?customer_id=' + encodeURIComponent(customerSelect.value) +
+                    '&product_id=' + encodeURIComponent(sel.value) +
+                    '&qty=' + encodeURIComponent(qtyInput.value || 1);
+        fetch(url).then(r => r.json()).then(d => {
+            if (d.success && d.price !== null && priceInput.dataset.manual !== '1') {
+                priceInput.value = parseFloat(d.price).toFixed(2);
+                updateRowTotal(priceInput);
+            }
+        }).catch(() => {});
+    }
+
+    // staff khud price likhe to wholesale rate us ko na badle
+    document.addEventListener('input', function(e) {
+        if (e.target.name === 'price[]') e.target.dataset.manual = '1';
+    });
+    // product / qty badle to rate dobara (existing auto-fill ke baad chale)
+    document.addEventListener('change', function(e) {
+        if (e.target.name === 'product_id[]' || e.target.name === 'qty[]') {
+            if (e.target.name === 'product_id[]') {
+                const pi = e.target.closest('.product-row').querySelector('input[name="price[]"]');
+                pi.dataset.manual = '';
+            }
+            setTimeout(() => refreshWholesaleRate(e.target.closest('.product-row')), 0);
+        }
+    });
+    customerSelect.addEventListener('change', loadCustomerCredit);
+    loadCustomerCredit();
+
     // Initial total update
     updateOrderTotal();
 </script>

@@ -1,0 +1,654 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ source.name }} - Income Sources{% endblock %}
+
+{% block extra_css %}
+{% include "income_sources/_growth_css.html" %}
+<style>
+/* ===== Source detail: professional look (scoped to .src-page) ===== */
+.src-page{--sp-ink:#1f2937;--sp-muted:#6b7280;--sp-line:#e5e7eb;--sp-brand:#4f46e5;--sp-brand2:#7c3aed;
+  max-width:1240px;margin:0 auto;padding:4px 4px 32px;color:var(--sp-ink);font-variant-numeric:tabular-nums}
+.src-page .breadcrumb{font-size:.82rem;background:none;padding:0}
+.src-page .breadcrumb a{color:var(--sp-brand);text-decoration:none}
+.src-page h2{font-size:1.55rem;font-weight:700;letter-spacing:-.01em}
+.src-page h2 .badge{font-weight:600;border-radius:999px;padding:.35em .75em;font-size:.72rem!important;vertical-align:middle}
+.src-page .src-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.src-page .btn{border-radius:10px;font-weight:600;font-size:.86rem;padding:.45rem .9rem}
+.src-page .btn-primary{background:linear-gradient(135deg,var(--sp-brand),var(--sp-brand2));border:0}
+.src-page .btn-success{border:0}
+/* cards */
+.src-page .card{border:1px solid var(--sp-line);border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.05);overflow:hidden}
+.src-page .card-header{background:#fff;border-bottom:1px solid var(--sp-line);padding:.8rem 1.1rem;font-size:.95rem}
+.src-page .card-body{padding:1rem 1.1rem}
+/* KPI tiles */
+.src-page .src-kpis .card{border:0;color:#fff}
+.src-page .src-kpis .card h6{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-bottom:.35rem}
+.src-page .src-kpis .card h4{font-size:1.35rem;font-weight:700}
+.src-page .src-kpis .bg-success{background:linear-gradient(135deg,#059669,#10b981)!important}
+.src-page .src-kpis .bg-danger{background:linear-gradient(135deg,#dc2626,#f43f5e)!important}
+.src-page .src-kpis .bg-primary{background:linear-gradient(135deg,#4338ca,#6366f1)!important}
+.src-page .src-kpis .bg-dark{background:linear-gradient(135deg,#111827,#374151)!important}
+.src-page .src-kpis .card:not([class*="bg-"]){background:#fff;color:var(--sp-ink);border:1px solid var(--sp-line)}
+.src-page .src-kpis .card:not([class*="bg-"]) h6{color:var(--sp-muted);opacity:1}
+.src-page .src-kpis .kpi-amber{background:linear-gradient(135deg,#d97706,#f59e0b)!important;color:#fff!important;border:0!important}
+.src-page .src-kpis .kpi-teal{background:linear-gradient(135deg,#0f766e,#14b8a6)!important;color:#fff!important;border:0!important}
+.src-page .src-kpis .kpi-slate{background:linear-gradient(135deg,#475569,#64748b)!important;color:#fff!important;border:0!important}
+.src-page .src-kpis .kpi-amber h6,.src-page .src-kpis .kpi-teal h6,.src-page .src-kpis .kpi-slate h6{color:#fff!important;opacity:.85}
+.src-page .src-kpis .kpi-amber small,.src-page .src-kpis .kpi-teal small,.src-page .src-kpis .kpi-slate small{opacity:.85;font-size:.74rem}
+.src-page .src-kpis .kpi-indigo{background:linear-gradient(135deg,#6d28d9,#8b5cf6)!important;color:#fff!important;border:0!important}
+.src-page .src-kpis .kpi-indigo h6{color:#fff!important;opacity:.85}
+.src-page .src-kpis .kpi-indigo small{opacity:.85;font-size:.74rem}
+.src-page .src-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin:0 0 1rem}
+.src-page .src-kpis>[class*="col-"]{width:auto;max-width:none;padding:0;margin:0}
+.src-page .src-kpis .card h4{font-size:1.15rem}
+.src-page .src-kpis .bg-dark small{opacity:.85;font-size:.74rem}
+/* tabs */
+.src-page #srcTabs{border:0;gap:.4rem;padding:.35rem;background:#f3f4f6;border-radius:12px;scrollbar-width:none}
+.src-page #srcTabs::-webkit-scrollbar{display:none}
+.src-page #srcTabs .nav-link{border:0;border-radius:9px;color:var(--sp-muted);font-weight:600;font-size:.86rem;padding:.5rem .9rem}
+.src-page #srcTabs .nav-link:hover{color:var(--sp-ink)}
+.src-page #srcTabs .nav-link.active{background:#fff;color:var(--sp-brand);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+/* tables */
+.src-page .table{--bs-table-striped-bg:#fafafa;margin-bottom:0}
+.src-page .table thead th{background:#f9fafb;color:var(--sp-muted);font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid var(--sp-line);white-space:nowrap}
+.src-page .table td,.src-page .table th{padding:.6rem .8rem}
+.src-page .table tbody tr:hover{background:#f5f7ff}
+.src-page .table a{color:var(--sp-brand);text-decoration:none;font-weight:500}
+.src-page .table a:hover{text-decoration:underline}
+.src-page .progress{background:#eef0f4;border-radius:999px}
+.src-page .progress-bar{border-radius:999px}
+/* alerts, forms */
+.src-page .alert{border:0;border-left:4px solid;border-radius:12px;font-size:.9rem}
+.src-page .alert-danger{border-color:#dc2626;background:#fef2f2;color:#991b1b}
+.src-page .alert-success{border-color:#059669;background:#ecfdf5;color:#065f46}
+.src-page .alert-warning{border-color:#d97706;background:#fffbeb;color:#92400e}
+.src-page .alert-info{border-color:#0284c7;background:#f0f9ff;color:#075985}
+.src-page .form-control,.src-page .form-select{border-radius:10px;border-color:#d1d5db}
+.src-page .form-control:focus,.src-page .form-select:focus{border-color:var(--sp-brand);box-shadow:0 0 0 .2rem rgba(79,70,229,.15)}
+.src-page .text-muted{color:var(--sp-muted)!important}
+@media (max-width:576px){
+  .src-page h2{font-size:1.25rem}
+  .src-page .src-actions{width:100%}
+  .src-page .src-actions .btn{flex:1 1 auto;text-align:center}
+  .src-page .src-kpis .card h4{font-size:1.1rem}
+  .src-page .card-body{padding:.85rem}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid src-page">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{% url 'income_dashboard' %}">Income Sources</a></li>
+        {% for p in crumbs %}<li class="breadcrumb-item"><a href="{% url 'income_source_detail' p.pk %}">{{ p.name }}</a></li>{% endfor %}
+        <li class="breadcrumb-item active">{{ source.name }}</li>
+    </ol></nav>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="mb-0">{% if source.parent_id %}↳{% else %}📁{% endif %} {{ source.name }}
+            <small class="text-muted fs-6">{{ source.code }}</small>
+            {% if source.is_category_linked %}<span class="badge bg-info text-dark fs-6">🔗 Automatic by Category{% if source_categories %}: {{ source_categories|join:", " }}{% endif %}{% if source.uses_purchases %} · expense = Purchases{% endif %}</span>{% elif source.is_sales_linked %}<span class="badge bg-info text-dark fs-6">🔗 Automatic from Sales{% if source.link_warehouse %} ({{ source.link_warehouse.name }}){% endif %}{% if source.uses_purchases %} · expense = Purchases{% endif %}</span>{% endif %}
+            {% if not source.is_active %}<span class="badge bg-secondary fs-6">inactive</span>{% endif %}</h2>
+        <div class="src-actions">
+            <a href="{% url 'income_daily_entry' %}" class="btn btn-success"><i class="bi bi-calendar-plus"></i> Daily Entry</a>
+            <a href="{% url 'income_source_create' %}?parent={{ source.pk }}" class="btn btn-primary"><i class="bi bi-node-plus"></i> Add Child</a>
+            <a href="{% url 'income_source_edit' source.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Edit</a>
+            <a href="{% url 'income_reconcile' %}" class="btn btn-outline-secondary"><i class="bi bi-check2-circle"></i> Milan</a>
+            {% if not tab_loans_used or not tab_saving_used %}
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">&#10133; Aur</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    {% if not tab_loans_used %}<li><button class="dropdown-item" type="button" onclick="srcStartTab('tab-loans')">&#128257; Dena-Lena shuru karo</button></li>{% endif %}
+                    {% if not tab_saving_used %}<li><button class="dropdown-item" type="button" onclick="srcStartTab('tab-saving')">&#128176; Saving shuru karo</button></li>{% endif %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% if source.description %}<p class="text-muted">{{ source.description }}</p>{% endif %}
+
+{% comment %}
+    {# ---- Parent ka paisa: saaf jawab (dena hai ya nahi) - ek line ---- #}
+    {% if source.parent_id %}
+        {% if due_balance > 0 %}
+        <a href="#parentdue" class="alert alert-danger py-2 mb-3 d-block text-decoration-none"><strong>⚠️ Haan, dena hai:</strong> {{ source.name }} ko parent <strong>{{ source.parent.name }}</strong> ko <strong>Rs. {{ due_balance|floatformat:"2g" }}</strong> wapas dene hain. <u>Tafseel</u></a>
+        {% else %}
+        <a href="#parentdue" class="alert alert-success py-2 mb-3 d-block text-decoration-none"><strong>✅ Nahi, kuch dena nahi:</strong> {{ source.name }} ko parent <strong>{{ source.parent.name }}</strong> ko koi paisa wapas nahi dena.</a>
+        {% endif %}
+    {% elif children %}
+        {% if due_kids_total > 0 %}
+        <div class="alert alert-warning py-2 mb-3"><strong>⚠️ Haan, bachon ne dene hain:</strong> kul <strong>Rs. {{ due_kids_total|floatformat:"2g" }}</strong> -
+            {% for k in due_kids %}<a href="{% url 'income_source_detail' k.source.pk %}#parentdue">{{ k.source.name }}</a> (Rs. {{ k.balance|floatformat:"2g" }}){% if not forloop.last %}, {% endif %}{% endfor %}</div>
+        {% else %}
+        <div class="alert alert-success py-2 mb-3"><strong>✅ Nahi, kisi child ne kuch dena nahi.</strong></div>
+        {% endif %}
+    {% endif %}
+{% endcomment %}
+
+    {# ---- Sources ke beech udhaar: ek line, sirf tab jab raqam ho ---- #}
+    {% if loan_banner %}
+    <a href="#loans" class="alert alert-{% if loan_by_total > 0 %}danger{% else %}info{% endif %} py-2 mb-3 d-block text-decoration-none">🔁 {% for line in loan_banner %}<strong>{{ line }}</strong>{% if not forloop.last %} &middot; {% endif %}{% endfor %}. <u>Tafseel</u></a>
+    {% endif %}
+
+    {% include "income_sources/_pending_banner.html" %}
+
+    {% include "income_sources/_range_bar.html" %}
+
+    <div class="row g-3 mb-3 src-kpis{% if source.parent_id or children %} src-kpis-6{% endif %}">
+        <div class="col-6 col-lg-3"><div class="card text-white bg-success h-100"><div class="card-body"><h6>Income (incl. children)</h6><h4 class="mb-0">Rs. {{ total.income|floatformat:"2g" }}</h4></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card text-white bg-danger h-100"><div class="card-body"><h6>Expense</h6><h4 class="mb-0">Rs. {{ total.expense|floatformat:"2g" }}</h4></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card text-white {% if total.profit < 0 %}bg-dark{% else %}bg-primary{% endif %} h-100"><div class="card-body"><h6>Profit</h6><h4 class="mb-0">Rs. {{ total.profit|floatformat:"2g" }}</h4></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><h6>Average profit / day</h6><h4 class="mb-0">Rs. {{ avg_profit|floatformat:"2g" }}</h4><small class="text-muted">{{ n_days }} day{{ n_days|pluralize }} with entries</small></div></div></div>
+        {% if source.parent_id %}
+        <div class="col-6 col-lg-3"><div class="card h-100 {% if due_balance > 0 %}kpi-amber{% else %}kpi-teal{% endif %}"><div class="card-body"><h6>Parent Payable</h6><h4 class="mb-0">Rs. {{ due_balance|floatformat:"2g" }}</h4><small>{% if due_balance > 0 %}{{ source.parent.name }} ko wapas dena hai{% else %}Parent ko kuch dena nahi{% endif %}</small></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100 kpi-slate"><div class="card-body"><h6>Child ka apna cash</h6><h4 class="mb-0">Rs. {{ pocket.balance|floatformat:"2g" }}</h4><small>Sirf {{ source.name }} ka cash</small></div></div></div>
+        {% elif children %}
+        <div class="col-6 col-lg-3"><div class="card h-100 {% if due_kids_total > 0 %}kpi-amber{% else %}kpi-teal{% endif %}"><div class="card-body"><h6>Children Payable</h6><h4 class="mb-0">Rs. {{ due_kids_total|floatformat:"2g" }}</h4><small>{% if due_kids_total > 0 %}Bachon ne dene hain{% else %}Kisi child ne kuch dena nahi{% endif %}</small></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100 kpi-slate"><div class="card-body"><h6>Children ka cash</h6><h4 class="mb-0">Rs. {{ pocket.kids_total|floatformat:"2g" }}</h4><small>Sab children ka jor</small></div></div></div>
+        {% endif %}
+        {% if stock_value is not None %}
+        <div class="col-6 col-lg-3"><div class="card h-100 kpi-indigo"><div class="card-body"><h6>{% if children and not source.parent_id %}Stock (sab ka jor){% else %}Stock (Inventory){% endif %}</h6><h4 class="mb-0">Rs. {{ stock_value|floatformat:"2g" }}</h4><small>Bacha hua maal - profit mein shamil nahi</small></div></div></div>
+        {% endif %}
+        <div class="col-6 col-lg-3"><div class="card h-100 {% if margin_pct is not None and margin_pct < 0 %}kpi-amber{% else %}kpi-teal{% endif %}"><div class="card-body"><h6>Profit Margin</h6><h4 class="mb-0">{% if margin_pct is not None %}{{ margin_pct }}%{% else %}&mdash;{% endif %}</h4><small>Profit &divide; Income</small></div></div></div>
+        {% if children %}
+        <div class="col-6 col-lg-3"><div class="card h-100 kpi-slate"><div class="card-body"><h6>Children</h6><h4 class="mb-0">{{ children_count }}</h4><small>{% if best_child %}Sabse acha: {{ best_child.source.name }} (Rs. {{ best_child.profit|floatformat:"0g" }}){% else %}Abhi koi entry nahi{% endif %}</small></div></div></div>
+        {% endif %}
+        {% if stock_has_gap %}
+        <div class="col-6 col-lg-3"><div class="card h-100 kpi-indigo"><div class="card-body"><h6>Stock: Lagat vs Sale</h6><h4 class="mb-0">Rs. {{ stock_gap|floatformat:"2g" }}</h4><small>Lagat {{ stock_value|floatformat:"0g" }} &rarr; Sale {{ stock_sale_value|floatformat:"0g" }}</small>{% if stock_unpriced %}<small class="d-block mt-1">&#9888; {{ stock_unpriced }} batch ka selling price set nahi &mdash; <a href="{% url 'batch_list' %}?stock_status=no_sp" class="text-reset fw-semibold">price set karo</a></small>{% endif %}</div></div></div>
+        {% endif %}
+        <div class="col-6 col-lg-3"><div class="card h-100 bg-dark text-white"><div class="card-body"><h6>Kul Sampatti <button type="button" class="btn btn-sm p-0 px-1 ms-1 border border-light text-white" style="line-height:1.1;font-size:.7rem" onclick="srcToggleWorth()" aria-label="Kul Sampatti kya hai?" title="Formula dekho">?</button></h6><h4 class="mb-0">Rs. {{ worth.net|floatformat:"2g" }}</h4><small>Cash {{ worth.cash|floatformat:"0g" }} + Stock {{ worth.stock|floatformat:"0g" }} + Lena {{ worth.lena|floatformat:"0g" }} &minus; Dena {{ worth.dena|floatformat:"0g" }}</small></div></div></div>
+    </div>
+
+    <div id="worthInfo" class="card mb-3" style="display:none"><div class="card-body py-2 small">
+        <div class="fw-bold mb-1">{{ worth_formula }}</div>
+        <ul class="mb-2 ps-3">{% for label, meaning in worth_parts %}<li><b>{{ label }}</b>: {{ meaning }}</li>{% endfor %}</ul>
+        <div class="text-muted mb-2">Ye andaza hai, balance sheet nahi. Profit, income ya expense mein kuch shamil nahi hota.</div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <label for="cashCounted" class="fw-semibold mb-0">Asli cash gino:</label>
+            <input type="number" step="any" inputmode="decimal" id="cashCounted" class="form-control form-control-sm" style="max-width:150px" placeholder="Gina hua cash" oninput="srcCashDiff()">
+            <span id="cashDiff" class="fw-semibold"></span>
+        </div>
+        <div class="text-muted mt-1">Sirf dekhne ke liye - kuch save nahi hota. Cash hissa: Rs. <span id="cashBooks" data-cash="{{ worth.cash|stringformat:'.2f' }}">{{ worth.cash|floatformat:"2g" }}</span></div>
+    </div></div>
+
+    <ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto" id="srcTabs" role="tablist" style="white-space:nowrap;">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-hisaab" type="button" role="tab">📊 Hisaab</button></li>
+        {% if baqi or dena %}<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-udhaar" type="button" role="tab">🧾 Udhaar</button></li>{% endif %}
+        <li class="nav-item{% if not tab_loans_used %} d-none{% endif %}"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-loans" type="button" role="tab">🔁 Dena-Lena {% if loan_by_total > 0 %}<span class="badge bg-danger ms-1">Rs. {{ loan_by_total|floatformat:"0" }}</span>{% elif loan_to_total > 0 %}<span class="badge bg-info ms-1">Rs. {{ loan_to_total|floatformat:"0" }}</span>{% endif %}</button></li>
+        <li class="nav-item{% if not tab_saving_used %} d-none{% endif %}"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-saving" type="button" role="tab">💰 Saving</button></li>
+        {% if source.link_type == 'manual' %}<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-services" type="button" role="tab">🛠 Service</button></li>{% endif %}
+        {% if entries %}<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-entries" type="button" role="tab">📝 Entries</button></li>{% endif %}
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="tab-hisaab" role="tabpanel">
+    {% if children or total.income != own.income or total.expense != own.expense %}
+    <div class="card mb-3">
+        <div class="card-header"><strong>Breakdown</strong></div>
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Part</th><th class="text-end">Income</th><th class="text-end">Expense</th><th class="text-end">Profit</th><th style="width:20%">Share of income</th></tr></thead>
+            <tbody>
+                <tr><td>This source itself ({{ source.name }})</td>
+                    <td class="text-end">{{ own.income|floatformat:"2g" }}</td><td class="text-end">{{ own.expense|floatformat:"2g" }}</td>
+                    <td class="text-end {% if own.profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ own.profit|floatformat:"2g" }}</td><td></td></tr>
+                {% for c in children %}
+                <tr><td>↳ <a href="{% url 'income_source_detail' c.source.pk %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}">{{ c.source.name }}</a>
+                        {% if c.has_children %}<small class="text-muted">(+ its children)</small>{% endif %}
+                        {% if not c.source.is_active %}<span class="badge bg-secondary">inactive</span>{% endif %}</td>
+                    <td class="text-end">{{ c.income|floatformat:"2g" }}</td><td class="text-end">{{ c.expense|floatformat:"2g" }}</td>
+                    <td class="text-end {% if c.profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ c.profit|floatformat:"2g" }}</td>
+                    <td><div class="progress" style="height:8px;"><div class="progress-bar" style="width: {{ c.share }}%"></div></div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table></div>
+    </div>
+    {% endif %}
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Day by day</strong> <small class="text-muted">(this source + all children)</small></div>
+        <div class="table-responsive"><table class="table table-sm table-striped mb-0 align-middle">
+            <thead class="table-light"><tr><th>Date</th><th class="text-end">Income</th><th class="text-end">Expense</th><th class="text-end">Profit</th><th class="text-end" title="Profit change vs the previous day">Growth (pichle din se)</th>
+                <th class="text-end d-none d-md-table-cell">Own profit</th><th class="text-end d-none d-md-table-cell">Children profit</th><th style="width:15%"></th></tr></thead>
+            <tbody>
+            {% for d in days %}
+                <tr><td><a href="{% url 'income_daily_entry' %}?date={{ d.date|date:'Y-m-d' }}">{{ d.date|date:"D, d M Y" }}</a></td>
+                    <td class="text-end">{{ d.income|floatformat:"2g" }}</td><td class="text-end">{{ d.expense|floatformat:"2g" }}</td>
+                    <td class="text-end {% if d.profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ d.profit|floatformat:"2g" }}</td>
+                    <td class="text-end text-nowrap">{% include "income_sources/_growth.html" with g=d.growth %}</td>
+                    <td class="text-end d-none d-md-table-cell">{{ d.own_profit|floatformat:"2g" }}</td>
+                    <td class="text-end d-none d-md-table-cell">{{ d.kids_profit|floatformat:"2g" }}</td>
+                    <td><div class="progress" style="height:8px;"><div class="progress-bar {% if d.profit < 0 %}bg-danger{% else %}bg-success{% endif %}" style="width: {{ d.bar }}%"></div></div></td></tr>
+            {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-3">No entries in this period.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+    </div>
+
+        </div>
+        <div class="tab-pane fade" id="tab-udhaar" role="tabpanel">
+    {% if baqi or dena %}
+    <div class="row g-3 mb-3">
+        {% if baqi %}
+        <div class="col-12 col-lg-6"><div class="card h-100">
+            <div class="card-header"><strong>🧾 Customer baqi (udhaar)</strong> <small class="text-muted">abhi ki, sales se</small></div>
+            <div class="card-body">
+                <h4 class="mb-1 {% if baqi.total %}text-danger{% else %}text-success{% endif %}">Rs. {{ baqi.total|floatformat:"2g" }}</h4>
+                <small class="text-muted">{{ baqi.count }} customer{{ baqi.count|pluralize }} ke zimme (sale total − discount − paid − return)</small>
+                {% if baqi.top %}<ul class="list-unstyled small mb-0 mt-2">{% for name, amt in baqi.top %}<li class="d-flex justify-content-between"><span>{{ name }}</span><strong>{{ amt|floatformat:"2g" }}</strong></li>{% endfor %}</ul>{% endif %}
+            </div></div></div>
+        {% endif %}
+        {% if dena %}
+        <div class="col-12 col-lg-6"><div class="card h-100">
+            <div class="card-header"><strong>🚚 Supplier udhaar (humein dena hai)</strong> <small class="text-muted">abhi ka, purchases se</small></div>
+            <div class="card-body">
+                <h4 class="mb-1 {% if dena.total %}text-danger{% else %}text-success{% endif %}">Rs. {{ dena.total|floatformat:"2g" }}</h4>
+                <small class="text-muted">{{ dena.count }} supplier{{ dena.count|pluralize }} ko dena hai (purchase total − paid − return)</small>
+                {% if dena.top %}<ul class="list-unstyled small mb-0 mt-2">{% for name, amt in dena.top %}<li class="d-flex justify-content-between"><span>{{ name }}</span><strong>{{ amt|floatformat:"2g" }}</strong></li>{% endfor %}</ul>{% endif %}
+            </div></div></div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+        </div>
+{% comment %}
+        <div class="tab-pane fade" id="tab-parentdue" role="tabpanel">
+    {% if source.parent_id or due_kids %}
+    <div class="card mb-3" id="parentdue">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <strong>🤝 Parent ka paisa (dena)</strong>
+            {% if source.parent_id %}<span>{{ source.name }} ko parent ko dena hai: <strong class="{% if due_balance > 0 %}text-danger{% else %}text-success{% endif %}">Rs. {{ due_balance|floatformat:"2g" }}</strong> <small class="text-muted">· child ka cash Rs. {{ own_pocket|floatformat:"2g" }}</small></span>
+            {% else %}<span>Bachon se wasool karna hai: <strong class="text-danger">Rs. {{ due_kids_total|floatformat:"2g" }}</strong> <small class="text-muted">· bachon ke cash mein kul Rs. {{ pocket.kids_total|floatformat:"2g" }}</small></span>{% endif %}
+        </div>
+        <div class="card-body py-2 border-bottom small bg-light">
+            {% if source.parent_id %}<strong>Aasan matlab:</strong> (1) {{ source.name }} ne parent ke paise se maal kharida to woh parent ko wapas dena hai. (2) Maal bik kar customer se paisa aaye to wapsi banti hai. (3) Us par jo munafa hua woh {{ source.name }} ka apna hai.
+            {% else %}<strong>Aasan matlab:</strong> bachon ne aap ke paise se maal kharida; jab woh maal bik kar paisa aayega to wapas milega. Munafa bachon ka hai.{% endif %}
+        </div>
+        {% if source.parent_id %}
+        {% if recovery and recovery.rows %}
+        <div class="card-body border-bottom bg-light">
+            <div class="row g-2 text-center">
+                <div class="col-6 col-lg-3"><div class="small text-muted">Parent ke paise ka maal bika (lagat)</div><div class="fw-bold">Rs. {{ recovery.recovered_cost|floatformat:"2g" }}</div></div>
+                <div class="col-6 col-lg-3"><div class="small text-muted">Bikri ki raqam</div><div class="fw-bold">Rs. {{ recovery.sold_amount|floatformat:"2g" }}</div></div>
+                <div class="col-6 col-lg-3"><div class="small text-muted">Is par munafa (child ka)</div><div class="fw-bold {% if recovery.sold_profit < 0 %}text-danger{% else %}text-success{% endif %}">Rs. {{ recovery.sold_profit|floatformat:"2g" }}</div></div>
+                <div class="col-6 col-lg-3"><div class="small text-muted">Abhi wapas kar sakta hai <span class="d-block" style="font-size:.7rem;">(sirf wo jis ka paisa customer se mil gaya)</span></div><div class="fw-bold {% if recovery.repayable > 0 %}text-primary{% else %}text-muted{% endif %}">Rs. {{ recovery.repayable|floatformat:"2g" }}</div></div>
+            </div>
+            {% if recovery.repayable > 0 %}
+            <form method="post" action="{% url 'income_due_add' source.pk %}" class="d-flex flex-wrap gap-2 justify-content-center mt-3" onsubmit="return confirm('Parent ko Rs. {{ recovery.repayable|floatformat:'2' }} wapas karein? Paisa child ke cash se parent ke cash mein jayega.');">{% csrf_token %}
+                <input type="hidden" name="kind" value="repay">
+                <input type="hidden" name="amount" value="{{ recovery.repayable|floatformat:'2u' }}">
+                <input type="hidden" name="entry_date" value="{{ today_date|date:'Y-m-d' }}">
+                <input type="hidden" name="note" value="Bika hua maal - lagat wapas">
+                <button class="btn btn-primary btn-sm">↩ Parent ko Rs. {{ recovery.repayable|floatformat:"2g" }} wapas karein</button>
+            </form>
+            {% elif due_balance > 0 %}
+            <div class="text-center small text-muted mt-2">{% if recovery.credit_cost > 0 %}Rs. {{ recovery.credit_cost|floatformat:"2g" }} ka maal udhaar par bika hai - customer se paisa milte hi wapsi banegi.{% else %}Abhi koi maal itna nahi bika ke parent ko wapsi banti ho.{% endif %}</div>
+            {% endif %}
+            {% if recovery.credit_cost > 0 and recovery.repayable > 0 %}<div class="text-center small text-muted mt-2">Rs. {{ recovery.credit_cost|floatformat:"2g" }} ka maal udhaar par bika hai - woh customer se paisa milne par wapsi mein aayega.</div>{% endif %}
+            {% if recovery.untracked_use > 0 %}<div class="small text-muted mt-2">Note: Rs. {{ recovery.untracked_use|floatformat:"2g" }} haath se likhe hue dene hain jin ka maal purchase se juda nahi - woh yahan ginti mein nahi.</div>{% endif %}
+        </div>
+        <details class="border-bottom"><summary class="px-3 py-2 text-primary small" style="cursor:pointer">📋 Purchase-wise tafseel ({{ recovery.rows|length }})</summary>
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Purchase</th><th>Maal</th><th class="text-end">Kharida</th><th class="text-end">Bika</th><th class="text-end">Bacha</th><th class="text-end">Parent ka paisa</th><th class="text-end">Bika hua (lagat)</th><th class="text-end">Munafa</th><th>Halat</th></tr></thead>
+            <tbody>
+            {% for r in recovery.rows %}
+                <tr><td>{{ r.date|date:"d M Y" }}</td><td>{{ r.product }}</td>
+                    <td class="text-end">{{ r.bought_qty|floatformat:"-2" }}</td><td class="text-end">{{ r.sold_qty|floatformat:"-2" }}</td><td class="text-end">{{ r.left_qty|floatformat:"-2" }}</td>
+                    <td class="text-end">{{ r.due_amount|floatformat:"2g" }}</td><td class="text-end">{{ r.recovered_cost|floatformat:"2g" }}</td>
+                    <td class="text-end {% if r.sold_profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ r.sold_profit|floatformat:"2g" }}</td>
+                    <td>{% if r.status == 'all' %}<span class="badge bg-success">Poora bik gaya</span>{% elif r.status == 'part' %}<span class="badge bg-warning text-dark">Kuch bika</span>{% else %}<span class="badge bg-secondary">Abhi nahi bika</span>{% endif %}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        <div class="card-body py-2"><small class="text-muted">Qaida: jitna maal bik gaya aur us ka paisa customer se mil gaya, us ki lagat parent ko wapas banti hai (udhaar par bika hissa customer ke paisa dene par shamil hoga, aur wapsi khud likh di jati hai - "Auto wapsi" note ke saath); us par jo munafa hua woh child ka hai. Wapsi par paisa child ke cash se parent ke cash (main cash) mein jata hai - sirf utna jitna child ke cash mein ho; baqi dena likha rehta hai. Income, expense aur profit mein koi farq nahi parta.</small></div>
+        </details>
+        {% endif %}
+        <div class="card-body">
+            <form method="post" action="{% url 'income_due_add' source.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+                <div class="col-6 col-md-3"><label class="form-label small mb-0">Kya hua</label>
+                    <select name="kind" class="form-select form-select-sm"><option value="use">Parent ne cash diya (child ke cash mein aaya)</option><option value="repay">Parent ko wapas diya (child ke cash se)</option></select></div>
+                <div class="col-6 col-md-2"><label class="form-label small mb-0">Amount</label>
+                    <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" class="form-control form-control-sm" required></div>
+                <div class="col-6 col-md-2"><label class="form-label small mb-0">Date</label>
+                    <input type="date" name="entry_date" value="{{ today_date|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+                <div class="col-6 col-md-3"><label class="form-label small mb-0">Note (kya kharida)</label>
+                    <input type="text" name="note" maxlength="255" class="form-control form-control-sm" placeholder="Optional"></div>
+                <div class="col-12 col-md-2"><button class="btn btn-sm btn-success w-100">Save</button></div>
+            </form>
+            <small class="text-muted d-block mt-2">Yeh asli cash ki harkat hai: <strong>Parent ne cash diya</strong> = main cash se child ke cash mein; <strong>Parent ko wapas diya</strong> = child ke cash se main cash mein (child ke cash mein jitna ho, us se zyada nahi). Purchase ya daily entry se juri 'Parent ke paise se' wali entries ka paisa pehle hi main cash se kat chuka hota hai. Income, expense, profit mein farq nahi parta.</small>
+        </div>
+        {% if due_entries %}
+        <details open><summary class="px-3 py-2 text-primary small" style="cursor:pointer">📜 Hisaab ki list ({{ due_entries|length }})</summary>
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Date</th><th>Type</th><th class="text-end">Amount</th><th>Note</th><th></th></tr></thead>
+            <tbody>
+            {% for e in due_entries %}
+                <tr><td>{{ e.entry_date|date:"d M Y" }}</td>
+                    <td>{% if e.kind == 'use' %}<span class="badge bg-danger">Use kiya</span>{% else %}<span class="badge bg-success">Wapas diya</span>{% endif %}</td>
+                    <td class="text-end">{% if e.kind == 'use' %}+{% else %}-{% endif %}{{ e.amount|floatformat:"2g" }}</td>
+                    <td>{{ e.note }}{% if e.entry_id %} <small class="text-muted">(daily entry se)</small>{% endif %}{% if e.purchase_item_id %} <small class="text-muted">(purchase se)</small>{% endif %}</td>
+                    <td class="text-end"><form method="post" action="{% url 'income_due_delete' e.pk %}" class="d-inline" onsubmit="return confirm('Delete this entry?');">{% csrf_token %}
+                        <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form></td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        </details>
+        {% endif %}
+        {% endif %}
+        {% if due_kids %}
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Child source</th><th class="text-end">Is ko dena hai</th><th class="text-end">Abhi wapsi ke qabil</th><th class="text-end">Child ka cash</th></tr></thead>
+            <tbody>
+            {% for k in due_kids %}
+                <tr><td><a href="{% url 'income_source_detail' k.source.pk %}#parentdue">{{ k.source.name }}</a></td>
+                    <td class="text-end text-danger fw-bold">{{ k.balance|floatformat:"2g" }}</td>
+                    <td class="text-end {% if k.repayable > 0 %}text-primary fw-bold{% else %}text-muted{% endif %}">{{ k.repayable|floatformat:"2g" }}</td>
+                    <td class="text-end">{{ k.pocket|floatformat:"2g" }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+        </div>
+{% endcomment %}
+        <div class="tab-pane fade" id="tab-loans" role="tabpanel">
+    <div class="card mb-3" id="loans">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <strong>🔁 Sources ke beech Dena-Lena</strong>
+            <span class="small">{{ source.name }} ka cash: <strong>Rs. {{ loan_cash|floatformat:"2g" }}</strong></span>
+        </div>
+        <div class="card-body pb-2">
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <h6 class="mb-1">Is source ne doosron se liya (dena hai)</h6>
+                    {% if loan_by %}
+                    <ul class="list-group list-group-flush small mb-1">{% for r in loan_by %}<li class="list-group-item px-0 d-flex justify-content-between"><a href="{% url 'income_source_detail' r.source.pk %}#loans">{{ r.source.name }}</a><strong class="text-danger">Rs. {{ r.amount|floatformat:"2g" }}</strong></li>{% endfor %}</ul>
+                    <div class="small text-end">Kul dena: <strong class="text-danger">Rs. {{ loan_by_total|floatformat:"2g" }}</strong></div>
+                    {% else %}<p class="small text-muted mb-1">✅ Kuch dena nahi.</p>{% endif %}
+                </div>
+                <div class="col-12 col-md-6">
+                    <h6 class="mb-1">Doosre is ko dein (wasool)</h6>
+                    {% if loan_to %}
+                    <ul class="list-group list-group-flush small mb-1">{% for r in loan_to %}<li class="list-group-item px-0 d-flex justify-content-between"><a href="{% url 'income_source_detail' r.source.pk %}#loans">{{ r.source.name }}</a><strong class="text-success">Rs. {{ r.amount|floatformat:"2g" }}</strong></li>{% endfor %}</ul>
+                    <div class="small text-end">Kul wasool: <strong class="text-success">Rs. {{ loan_to_total|floatformat:"2g" }}</strong></div>
+                    {% else %}<p class="small text-muted mb-1">Kisi se kuch lena nahi.</p>{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="card-body border-top">
+            {% if loan_partners %}
+            <form method="post" action="{% url 'income_loan_add' source.pk %}" class="row g-2 align-items-end" onsubmit="return confirm('Yeh asli cash ki harkat hai. Save karein?');">{% csrf_token %}
+                <div class="col-12 col-md-3"><label class="form-label small mb-0">Kis se</label>
+                    <select name="lender" class="form-select form-select-sm" required>
+                        <option value="">- source chunein -</option>
+                        {% for p in loan_partners %}<option value="{{ p.source.pk }}">{{ p.source.name }}{% if p.owed > 0 %} (baqi dena Rs. {{ p.owed|floatformat:"2g" }}){% endif %}</option>{% endfor %}
+                    </select></div>
+                <div class="col-6 col-md-2"><label class="form-label small mb-0">Raqam</label>
+                    <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" class="form-control form-control-sm" required></div>
+                <div class="col-6 col-md-2"><label class="form-label small mb-0">Tareekh</label>
+                    <input type="date" name="entry_date" value="{{ today_date|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+                <div class="col-12 col-md-2"><label class="form-label small mb-0">Note</label>
+                    <input type="text" name="note" maxlength="255" class="form-control form-control-sm" placeholder="Optional"></div>
+                <div class="col-6 col-md-1 d-grid"><button name="kind" value="lend" class="btn btn-sm btn-success">Udhaar liya</button></div>
+                <div class="col-6 col-md-2 d-grid"><button name="kind" value="repay" class="btn btn-sm btn-outline-primary">Wapas diya</button></div>
+            </form>
+            <small class="text-muted d-block mt-2"><strong>Udhaar liya</strong> = chune hue source ke cash se {{ source.name }} ke cash mein asli paisa aata hai. <strong>Wapas diya</strong> = {{ source.name }} ke cash se us source ko wapas jata hai (baqi dena aur apne cash se zyada nahi). Sirf asal raqam wapas hoti hai - koi kiraya, interest ya profit hissa nahi. Income, expense aur profit mein farq nahi parta. Parent aur child ka aapas ka paisa "Parent ka paisa" wale tab se likhein.</small>
+            {% else %}
+            <small class="text-muted">Udhaar likhne ke liye koi doosra source nahi (parent aur child ka aapas ka paisa "Parent ka paisa" wale tab se chalta hai).</small>
+            {% endif %}
+        </div>
+        {% if loan_ledger %}
+        <details open><summary class="px-3 py-2 text-primary small" style="cursor:pointer">📜 Ledger (aakhri {{ loan_ledger|length }}, nayi pehle)</summary>
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Tareekh</th><th>Kya hua</th><th>Kis ke saath</th><th class="text-end">Rs.</th><th class="d-none d-md-table-cell">Note</th><th></th></tr></thead>
+            <tbody>{% for r in loan_ledger %}<tr>
+                <td class="small text-nowrap">{{ r.entry.entry_date|date:"d M Y" }}</td>
+                <td>{{ r.label }}</td>
+                <td>{% if r.other %}<a href="{% url 'income_source_detail' r.other.pk %}#loans">{{ r.other.name }}</a>{% endif %}</td>
+                <td class="text-end {% if r.cash_in %}text-success{% else %}text-danger{% endif %}">{% if r.cash_in %}+{% else %}-{% endif %}{{ r.entry.amount|floatformat:"2g" }}</td>
+                <td class="small text-muted d-none d-md-table-cell">{{ r.entry.note }}</td>
+                <td class="text-end"><form method="post" action="{% url 'income_loan_delete' r.entry.pk %}" class="d-inline" onsubmit="return confirm('Yeh entry delete karein? Cash ulta ho jayega.');">{% csrf_token %}
+                    <button class="btn btn-sm btn-outline-danger py-0" title="Galti theek karein">&times;</button></form></td></tr>{% endfor %}</tbody>
+        </table></div>
+        </details>
+        {% endif %}
+    </div>
+        </div>
+
+{% comment %}
+        <div class="tab-pane fade" id="tab-cash" role="tabpanel">
+    {% if pocket.is_child %}
+    <div class="card mb-3" id="cashsplit">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <strong>💵 Is child ka apna cash</strong>
+            <span>{{ source.name }}: <strong class="{% if pocket.balance < 0 %}text-danger{% else %}text-success{% endif %}">Rs. {{ pocket.balance|floatformat:"2g" }}</strong></span>
+        </div>
+        {% if pocket.ledger %}
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Date</th><th>Kahan se / kahan gaya</th><th class="text-end">Rs.</th><th class="text-end">Baqi cash</th></tr></thead>
+            <tbody>{% for t in pocket.ledger %}<tr>
+                <td class="small text-nowrap">{{ t.date|date:"d M Y" }}</td>
+                <td>{{ t.label }}{% if t.description %}<div class="small text-muted">{{ t.description }}</div>{% endif %}</td>
+                <td class="text-end {% if t.direction == 'in' %}text-success{% else %}text-danger{% endif %}">{% if t.direction == 'in' %}+{% else %}-{% endif %}{{ t.amount|floatformat:"2g" }}</td>
+                <td class="text-end">{{ t.balance_after|floatformat:"2g" }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <div class="card-body py-1"><small class="text-muted">Aakhri {{ pocket.ledger|length }} entries (nayi pehle).</small></div>
+        {% else %}
+        <div class="card-body py-2"><small class="text-muted">Abhi is child ke cash mein koi harkat nahi.</small></div>
+        {% endif %}
+        <div class="card-body py-2 border-top"><small class="text-muted">Is child ki bikri, daily entry aur saving ka paisa yahan aata / jata hai, main cash mein nahi. Parent ka paisa wapas karne par sirf utni raqam child ke cash se main cash mein jati hai. Child ke cash mein jitna ho us se zyada kharcha / purchase / refund nahi ho sakta.</small></div>
+    </div>
+    {% else %}
+    <div class="card mb-3" id="cashsplit">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <strong>💵 Main cash mein hissa</strong>
+            <span>{{ source.name }}: <strong class="{% if cash_split.own < 0 %}text-danger{% else %}text-success{% endif %}">Rs. {{ cash_split.own|floatformat:"2g" }}</strong></span>
+        </div>
+        {% if cash_split.parts %}
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Yeh hissa kahan se bana</th><th class="text-end">Rs.</th></tr></thead>
+            <tbody>{% for label, amt in cash_split.parts %}<tr><td>{{ label }}</td><td class="text-end {% if amt < 0 %}text-danger{% else %}text-success{% endif %}">{% if amt > 0 %}+{% endif %}{{ amt|floatformat:"2g" }}</td></tr>{% endfor %}</tbody>
+            <tfoot><tr class="table-active fw-bold"><td>= {{ source.name }} ka cash hissa (sab ka jor)</td><td class="text-end {% if cash_split.own < 0 %}text-danger{% else %}text-success{% endif %}">{{ cash_split.own|floatformat:"2g" }}</td></tr></tfoot>
+        </table></div>
+        {% endif %}
+        <div class="card-body py-2"><small class="text-muted">Main cash Rs. {{ cash_split.main|floatformat:"2g" }} hai (sirf parent ka paisa); yeh us ka source-wise batwara hai. Jo paisa kisi source se nahi juda woh "Common" mein hai (Rs. {{ cash_split.common|floatformat:"2g" }}).</small></div>
+    </div>
+    {% endif %}
+    {% if pocket.kids %}
+    <div class="card mb-3">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"><strong>🧒 Bachon ka apna cash</strong>
+            <span class="text-muted small">kul Rs. {{ pocket.kids_total|floatformat:"2g" }}</span></div>
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Child source</th><th class="text-end">Cash</th></tr></thead>
+            <tbody>{% for k in pocket.kids %}<tr><td><a href="{% url 'income_source_detail' k.source.pk %}#cashsplit">{{ k.source.name }}</a></td><td class="text-end {% if k.balance < 0 %}text-danger{% endif %}">{{ k.balance|floatformat:"2g" }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+    {% endif %}
+
+        </div>
+{% endcomment %}
+        <div class="tab-pane fade" id="tab-saving" role="tabpanel">
+    <div class="card mb-3" id="saving">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <strong>💰 Saving (bachat)</strong>
+            <span>Balance: <strong class="text-success">Rs. {{ saving_own|floatformat:"2g" }}</strong>
+                {% if saving_total != saving_own %}<small class="text-muted">· with children Rs. {{ saving_total|floatformat:"2g" }}</small>{% endif %}</span>
+        </div>
+        <div class="card-body">
+            {% if target %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>🎯 Target: <strong>Rs. {{ target.target|floatformat:"2g" }}</strong>{% if target.date %} · {{ target.date|date:"d M Y" }}{% endif %}</span>
+                    <span>{% if target.done %}<span class="text-success fw-bold">Poora ho gaya ✅</span>{% else %}Baqi: <strong>Rs. {{ target.remaining|floatformat:"2g" }}</strong>{% endif %}</span>
+                </div>
+                <div class="progress" style="height:14px"><div class="progress-bar {% if target.done %}bg-success{% else %}bg-primary{% endif %}" style="width:{{ target.pct }}%">{{ target.pct }}%</div></div>
+                {% if target.per_day %}<small class="text-muted">Tareekh tak {{ target.days_left }} din baqi - roz Rs. {{ target.per_day|floatformat:"2g" }} jama karna hoga.</small>
+                {% elif target.days_left is not None and target.days_left <= 0 and not target.done %}<small class="text-danger">Target ki tareekh guzar gayi.</small>{% endif %}
+            </div>
+            {% endif %}
+            <form method="post" action="{% url 'income_saving_target' source.pk %}" class="row g-2 align-items-end mb-3">{% csrf_token %}
+                <div class="col-6 col-md-4"><label class="form-label small mb-0">🎯 Saving target (Rs.)</label>
+                    <input type="number" name="saving_target" step="0.01" min="0" inputmode="decimal" class="form-control form-control-sm" value="{{ source.saving_target|default_if_none:'' }}" placeholder="Khali = target nahi"></div>
+                <div class="col-6 col-md-4"><label class="form-label small mb-0">Kab tak (optional)</label>
+                    <input type="date" name="saving_target_date" value="{{ source.saving_target_date|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+                <div class="col-12 col-md-4"><button class="btn btn-sm btn-outline-primary w-100">Target set karo</button></div>
+            </form>
+            <form method="post" action="{% url 'income_saving_add' source.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+                <div class="col-6 col-md-2"><label class="form-label small mb-0">Kya karna hai</label>
+                    <select name="kind" class="form-select form-select-sm"><option value="in">Jama karo</option><option value="out">Nikalo</option></select></div>
+                <div class="col-6 col-md-2"><label class="form-label small mb-0">Amount</label>
+                    <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" class="form-control form-control-sm" required></div>
+                <div class="col-6 col-md-3"><label class="form-label small mb-0">Date</label>
+                    <input type="date" name="entry_date" value="{{ today_date|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+                <div class="col-6 col-md-3"><label class="form-label small mb-0">Note</label>
+                    <input type="text" name="note" maxlength="255" class="form-control form-control-sm" placeholder="Optional"></div>
+                <div class="col-12 col-md-2"><button class="btn btn-sm btn-success w-100">Save</button></div>
+            </form>
+            <small class="text-muted d-block mt-2">{% if source.parent_id %}💵 Child ke apne cash se judi hai: <strong>Jama</strong> karne par is child ke cash se paisa kat'ta hai, <strong>Nikalo</strong> par wapas jama hota hai. Abhi child ka cash: <strong>Rs. {{ pocket.balance|floatformat:"2g" }}</strong>.{% else %}💵 Main cash se judi hai: <strong>Jama</strong> karne par main Cash Balance se paisa kat'ta hai, <strong>Nikalo</strong> par wapas jama hota hai. Abhi main cash: <strong>Rs. {{ main_cash|floatformat:"2g" }}</strong>.{% endif %} Saving income, expense ya profit mein shamil nahi hoti.</small>
+        </div>
+        {% if saving_entries %}
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Date</th><th>Type</th><th class="text-end">Amount</th><th>Note</th><th></th></tr></thead>
+            <tbody>
+            {% for e in saving_entries %}
+                <tr><td>{{ e.entry_date|date:"d M Y" }}</td>
+                    <td>{% if e.kind == 'in' %}<span class="badge bg-success">Jama</span>{% else %}<span class="badge bg-warning text-dark">Nikala</span>{% endif %}</td>
+                    <td class="text-end">{% if e.kind == 'in' %}+{% else %}-{% endif %}{{ e.amount|floatformat:"2g" }}</td>
+                    <td>{{ e.note }}</td>
+                    <td class="text-end"><form method="post" action="{% url 'income_saving_delete' e.pk %}" class="d-inline" onsubmit="return confirm('Delete this saving entry?');">{% csrf_token %}
+                        <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form></td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% endif %}
+    </div>
+
+        </div>
+        <div class="tab-pane fade" id="tab-services" role="tabpanel">
+    {% if source.link_type == 'manual' %}
+    <div class="card mb-3" id="services">
+        <div class="card-header"><strong>🛠 Service Income</strong>
+            <small class="text-muted">service dene par income, udhaar (baqi) aur payments</small></div>
+        <div class="card-body">
+            <form method="post" action="{% url 'income_service_add' source.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+                <div class="col-12 col-md-3"><label class="form-label small mb-0">Service ka naam</label>
+                    <input type="text" name="service_name" maxlength="120" class="form-control form-control-sm" placeholder="Repair, Delivery..." required></div>
+                <div class="col-12 col-md-3"><label class="form-label small mb-0">Customer</label>
+                    <select name="customer" class="form-select form-select-sm"><option value="">Walk-in (bina customer)</option>
+                        {% for cid, cname in service_customers %}<option value="{{ cid }}">{{ cname }}</option>{% endfor %}</select></div>
+                <div class="col-6 col-md-2"><label class="form-label small mb-0">Date</label>
+                    <input type="date" name="entry_date" value="{{ today_date|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+                <div class="col-6 col-md-2"><label class="form-label small mb-0">Raqam (Rs.)</label>
+                    <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" class="form-control form-control-sm" required></div>
+                <div class="col-6 col-md-2"><label class="form-label small mb-0">Mili (abhi)</label>
+                    <input type="number" name="received" step="0.01" min="0" inputmode="decimal" class="form-control form-control-sm" placeholder="0"></div>
+                <div class="col-6 col-md-2"><label class="form-label small mb-0">Kharcha (optional)</label>
+                    <input type="number" name="cost" step="0.01" min="0" inputmode="decimal" class="form-control form-control-sm" placeholder="0"></div>
+                <div class="col-12 col-md-4"><label class="form-label small mb-0">Note</label>
+                    <input type="text" name="note" maxlength="255" class="form-control form-control-sm" placeholder="Optional"></div>
+                <div class="col-12 col-md-2"><button class="btn btn-sm btn-success w-100">Service likho</button></div>
+            </form>
+            <small class="text-muted d-block mt-2">Poori raqam income hoti hai. <strong>Mili</strong> raqam {% if source.parent_id %}child ke cash{% else %}main Cash{% endif %} mein jama hoti hai, baqi customer ke udhaar mein jati hai (is ke liye customer chunna zaroori hai). <strong>Kharcha</strong> {% if source.parent_id %}child ke cash{% else %}main Cash{% endif %} se kat'ta hai aur source ka expense banta hai.</small>
+        </div>
+        {% if services %}
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Date</th><th>Service</th><th>Customer</th><th class="text-end">Raqam</th><th class="text-end">Mili</th><th class="text-end">Baqi</th><th></th></tr></thead>
+            <tbody>
+            {% for r in services %}
+                <tr><td>{{ r.svc.entry_date|date:"d M Y" }}</td>
+                    <td>{{ r.svc.service_name }}{% if r.svc.cost %}<small class="d-block text-muted">kharcha {{ r.svc.cost|floatformat:"2g" }}</small>{% endif %}</td>
+                    <td>{% if r.svc.customer %}{{ r.svc.customer.name }}{% else %}<span class="text-muted">Walk-in</span>{% endif %}</td>
+                    <td class="text-end">{{ r.svc.amount|floatformat:"2g" }}</td>
+                    <td class="text-end">{{ r.paid|floatformat:"2g" }}</td>
+                    <td class="text-end">{% if r.balance > 0 %}<strong class="text-danger">{{ r.balance|floatformat:"2g" }}</strong>{% else %}<span class="badge bg-success">Poora</span>{% endif %}</td>
+                    <td class="text-end"><form method="post" action="{% url 'income_service_delete' r.svc.pk %}" class="d-inline" onsubmit="return confirm('Delete this service? Received money goes back out of the cash it came into.');">{% csrf_token %}
+                        <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form></td></tr>
+                {% if r.payments %}<tr class="table-light"><td colspan="7" class="small py-1">
+                    {% for p in r.payments %}<span class="me-3">💵 {{ p.pay_date|date:"d M" }}: {{ p.amount|floatformat:"2g" }}
+                        <form method="post" action="{% url 'income_service_payment_delete' p.pk %}" class="d-inline" onsubmit="return confirm('Delete this payment?');">{% csrf_token %}<button class="btn btn-link btn-sm p-0 text-danger" title="Delete payment">✕</button></form></span>{% endfor %}</td></tr>{% endif %}
+                {% if r.balance > 0 %}<tr class="table-light"><td colspan="7" class="py-1">
+                    <form method="post" action="{% url 'income_service_payment' r.svc.pk %}" class="row g-1 align-items-center">{% csrf_token %}
+                        <div class="col-auto small">Payment lo:</div>
+                        <div class="col-5 col-md-2"><input type="number" name="amount" step="0.01" min="0.01" max="{{ r.balance }}" inputmode="decimal" value="{{ r.balance }}" class="form-control form-control-sm"></div>
+                        <div class="col-5 col-md-2"><input type="date" name="pay_date" value="{{ today_date|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+                        <div class="col-auto"><button class="btn btn-sm btn-outline-success">Wasool</button></div>
+                    </form></td></tr>{% endif %}
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+        </div>
+        <div class="tab-pane fade" id="tab-entries" role="tabpanel">
+    {% if entries %}
+    <div class="card mb-4">
+        <div class="card-header"><strong>Entries saved directly on "{{ source.name }}"</strong></div>
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Date</th><th class="text-end">Income</th><th class="text-end">Expense</th><th class="text-end">Profit</th><th>Note</th><th></th></tr></thead>
+            <tbody>
+            {% for e in entries %}
+                <tr><td>{{ e.entry_date|date:"d M Y" }}</td>
+                    <td class="text-end">{{ e.income|floatformat:"2g" }}</td><td class="text-end">{{ e.expense|floatformat:"2g" }}</td>
+                    <td class="text-end {% if e.profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ e.profit|floatformat:"2g" }}</td>
+                    <td>{{ e.note }}</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" title="Add / see this day" href="{% url 'income_daily_entry' %}?date={{ e.entry_date|date:'Y-m-d' }}"><i class="bi bi-plus-lg"></i></a>
+                        <form method="post" action="{% url 'income_entry_delete' e.pk %}" class="d-inline" onsubmit="return confirm('Delete this entry?');">{% csrf_token %}
+                            <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
+                    </td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+    </div>
+    {% endif %}
+        </div>
+    </div>
+</div>
+{% include 'income_sources/_assistant.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    // Purane links (#parentdue, #saving, #cashsplit, #services) ab sahi tab khol dete hain
+    function openFromHash() {
+        var h = location.hash; if (!h || h.length < 2) return;
+        var el = document.querySelector(h); if (!el) return;
+        var pane = el.closest('.tab-pane'); if (!pane) return;
+        var btn = document.querySelector('[data-bs-target="#' + pane.id + '"]');
+        if (btn) { new bootstrap.Tab(btn).show(); setTimeout(function () { el.scrollIntoView(); }, 150); }
+    }
+    // "Aur" menu: chhupa hua tab dikhao aur kholo
+    window.srcStartTab = function (id) {
+        var btn = document.querySelector('[data-bs-target="#' + id + '"]'); if (!btn) return;
+        var li = btn.closest('li'); if (li) li.classList.remove('d-none');
+        new bootstrap.Tab(btn).show();
+        var tabs = document.getElementById('srcTabs'); if (tabs) tabs.scrollIntoView({behavior: 'smooth', block: 'start'});
+    };
+    // Kul Sampatti: formula dikhao / chhupao
+    window.srcToggleWorth = function () {
+        var el = document.getElementById('worthInfo'); if (!el) return;
+        el.style.display = (el.style.display === 'none') ? 'block' : 'none';
+        if (el.style.display === 'block') el.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    };
+    // Asli cash gino: gine hue cash aur Cash hisse ka farq (kuch save nahi hota)
+    window.srcCashDiff = function () {
+        var inp = document.getElementById('cashCounted'), out = document.getElementById('cashDiff'),
+            books = document.getElementById('cashBooks');
+        if (!inp || !out || !books) return;
+        if (inp.value === '' || isNaN(parseFloat(inp.value))) { out.textContent = ''; out.className = 'fw-semibold'; return; }
+        var d = parseFloat(inp.value) - parseFloat(books.getAttribute('data-cash'));
+        var abs = Math.abs(d).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        if (Math.abs(d) < 0.005) { out.textContent = '\u2714 Barabar'; out.className = 'fw-semibold text-success'; }
+        else if (d > 0) { out.textContent = 'Rs. ' + abs + ' ZYADA (books se)'; out.className = 'fw-semibold text-warning'; }
+        else { out.textContent = 'Rs. ' + abs + ' KAM (books se)'; out.className = 'fw-semibold text-danger'; }
+    };
+    document.addEventListener('DOMContentLoaded', openFromHash);
+    window.addEventListener('hashchange', openFromHash);
+})();
+</script>
+{% endblock %}

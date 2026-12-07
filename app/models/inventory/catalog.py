@@ -38,8 +38,39 @@ class Brand(models.Model):
 
 
 # Category model to store category details
+class MasterCategory(models.Model):
+    """Shop ki bari (master) category: Food & Drinks, Grocery, Fashion...
+    Shop home par pehle yehi dikhti hain; click karne par us ki sub-categories (Category) khulti hain.
+    Nayi Category add hone par Gemini AI / keywords khud sahi master chun leti hain (app/category_ai.py)."""
+    name = models.CharField(max_length=60, unique=True)
+    icon = models.CharField(max_length=8, blank=True, default='🛍️', help_text="Ek emoji, jaise 🍽️ 🛒 💊")
+    sort_order = models.PositiveSmallIntegerField(default=0, help_text="Chhota number pehle nazar aata hai")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'Master Category'
+        verbose_name_plural = '1.2a Master Categories'
+        ordering = ['sort_order', 'name']
+
+    def __str__(self):
+        return f"{self.icon} {self.name}".strip()
+
+
+
+
+# Category model to store category details
 class Category(models.Model):
     name = models.CharField(max_length=100, unique=True)
+    master = models.ForeignKey(
+        MasterCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name='categories',
+        help_text="Shop par ye category kis bari category ke andar dikhe. Khali chhorein to AI khud chun legi.")
+    master_source = models.CharField(
+        max_length=10, blank=True, default='',
+        help_text="Master kis ne chuna: keyword / ai / fallback (check karein) / manual (admin ne)")
+    shop_sort = models.PositiveIntegerField(
+        null=True, blank=True, db_index=True, verbose_name='Shop order',
+        help_text="Shop home par ye category kis number par dikhe (1 = sab se oper). "
+                  "Pehli 8 shop ke 3x3 grid mein aati hain, baqi 'See all' mein. Khali = khud-ba-khud (ziyada products wali pehle).")
     min_margin_percent = models.DecimalField(
         max_digits=6, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(0)],
@@ -113,6 +144,9 @@ class Product(models.Model):
     location = models.ForeignKey(Location, on_delete=models.SET_NULL, null=True, blank=True, related_name="products")
     price = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'), editable=False)
     low_stock_threshold = models.FloatField(default=10.0, help_text="Set minimum stock level for alerts.")
+    gst_rate = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True, verbose_name="GST % (this product)",
+        help_text="Khali = shop ka GST rate. 0 = tax se mustasna. Warna is product ka apna rate.")
     discount_percentage = models.DecimalField(
         max_digits=5, 
         decimal_places=2, 
@@ -146,6 +180,13 @@ class Product(models.Model):
         help_text="Vendor ke products pending se shuru hote hain; approve hone par shop par nazar aate hain"
     )
     rejection_reason = models.CharField(max_length=200, blank=True, default='')
+    # Vendor app (Phase V11): vendor ka apna kharid rate (profit hisaab ke liye). Khali (NULL) = profit 'N/A'.
+    purchase_rate = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True,
+        verbose_name=_("Purchase Rate"),
+        help_text="Vendor ka kharid rate (sirf profit hisaab ke liye; customer ko nahi dikhta)"
+    )
+
     # True = vendor account suspend hone par ye product khud ba khud hide hua tha (vendor ne khud hide nahi kiya).
     # Account dobara approve hone par sirf yehi products wapas live hote hain; vendor ke apne hide kiye hue hide hi rehte hain.
     hidden_by_suspend = models.BooleanField(default=False)

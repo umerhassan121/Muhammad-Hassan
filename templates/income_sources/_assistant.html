@@ -1,0 +1,98 @@
+{# Awaaz / chat sawal-jawab (Gemini). Sirf parhta hai - koi entry nahi badalta. #}
+<style>
+#asBtn{position:fixed;right:16px;bottom:84px;z-index:1050;width:54px;height:54px;border-radius:50%;border:0;background:#4f46e5;color:#fff;font-size:1.5rem;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#asPanel{position:fixed;left:8px;right:8px;bottom:8px;z-index:1060;max-width:480px;margin-left:auto;background:#fff;color:#111;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:none;flex-direction:column;max-height:70vh}
+#asPanel.show{display:flex}
+#asHead{padding:10px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb}
+#asMsgs{padding:10px 12px;overflow-y:auto;flex:1;min-height:120px}
+.as-m{margin:6px 0;padding:8px 11px;border-radius:12px;font-size:.92rem;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.as-u{background:#eef2ff;margin-left:24px}
+.as-a{background:#f3f4f6;margin-right:24px}
+.as-e{background:#fef2f2;color:#991b1b;margin-right:24px}
+#asRow{display:flex;gap:6px;padding:8px 10px;border-top:1px solid #e5e7eb}
+#asRow input[type=text]{flex:1;min-width:0}
+#asNote{font-size:.72rem;color:#6b7280;padding:0 12px 8px}
+#asMic.rec{background:#dc2626;color:#fff;border-color:#dc2626}
+</style>
+<button type="button" id="asBtn" aria-label="Sawal poochein" title="Sawal poochein">&#127908;</button>
+<div id="asPanel" role="dialog" aria-label="Sawal jawab">
+    <div id="asHead"><span>&#127908; Sawal poochein</span><button type="button" class="btn btn-sm btn-light" id="asClose" aria-label="Band karo">&times;</button></div>
+    <div id="asMsgs"><div class="as-m as-a">Mic dabayein aur Urdu mein poochein, ya likh dein. Misal: "Service ka is mahine ka nafa kitna hai?"</div></div>
+    <div id="asRow">
+        <button type="button" class="btn btn-outline-secondary" id="asMic" aria-label="Bol kar poochein">&#127908;</button>
+        <input type="text" id="asInput" class="form-control" placeholder="Sawal likhein..." maxlength="500" autocomplete="off">
+        <button type="button" class="btn btn-primary" id="asSend">Bhejo</button>
+    </div>
+    <div id="asNote"><label class="mb-0"><input type="checkbox" id="asSpeak" checked> Jawab bol kar sunao</label> &middot; Sirf dekhta hai, entry nahi badalta. Aap ke figures Gemini (Google) ko jate hain.</div>
+</div>
+<script>
+(function () {
+    var URL = "{% url 'income_assistant_ask' %}", CSRF = "{{ csrf_token }}";
+    var $ = function (id) { return document.getElementById(id); };
+    var history = [], busy = false, rec = null, urduVoice = undefined;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    $('asBtn').onclick = function () { $('asPanel').classList.add('show'); $('asBtn').style.display = 'none'; $('asInput').focus(); };
+    $('asClose').onclick = function () {
+        $('asPanel').classList.remove('show'); $('asBtn').style.display = '';
+        if (window.speechSynthesis) speechSynthesis.cancel();
+    };
+
+    function add(cls, text) {
+        var d = document.createElement('div'); d.className = 'as-m ' + cls; d.textContent = text;
+        $('asMsgs').appendChild(d); $('asMsgs').scrollTop = $('asMsgs').scrollHeight; return d;
+    }
+    function findUrduVoice() {
+        if (urduVoice !== undefined || !window.speechSynthesis) return urduVoice;
+        var v = speechSynthesis.getVoices().filter(function (x) { return /^ur/i.test(x.lang); });
+        if (v.length) urduVoice = v[0]; else if (speechSynthesis.getVoices().length) urduVoice = null;
+        return urduVoice;
+    }
+    var voiceNoted = false;
+    function speak(text) {
+        if (!$('asSpeak').checked || !window.speechSynthesis) return;
+        speechSynthesis.cancel();
+        var v = findUrduVoice();
+        var u = new SpeechSynthesisUtterance(text); u.rate = 0.95;
+        if (v) { u.lang = v.lang; u.voice = v; }
+        else {
+            // Android Chrome aksar awaaz ki list mein Urdu nahi dikhata, magar engine ko lang de to bol deta hai.
+            u.lang = 'ur-PK';
+            if (!voiceNoted) { voiceNoted = true; add('as-e', 'Urdu awaaz list mein nahi mili, phone ke engine se koshish kar raha hoon. Awaaz na aaye to Settings > Text-to-speech mein Google engine chunein.'); }
+        }
+        speechSynthesis.speak(u);
+    }
+    function ask(question, voice) {
+        question = (question || '').trim(); if (!question || busy) return;
+        busy = true; add('as-u', question); $('asInput').value = '';
+        var wait = add('as-a', '...');
+        fetch(URL, {method: 'POST', credentials: 'same-origin',
+                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+                    body: JSON.stringify({question: question, history: history.slice(-6), voice: !!voice})})
+        .then(function (r) { return r.json().catch(function () { return {error: 'Server ka jawab samajh nahi aaya (' + r.status + ').'}; }); })
+        .then(function (j) {
+            if (j.answer) {
+                wait.textContent = j.answer;
+                history.push({role: 'user', text: question}, {role: 'assistant', text: j.answer});
+                speak(j.answer);
+            } else { wait.className = 'as-m as-e'; wait.textContent = j.error || 'Jawab nahi aaya.'; }
+        })
+        .catch(function () { wait.className = 'as-m as-e'; wait.textContent = 'Server tak pohnch nahi saka.'; })
+        .then(function () { busy = false; });
+    }
+    $('asSend').onclick = function () { ask($('asInput').value, false); };
+    $('asInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ask($('asInput').value, false); } });
+
+    $('asMic').onclick = function () {
+        if (!SR) { add('as-e', 'Is browser mein bol kar poochna nahi chalta. Chrome use karein, ya likh dein.'); return; }
+        if (rec) { rec.stop(); return; }
+        rec = new SR(); rec.lang = 'ur-PK'; rec.interimResults = false; rec.maxAlternatives = 1;
+        $('asMic').classList.add('rec');
+        rec.onresult = function (e) { ask(e.results[0][0].transcript, true); };
+        rec.onerror = function (e) { add('as-e', e.error === 'not-allowed' ? 'Mic ki ijazat nahi mili (browser settings mein allow karein).' : 'Awaaz sunai nahi di, dobara koshish karein.'); };
+        rec.onend = function () { $('asMic').classList.remove('rec'); rec = null; };
+        try { rec.start(); } catch (err) { rec = null; $('asMic').classList.remove('rec'); }
+    };
+    if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () { urduVoice = undefined; };
+})();
+</script>

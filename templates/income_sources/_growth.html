@@ -1,0 +1,19 @@
+{# Growth cell. Needs g = a _growth() dict. Shows the word, the %, the Rs change and a before / after bar. #}
+{% if g.dir == 'none' %}<span class="gx-none">—</span>
+{% else %}
+<div class="gx gx-{{ g.dir }}">
+    <div class="gx-main">
+        {% if g.dir == 'up' %}<i class="bi bi-arrow-up-circle-fill"></i> Barha{% if g.pct is not None %} {{ g.pct|floatformat:"1" }}%{% endif %}
+        {% elif g.dir == 'down' %}<i class="bi bi-arrow-down-circle-fill"></i> Kam hua{% if g.pct is not None %} {{ g.pct|floatformat:"1"|cut:"-" }}%{% endif %}
+        {% elif g.dir == 'new' %}<i class="bi bi-stars"></i> Naya
+        {% else %}<i class="bi bi-dash-circle-fill"></i> Barabar{% endif %}
+    </div>
+    {% if g.dir == 'up' or g.dir == 'new' %}<div class="gx-sub">+{{ g.change|floatformat:"2g" }}</div>
+    {% elif g.dir == 'down' %}<div class="gx-sub">{{ g.change|floatformat:"2g" }}</div>{% endif %}
+    <div class="gx-sub">Pehle {{ g.prev|floatformat:"2g" }} &rarr; Ab {{ g.cur|floatformat:"2g" }}</div>
+    <div class="gx-bars" aria-hidden="true">
+        <span title="Pehle: {{ g.prev|floatformat:'2g' }}"><i class="was" style="width:{{ g.prev_w }}%"></i></span>
+        <span title="Ab: {{ g.cur|floatformat:'2g' }}"><i class="now" style="width:{{ g.cur_w }}%"></i></span>
+    </div>
+</div>
+{% endif %}

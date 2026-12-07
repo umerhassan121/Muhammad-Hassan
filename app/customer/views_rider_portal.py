@@ -32,6 +32,8 @@ from ..decorators import vendor_login_required
 from ..models import (
     CompanyInfo, DeliveryInfo, OrderTracking, RiderBonus, RiderProfile, RiderSettlement, SaleOrder, VendorProfile,
 )
+from ..models import RiderCashHandover, RiderLiveLocation, RiderLocationLog  # B: live location + cash handover
+from django.db.models import F
 from . import store_orders
 from ..i18n.server_t import tr
 from ..utils.password_policy import first_error
@@ -260,12 +262,47 @@ def _card(di):
     }
 
 
+def _bv_job_card(o):
+    """Bari gari wale driver ke liye ek job ka card (store se uthao, customer ko do)."""
+    cust = o.customer
+    store_addr = getattr(o.vendor, 'address', '') if o.vendor_id else ''
+    cust_addr = o.ship_address()
+    approved = o.big_vehicle_state == 'approved'
+    phone = (getattr(cust, 'contact_number', '') or '') if approved else ''      # number tab dikhta hai jab kiraya manzoor ho
+    digits = ''.join(ch for ch in phone if ch.isdigit())
+    return {
+        'order': o, 'approved': approved, 'fee': o.big_vehicle_fee,
+        'pending': o.big_vehicle_driver_state == 'pending', 'accepted': o.big_vehicle_driver_state == 'accepted',
+        'store': store_orders.store_name(o.vendor_id), 'store_addr': store_addr, 'map_store': _maps(store_addr),
+        'store_phone': getattr(o.vendor, 'contact_number', '') if o.vendor_id else '',
+        'cust_addr': cust_addr, 'map_cust': _maps(cust_addr),
+        'cust_name': getattr(cust, 'name', '') if approved else '', 'cust_phone': phone,
+        'wa_cust': f'https://wa.me/{digits}' if digits else '',
+        'items_count': o.items.count(),
+        'total': store_orders.order_cash_due(o) if approved else None,
+        # Driver sirf apna kiraya leta hai; baqi raqam (items) store ki hai
+        'items_due': max((store_orders.order_cash_due(o) or Decimal('0')) - (o.big_vehicle_fee or Decimal('0')), Decimal('0')) if approved else None,
+        'is_cod': (o.payment_method or 'cod') == 'cod',
+        'ready': o.status == 'ready',
+    }
+
+
+def _bv_jobs(rider):
+    """Is gari ke maujooda jobs: customer ki manzoori ka intezar (proposed) ya manzoor (approved), jab tak deliver na ho."""
+    if rider.rider_kind != 'big_vehicle':
+        return []
+    qs = (SaleOrder.objects.filter(big_vehicle_driver=rider, big_vehicle_state__in=('proposed', 'approved'),
+                                   status__in=('confirmed', 'processing', 'ready'))
+          .select_related('customer', 'vendor').prefetch_related('items').order_by('-big_vehicle_proposed_at'))
+    return [_bv_job_card(o) for o in qs[:30]]
+
+
 def _offers_qs():
     """Ready orders jinka abhi koi rider nahi."""
     taken = DeliveryInfo.objects.filter(rider__isnull=False, sale_order__isnull=False).values('sale_order_id')
-    pickups = DeliveryInfo.objects.filter(delivery_type='customer_pickup', sale_order__isnull=False).values('sale_order_id')
     return (SaleOrder.objects.filter(status='ready', vendor__isnull=False)
-            .exclude(pk__in=taken).exclude(pk__in=pickups).select_related('customer', 'vendor')
+            .exclude(big_vehicle_state__in=['proposed', 'approved'])   # bari gari: store khud deliver karta hai
+            .exclude(pk__in=taken).select_related('customer', 'vendor')
             .prefetch_related('items__product').order_by('vendor_responded_at')[:20])
 
 
@@ -459,8 +496,10 @@ def _rider_ctx(request, nav, **extra):
             offer_n = len(dispatch.visible_orders(_offers_qs(), rider, MAX_ACTIVE_ORDERS, ACTIVE_STATUSES))
     except Exception:
         offer_n = 0
+    bv_n = rider.big_vehicle_jobs.filter(big_vehicle_state='approved',
+                                         status__in=('confirmed', 'processing', 'ready')).count() if rider.rider_kind == 'big_vehicle' else 0
     ctx = {'rider': rider, 'nav': nav, 'company_name': _company_name(),
-           'active_count': active_n, 'badge_count': active_n + offer_n,
+           'active_count': active_n + bv_n, 'badge_count': active_n + offer_n + bv_n,
            'dispute_count': _dispute_pending(rider)}
     try:
         from .rider_support import unread_for_rider
@@ -502,7 +541,8 @@ def rider_home(request):
         request, 'orders', mine=[_card(d) for d in mine], offers=offers, plan=plan,
         today=today, balances=bal, max_active=MAX_ACTIVE_ORDERS,
         goal_list=_goals_ctx(rider), cash=_cash_ctx(rider, bal),
-        gate_msg=gate_msg, doc_warnings=rider_gate.doc_warnings(rider), next_shift=rider_gate.next_shift(rider)))
+        gate_msg=gate_msg, doc_warnings=rider_gate.doc_warnings(rider), next_shift=rider_gate.next_shift(rider),
+        bv_jobs=_bv_jobs(rider), is_big_vehicle=(rider.rider_kind == 'big_vehicle')))
 
 
 DEMAND_CACHE_SECONDS = 300
@@ -680,6 +720,20 @@ def rider_test_push(request):
 
 @rider_login_required
 @require_POST
+def rider_big_vehicle_respond(request, pk):
+    from . import views_big_vehicle
+    return views_big_vehicle.rider_big_vehicle_respond(request, pk)
+
+
+@rider_login_required
+@require_POST
+def rider_big_vehicle_delivered(request, pk):
+    from . import views_big_vehicle
+    return views_big_vehicle.rider_big_vehicle_delivered(request, pk)
+
+
+@rider_login_required
+@require_POST
 def rider_toggle_online(request):
     rider = request.user.rider_profile
     if not rider.is_online:                       # Online jaane se pehle approval / documents / shift check
@@ -737,7 +791,8 @@ def rider_accept_order(request, pk):
 
     try:
         with transaction.atomic():
-            order = SaleOrder.objects.select_for_update().filter(pk=pk, status='ready').first()
+            order = (SaleOrder.objects.select_for_update().filter(pk=pk, status='ready')
+                     .exclude(big_vehicle_state__in=['proposed', 'approved']).first())
             if not order:
                 raise store_orders.OrderActionError('This order is no longer available.')
             if not dispatch.can_take(order, rider, MAX_ACTIVE_ORDERS, ACTIVE_STATUSES):
@@ -943,15 +998,13 @@ def rider_order_action(request, pk, action):
 @require_POST
 def vendor_assign_rider(request, pk):
     vendor = get_vendor_profile(request.user).vendor
-    rider = get_object_or_404(RiderProfile, pk=request.POST.get('rider_id') or 0, is_active=True, approval_status='approved')
+    rider = get_object_or_404(RiderProfile, pk=request.POST.get('rider_id') or 0, is_active=True, approval_status='approved', rider_kind='bike')
 
     try:
         with transaction.atomic():
             order = get_object_or_404(SaleOrder.objects.select_for_update(), pk=pk, vendor=vendor)
             if order.status != 'ready':
                 raise store_orders.OrderActionError('A rider can only be assigned to a "Ready" order.')
-            if store_orders.is_customer_pickup(order):
-                raise store_orders.OrderActionError('This is a customer pickup order - no rider is needed.')
             di, _ = DeliveryInfo.objects.select_for_update().get_or_create(sale_order=order)
             if di.status in ('picked_up', 'in_transit', 'delivered'):
                 raise store_orders.OrderActionError('The rider has already picked up the order, so it cannot be changed now.')
@@ -1005,6 +1058,8 @@ def rider_manage(request):
             phone_raw = request.POST.get('phone', '').strip()[:20]
             password = request.POST.get('password', '')
             vehicle = request.POST.get('vehicle', '').strip()[:50]
+            kind = 'big_vehicle' if request.POST.get('rider_kind') == 'big_vehicle' else 'bike'
+            vehicle_no = ' '.join(request.POST.get('vehicle_no', '').split())[:30] if kind == 'big_vehicle' else ''
             fee = _money(request.POST.get('fee', '50'))
             if not name or not phone_raw or fee is None:
                 messages.error(request, '❌ Enter name, phone, fee and password.')
@@ -1019,8 +1074,9 @@ def rider_manage(request):
                     with transaction.atomic():
                         user = User.objects.create_user(username=username, password=password, first_name=name[:30])
                         RiderProfile.objects.create(user=user, name=name, phone=phone, vehicle=vehicle,
-                                                    per_delivery_fee=fee)
-                    messages.success(request, f'✅ Rider {name} created. Login: {phone}')
+                                                    rider_kind=kind, vehicle_no=vehicle_no, per_delivery_fee=fee)
+                    kind_txt = 'Big vehicle driver' if kind == 'big_vehicle' else 'Rider'
+                    messages.success(request, f'✅ {kind_txt} {name} created. Login: {phone}')
                 except IntegrityError:
                     messages.error(request, '❌ A rider with this phone already exists.')
         elif action == 'toggle':
@@ -1085,6 +1141,22 @@ def rider_detail(request, pk):
                 rider.per_delivery_fee = fee
                 rider.save(update_fields=['per_delivery_fee'])
                 messages.success(request, f'✅ Fee set to Rs. {fee:,.0f} per delivery (applies to new orders).')
+        elif action in ('handover_confirm', 'handover_reject'):
+            # B (rider app): rider's cash handover to Admin - confirm / reject
+            from .rider_cash_service import HandoverError, confirm_handover, reject_handover
+            try:
+                hid = int(request.POST.get('handover_id') or 0)
+                h = RiderCashHandover.objects.filter(pk=hid, rider=rider).first()   # only this rider's handover
+                if h is None:
+                    raise HandoverError('Handover not found.')
+                if action == 'handover_confirm':
+                    h = confirm_handover(h.pk, request.user)
+                    messages.success(request, f'✅ Rs. {h.amount:,.0f} cash confirmed ({rider.name}).')
+                else:
+                    h = reject_handover(h.pk, request.user, request.POST.get('reason'))
+                    messages.success(request, f'Handover rejected. The amount stays with {rider.name}.')
+            except (HandoverError, ValueError) as exc:
+                messages.error(request, f'❌ {exc}')
         elif action in ('req_paid', 'req_reject'):
             from . import rider_payouts
             try:
@@ -1122,4 +1194,53 @@ def rider_detail(request, pk):
         'reviews': rider.reviews.filter(rider_rating__isnull=False).select_related('sale_order')[:10],
         'settlements': rider.settlements.select_related('created_by')[:30],
         'payout_requests': list(rider.payout_requests.all()[:15]),
+        # B (rider app): cash handovers
+        'pending_admin_handovers': rider.handovers.filter(receiver='admin', status='pending'),
+        'pending_vendor_handovers': rider.handovers.filter(receiver='vendor', status='pending').select_related('vendor'),
+        'recent_handovers': rider.handovers.select_related('vendor', 'decided_by')[:20],
     })
+
+
+# ---- merged from Prfinal (B) in Step 7 ----
+
+TRACK_STATUSES = ['assigned', 'picked_up', 'in_transit']
+
+
+def _fnum(v):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if f == f and f not in (float('inf'), float('-inf')) else None
+
+
+def save_rider_location(rider, post):
+    """Web aur Android app dono yahan se location save karte hain. post = dict-jaisa (lat,lng,acc,spd,hdg).
+    Return: (http_status, json_dict)"""
+    lat, lng = _fnum(post.get('lat')), _fnum(post.get('lng'))
+    if lat is None or lng is None or not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return 400, {'ok': False}
+    di = (DeliveryInfo.objects.filter(rider=rider, status__in=TRACK_STATUSES)
+          .order_by(F('picked_up_at').desc(nulls_last=True), '-assigned_at').first())
+    if not di:                                    # active delivery nahi -> kuch save nahi
+        return 200, {'ok': True, 'tracking': False}
+    acc = _fnum(post.get('acc'))
+    if acc is not None and acc > 500:             # bohot kharab GPS: ignore
+        return 200, {'ok': True, 'tracking': True, 'skipped': 'low_accuracy'}
+    RiderLiveLocation.objects.update_or_create(rider=rider, defaults={
+        'latitude': lat, 'longitude': lng, 'accuracy_m': acc,
+        'speed_mps': _fnum(post.get('spd')), 'heading': _fnum(post.get('hdg'))})
+    key = f'rloglast:{rider.pk}'
+    if not cache.get(key):                        # history har 30 second mein 1 baar
+        RiderLocationLog.objects.create(delivery=di, latitude=lat, longitude=lng, accuracy_m=acc)
+        cache.set(key, 1, 30)
+    _touch(rider)
+    return 200, {'ok': True, 'tracking': True}
+
+
+@rider_login_required
+@require_POST
+def rider_update_location(request):
+    """Rider ka browser har ~10s yahan GPS bhejta hai. Sirf active delivery par save hota hai."""
+    code, data = save_rider_location(request.user.rider_profile, request.POST)
+    return JsonResponse(data, status=code)

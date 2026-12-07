@@ -29,6 +29,7 @@ _MODULES = [
     "trade.purchase_returns",
     "trade.monthly_plans",
     "trade.customers",
+    "trade.wholesale",
     "trade.sales",
     "trade.sale_orders",
     "trade.sale_returns",
@@ -64,7 +65,21 @@ _MODULES = [
     "trade.shop_banner",
     "system.translation",
     "finance.gl_posting",
+    "finance.income_sources",
     "pos.ocr",
+    # --- merged from Prfinal (B): mobile apps / push / traffic ---
+    "trade.rider_location",
+    "trade.rider_cash",
+    "trade.rider_push",
+    "trade.vendor_push",
+    "trade.customer_push",
+    "trade.customer_notification",
+    "trade.customer_cart",
+    "trade.customer_order_key",
+    "trade.vendor_stock",
+    "trade.vendor_offer",
+    "trade.shop_wishlist",
+    "trade.shop_traffic",
 ]
 
 _ns = {}

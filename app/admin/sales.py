@@ -39,7 +39,7 @@ class SaleOrderAdmin(admin.ModelAdmin):
     list_display = ('order_no', 'order_date', 'customer','customer_po_number','warehouse', 'status', 
                     'formatted_total', 'formatted_advance', 'formatted_outstanding', 
                     'delivery_status_display', 'converted_to_sale')
-    list_filter = ('status', 'order_date', 'warehouse', 'customer__group')
+    list_filter = ('status', 'order_source', 'order_date', 'warehouse', 'customer__group')
     search_fields = ('order_no', 'customer__name', 'customer__contact_number')
     search_help_text = "Search by Order No, Customer Name, or Contact Number"
     inlines = [SaleOrderItemInline]
@@ -72,6 +72,19 @@ class SaleOrderAdmin(admin.ModelAdmin):
         if obj and obj.status == 'invoiced':
             readonly.extend(['customer', 'warehouse', 'order_date', 'discount_value', 'advance_payment'])
         return readonly
+
+    def save_related(self, request, form, formsets, change):
+        """Wholesale Step 3: items save hone ke baad credit limit paar ho to sirf warning (rokna nahi)."""
+        super().save_related(request, form, formsets, change)
+        order = form.instance
+        customer = order.customer
+        if customer is None or not customer.credit_limit or customer.credit_limit <= 0:
+            return
+        # Ye order ab khule orders mein shamil hai, is liye new_amount 0
+        from ..utils.credit import check_credit
+        ok, msg = check_credit(customer, 0)
+        if not ok:
+            messages.warning(request, msg)
     
     def formatted_total(self, obj):
         return f"Rs. {obj.total_amount():,.2f}"
@@ -119,56 +132,21 @@ class SaleOrderAdmin(admin.ModelAdmin):
     # CONVERT TO SALE
     # ============================================
     def convert_to_sale(self, request, queryset):
-        """Convert selected orders to Sale/Invoice"""
-        from django.db import transaction
-        from ..vendor_commission import option_sale_item_fields
-        
+        """Order ka invoice (Step 7): sirf bheji hui (challan wali) qty ka; challan na ho to poora order."""
+        from ..utils.order_invoicing import InvoiceError, convert_order
+
         success_count = 0
         error_messages = []
-        
-        for order in queryset.filter(status__in=['confirmed', 'ready', 'delivered', 'partially_delivered'], 
+        for order in queryset.filter(status__in=['confirmed', 'ready', 'delivered', 'partially_delivered'],
                                      converted_to_sale__isnull=True):
             try:
-                with transaction.atomic():
-                    sale = Sale.objects.create(
-                        warehouse=order.warehouse,
-                        bill_no=f"INV-{order.order_no}",
-                        customer=order.customer,
-                        sale_date=now(),
-                        paid=order.advance_payment,
-                        discount_value=order.discount_value,
-                        created_by=request.user
-                    )
-                    
-                    for item in order.items.all():
-                        sale_item = SaleItem.objects.create(
-                            sale=sale,
-                            product=item.product,
-                            qty=item.qty,
-                            price=item.price,
-                            **option_sale_item_fields(item)
-                        )
-                        
-                        if item.reserved:
-                            try:
-                                inventory = Inventory.objects.get(
-                                    product=item.product, 
-                                    warehouse=order.warehouse
-                                )
-                                inventory.reserved_stock = max(0, inventory.reserved_stock - item.qty)
-                                inventory.save()
-                            except Inventory.DoesNotExist:
-                                pass
-                    
-                    order.status = 'invoiced'
-                    order.converted_to_sale = sale
-                    order.save()
-                    
-                    success_count += 1
-                    
+                convert_order(order, request.user)
+                success_count += 1
+            except InvoiceError as e:
+                error_messages.append(f"Order {order.order_no}: {e}")
             except Exception as e:
                 error_messages.append(f"Order {order.order_no}: {str(e)}")
-        
+
         if success_count:
             self.message_user(request, f"✅ {success_count} orders converted to sale successfully.")
         if error_messages:
@@ -180,46 +158,19 @@ class SaleOrderAdmin(admin.ModelAdmin):
     # CREATE DELIVERY CHALLAN
     # ============================================
     def create_delivery_challan(self, request, queryset):
-        """Create Delivery Challan with Partial Delivery Support"""
-        from django.db import transaction
-        from django.db.models import Sum
-        
+        """Delivery Challan (baqi sari qty). Partial qty / gari ke liye order detail page ka form use karein."""
+        from ..utils.challan_dispatch import ChallanError, create_challan
+
         count = 0
         for order in queryset.filter(status__in=['confirmed', 'processing', 'ready', 'partially_delivered']):
             try:
-                with transaction.atomic():
-                    challan = DeliveryChallan.objects.create(
-                        order=order,
-                        customer=order.customer,
-                        warehouse=order.warehouse,
-                        reason='sale',
-                        created_by=request.user
-                    )
-                    
-                    for item in order.items.all():
-                        already_delivered = DeliveryChallanItem.objects.filter(
-                            challan__order=order,
-                            product=item.product
-                        ).aggregate(total=Sum('qty'))['total'] or 0
-                        
-                        pending = item.qty - already_delivered
-                        
-                        if pending > 0:
-                            DeliveryChallanItem.objects.create(
-                                challan=challan,
-                                product=item.product,
-                                order_qty=item.qty,
-                                qty=pending,
-                                price=item.price,
-                                notes=f"Order: {order.order_no}"
-                            )
-                    
-                    order.update_delivery_status()
-                    count += 1
-                    
+                create_challan(order, request.user)
+                count += 1
+            except ChallanError as e:
+                self.message_user(request, f"{order.order_no}: {e}", level=messages.WARNING)
             except Exception as e:
                 self.message_user(request, f"Error for {order.order_no}: {e}", level=messages.ERROR)
-        
+
         if count:
             self.message_user(request, f"✅ {count} delivery challans created successfully.")
     
@@ -365,33 +316,78 @@ class DeliveryChallanItemInline(admin.TabularInline):
 
 
 # ============================================
+# VEHICLE ADMIN (Wholesale Step 6: apni gari)
+# ============================================
+@admin.register(Vehicle, site=admin.site)
+class VehicleAdmin(admin.ModelAdmin):
+    list_display = ('name', 'vehicle_no', 'driver_name', 'driver_phone', 'is_active')
+    list_filter = ('is_active',)
+    search_fields = ('name', 'vehicle_no', 'driver_name', 'driver_phone')
+
+
+# ============================================
 # DELIVERY CHALLAN ADMIN
 # ============================================
 @admin.register(DeliveryChallan, site=admin.site)
 class DeliveryChallanAdmin(admin.ModelAdmin):
     list_display = ('challan_no', 'challan_date', 'customer', 'warehouse', 'order_link', 
-                    'reason', 'total_qty_display', 'total_items_display', 'converted_to_sale', 'print_challan')
-    list_filter = ('reason', 'challan_date', 'warehouse', 'converted_to_sale')
-    search_fields = ('challan_no', 'customer__name', 'order__order_no')
+                    'reason', 'vehicle_no', 'delivery_state', 'total_qty_display', 'total_items_display',
+                    'converted_to_sale', 'print_challan')
+    list_filter = ('reason', 'challan_date', 'warehouse', 'converted_to_sale', 'vehicle')
+    search_fields = ('challan_no', 'customer__name', 'order__order_no', 'vehicle_no')
     search_help_text = "Search by Challan No, Customer, or Order No"
     inlines = [DeliveryChallanItemInline]
     change_list_template = "admin/button.html"
-    actions = ['generate_challan_pdf', 'convert_challan_to_sale']
+    actions = ['generate_challan_pdf', 'convert_challan_to_sale', 'dispatch_challans', 'receive_challans']
     
     fieldsets = (
         ('Challan Information', {
             'fields': ('challan_no', 'order', 'customer', 'warehouse', 'challan_date', 'reason')
         }),
         ('Transport Details', {
-            'fields': ('vehicle_no', 'transport_name', 'driver_name', 'driver_contact'),
-            'classes': ('collapse',)
+            'fields': ('vehicle', 'vehicle_no', 'transport_name', 'driver_name', 'driver_contact'),
+        }),
+        ('Delivery (Dispatch / Receive actions se badalta hai)', {
+            'fields': ('dispatched_at', 'received_at'),
         }),
         ('Additional Info', {
             'fields': ('notes',)
         }),
     )
     
-    readonly_fields = ('challan_no',)
+    readonly_fields = ('challan_no', 'dispatched_at', 'received_at')
+
+    def delivery_state(self, obj):
+        if obj.received_at:
+            return 'Received'
+        return 'Dispatched' if obj.dispatched_at else 'Tayyar'
+    delivery_state.short_description = "Delivery"
+
+    def dispatch_challans(self, request, queryset):
+        from ..utils.challan_dispatch import ChallanError, dispatch_challan
+        done = 0
+        for challan in queryset:
+            try:
+                dispatch_challan(challan, request.user)
+                done += 1
+            except ChallanError as e:
+                self.message_user(request, f"{challan.challan_no}: {e}", level=messages.WARNING)
+        if done:
+            self.message_user(request, f"🚚 {done} challan dispatch ho gaye, customers ko khabar de di gayi.")
+    dispatch_challans.short_description = "🚚 Dispatch selected challans"
+
+    def receive_challans(self, request, queryset):
+        from ..utils.challan_dispatch import ChallanError, receive_challan
+        done = 0
+        for challan in queryset:
+            try:
+                receive_challan(challan, request.user)
+                done += 1
+            except ChallanError as e:
+                self.message_user(request, f"{challan.challan_no}: {e}", level=messages.WARNING)
+        if done:
+            self.message_user(request, f"✅ {done} challan 'maal mil gaya' mark ho gaye.")
+    receive_challans.short_description = "✅ Mark received (maal mil gaya)"
     
     def order_link(self, obj):
         if obj.order:
@@ -549,32 +545,16 @@ class DeliveryChallanAdmin(admin.ModelAdmin):
     generate_challan_pdf.short_description = "📄 Generate Challan PDF"
     
     def convert_challan_to_sale(self, request, queryset):
-        """Convert challan to Sale/Invoice"""
-        from django.db import transaction
-        
+        """Challan se invoice (Step 7): order se juda ho to sirf is challan ki qty ka partial invoice."""
+        from ..utils.order_invoicing import InvoiceError, invoice_challan
+
         count = 0
         for challan in queryset.filter(converted_to_sale=False):
             try:
-                with transaction.atomic():
-                    sale = Sale.objects.create(
-                        warehouse=challan.warehouse,
-                        bill_no=f"INV-{challan.challan_no}",
-                        customer=challan.customer,
-                        sale_date=now(),
-                        created_by=request.user
-                    )
-                    
-                    for item in challan.items.all():
-                        SaleItem.objects.create(
-                            sale=sale,
-                            product=item.product,
-                            qty=item.qty,
-                            price=item.price
-                        )
-                    
-                    challan.converted_to_sale = True
-                    challan.save()
-                    count += 1
+                invoice_challan(challan, request.user)
+                count += 1
+            except InvoiceError as e:
+                self.message_user(request, f"{challan.challan_no}: {e}", level=messages.WARNING)
             except Exception as e:
                 self.message_user(request, f"Error: {e}", level=messages.ERROR)
         
@@ -656,13 +636,14 @@ class CustomerGroupAdmin(admin.ModelAdmin):
 class CustomerAdmin(admin.ModelAdmin):
     search_fields = ('customer_code', 'name', 'contact_number')
     search_help_text = "Search by Customer Code, Name, or Contact Number"
-    list_display = ('customer_code', 'name', 'group', 'contact_number', 'address', 
+    list_display = ('customer_code', 'name', 'group', 'customer_type', 'contact_number', 'address', 
                     'adjusted_outstanding_balance', 'profit_margin')
     list_editable = ('profit_margin',)
+    list_filter = ('customer_type', 'group')
     ordering = ('customer_code',)
     change_list_template = "admin/button.html"
     actions = ['generate_html_report', 'generate_customer_pdf']
-    readonly_fields = ('adjusted_outstanding_balance',)
+    readonly_fields = ('adjusted_outstanding_balance', 'credit_used_display', 'credit_available_display')
     
     fieldsets = (
         ('Customer Information', {
@@ -673,11 +654,29 @@ class CustomerAdmin(admin.ModelAdmin):
                        ('ref_name_1', 'ref_contact_number_1'),
                        ('ref_name_2', 'ref_contact_number_2'))
         }),
+        ('Wholesale / Credit', {
+            'fields': ('customer_type', 'shop_name', 'credit_limit', 'credit_days',
+                       'credit_used_display', 'credit_available_display'),
+            'description': 'Chhoti dukan (wholesale) ke liye. Credit limit 0 = koi hadd nahi.',
+        }),
     )
 
     def adjusted_outstanding_balance(self, obj):
         return f'{obj.adjusted_outstanding_balance():,.2f}'
     adjusted_outstanding_balance.short_description = 'Total Outstanding Balance'
+
+    def credit_used_display(self, obj):
+        if not obj or not obj.pk:
+            return '-'
+        return f'{obj.credit_used():,.2f}'
+    credit_used_display.short_description = 'Credit Used (udhaar + khule orders)'
+
+    def credit_available_display(self, obj):
+        if not obj or not obj.pk:
+            return '-'
+        left = obj.credit_available()
+        return 'No limit' if left is None else f'{left:,.2f}'
+    credit_available_display.short_description = 'Credit Available'
 
     def generate_html_report(self, request, queryset):
         customers = queryset
@@ -910,7 +909,7 @@ class SaleItemAdmin(admin.ModelAdmin):
 # SALE ADMIN
 # ============================================
 class SaleAdmin(admin.ModelAdmin):
-    list_display = ('sale_date','customer', 'warehouse', 'get_customer_group','bill_no','created_by',
+    list_display = ('sale_date','due_date','customer', 'warehouse', 'get_customer_group','bill_no','created_by',
                     'formatted_previous_balance', 'formatted_total_without_discount', 'discount_value', 
                     'formatted_total_amount', 'formatted_paid', 'formatted_total_outstanding_with_previous',
                     'formatted_total_profit', 'view_invoice')
@@ -928,6 +927,7 @@ class SaleAdmin(admin.ModelAdmin):
         'send_whatsapp_invoice',
         'send_pdf_invoice_whatsapp',
         'send_payment_reminders',
+        'send_overdue_reminders',
     ]
     list_per_page = 50
 
@@ -1176,6 +1176,24 @@ class SaleAdmin(admin.ModelAdmin):
             self.message_user(request, "🎉 All payments clear! No reminders needed.")
 
     send_payment_reminders.short_description = "💰 Send Payment Reminders"
+
+    def send_overdue_reminders(self, request, queryset):
+        """Wholesale Step 8: due date guzar chuke invoices wale customers ko WhatsApp reminder links."""
+        from django.urls import reverse
+        from ..utils.whatsapp_utils import WhatsAppBulkSender
+
+        res = WhatsAppBulkSender.generate_overdue_links()
+        n = len(res['links'])
+        if n or res['no_phone']:
+            msg = f"⏰ {n} overdue reminder links tayyar"
+            if res['no_phone']:
+                msg += f" ({len(res['no_phone'])} customers ka phone number nahi)"
+            msg += f".<br><br><a href='{reverse('overdue_invoices_report')}' style='background:#25D366; color:white; padding:8px 15px; border-radius:5px; text-decoration:none;'>📱 Overdue report kholein aur bhejein</a>"
+            self.message_user(request, format_html(msg))
+        else:
+            self.message_user(request, "🎉 Koi overdue invoice nahi.")
+
+    send_overdue_reminders.short_description = "⏰ Overdue reminders (WhatsApp links)"
 
 
 # ============================================

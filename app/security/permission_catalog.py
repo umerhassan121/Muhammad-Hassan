@@ -93,6 +93,8 @@ MATRIX_MODULES = [
         _p('view_loans', 'View Loans', 'bi-eye', 'View loans given / taken'),
         _p('manage_loans', 'Manage Loans', 'bi-bank', 'Create loans and record payments'),
         _p('view_profit', 'View Profit Analysis', 'bi-graph-up-arrow', 'See profit and margins'),
+        _p('view_income_sources', 'View Income Sources', 'bi-diagram-3', 'View parent / child income sources and daily income'),
+        _p('manage_income_sources', 'Manage Income Sources', 'bi-diagram-3-fill', 'Add / edit sources and enter daily income'),
     ]},
     {'key': 'shareholders', 'name': '🤝 Shareholders', 'permissions': [
         _p('view_shareholders', 'View Shareholders', 'bi-eye', 'View shareholders, certificates, meetings'),
@@ -182,7 +184,7 @@ ROLE_DEFAULTS = {
          'view_cash', 'manage_cash', 'view_accounting', 'manage_accounting', 'view_loans', 'manage_loans',
          'view_profit', 'view_documents', 'view_sales', 'view_purchases', 'view_customers', 'view_vendors',
          'view_returns', 'view_installments', 'view_employees', 'manage_payroll', 'view_shareholders',
-         'view_audit_log', 'view_price_history', 'use_ai'],
+         'view_audit_log', 'view_price_history', 'use_ai', 'view_income_sources', 'manage_income_sources'],
         ['manage_closing', 'manage_dividends'],
     ),
     'warehouse': (

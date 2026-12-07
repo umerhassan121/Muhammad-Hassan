@@ -5,6 +5,7 @@ Coupons / offers - customer side logic (cart + checkout + store cards).
 - Discount SaleOrder.discount_value mein jata hai; CouponRedemption order ke sath banta hai.
 - Har baar total nikalte waqt coupon dobara check hota hai (store badla, subtotal ghata, expire...).
 """
+from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db.models import Q
@@ -95,4 +96,92 @@ def store_offers():
         rank = (c.discount_type == 'percent', c.value)
         if cur is None or rank > (cur.discount_type == 'percent', cur.value):
             out[c.store.vendor_id] = c
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Engine for the Flutter-app JSON API (B / Prfinal views). Built on A's Coupon model + validate().
+# Free-delivery coupons are not part of A's model, so delivery_waived is always 0 and free_delivery False.
+# ---------------------------------------------------------------------------
+@dataclass
+class CouponResult:
+    ok: bool
+    message: str = ''
+    coupon: object = None
+    discount: Decimal = ZERO
+    delivery_waived: Decimal = ZERO
+    free_delivery: bool = False
+    vendor_id: int = 0
+    subtotal: Decimal = ZERO
+
+    @property
+    def total_saving(self):
+        return Decimal(self.discount or 0) + Decimal(self.delivery_waived or 0)
+
+
+def normalize_code(code):
+    return (code or '').strip().upper().replace(' ', '')[:30]
+
+
+def evaluate(code, customer, calc, subtotal, delivery=ZERO):
+    """Cart ({product_id: item} jaisi dict) par coupon parkho. Kuch save nahi karta -> CouponResult."""
+    from ..shop_flags import shop_flag
+    from . import store_orders
+    code = normalize_code(code)
+    if not code:
+        return CouponResult(False, 'Coupon code likhein.')
+    if not shop_flag('shop_coupons_enabled'):
+        return CouponResult(False, 'Coupons abhi band hain.')
+    vendor_id = store_orders.cart_store_id(calc) or 0
+    subtotal = Decimal(subtotal or 0)
+    coupon, discount, err = validate(code, customer, vendor_id, subtotal)
+    if err or coupon is None:
+        return CouponResult(False, err or 'This coupon code is not valid.', vendor_id=vendor_id, subtotal=subtotal)
+    return CouponResult(True, f'{coupon.code} laag gaya. Aap ne {discount:,.2f} bachaye.', coupon, discount,
+                        ZERO, False, vendor_id, subtotal)
+
+
+def apply_to_new_order(res, order, customer, delivery=ZERO):
+    """Order ban gaya: limit lock ke sath dobara parkho, redemption likho.
+    -> (applied, discount, paid_delivery). Na lagne par order.discount_value 0 kar deta hai."""
+    from django.db import transaction
+    delivery = Decimal(delivery or 0)
+    with transaction.atomic():
+        coupon, discount, err = validate(res.coupon.code, customer, res.vendor_id, res.subtotal, lock=True)
+        if err or coupon is None:
+            order.discount_value = ZERO
+            order.save(update_fields=['discount_value'])
+            return False, ZERO, delivery
+        record_redemption(order, coupon, customer, discount)
+        order.discount_value = discount
+        order.coupon_code = coupon.code
+        order.save(update_fields=['discount_value', 'coupon_code'])
+    return True, discount, delivery
+
+
+def available_for_customer(customer, store_id=None):
+    """Abhi lagne wale coupons (list). store_id (vendor id) dein to us store ke + shop-wide coupons."""
+    from ..models import Coupon, SaleOrder
+    from ..shop_flags import shop_flag
+    if not shop_flag('shop_coupons_enabled'):
+        return []
+    has_orders = None
+    out = []
+    for c in Coupon.live().select_related('store', 'store__vendor').order_by('-created_at'):
+        if c.status != 'live':
+            continue
+        if c.store_id:
+            if not c.store.is_approved:
+                continue
+            if store_id is not None and c.store.vendor_id != int(store_id):
+                continue
+        if customer is not None:
+            if c.per_customer_limit and c.live_redemptions().filter(customer=customer).count() >= c.per_customer_limit:
+                continue
+            if c.first_order_only:
+                if has_orders is None:
+                    has_orders = SaleOrder.objects.filter(customer=customer).exclude(status='cancelled').exists()
+                if has_orders:
+                    continue
+        out.append(c)
     return out

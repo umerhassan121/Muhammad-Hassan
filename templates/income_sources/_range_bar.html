@@ -1,0 +1,24 @@
+{# Date range filter. Needs: start, end, range_key. Form posts GET to the current page. #}
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label mb-0 small">From</label>
+                <input type="date" name="from" value="{{ start|date:'Y-m-d' }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-0 small">To</label>
+                <input type="date" name="to" value="{{ end|date:'Y-m-d' }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-auto"><button class="btn btn-sm btn-secondary" type="submit">Apply</button></div>
+            <div class="col-auto ms-md-3">
+                <div class="btn-group btn-group-sm" role="group">
+                    <a href="?range=today" class="btn btn-outline-primary {% if range_key == 'today' %}active{% endif %}">Today</a>
+                    <a href="?range=month" class="btn btn-outline-primary {% if range_key == 'month' %}active{% endif %}">This Month</a>
+                    <a href="?range=30d" class="btn btn-outline-primary {% if range_key == '30d' %}active{% endif %}">Last 30 Days</a>
+                    <a href="?range=year" class="btn btn-outline-primary {% if range_key == 'year' %}active{% endif %}">This Year</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

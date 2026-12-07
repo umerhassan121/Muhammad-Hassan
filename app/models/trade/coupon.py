@@ -83,6 +83,32 @@ class Coupon(models.Model):
         # Cancel hue order ka istemal gina nahi jata (coupon wapas mil jata hai)
         return self.redemptions.exclude(order__status='cancelled').count()
 
+    # ---- B (Prfinal) API compatibility: names the Flutter-app views use. No DB change. ----
+    @property
+    def short_label(self):
+        return self.badge
+
+    @property
+    def vendor(self):
+        """Store ka Vendor (shop wala coupon = None)."""
+        return self.store.vendor if self.store_id else None
+
+    @property
+    def vendor_id(self):
+        return self.store.vendor_id if self.store_id else None
+
+    @property
+    def valid_from(self):
+        return self.starts_on
+
+    @property
+    def valid_until(self):
+        return self.ends_on
+
+    def live_redemptions(self):
+        """Cancel hue orders ke baghair redemptions (used_count jaisa)."""
+        return self.redemptions.exclude(order__status='cancelled')
+
     def compute(self, subtotal):
         """Is subtotal par kitna discount banta hai (subtotal se zyada kabhi nahi)."""
         subtotal = Decimal(subtotal or 0)
@@ -107,3 +133,20 @@ class CouponRedemption(models.Model):
 
     def __str__(self):
         return f"{self.coupon.code} -> {self.order_id} ({self.amount})"
+
+    # B (Prfinal) API compatibility names (no DB change)
+    @property
+    def sale_order(self):
+        return self.order
+
+    @property
+    def sale_order_id(self):
+        return self.order_id
+
+    @property
+    def discount_amount(self):
+        return self.amount
+
+    @property
+    def delivery_waived(self):
+        return Decimal('0.00')

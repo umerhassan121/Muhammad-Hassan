@@ -1,0 +1,13 @@
+{% extends 'customer_portal/wholesale/base_wh.html' %}
+{% load humanize %}
+{% block title %}Order bhej diya{% endblock %}
+{% block content %}
+<div class="wh-card text-center py-5">
+    <div style="font-size:3rem;">✅</div>
+    <h4 class="mt-2">Order manzoori ke liye bhej diya gaya</h4>
+    <p class="text-muted mb-1">Order #{{ order.order_no }} | Rs {{ total|floatformat:"-2"|intcomma }}</p>
+    <p class="text-muted">Store manzoor ya reject kare to aap ko khabar mil jayegi.</p>
+    <a href="{% url 'wh_order_detail' order.pk %}" class="btn btn-primary">Order dekhein</a>
+    <a href="{% url 'wh_my_orders' %}" class="btn btn-outline-secondary">Mere Wholesale Orders</a>
+</div>
+{% endblock %}

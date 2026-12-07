@@ -32,6 +32,8 @@ class Sale(models.Model):
     installment_plan = models.ForeignKey('InstallmentPlan', on_delete=models.SET_NULL, null=True, blank=True)
     down_payment_received = models.DecimalField(max_digits=15, decimal_places=2, default=0)
     is_converted_to_expense = models.BooleanField(default=False)
+    # Wholesale Step 8: udhaar ki aakhri tareekh = sale_date + customer.credit_days (credit_days 0 ho to khali)
+    due_date = models.DateField(null=True, blank=True, db_index=True)
 
     class Meta:
         verbose_name_plural = '5. Sales'
@@ -111,6 +113,16 @@ class Sale(models.Model):
         
         # Track if this is a new sale (for WhatsApp and Cash)
         is_new_sale = self.pk is None
+
+        # Wholesale Step 8: naye invoice par due_date khud (har raste se bana invoice: Step 7 ke partial invoices,
+        # admin, POS). Pehle se di hui due_date ko nahi chheerta; purane invoices ko bhi nahi.
+        if is_new_sale and self.due_date is None:
+            from ...utils.due_rules import due_date_for
+            from django.utils import timezone as _tz
+            _sd = self.sale_date
+            if isinstance(_sd, datetime) and _tz.is_aware(_sd):
+                _sd = _tz.localtime(_sd)               # dukan ki local tareekh (UTC ki nahi)
+            self.due_date = due_date_for(_sd, getattr(self.customer, 'credit_days', 0))
         
         # Calculate previous balance for new sales
         if not self.pk:
@@ -129,21 +141,9 @@ class Sale(models.Model):
         # ============================================
         # ✅ CASH BALANCE INCREASE - SALE SE CASH ADD
         # ============================================
-        if is_new_sale:
-            try:
-                from .. import CashBalance
-                total_amount = self.total_amount()
-                if total_amount > 0:
-                    CashBalance.update_balance(
-                        amount=total_amount,
-                        transaction_type='sale',
-                        user=self.created_by,
-                        description=f"Sale #{self.bill_no} - {self.customer.name}"
-                    )
-            except Exception as e:
-                # If the cash update fails, only log it; the sale must not stop
-                import logging
-                logging.getLogger(__name__).warning(f"Cash update failed for sale {self.bill_no}: {e}")
+        # Cash is NOT posted here any more: a bill's total is not cash (udhaar), and the items do not exist yet
+        # when a new sale is first saved. The money received is posted by app.utils.sale_cash.post_sale_cash
+        # from the place that really receives it (POS, customer payment, order advance, ...).
 
         # (The old WhatsApp invoice block was removed: it only built a link that was thrown away.
         #  Send WhatsApp invoices from the Admin action instead.)

@@ -206,6 +206,7 @@
 
     <div class="st-bar">
       <div class="st-pills">
+        {% if mart_count %}<label class="st-pill"><input type="checkbox" name="mart" value="1" {% if mart_only %}checked{% endif %} onchange="this.form.submit()"><span>⚡ Mart <small>{{ mart_count }}</small></span></label>{% endif %}
         <label class="st-pill"><input type="checkbox" name="open" value="1" {% if open_only %}checked{% endif %} onchange="this.form.submit()"><span><i class="bi bi-clock"></i> Open now</span></label>
         <label class="st-pill"><input type="checkbox" name="free" value="1" {% if free_only %}checked{% endif %} onchange="this.form.submit()"><span><i class="bi bi-bicycle"></i> Free delivery</span></label>
         <label class="st-pill"><input type="checkbox" name="deals" value="1" {% if deals_only %}checked{% endif %} onchange="this.form.submit()"><span><i class="bi bi-tag"></i> Deals</span></label>
@@ -235,7 +236,7 @@
 
   <div class="st-count">
     <b>{{ store_total }}</b> {% if store_total == 1 %}{% t "store found" %}{% else %}{% t "stores found" %}{% endif %}
-    {% if search or selected_category or selected_type or selected_cuisine or open_only or free_only or deals_only or rating_min or fav_only %}<a class="st-clear" href="{% url 'store_list' %}">Clear filters</a>{% endif %}
+    {% if search or selected_category or selected_type or selected_cuisine or open_only or free_only or deals_only or mart_only or rating_min or fav_only %}<a class="st-clear" href="{% url 'store_list' %}">Clear filters</a>{% endif %}
   </div>
 
   {% if stores %}

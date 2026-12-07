@@ -34,6 +34,8 @@ from django.views.decorators.http import require_POST
 from django.utils.timezone import now
 from django.db import transaction
 from django.db.models import Sum, Q, Min, Value, DecimalField
+from django.db.models import Count, F
+from . import product_offers as vendor_offers  # B product offers (A offers.py is wallet/loyalty)
 from django.db.models.functions import Coalesce
 from django.core.cache import cache
 from django.urls import reverse
@@ -61,6 +63,8 @@ from . import address_change
 from . import cart_options
 from .voice_terms import q_any
 from . import offers
+from . import substitution
+from . import tax
 from . import coupons as coupon_logic
 from ..models.trade.product_options import resolve_selection
 
@@ -85,7 +89,6 @@ DEFAULT_DELIVERY = {
     'free_enabled': True,
     'express_enabled': True,
     'pickup_enabled': True,
-    'pickup_time': '2-4 hours',
     'standard_time': '2-4 working days',
     'express_time': 'Same day (within city)',
     'city_charges': {
@@ -123,7 +126,6 @@ def get_delivery_settings():
                     'free_enabled': db_settings.free_delivery_enabled,
                     'express_enabled': db_settings.express_delivery_enabled,
                     'pickup_enabled': db_settings.store_pickup_enabled,
-                    'pickup_time': (db_settings.pickup_time or '').strip() or '2-4 hours',
                     'standard_time': db_settings.standard_delivery_time,
                     'express_time': db_settings.express_delivery_time,
                     'city_charges': db_settings.city_charges or DEFAULT_DELIVERY['city_charges'],
@@ -226,7 +228,7 @@ def calculate_delivery_charges(subtotal, customer=None, delivery_type='standard'
         return {
             'charges': Decimal('0.00'),
             'type': 'pickup',
-            'time_estimate': f"Ready for pickup in {(settings.get('pickup_time') or '2-4 hours')}",
+            'time_estimate': 'Ready for pickup in 2-4 hours',
             'message': '🏪 Store pickup',
             'is_free': True,
         }
@@ -499,13 +501,9 @@ def calculate_cart_data(cart, customer=None, delivery_type='standard'):
     store = store_orders.cart_store_rules(cart, subtotal)
 
     if store['is_vendor_store']:
-        _pickup_on = bool(get_delivery_settings().get('pickup_enabled'))
-        if delivery_type == 'pickup' and _pickup_on:
-            delivery_info = store_orders.vendor_pickup_info(store)
-        else:
-            delivery_info = store_orders.vendor_delivery_info(store)
+        delivery_info = store_orders.vendor_delivery_info(store)
         delivery_charges = delivery_info['charges']
-        delivery_options = store_orders.vendor_delivery_options(store, pickup_enabled=_pickup_on)
+        delivery_options = store_orders.vendor_delivery_options(store)
         free_delivery_progress = None
         total_amount = subtotal + delivery_charges
         return {
@@ -786,6 +784,8 @@ def _home_nav(request, search, category_id, brand_id, delivery_settings, feature
                     'ready': 'Ready - on its way',
                     'partially_delivered': 'Partly delivered',
                 }.get(o.status, 'In progress')
+                if getattr(o, 'big_vehicle_state', '') == 'proposed':
+                    label = 'Big vehicle fare needs your approval'
                 nav['active_order'] = {'id': o.pk, 'no': o.order_no, 'label': label}
     except Exception as exc:
         logger.error('Shop home active order error: %s', exc)
@@ -1118,6 +1118,11 @@ def product_detail(request, pk):
     
     try:
         RecentlyViewed.track_view(request, product)
+        try:                                   # B: shop traffic analytics (never blocks the page)
+            from .shop_traffic import log_product_view
+            log_product_view(request, product)
+        except Exception:
+            logger.exception('shop_traffic product view')
     except Exception as e:
         logger.error(f"Track view error: {e}")
     
@@ -1285,6 +1290,11 @@ def buy_now(request, product_id):
         request.session['buy_now_product_id'] = product.id
         request.session.modified = True
         request.session.save()
+        try:                                   # B: shop traffic analytics
+            from .shop_traffic import log_cart_add
+            log_cart_add(request, product, 1, unit_price=final_price)
+        except Exception:
+            logger.exception('shop_traffic buy_now')
         
         if request.user.is_authenticated and hasattr(request.user, 'customer_profile'):
             return redirect('checkout')
@@ -1404,6 +1414,11 @@ def add_to_cart(request):
         request.session.modified = True
         
         cart_count = sum(item['quantity'] for item in cart.values())
+        try:                                   # B: shop traffic analytics
+            from .shop_traffic import log_cart_add
+            log_cart_add(request, product, quantity, unit_price=final_price)
+        except Exception:
+            logger.exception('shop_traffic cart add')
         
         return JsonResponse({
             'success': True,
@@ -1472,6 +1487,10 @@ def cart_view(request):
         'cart_count': get_cart_count_value(request),
         'offer': offer,
         'coupons_on': shop_flag('shop_coupons_enabled'),
+        'gst': tax.cart_gst(data['cart_items'], offer.get('discount', 0)),
+        'show_sub': substitution.cart_is_mart(cart),
+        'sub_pref': substitution.current(request.session),
+        'sub_choices': substitution.CHOICES,
     }
     return render(request, 'customer_portal/cart.html', context)
 
@@ -1612,19 +1631,14 @@ def set_delivery_type(request):
         
         data_result = calculate_cart_data(cart, customer=customer, delivery_type=delivery_type)
         
-        # Khali cart (jaise shop home par) mein delivery_info None hota hai:
-        # pehle yahan crash hota tha aur Delivery/Pickup switch wapas palat jata tha.
-        info = data_result.get('delivery_info') or {}
-        
         return JsonResponse({
             'success': True,
-            'delivery_type': delivery_type,
             'delivery_charges': float(data_result['delivery_charges']),
             'total_amount': float(data_result['total_amount']),
             'delivery_info': {
-                'message': info.get('message', ''),
-                'time': info.get('time_estimate', ''),
-                'is_free': info.get('is_free', True),
+                'message': data_result['delivery_info']['message'],
+                'time': data_result['delivery_info']['time_estimate'],
+                'is_free': data_result['delivery_info']['is_free'],
             },
         })
     except Exception as e:
@@ -1714,6 +1728,7 @@ def checkout(request):
         'selected_delivery': delivery_type,
         'cart_count': sum(item['quantity'] for item in cart.values()),
         'customer': customer,
+        'saved_addresses': (list(customer.addresses.all()[:6]) if customer is not None and hasattr(customer, 'addresses') else []),
         'profile': profile,
         'skip_otp': skip_otp,
         'order_verified': order_verified,
@@ -1832,7 +1847,7 @@ def place_order(request):
 
         # ✅ Store ke qaide: band store / minimum order / mixed cart
         scheduled_for = store_orders.session_schedule(request.session)
-        store_error = store_orders.validate_cart_for_order(cart, cart_data['subtotal'], scheduled_for, delivery_type)
+        store_error = store_orders.validate_cart_for_order(cart, cart_data['subtotal'], scheduled_for)
         if store_error:
             messages.error(request, store_error)
             return redirect('cart_view')
@@ -1860,6 +1875,7 @@ def place_order(request):
                 f"Delivery: {delivery_type}\n"
                 f"Delivery Charge: Rs. {delivery_charges}\n"
                 f"Time: {cart_data['delivery_info']['time_estimate']}"
+                + substitution.note_line(request.session, cart)
             ),
             **offers.order_fields(summary),
             **drop_pin.order_fields(request.session),
@@ -1867,7 +1883,6 @@ def place_order(request):
             advance_payment=delivery_charges,  # Delivery charges as advance
             created_by=request.user if request.user.is_authenticated else None,
         )
-        store_orders.mark_customer_pickup(order, delivery_type, request.user)   # Pickup: rider dispatch mein nahi jata
         
         total_amount = Decimal('0.00')
         order_summary = []
@@ -1909,6 +1924,8 @@ def place_order(request):
         # ✅ Final total with delivery (coupon discount ke baad)
         final_total = total_amount - summary['discount'] + delivery_charges
 
+        from . import tax as _tax
+        _tax.stamp_order(order)
         # ✅ Coupon ka istemal likho, wallet se paisa kato, session saaf
         offers.finalize(order, summary, customer, request.session)
         from .sponsored import record_order        # sponsored click ke baad ka order (galti ho to order nahi rukta)
@@ -1916,6 +1933,11 @@ def place_order(request):
 
         # ✅ Vendor ko naye order ki khabar
         store_orders.notify_vendor_new_order(order)
+        try:                                   # B: shop traffic analytics
+            from .shop_traffic import log_order
+            log_order(request, order)
+        except Exception:
+            logger.exception('shop_traffic order')
         
         profile.record_successful_order()
         
@@ -2182,30 +2204,6 @@ def _tip_ctx(order, customer, rider_di):
     return out
 
 
-def _customer_pickup_info(order):
-    """Customer-pickup order ho to store ka address, map link aur 4 digit code (nahi to None)."""
-    try:
-        if not order.vendor_id or not store_orders.is_customer_pickup(order):
-            return None
-        from . import pickup_code, dispatch
-        prof = getattr(order.vendor, 'portal_profile', None)
-        lat, lng = dispatch._store_coords(order)
-        show_code = order.status in ('confirmed', 'processing', 'ready')
-        return {
-            'store': store_orders.store_name(order.vendor_id),
-            'address': (getattr(prof, 'address', '') or getattr(order.vendor, 'address', '') or '').strip(),
-            'phone': getattr(prof, 'phone', '') or '',
-            'map_url': (f'https://www.google.com/maps/dir/?api=1&destination={lat},{lng}'
-                        if lat is not None and lng is not None else ''),
-            'code': pickup_code.customer_code_for(order) if show_code else '',
-            'ready': order.status == 'ready',
-            'minutes': order.prep_minutes,
-        }
-    except Exception as exc:
-        logger.error('Customer pickup info error: %s', exc)
-        return None
-
-
 def order_detail_customer(request, order_id):
     if not hasattr(request.user, 'customer_profile'):
         messages.error(request, 'Access denied')
@@ -2271,11 +2269,13 @@ def order_detail_customer(request, order_id):
         'cart_count': sum(item['quantity'] for item in cart.values()),
         'page_title': f'Order #{order.order_no}',
         'review': review,
-        'can_review': order.status == 'delivered' and review is None and (is_store_order or rider_di is not None),
-        'review_rider': rider_di.rider if (rider_di and rider_di.status == 'delivered') else None,
+        'can_review': order.status in ('delivered', 'invoiced') and review is None and (is_store_order or rider_di is not None),
+        'review_rider': (rider_di.rider if (rider_di and rider_di.status == 'delivered')
+                         else (order.big_vehicle_driver if (order.status in ('delivered', 'invoiced')
+                                                             and order.big_vehicle_state == 'approved'
+                                                             and order.big_vehicle_driver_id) else None)),
         'rider_di': rider_di,
         'delivery_otp': _delivery_otp_for(order, rider_di),
-        'pickup_info': _customer_pickup_info(order),
         **_tip_ctx(order, customer, rider_di),
         'failure': order.delivery_failures.exclude(status='closed').first(),
         'dispute': dispute,
@@ -2359,6 +2359,12 @@ def cancel_order_customer(request, order_id):
                                           '/shop/vendor/orders/?tab=done')
         except Exception as exc:
             logger.error('Cancel vendor notify error: %s', exc)
+        try:                                   # B: vendor app push on customer cancel
+            if order.vendor_id:
+                from . import vendor_push
+                vendor_push.notify_order_cancelled(order.pk)
+        except Exception:
+            logger.exception('Vendor push (cancel) hook error')
 
         return JsonResponse({
             'success': True,
@@ -3161,3 +3167,133 @@ def _wishlist_ids(request):
     # views_favorites is module ko import karta hai, is liye yahan function ke andar import (circular se bachne ke liye)
     from .views_favorites import wishlist_product_ids
     return wishlist_product_ids(request)
+
+
+# ---- merged from Prfinal (B) in Step 7 ----
+
+def _alias_product_ids(text):
+    """Admin ne (Traffic Analytics se) jo alias lagaye, un se mile products ki ids (subquery, join nahi)."""
+    from app.models import ProductAlias
+    return ProductAlias.objects.filter(alias__icontains=text).values('product_id')
+
+
+_CAT_EMOJI = [
+    (('biryani', 'rice', 'chawal', 'pulao'), '🍛'), (('burger',), '🍔'), (('pizza',), '🍕'),
+    (('fast food', 'fries', 'sandwich', 'shawarma', 'roll'), '🍟'), (('chicken', 'meat', 'beef', 'mutton', 'gosht'), '🍗'),
+    (('fish', 'seafood'), '🐟'), (('egg', 'anda'), '🥚'), (('dairy', 'milk', 'doodh', 'yogurt', 'dahi', 'butter', 'cheese'), '🥛'),
+    (('bakery', 'bread', 'cake', 'biscuit', 'cookie', 'rusk'), '🍞'), (('sweet', 'mithai', 'chocolate', 'dessert', 'candy', 'ice cream'), '🍰'),
+    (('drink', 'juice', 'beverage', 'cola', 'soda', 'water', 'cold'), '🥤'), (('tea', 'chai', 'coffee'), '☕'),
+    (('fruit',), '🍎'), (('vegetable', 'sabzi', 'sabzi'), '🥦'), (('grocery', 'atta', 'flour', 'daal', 'pulses', 'oil', 'ghee', 'spice', 'masala', 'sugar', 'salt'), '🛒'),
+    (('snack', 'chips', 'namkeen', 'nimko'), '🥨'), (('frozen',), '🧊'), (('medicine', 'pharmacy', 'health', 'tablet', 'syrup'), '💊'),
+    (('baby', 'diaper', 'kids', 'toy'), '🧸'), (('beauty', 'cosmetic', 'makeup', 'skin', 'hair', 'soap', 'shampoo', 'personal'), '💄'),
+    (('clean', 'detergent', 'wash', 'household', 'home', 'kitchen'), '🧹'), (('mobile', 'phone', 'electronic', 'charger', 'cable', 'computer', 'laptop'), '📱'),
+    (('cloth', 'shirt', 'dress', 'shoe', 'garment', 'fashion', 'wear'), '👕'), (('pet', 'cat food', 'dog'), '🐾'),
+    (('stationery', 'book', 'pen', 'paper', 'office'), '✏️'), (('tool', 'hardware', 'paint', 'electric'), '🔧'),
+    (('flower', 'garden', 'plant'), '🌸'), (('gift',), '🎁'),
+]
+
+
+def _category_emoji(name):
+    n = (name or '').lower()
+    for words, emoji in _CAT_EMOJI:
+        if any(w in n for w in words):
+            return emoji
+    return '🛍️'
+
+
+def _home_categories():
+    """Shop home grid: sirf wo categories jin mein kam az kam 1 active product ho (DB change nahi).
+    Tarteeb: admin ne jin ko 'Shop order' diya wo pehle (1,2,3...), phir baqi ziyada products wali pehle."""
+    cached = cache.get('shop_home_categories')
+    if cached is not None:
+        return cached
+    rows = (Category.objects.filter(products__is_active=True)
+            .annotate(n=Count('products', filter=Q(products__is_active=True)))
+            .filter(n__gt=0)
+            .order_by(F('shop_sort').asc(nulls_last=True), '-n', 'name')
+            .only('id', 'name', 'shop_sort'))
+    out = [{'id': c.id, 'name': c.name, 'icon': _category_emoji(c.name), 'tone': (c.id % 8) + 1} for c in rows]
+    cache.set('shop_home_categories', out, 120)
+    return out
+
+
+def _home_masters():
+    """Master (bari) categories jin ke andar kam az kam 1 active product ho."""
+    cached = cache.get('shop_home_masters')
+    if cached is not None:
+        return cached
+    from ..models import MasterCategory
+    rows = (MasterCategory.objects.filter(is_active=True)
+            .annotate(n=Count('categories__products', filter=Q(categories__products__is_active=True)))
+            .filter(n__gt=0).order_by('sort_order', 'name'))
+    out = [{'id': m.id, 'name': m.name, 'icon': m.icon or '🛍️', 'tone': (m.id % 8) + 1, 'n': m.n} for m in rows]
+    cache.set('shop_home_masters', out, 120)
+    return out
+
+
+def _home_tiles(master_id=None):
+    """Shop home ke tiles: (tiles, selected_master_name).
+    Ab sab categories alag-alag aur flat hain (Food & Drinks ke andar sub-categories wali nesting nahi).
+    master_id sirf purane links/app ke liye accept hota hai, ignore hota hai. Page kabhi khali nahi (flat list)."""
+    return [dict(c, href=f"?category={c['id']}#products-section") for c in _home_categories()], ''
+
+
+def _price_products(items):
+    """Product cards ke liye batch price, discount aur stock lagata hai (related products wali hi logic)."""
+    items = list(items)
+    if not items:
+        return items
+    vendor_offers.overlay(items)
+    ids = [p.id for p in items]
+    best = {bp['product_id']: bp['best_price'] for bp in StockBatch.objects.filter(
+        product_id__in=ids, remaining_qty__gt=0, selling_price__gt=0
+    ).values('product_id').annotate(best_price=Min('selling_price'))}
+    stock = {s['product_id']: s['total_stock'] or 0 for s in Inventory.objects.filter(
+        product_id__in=ids).values('product_id').annotate(total_stock=Sum('stock'))}
+    for p in items:
+        base = best.get(p.id, p.price)
+        if p.discount_percentage and p.discount_percentage > 0:
+            p.original_price = base
+            p.price = base - base * (p.discount_percentage / Decimal('100'))
+            p.has_discount = True
+        else:
+            p.price = base
+            p.original_price = base
+            p.has_discount = False
+        p.available_stock = stock.get(p.id, 0)
+    return items
+
+
+def _in_wishlist(request, product_id):
+    """Favorites mein hai? (login na ho ya koi dikkat ho to False; page kabhi nahi tootta)"""
+    try:
+        from .views_customer_tools import wishlist_ids
+        return product_id in wishlist_ids(request)
+    except Exception:
+        return False
+
+
+@customer_login_required
+def order_live_location(request, order_id):
+    """Customer ke order ka rider-live-location (JSON). Sirf apna order, sirf delivery ke dauran."""
+    if not hasattr(request.user, 'customer_profile'):
+        return JsonResponse({'active': False}, status=403)
+    cp = request.user.customer_profile
+    order = get_object_or_404(SaleOrder, id=order_id, customer=cp.customer)
+    from ..models import DeliveryInfo, VendorProfile
+    di = (DeliveryInfo.objects.filter(sale_order=order, rider__isnull=False,
+          status__in=['picked_up', 'in_transit']).select_related('rider').first())
+    if not di:
+        return JsonResponse({'active': False})          # delivered/cancelled -> tracking band
+    loc = getattr(di.rider, 'live_location', None)
+    vp = VendorProfile.objects.filter(vendor_id=order.vendor_id).first() if order.vendor_id else None
+    data = {'active': True, 'rider': di.rider.name, 'phone': di.rider.phone,
+            'store': [vp.latitude, vp.longitude] if vp and vp.latitude is not None and vp.longitude is not None else None,
+            'dest': [cp.latitude, cp.longitude] if cp.latitude is not None and cp.longitude is not None else None,
+            'pos': None}
+    if loc:
+        age = max(0, int((now() - loc.updated_at).total_seconds()))
+        data['pos'] = [loc.latitude, loc.longitude]
+        data['age_sec'] = age
+        data['stale'] = age > 120                       # 2 min se purani = "location ruk gayi"
+    return JsonResponse(data)

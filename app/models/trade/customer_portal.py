@@ -474,6 +474,11 @@ class CustomerProfile(models.Model):
     # Register ke waqt ka device hash (IP + browser) - blacklist ke liye; asli IP save nahi hota
     signup_device = models.CharField(max_length=64, blank=True, default='')
 
+    # Customer ki (uski ijazat se li hui) current location - qareeb tareen stores dikhane ke liye
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    location_updated_at = models.DateTimeField(null=True, blank=True)
+
     # Timestamps
     last_login_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

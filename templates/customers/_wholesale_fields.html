@@ -1,0 +1,45 @@
+{# Wholesale fields: customers/create.html aur update.html dono isay include karte hain #}
+<div class="form-group">
+    <label class="form-label">
+        <i class="bi bi-shop"></i> Customer Type
+    </label>
+    <select name="customer_type" id="custTypeSel" class="form-select" onchange="toggleWholesaleBox()">
+        <option value="retail" {% if not customer or customer.customer_type != 'wholesale' %}selected{% endif %}>Retail</option>
+        <option value="wholesale" {% if customer and customer.customer_type == 'wholesale' %}selected{% endif %}>Wholesale</option>
+    </select>
+</div>
+
+<div id="wholesaleBox" style="display:none;">
+    <div class="form-group">
+        <label class="form-label"><i class="bi bi-building"></i> Shop Name</label>
+        <input type="text" name="shop_name" class="form-control" maxlength="100"
+               value="{{ customer.shop_name|default:'' }}" placeholder="Dukan ka naam">
+    </div>
+    <div class="row">
+        <div class="col-6">
+            <div class="form-group">
+                <label class="form-label"><i class="bi bi-cash-coin"></i> Credit Limit (Rs)</label>
+                <input type="number" name="credit_limit" class="form-control" step="0.01" min="0"
+                       value="{{ customer.credit_limit|default:'0' }}">
+                <div class="form-text">0 = koi hadd nahi</div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="form-group">
+                <label class="form-label"><i class="bi bi-calendar-event"></i> Credit Days</label>
+                <input type="number" name="credit_days" class="form-control" step="1" min="0"
+                       value="{{ customer.credit_days|default:'0' }}">
+                <div class="form-text">0 = foran payment</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleWholesaleBox() {
+    var sel = document.getElementById('custTypeSel');
+    var box = document.getElementById('wholesaleBox');
+    if (sel && box) { box.style.display = (sel.value === 'wholesale') ? 'block' : 'none'; }
+}
+document.addEventListener('DOMContentLoaded', toggleWholesaleBox);
+</script>

@@ -1,0 +1,159 @@
+"""JSON API routes for the Flutter apps (customer_app, vendor_app, rider_app).
+
+Merged from Prfinal (B) in Step 6. Included from app/urls.py at the end, so no existing A route is touched.
+Paths: api/customer/..., api/vendor/..., api/rider/...  (119 routes)
+"""
+import logging
+
+from django.urls import path
+
+from .customer import (
+    views_customer_account,
+    views_customer_api,
+    views_customer_cart,
+    views_customer_checkout,
+    views_customer_coupons,
+    views_customer_favorites,
+    views_customer_home,
+    views_customer_notifications,
+    views_customer_orders,
+    views_customer_products,
+    views_customer_reviews,
+    views_customer_stores,
+    views_customer_track,
+    views_rider_api,
+    views_vendor_api,
+)
+
+logger = logging.getLogger(__name__)
+
+
+urlpatterns = []
+
+# --- views_rider_api: 17 routes ---
+urlpatterns += [
+    path('api/rider/login/', views_rider_api.api_login, name='rider_api_login'),
+    path('api/rider/logout/', views_rider_api.api_logout, name='rider_api_logout'),
+    path('api/rider/push-token/', views_rider_api.api_push_token, name='rider_api_push_token'),
+    path('api/rider/me/', views_rider_api.api_me, name='rider_api_me'),
+    path('api/rider/online/', views_rider_api.api_online, name='rider_api_online'),
+    path('api/rider/orders/', views_rider_api.api_orders, name='rider_api_orders'),
+    path('api/rider/orders/<int:pk>/accept/', views_rider_api.api_accept, name='rider_api_accept'),
+    path('api/rider/orders/<int:pk>/', views_rider_api.api_order_detail, name='rider_api_order_detail'),
+    path('api/rider/orders/<int:pk>/<str:action>/', views_rider_api.api_order_action, name='rider_api_action'),
+    path('api/rider/location/', views_rider_api.api_location, name='rider_api_location'),
+    path('api/rider/dashboard/', views_rider_api.api_dashboard, name='rider_api_dashboard'),
+    path('api/rider/history/', views_rider_api.api_history, name='rider_api_history'),
+    path('api/rider/profile/', views_rider_api.api_profile, name='rider_api_profile'),
+    path('api/rider/password/', views_rider_api.api_password, name='rider_api_password'),
+    path('api/rider/wallet/', views_rider_api.api_wallet, name='rider_api_wallet'),
+    path('api/rider/cash/handover/', views_rider_api.api_cash_handover, name='rider_api_cash_handover'),
+    path('api/rider/cash/handovers/', views_rider_api.api_handovers, name='rider_api_handovers'),
+]
+
+# --- views_customer_api: 9 routes ---
+urlpatterns += [
+    path('api/customer/register/', views_customer_api.api_register, name='customer_api_register'),
+    path('api/customer/login/', views_customer_api.api_login, name='customer_api_login'),
+    path('api/customer/logout/', views_customer_api.api_logout, name='customer_api_logout'),
+    path('api/customer/me/', views_customer_api.api_me, name='customer_api_me'),
+    path('api/customer/push-token/', views_customer_api.api_push_token, name='customer_api_push_token'),
+    path('api/customer/otp/send/', views_customer_api.api_otp_send, name='customer_api_otp_send'),
+    path('api/customer/otp/verify/', views_customer_api.api_otp_verify, name='customer_api_otp_verify'),
+    path('api/customer/forgot-password/', views_customer_api.api_forgot_password, name='customer_api_forgot_password'),
+    path('api/customer/reset-password/', views_customer_api.api_reset_password, name='customer_api_reset_password'),
+]
+
+# --- views_customer_home: 4 routes ---
+urlpatterns += [
+    path('api/customer/home/', views_customer_home.api_home, name='customer_api_home'),
+    path('api/customer/areas/', views_customer_home.api_areas, name='customer_api_areas'),
+    path('api/customer/area/', views_customer_home.api_area_set, name='customer_api_area_set'),
+    path('api/customer/location/', views_customer_home.api_location, name='customer_api_location'),
+]
+
+# --- views_customer_stores: 2 routes ---
+urlpatterns += [
+    path('api/customer/stores/', views_customer_stores.api_stores, name='customer_api_stores'),
+    path('api/customer/stores/<int:pk>/', views_customer_stores.api_store_detail, name='customer_api_store_detail'),
+]
+
+# --- views_customer_products: 3 routes ---
+urlpatterns += [
+    path('api/customer/products/', views_customer_products.api_products, name='customer_api_products'),
+    path('api/customer/products/<int:pk>/', views_customer_products.api_product_detail, name='customer_api_product_detail'),
+    path('api/customer/search/suggest/', views_customer_products.api_suggest, name='customer_api_suggest'),
+]
+
+# --- views_customer_cart: 9 routes ---
+urlpatterns += [
+    path('api/customer/cart/', views_customer_cart.api_cart, name='customer_api_cart'),
+    path('api/customer/cart/count/', views_customer_cart.api_cart_count, name='customer_api_cart_count'),
+    path('api/customer/cart/add/', views_customer_cart.api_cart_add, name='customer_api_cart_add'),
+    path('api/customer/cart/update/', views_customer_cart.api_cart_update, name='customer_api_cart_update'),
+    path('api/customer/cart/remove/', views_customer_cart.api_cart_remove, name='customer_api_cart_remove'),
+    path('api/customer/cart/clear/', views_customer_cart.api_cart_clear, name='customer_api_cart_clear'),
+    path('api/customer/cart/ack/', views_customer_cart.api_cart_ack, name='customer_api_cart_ack'),
+    path('api/customer/cart/merge/', views_customer_cart.api_cart_merge, name='customer_api_cart_merge'),
+    path('api/customer/cart/preview/', views_customer_cart.api_cart_preview, name='customer_api_cart_preview'),
+]
+
+# --- views_customer_checkout: 4 routes ---
+4
+# --- views_customer_orders: 5 routes ---
+urlpatterns += [
+    path('api/customer/orders/', views_customer_orders.api_orders, name='customer_api_orders'),
+    path('api/customer/orders/<int:pk>/', views_customer_orders.api_order_detail, name='customer_api_order_detail'),
+    path('api/customer/orders/<int:pk>/cancel/', views_customer_orders.api_order_cancel, name='customer_api_order_cancel'),
+    path('api/customer/orders/<int:pk>/reorder/', views_customer_orders.api_order_reorder, name='customer_api_order_reorder'),
+    path('api/customer/orders/<int:pk>/address/', views_customer_orders.api_order_address, name='customer_api_order_address'),
+]
+
+# --- views_customer_track: 4 routes ---
+urlpatterns += [
+    path('api/customer/orders/<int:pk>/track/', views_customer_track.api_order_track, name='customer_api_order_track'),
+    path('api/customer/orders/<int:pk>/chat/', views_customer_track.api_order_chat, name='customer_api_order_chat'),
+    path('api/customer/orders/<int:pk>/chat/send/', views_customer_track.api_order_chat_send, name='customer_api_order_chat_send'),
+    path('api/customer/chat/unread/', views_customer_track.api_chat_unread, name='customer_api_chat_unread'),
+]
+
+# --- views_customer_favorites: 2 routes ---
+urlpatterns += [
+    path('api/customer/wishlist/', views_customer_favorites.api_wishlist, name='customer_api_wishlist'),
+    path('api/customer/favorites/stores/', views_customer_favorites.api_favorite_stores, name='customer_api_favorite_stores'),
+]
+
+# --- views_customer_coupons: 2 routes ---
+urlpatterns += [
+    path('api/customer/coupons/', views_customer_coupons.api_coupons, name='customer_api_coupons'),
+    path('api/customer/offers/', views_customer_coupons.api_offers, name='customer_api_offers'),
+]
+
+# --- views_customer_reviews: 2 routes ---
+urlpatterns += [
+    path('api/customer/orders/<int:pk>/rate/', views_customer_reviews.api_order_rate, name='customer_api_order_rate'),
+    path('api/customer/stores/<int:pk>/reviews/', views_customer_reviews.api_store_reviews, name='customer_api_store_reviews'),
+]
+
+# --- views_customer_account: 6 routes ---
+urlpatterns += [
+    path('api/customer/profile/', views_customer_account.api_profile, name='customer_api_profile'),
+    path('api/customer/addresses/', views_customer_account.api_addresses, name='customer_api_addresses'),
+    path('api/customer/addresses/<int:pk>/', views_customer_account.api_address_detail, name='customer_api_address_detail'),
+    path('api/customer/addresses/<int:pk>/default/', views_customer_account.api_address_default, name='customer_api_address_default'),
+    path('api/customer/password/', views_customer_account.api_password, name='customer_api_password'),
+    path('api/customer/delete-account/', views_customer_account.api_delete_account, name='customer_api_delete_account'),
+]
+
+# --- views_customer_notifications: 6 routes ---
+urlpatterns += [
+    path('api/customer/notifications/', views_customer_notifications.api_notifications, name='customer_api_notifications'),
+    path('api/customer/notifications/unread/', views_customer_notifications.api_notifications_unread, name='customer_api_notifications_unread'),
+    path('api/customer/notifications/read/', views_customer_notifications.api_notifications_read, name='customer_api_notifications_read'),
+    path('api/customer/notifications/read-all/', views_customer_notifications.api_notifications_read_all, name='customer_api_notifications_read_all'),
+    path('api/customer/notifications/prefs/', views_customer_notifications.api_notification_prefs, name='customer_api_notification_prefs'),
+    path('api/customer/support/', views_customer_notifications.api_support, name='customer_api_support'),
+]
+
+# --- views_vendor_api: 44 routes ---
+44

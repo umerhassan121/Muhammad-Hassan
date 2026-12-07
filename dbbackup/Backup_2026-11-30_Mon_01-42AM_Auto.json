@@ -1,0 +1,26 @@
+{
+  "name": "Backup_2026-11-30_Mon_01-42AM_Auto",
+  "created": "2026-11-30T01:42:50.959123",
+  "trigger": "cron",
+  "engine": "sqlite",
+  "encrypted": false,
+  "files": {
+    "database": {
+      "name": "Backup_2026-11-30_Mon_01-42AM_Auto.sqlite3.gz",
+      "size": 370936,
+      "sha256": "6d5fff7be894a2e38c3f6caff7ce220a33f46c97057ca69508ed69d1cc4e7a5b"
+    },
+    "media": {
+      "name": "Backup_2026-11-30_Mon_01-42AM_Auto.media.tar.gz",
+      "size": 372,
+      "sha256": "811c97103b00b0a22f3d8d141f98da4065584a1d8ef4f8f8f8cea67855c8892a"
+    }
+  },
+  "cloud": false,
+  "verified": true,
+  "tables": 362,
+  "raw_size": 7380992,
+  "raw_sha256": "31f3d1d34b32f1103149054f6090a6e0437630a928885b1cddc3173db3fa64b6",
+  "duration_sec": 2.6,
+  "pruned": []
+}

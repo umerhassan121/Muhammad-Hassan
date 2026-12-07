@@ -1,0 +1,4 @@
+{% if order.status == 'pending' %}<span class="wh-status st-pending">Manzoori ka intezar</span>
+{% elif order.status == 'cancelled' %}<span class="wh-status st-bad">{% if order.reject_reason %}Reject{% else %}Cancelled{% endif %}</span>{% if order.reject_reason %}<div class="small text-danger">{{ order.reject_reason }}</div>{% endif %}
+{% else %}<span class="wh-status st-ok">{% if order.approved_at %}Manzoor{% else %}{{ order.get_status_display }}{% endif %}</span>{% if order.status != 'confirmed' %} <span class="small text-muted">{{ order.get_status_display }}</span>{% endif %}
+{% endif %}

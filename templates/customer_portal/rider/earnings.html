@@ -65,5 +65,6 @@
     </table>
   </div>
 
+  {% url 'delete_account_rider' as da_url %}{% if da_url %}{% include 'customer_portal/_delete_account_box.html' with delete_action=da_url %}{% endif %}
 </div>
 {% endblock %}

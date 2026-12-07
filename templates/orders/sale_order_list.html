@@ -340,28 +340,28 @@
     
     <!-- Confirm Order -->
     {% if order.status == 'pending' %}
-    <a href="{% url 'sale_order_quick_status' order.pk 'confirmed' %}" class="text-success">
+    <form method="post" action="{% url 'sale_order_quick_status' order.pk 'confirmed' %}" style="display:inline;margin:0">{% csrf_token %}<button type="submit" class="text-success" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">
         <i class="bi bi-check-circle"></i> ✅ Confirm Order
-    </a>
+    </button></form>
     {% endif %}
     
     <!-- Start Processing -->
     {% if order.status == 'confirmed' %}
-    <a href="{% url 'sale_order_quick_status' order.pk 'processing' %}" class="text-primary">
+    <form method="post" action="{% url 'sale_order_quick_status' order.pk 'processing' %}" style="display:inline;margin:0">{% csrf_token %}<button type="submit" class="text-primary" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">
         <i class="bi bi-arrow-repeat"></i> 🔄 Start Processing
-    </a>
+    </button></form>
     {% endif %}
     
     <!-- Mark Ready -->
     {% if order.status == 'processing' %}
-    <a href="{% url 'sale_order_quick_status' order.pk 'ready' %}" class="text-warning">
+    <form method="post" action="{% url 'sale_order_quick_status' order.pk 'ready' %}" style="display:inline;margin:0">{% csrf_token %}<button type="submit" class="text-warning" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">
         <i class="bi bi-box"></i> 📋 Mark Ready to Ship
-    </a>
+    </button></form>
     {% endif %}
     
     <!-- Create Challan -->
     {% if order.status == 'confirmed' or order.status == 'processing' or order.status == 'ready' or order.status == 'partially_delivered' %}
-    <a href="{% url 'sale_order_create_challan' order.pk %}" class="text-success">
+    <a href="{% url 'sale_order_detail' order.pk %}#challan-form" class="text-success">
         <i class="bi bi-truck"></i> 🚚 Create Delivery Challan
     </a>
     {% endif %}
@@ -369,9 +369,9 @@
     <!-- Convert to Invoice -->
     {% if order.status == 'delivered' or order.status == 'partially_delivered' or order.status == 'ready' %}
         {% if not order.converted_to_sale %}
-        <a href="{% url 'sale_order_convert_invoice' order.pk %}" class="text-success">
+        <form method="post" action="{% url 'sale_order_convert_invoice' order.pk %}" style="display:inline;margin:0">{% csrf_token %}<button type="submit" class="text-success" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">
             <i class="bi bi-receipt"></i> 🧾 Convert to Invoice
-        </a>
+        </button></form>
         {% endif %}
     {% endif %}
     
@@ -385,11 +385,10 @@
     <!-- Cancel Order -->
     {% if order.status != 'cancelled' and order.status != 'invoiced' %}
     <hr>
-    <a href="{% url 'sale_order_quick_status' order.pk 'cancelled' %}" 
-       class="text-danger"
-       onclick="return confirm('❌ Cancel Order #{{ order.order_no }}?')">
+    <form method="post" action="{% url 'sale_order_quick_status' order.pk 'cancelled' %}" style="display:inline;margin:0" onsubmit="return confirm('❌ Cancel Order #{{ order.order_no }}?')">{% csrf_token %}<button type="submit" 
+       class="text-danger" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">
         <i class="bi bi-x-circle"></i> ❌ Cancel Order
-    </a>
+    </button></form>
     {% endif %}
     
 </div>

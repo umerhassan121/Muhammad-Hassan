@@ -64,10 +64,23 @@
         <div class="ch-btns no-print">
             <a href="{% url 'challan_list' %}" class="btn btn-light-glass"><i class="bi bi-arrow-left"></i> Back</a>
             <button type="button" class="btn btn-light-glass" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+            <a href="{% url 'challan_print' challan.pk %}" class="btn btn-light-glass" target="_blank"><i class="bi bi-file-earmark-text"></i> A4 Print</a>
             <a href="{% url 'generate_challan_pdf' challan.pk %}" class="btn btn-danger" target="_blank"><i class="bi bi-file-pdf"></i> PDF</a>
+            {% if not challan.dispatched_at %}
+            <form method="post" action="{% url 'challan_dispatch' challan.pk %}" class="d-inline"
+                  onsubmit="return confirm('Challan dispatch karein? Customer ko gari ka number aur driver ka phone bheja jayega.');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-warning"><i class="bi bi-send"></i> Dispatch</button>
+            </form>
+            {% elif not challan.received_at %}
+            <form method="post" action="{% url 'challan_receive' challan.pk %}" class="d-inline"
+                  onsubmit="return confirm('Customer ko maal mil gaya?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-info"><i class="bi bi-check2-square"></i> Maal mil gaya</button>
+            </form>
+            {% endif %}
             {% if not challan.converted_to_sale %}
-            <a href="{% url 'challan_convert_to_sale' challan.pk %}" class="btn btn-success"
-               onclick="return confirm('Convert this challan to Sale Invoice?')"><i class="bi bi-arrow-right-circle"></i> Convert to Sale</a>
+            <form method="post" action="{% url 'challan_convert_to_sale' challan.pk %}" style="display:inline;margin:0" onsubmit="return confirm('Convert this challan to Sale Invoice?')">{% csrf_token %}<button type="submit" class="btn btn-success"><i class="bi bi-arrow-right-circle"></i> Convert to Sale</button></form>
             {% endif %}
         </div>
     </div>
@@ -134,12 +147,20 @@
                             <div class="fw-bold"><i class="bi bi-truck"></i> {{ challan.vehicle_no }}</div>
                         </div>
                         {% endif %}
-                        {% if challan.driver_name %}
+                        {% if challan.driver_name or challan.driver_contact %}
                         <div class="col-md-6">
                             <label class="ch-info-label">Driver</label>
-                            <div class="fw-bold">{{ challan.driver_name }}</div>
+                            <div class="fw-bold">{{ challan.driver_name|default:"-" }}{% if challan.driver_contact %} &middot; {{ challan.driver_contact }}{% endif %}</div>
                         </div>
                         {% endif %}
+                        <div class="col-md-6">
+                            <label class="ch-info-label">Delivery Status</label>
+                            <div>
+                                {% if challan.received_at %}<span class="badge bg-success">Received {{ challan.received_at|date:"d-m-Y h:i A" }}</span>
+                                {% elif challan.dispatched_at %}<span class="badge bg-primary">Dispatched {{ challan.dispatched_at|date:"d-m-Y h:i A" }}</span>
+                                {% else %}<span class="badge bg-secondary">Dispatch nahi hua</span>{% endif %}
+                            </div>
+                        </div>
                         {% if challan.transport_name %}
                         <div class="col-md-6">
                             <label class="ch-info-label">Transport</label>

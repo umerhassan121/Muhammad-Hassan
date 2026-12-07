@@ -62,6 +62,10 @@ MODULE_CATALOG = [
      'description': 'Budgets, Monthly Planner, Projects', 'shop': True, 'factory': True,
      'prefixes': ['/budgets/', '/monthly-planner/', '/projects/']},
 
+    {'key': 'income_sources', 'group': 'Finance', 'label': 'Income Sources', 'icon': 'bi-diagram-3',
+     'description': 'Parent / child income sources, daily income, expense and profit',
+     'shop': True, 'factory': True, 'prefixes': ['/income-sources/']},
+
     # ---------------- Shareholders ----------------
     {'key': 'shareholders', 'group': 'Shareholders', 'label': 'Shareholders', 'icon': 'bi-people',
      'description': 'Shareholders, Shares, Prices, Requests, Buyback, Certificates, Meetings, Cash Strategies',

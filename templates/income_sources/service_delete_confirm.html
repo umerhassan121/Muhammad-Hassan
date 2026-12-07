@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Delete service{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:560px">
+    <div class="card shadow-sm">
+        <div class="card-header bg-danger text-white">Service delete karni hai?</div>
+        <div class="card-body">
+            <p class="mb-1"><strong>{{ svc.service_name }}</strong> ({{ source.name }})</p>
+            <p class="text-muted small mb-3">Raqam {{ svc.amount|floatformat:"2g" }} &middot; Mili {{ paid|floatformat:"2g" }} &middot; Kharcha {{ svc.cost|floatformat:"2g" }}</p>
+            <p class="small">Delete karne par mili hui raqam main Cash se wapis kat'ti hai aur kharcha wapis jama hota hai.</p>
+            <form method="post" action="{% url 'income_service_delete' svc.pk %}" class="d-flex gap-2">{% csrf_token %}
+                <button class="btn btn-danger">Haan, delete karo</button>
+                <a href="{% url 'income_source_detail' source.pk %}#services" class="btn btn-outline-secondary">Wapis</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

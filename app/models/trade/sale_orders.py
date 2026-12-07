@@ -5,14 +5,20 @@ from django.core.exceptions import ValidationError
 from decimal import Decimal
 from datetime import datetime
 from django.utils.timezone import now
-from django.db.models import Sum
+from django.db.models import Sum, F, Value
+from django.db.models.functions import Greatest
 from django.contrib.auth.models import User
-from ..inventory.catalog import Product, Warehouse
+from ..inventory.catalog import Product, Warehouse, Inventory
 from .customers import Customer
 from .sales import SaleItem
 
 # 
 class SaleOrder(models.Model):
+    ORDER_SOURCES = [
+        ('staff', 'Staff'),
+        ('retail_portal', 'Retail Portal'),
+        ('wholesale_portal', 'Wholesale Portal'),
+    ]
     ORDER_STATUS = [
         ('pending', 'Pending'),
         ('confirmed', 'Confirmed'),
@@ -52,6 +58,9 @@ class SaleOrder(models.Model):
         help_text="Khali = shop ka apna order. Bhara = is store ke dashboard par dikhega."
     )
     delivery_fee = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    coupon_code = models.CharField(max_length=30, blank=True, default='')
+    gst_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'),
+                                     help_text="Total mein shamil GST (qeematein tax-inclusive hain)")
     payment_method = models.CharField(max_length=20, blank=True, default='')
     # Offers: wallet se ada hui raqam (cash due = total - wallet) aur Pro se maaf hui delivery fee
     wallet_paid = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
@@ -70,7 +79,27 @@ class SaleOrder(models.Model):
     delivery_lng = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
     # Order ke waqt ka address (customer profile baad mein badle to bhi is order ka address wahi rahe)
     delivery_address = models.TextField(blank=True, default='', verbose_name="Delivery Address")
+    # ---- Bari gari (bike se na ho sakne wale bhaari order): store kiraya khud likhta hai, customer manzoor karta hai ----
+    big_vehicle_state = models.CharField(
+        max_length=10, blank=True, default='',
+        help_text="'' = aam order | proposed = customer ki manzoori baqi | approved | declined")
+    big_vehicle_type = models.CharField(max_length=60, blank=True, default='')
+    big_vehicle_fee = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    big_vehicle_note = models.CharField(max_length=200, blank=True, default='')
+    big_vehicle_driver_phone = models.CharField(max_length=20, blank=True, default='')
+    vehicle_no = models.CharField(max_length=30, null=True, blank=True, verbose_name="Big vehicle number")
+    big_vehicle_proposed_at = models.DateTimeField(null=True, blank=True)
+    # Store ne list se online gari chuni ho to wo driver (khali = store ne gari manually likhi)
+    big_vehicle_driver = models.ForeignKey(
+        'RiderProfile', null=True, blank=True, on_delete=models.SET_NULL, related_name='big_vehicle_jobs')
+    # Chuni hui gari ka jawab: '' = manual / koi driver nahi | pending = driver ke jawab ka intezar | accepted
+    big_vehicle_driver_state = models.CharField(max_length=10, blank=True, default='')
     
+    # ---- Wholesale Step 4: order kahan se aaya aur kis ne manzoor kiya ----
+    order_source = models.CharField(max_length=20, choices=ORDER_SOURCES, default='staff', db_index=True)
+    approved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    approved_at = models.DateTimeField(null=True, blank=True)
+
     # ✅ NEW field: Client IP (to detect duplicates)
     client_ip = models.GenericIPAddressField(
         null=True, 
@@ -148,6 +177,35 @@ class SaleOrder(models.Model):
         
         self.save(update_fields=['status'])
     
+    def release_reservations(self):
+        """Order ki reserved items ka reserved_stock wapas karo (idempotent).
+
+        Cancel hone par chalta hai (save() se). Har item ka reserved flag False kar diya jata hai,
+        isliye dobara chalane par double kam nahi hota. Item ke flag queryset.update se badalte hain
+        (SaleOrderItem.save() nahi chalta, warna wo dobara reserved_stock kam kar deta).
+        Return: kitni items ki reservation wapas hui.
+        """
+        with transaction.atomic():
+            items = list(self.items.filter(reserved=True))
+            # Step 7: jo qty partial invoice ho chuki, uska reserved_stock invoice par hi kam ho chuka hai
+            invoiced = {
+                r['product_id']: r['t'] or 0
+                for r in DeliveryChallanItem.objects.filter(challan__order=self, challan__converted_to_sale=True)
+                .values('product_id').annotate(t=Sum('qty'))
+            } if items else {}
+            for item in items:
+                already = min(invoiced.get(item.product_id, 0), item.qty)
+                invoiced[item.product_id] = invoiced.get(item.product_id, 0) - already
+                to_release = item.qty - already
+                if to_release > 0:
+                    Inventory.objects.filter(
+                        product_id=item.product_id, warehouse_id=self.warehouse_id
+                    ).update(reserved_stock=Greatest(F('reserved_stock') - to_release,
+                                                     Value(0.0, output_field=models.FloatField())))
+            if items:
+                SaleOrderItem.objects.filter(pk__in=[i.pk for i in items]).update(reserved=False)
+        return len(items)
+
     def save(self, *args, **kwargs):
         if not self.order_no:
             today = datetime.now().strftime('%Y%m%d')
@@ -161,8 +219,50 @@ class SaleOrder(models.Model):
         
         if not self.created_by:
             self.created_by = kwargs.pop('user', None)
-        
+
+        # Naye web / store order khud retail_portal mark ho jate hain (retail views ko chheray bina)
+        if self.pk is None and self.order_source == 'staff' and (
+                self.vendor_id or 'WEB ORDER' in (self.notes or '')):
+            self.order_source = 'retail_portal'
+
         super().save(*args, **kwargs)
+
+        # Cancel hone par (admin, staff button, customer, vendor reject/expire, delivery failure -
+        # sab SaleOrder.save() se guzarte hain) reserved stock khud wapas aa jata hai.
+        if self.status == 'cancelled':
+            self.release_reservations()
+
+
+class BigVehicleOffer(models.Model):
+    """Bari gari ke kiraye ki history: store ne kab, kitna kiraya bheja aur customer/system ne kya kiya.
+
+    SaleOrder.big_vehicle_* mein sirf maujooda (aakhri) kiraya hota hai; har bheja gaya kiraya yahan
+    ek row ban kar rehta hai, taake naya kiraya bhejne par purana record zaya na ho.
+    """
+    OUTCOMES = [
+        ('proposed', 'Waiting for the customer'),
+        ('approved', 'Approved by the customer'),
+        ('declined', 'Declined by the customer'),
+        ('expired', 'Expired (no response)'),
+        ('superseded', 'Replaced by a new fare'),
+    ]
+    order = models.ForeignKey(SaleOrder, on_delete=models.CASCADE, related_name='big_vehicle_offers')
+    vehicle_type = models.CharField(max_length=60)
+    fee = models.DecimalField(max_digits=10, decimal_places=2)
+    note = models.CharField(max_length=200, blank=True, default='')
+    outcome = models.CharField(max_length=12, choices=OUTCOMES, default='proposed')
+    proposed_at = models.DateTimeField(default=now)
+    responded_at = models.DateTimeField(null=True, blank=True)
+    proposed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    driver = models.ForeignKey('RiderProfile', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
+    class Meta:
+        verbose_name_plural = '5.0.2 Big Vehicle Offers'
+        ordering = ['-proposed_at', '-id']
+        indexes = [models.Index(fields=['order', 'outcome'], name='bigveh_order_outcome_idx')]
+
+    def __str__(self):
+        return f"{self.order_id}: {self.vehicle_type} Rs. {self.fee} ({self.outcome})"
 
 
 class SaleOrderItem(models.Model):
@@ -172,6 +272,8 @@ class SaleOrderItem(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2)
     total_amt = models.DecimalField(max_digits=15, decimal_places=2, editable=False, default=Decimal('0.0'))
     reserved = models.BooleanField(default=False, help_text="Reserve this stock for the order")
+    gst_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('0.00'),
+                                   help_text="Order ke waqt ka GST % (is qeemat mein shamil)")
     # Product options (size / extras): text order mein dikhane ke liye, key = chune hue option ids
     # (ek hi product alag options ke sath ek order mein do line ban sakta hai), extra = price mein jura hissa
     options_text = models.CharField(max_length=255, blank=True, default='')
@@ -270,6 +372,11 @@ class DeliveryChallan(models.Model):
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     converted_to_sale = models.BooleanField(default=False, verbose_name="Converted to Invoice")
+    # Wholesale Step 6: apni gari se delivery
+    vehicle = models.ForeignKey('app.Vehicle', on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='challans', verbose_name="Vehicle")
+    dispatched_at = models.DateTimeField(null=True, blank=True, verbose_name="Dispatched At")
+    received_at = models.DateTimeField(null=True, blank=True, verbose_name="Received At")
     
     class Meta:
         verbose_name_plural = '5.2 Delivery Challans'
@@ -303,6 +410,16 @@ class DeliveryChallan(models.Model):
         
         if not self.created_by:
             self.created_by = kwargs.pop('user', None)
+
+        # Gari chunne par uska number / driver khud bhar jaye (jo khali ho; haath se likha hua nahi badalta)
+        if self.vehicle_id:
+            v = self.vehicle
+            if not self.vehicle_no:
+                self.vehicle_no = v.vehicle_no
+            if not self.driver_name and v.driver_name:
+                self.driver_name = v.driver_name
+            if not self.driver_contact and v.driver_phone:
+                self.driver_contact = v.driver_phone[:15]
         
         super().save(*args, **kwargs)
         

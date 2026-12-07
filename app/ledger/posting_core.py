@@ -237,6 +237,9 @@ import re as _re
 CASH_SKIP_PREFIXES = ('Vendor payment',            # VendorPayment  (posted as vendor_payment)
                       'Expense #')                 # Expense        (posted as expense)
 
+# Rows (deposit OR withdraw) that an Income Source move wrote - booked by posting_income.py, never by the cash book.
+CASH_SKIP_ANY = ('Income Source ',)
+
 # (transaction type, description regex, account key).  First match wins.  Account keys are PostingRule keys.
 # Special keys: 'customer_refund' (receivable of the customer on the sale), 'loan_return' (principal / interest split).
 CASH_RULES = [
@@ -271,6 +274,8 @@ def classify_cash_row(transaction_type, description):
     if transaction_type not in ('deposit', 'withdraw'):
         return None
     text = (description or '').strip()
+    if text.startswith(CASH_SKIP_ANY):                  # Income Sources book their own entry (posting_income.py)
+        return None
     if transaction_type == 'withdraw' and text.startswith(CASH_SKIP_PREFIXES):
         return None
     for kind, pattern, key in CASH_RULES:

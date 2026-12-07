@@ -1,6 +1,8 @@
-{# Rider ka shared menu: neeche 5 tab ki bar + "More" sheet. CSS: static/css/rider.css (.rnav, .rmore)
-   Flags: rider_earnings_enabled, rider_support_chat_enabled, rider_shift_booking_enabled, rider_hotspots_enabled.
-   Context: nav (kaun sa page), badge_count, support_unread, more_badge (issues + documents warning), dispute_count, doc_warn_n. #}
+{% comment %}
+  Rider ka shared menu: neeche 5 tab ki bar + "More" sheet. CSS: static/css/rider.css (.rnav, .rmore)
+  Flags: rider_earnings_enabled, rider_support_chat_enabled, rider_shift_booking_enabled, rider_hotspots_enabled.
+  Context: nav (kaun sa page), badge_count, support_unread, more_badge (issues + documents warning), dispute_count, doc_warn_n.
+{% endcomment %}
 <nav class="rnav" aria-label="Main">
   <a href="{% url 'rider_home' %}" class="{% if nav == 'orders' %}on{% endif %}"><span class="ic">🛵</span><span class="lb">Orders</span><i class="badge" id="navBadge"{% if not badge_count %} style="display:none"{% endif %}>{{ badge_count|default:0 }}</i></a>
   <a href="{% url 'rider_history' %}" class="{% if nav == 'history' %}on{% endif %}"><span class="ic">🧾</span><span class="lb">History</span></a>

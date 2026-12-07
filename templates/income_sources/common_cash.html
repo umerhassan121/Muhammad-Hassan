@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Common Cash - {{ company_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="mb-0">🏦 Common Cash &mdash; kahan se aya</h2>
+        <a href="{% url 'income_dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Back</a>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-4"><div class="card h-100"><div class="card-body py-2">
+            <small class="text-muted">Main cash (parent ka)</small><div class="fs-5 fw-bold">Rs. {{ main|floatformat:"2g" }}</div></div></div></div>
+        <div class="col-6 col-md-4"><div class="card h-100"><div class="card-body py-2">
+            <small class="text-muted">Root sources ke hissay</small><div class="fs-5 fw-bold">Rs. {{ attributed|floatformat:"2g" }}</div></div></div></div>
+        <div class="col-12 col-md-4"><div class="card h-100 border-primary"><div class="card-body py-2">
+            <small class="text-muted">Common cash (kisi source ka nahi)</small>
+            <div class="fs-5 fw-bold {% if d.common < 0 %}text-danger{% endif %}">Rs. {{ d.common|floatformat:"2g" }}</div></div></div></div>
+    </div>
+
+    {% if not recorded %}
+    <div class="alert alert-warning py-2 small">Purani cash entries ka source-wise record abhi nahi bana: server par ek baar <code>python manage.py backfill_cash_shares</code> chalayen. Tab tak neeche ka hisaab sirf nayi entries ka hai.</div>
+    {% endif %}
+
+    <div class="card mb-3">
+        <div class="card-header fw-bold">Common mein kya kya hai (cash entry ki type ke hisaab se)</div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Type</th><th class="text-end">Entries</th><th class="text-end">Raqam (+ aya / &minus; gaya)</th><th></th></tr></thead>
+                <tbody>
+                {% for g in d.groups %}
+                <tr {% if d.type_filter == g.type %}class="table-active"{% endif %}>
+                    <td>{{ g.label }}</td>
+                    <td class="text-end">{{ g.count }}</td>
+                    <td class="text-end {% if g.total < 0 %}text-danger{% else %}text-success{% endif %}">{{ g.total|floatformat:"2g" }}</td>
+                    <td class="text-end"><a class="btn btn-link btn-sm p-0" href="?type={{ g.type }}#entries">Entries dekhein</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-muted">Koi cash entry Common mein nahi hai.</td></tr>
+                {% endfor %}
+                {% if d.other %}
+                <tr>
+                    <td>Pehle ka / bina entry ka hisaab <small class="text-muted d-block">Opening snapshot, parent&ndash;child lena dena, purani adjustments &mdash; inke peeche koi alag cash entry nahi.</small></td>
+                    <td class="text-end">&ndash;</td>
+                    <td class="text-end {% if d.other < 0 %}text-danger{% else %}text-success{% endif %}">{{ d.other|floatformat:"2g" }}</td>
+                    <td></td>
+                </tr>
+                {% endif %}
+                </tbody>
+                <tfoot><tr class="fw-bold"><td colspan="2">Total Common</td><td class="text-end">{{ d.common|floatformat:"2g" }}</td><td></td></tr></tfoot>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-3" id="entries">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="fw-bold">Common ki entries{% if d.type_filter %} (sirf ek type){% endif %} &mdash; nayi pehle, {{ d.rows_shown }} dikhai gayi</span>
+            {% if d.type_filter %}<a href="?#entries" class="btn btn-sm btn-outline-secondary">Sab types</a>{% endif %}
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead><tr><th>Date</th><th>Type</th><th>Detail</th><th>Tareeqa</th><th class="text-end">Raqam</th></tr></thead>
+                <tbody>
+                {% for r in d.rows %}
+                <tr>
+                    <td class="text-nowrap">{{ r.date|date:"d-m-Y H:i" }}</td>
+                    <td>{{ r.label }}</td>
+                    <td>{{ r.description|truncatechars:90 }}</td>
+                    <td>{{ r.method }}</td>
+                    <td class="text-end {% if r.amount < 0 %}text-danger{% else %}text-success{% endif %}">{{ r.amount|floatformat:"2g" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-muted">Koi entry nahi.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body py-2"><small class="text-muted">Agar yahan koi Sabzi / Grocery ki sale ya purchase nazar aaye to uska product kisi source ki category se jura nahi &mdash; category jor dein taake wo source ke hissay mein jaye.</small></div>
+    </div>
+</div>
+{% endblock %}

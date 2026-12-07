@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Income Sources - {{ company_name }}{% endblock %}
+
+{% block extra_css %}
+{% include "income_sources/_growth_css.html" %}
+<style>
+.isx { --isx-pos:#16a34a; --isx-neg:#dc2626; --isx-warn:#d97706; --isx-info:#0284c7;
+       --isx-pos-bg:rgba(22,163,74,.10); --isx-neg-bg:rgba(220,38,38,.10); --isx-warn-bg:rgba(217,119,6,.12); --isx-info-bg:rgba(2,132,199,.10);
+       font-variant-numeric: tabular-nums; }
+.isx .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.isx .pos { color: var(--isx-pos); } .isx .neg { color: var(--isx-neg); }
+.isx .muted { color: var(--text-muted); }
+
+/* page header */
+.isx-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
+.isx-head h1 { font-size:1.45rem; font-weight:700; letter-spacing:-.01em; margin:0; color:var(--text-primary); }
+.isx-head p { margin:2px 0 0; font-size:.85rem; color:var(--text-muted); }
+.isx-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.isx-actions .btn { display:inline-flex; align-items:center; gap:6px; font-weight:600; font-size:.85rem; border-radius:8px; padding:.45rem .85rem; }
+
+/* toolbar */
+.isx-bar { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px;
+           background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; padding:10px 14px; margin-bottom:16px; }
+.isx-bar form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; margin:0; }
+.isx-bar label { display:block; font-size:.72rem; color:var(--text-muted); margin-bottom:2px; }
+.isx-bar .form-control { font-size:.85rem; border-radius:8px; }
+.isx-seg { display:inline-flex; background:var(--badge-bg, #f0f2f7); border-radius:9px; padding:3px; gap:2px; }
+.isx-seg a { padding:.32rem .75rem; font-size:.8rem; font-weight:600; color:var(--text-secondary); border-radius:7px; text-decoration:none; }
+.isx-seg a:hover { color:var(--text-primary); }
+.isx-seg a.active { background:var(--bg-card); color:var(--primary,#0d6efd); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+
+/* KPI row */
+.isx-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+.isx-kpi { background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; padding:14px 16px; position:relative; overflow:hidden; }
+.isx-kpi::before { content:""; position:absolute; inset-block:0; inset-inline-start:0; width:4px; background:var(--kc, var(--border-color)); }
+.isx-kpi .lbl { font-size:.78rem; color:var(--text-muted); font-weight:600; display:flex; align-items:center; gap:6px; }
+.isx-kpi .val { font-size:1.4rem; font-weight:700; letter-spacing:-.01em; margin-top:4px; color:var(--text-primary); }
+.isx-kpi .val small { font-size:.75rem; font-weight:600; color:var(--text-muted); margin-inline-end:3px; }
+.isx-kpi .sub { font-size:.76rem; color:var(--text-muted); margin-top:2px; }
+.isx-kpi.k-in  { --kc:var(--isx-pos); } .isx-kpi.k-out { --kc:var(--isx-neg); }
+.isx-kpi.k-profit { --kc:var(--primary,#0d6efd); } .isx-kpi.k-profit.loss { --kc:var(--isx-neg); }
+.isx-kpi.k-today { --kc:var(--isx-info); }
+
+/* growth */
+.isx-gr { display:inline-flex; align-items:center; gap:3px; font-size:.78rem; font-weight:700; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+.isx-gr.up { background:var(--isx-pos-bg); color:var(--isx-pos); }
+.isx-gr.down { background:var(--isx-neg-bg); color:var(--isx-neg); }
+.isx-gr.new { background:var(--isx-info-bg); color:var(--isx-info); }
+.isx-gr.flat { background:var(--badge-bg,#eee); color:var(--text-muted); }
+.isx-chg { display:block; font-size:.72rem; font-weight:600; margin-top:2px; }
+.isx-driver { margin-top:5px; font-size:.74rem; color:var(--text-muted); font-weight:500; }
+.isx-driver b { font-weight:700; }
+.isx-kpi .gr { margin-top:6px; }
+
+/* position tiles */
+.isx-sec { font-size:.8rem; font-weight:700; color:var(--text-secondary); margin:0 0 8px; }
+.isx-pos { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-bottom:18px; }
+.isx-tile { background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; display:flex; gap:12px; align-items:flex-start; }
+.isx-tile .ic { flex:0 0 36px; height:36px; border-radius:10px; display:grid; place-items:center; font-size:1.05rem; background:var(--tb); color:var(--tc); }
+.isx-tile .t { font-size:.76rem; color:var(--text-muted); font-weight:600; }
+.isx-tile .v { font-size:1.02rem; font-weight:700; color:var(--text-primary); }
+.isx-tile .n { font-size:.72rem; color:var(--text-muted); line-height:1.35; margin-top:1px; }
+.isx-tile.t-cash { --tb:rgba(13,110,253,.10); --tc:#0d6efd; }
+.isx-tile.t-save { --tb:var(--isx-pos-bg); --tc:var(--isx-pos); }
+.isx-tile.t-baqi { --tb:var(--isx-neg-bg); --tc:var(--isx-neg); }
+.isx-tile.t-dena { --tb:var(--isx-warn-bg); --tc:var(--isx-warn); }
+.isx-tile.t-stock { --tb:var(--isx-info-bg); --tc:var(--isx-info); }
+.isx-tile.t-warn { --tb:var(--isx-warn-bg); --tc:var(--isx-warn); border-color:var(--isx-warn); }
+
+/* panels + tables */
+.isx-panel { background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; margin-bottom:18px; overflow:hidden; }
+.isx-panel-h { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:12px 16px; border-bottom:1px solid var(--border-color); }
+.isx-panel-h h2 { font-size:.95rem; font-weight:700; margin:0; color:var(--text-primary); }
+.isx-panel-h a { font-size:.8rem; text-decoration:none; font-weight:600; }
+.isx-panel-f { padding:10px 16px; border-top:1px solid var(--border-color); font-size:.76rem; color:var(--text-muted); }
+.isx-tbl { width:100%; border-collapse:separate; border-spacing:0; margin:0; }
+.isx-tbl th { background:var(--table-header-bg); color:var(--text-muted); font-size:.74rem; font-weight:700; padding:9px 14px; border-bottom:1px solid var(--border-color); white-space:nowrap; position:sticky; top:0; z-index:1; }
+.isx-tbl td { padding:10px 14px; border-bottom:1px solid var(--border-color); font-size:.88rem; vertical-align:middle; color:var(--text-primary); }
+.isx-tbl tbody tr:last-child td { border-bottom:0; }
+.isx-tbl tbody tr:hover td { background:var(--bg-hover); }
+.isx-tbl .r { text-align:end; }
+.isx-tbl tr.parent td { background:var(--table-header-bg); font-weight:700; }
+.isx-tbl tr.parent:hover td { background:var(--bg-hover); }
+.isx-tbl tr.off td { opacity:.55; }
+.isx-name { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.isx-name a { color:var(--text-primary); text-decoration:none; font-weight:600; }
+.isx-name a:hover { color:var(--primary,#0d6efd); text-decoration:underline; }
+.isx-name .code { font-size:.72rem; color:var(--text-muted); font-weight:500; }
+.isx-name i.tw { color:var(--text-muted); }
+.isx-chip { display:inline-flex; align-items:center; gap:4px; font-size:.68rem; font-weight:700; padding:2px 8px; border-radius:999px; }
+.isx-chip.link { background:var(--isx-info-bg); color:var(--isx-info); }
+.isx-chip.off { background:var(--badge-bg,#eee); color:var(--text-muted); }
+.isx-save { margin-top:5px; display:flex; align-items:center; gap:8px; font-size:.74rem; color:var(--text-muted); font-weight:500; }
+.isx-save .bar { flex:0 0 90px; height:5px; border-radius:99px; background:var(--progress-bg,#e9ecef); overflow:hidden; }
+.isx-save .bar i { display:block; height:100%; background:var(--isx-pos); border-radius:99px; }
+.isx-save b { color:var(--isx-pos); font-weight:700; }
+.isx-rowbtn { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:8px; border:1px solid var(--border-color); color:var(--text-secondary); background:var(--bg-card); text-decoration:none; font-size:.85rem; }
+.isx-rowbtn:hover { color:var(--primary,#0d6efd); border-color:var(--primary,#0d6efd); }
+.isx-day { height:6px; border-radius:99px; background:var(--progress-bg,#e9ecef); overflow:hidden; min-width:90px; }
+.isx-day i { display:block; height:100%; border-radius:99px; }
+.isx-empty { text-align:center; padding:28px 16px !important; color:var(--text-muted); }
+.isx-scroll { max-height:620px; overflow:auto; }
+
+@media (max-width: 991px) { .isx-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width: 575px) { .isx-kpi .val { font-size:1.15rem; } .isx-head h1 { font-size:1.25rem; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid isx">
+
+    <div class="isx-head">
+        <div>
+            <h1>Income Sources</h1>
+            <p>{{ company_name }} &middot; {{ parent_count }} parent, {{ child_count }} child sources</p>
+        </div>
+        <div class="isx-actions">
+            <a href="{% url 'income_daily_entry' %}" class="btn btn-success"><i class="bi bi-calendar-plus"></i> Daily Entry</a>
+            <a href="{% url 'income_reports' %}" class="btn btn-outline-secondary"><i class="bi bi-bar-chart-line"></i> Reports</a>
+            <a href="{% url 'income_reconcile' %}" class="btn btn-outline-secondary"><i class="bi bi-check2-circle"></i> Milan</a>
+            <a href="{% url 'income_source_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Source</a>
+        </div>
+    </div>
+
+    {% include "income_sources/_pending_banner.html" %}
+
+    <div class="isx-bar">
+        <form method="get">
+            <div><label for="isx-from">From</label><input id="isx-from" type="date" name="from" value="{{ start|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+            <div><label for="isx-to">To</label><input id="isx-to" type="date" name="to" value="{{ end|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+            {% if show_inactive %}<input type="hidden" name="inactive" value="1">{% endif %}
+            <button class="btn btn-sm btn-primary" type="submit" style="border-radius:8px;font-weight:600">Apply</button>
+        </form>
+        <div class="isx-seg" role="group" aria-label="Quick range">
+            <a href="?range=today" class="{% if range_key == 'today' %}active{% endif %}">Today</a>
+            <a href="?range=month" class="{% if range_key == 'month' %}active{% endif %}">This Month</a>
+            <a href="?range=30d" class="{% if range_key == '30d' %}active{% endif %}">Last 30 Days</a>
+            <a href="?range=year" class="{% if range_key == 'year' %}active{% endif %}">This Year</a>
+        </div>
+    </div>
+
+    <div class="isx-kpis">
+        <div class="isx-kpi k-in">
+            <div class="lbl"><i class="bi bi-arrow-down-circle"></i> Income</div>
+            <div class="val num"><small>Rs.</small>{{ grand.income|floatformat:"2g" }}</div>
+            <div class="sub">{{ start|date:"d M" }} – {{ end|date:"d M Y" }}</div>
+        </div>
+        <div class="isx-kpi k-out">
+            <div class="lbl"><i class="bi bi-arrow-up-circle"></i> Expense</div>
+            <div class="val num"><small>Rs.</small>{{ grand.expense|floatformat:"2g" }}</div>
+            <div class="sub">Same period</div>
+        </div>
+        <div class="isx-kpi k-profit {% if grand.profit < 0 %}loss{% endif %}">
+            <div class="lbl"><i class="bi bi-graph-up-arrow"></i> Profit</div>
+            <div class="val num {% if grand.profit < 0 %}neg{% endif %}"><small>Rs.</small>{{ grand.profit|floatformat:"2g" }}</div>
+            <div class="sub">{% if grand.profit < 0 %}Loss in this period{% else %}Income minus expense{% endif %}</div>
+            {% with g=grand_growth %}
+            <div class="gr" style="font-size:.78rem;font-weight:600">
+                {% if g.dir == 'up' %}<span class="pos"><i class="bi bi-arrow-up-circle-fill"></i> Pichle period se Rs. {{ g.change|floatformat:"2g" }} zyada{% if g.pct is not None %} (+{{ g.pct|floatformat:"1" }}%){% endif %}</span>
+                {% elif g.dir == 'down' %}<span class="neg"><i class="bi bi-arrow-down-circle-fill"></i> Pichle period se Rs. {{ g.change|floatformat:"2g"|cut:"-" }} kam{% if g.pct is not None %} ({{ g.pct|floatformat:"1" }}%){% endif %}</span>
+                {% elif g.dir == 'new' %}<span style="color:var(--isx-info)"><i class="bi bi-stars"></i> Pichle period mein kuch nahi tha</span>
+                {% else %}<span class="muted"><i class="bi bi-dash-circle-fill"></i> Pichle period ke barabar</span>{% endif %}
+                <div class="sub" style="font-weight:500">Pichla: {{ prev_start|date:"d M" }} – {{ prev_end|date:"d M" }} &middot; profit {{ g.prev|floatformat:"2g" }}</div>
+            </div>
+            {% endwith %}
+        </div>
+        <div class="isx-kpi k-today">
+            <div class="lbl"><i class="bi bi-sun"></i> Today's profit</div>
+            <div class="val num {% if today.profit < 0 %}neg{% else %}pos{% endif %}"><small>Rs.</small>{{ today.profit|floatformat:"2g" }}</div>
+            <div class="sub">{{ today_date|date:"D, d M Y" }}</div>
+        </div>
+    </div>
+
+    <h2 class="isx-sec">Financial position</h2>
+    <div class="isx-pos">
+        <div class="isx-tile t-cash">
+            <span class="ic"><i class="bi bi-cash-stack"></i></span>
+            <div><div class="t">Main Cash (parent ka)</div><div class="v num">Rs. {{ main_cash|floatformat:"2g" }}</div>
+                <div class="n">Sirf parent ka paisa. Shareholder, dividend aur loan isi cash par chalte hain.</div></div>
+        </div>
+        <div class="isx-tile t-cash">
+            <span class="ic"><i class="bi bi-wallet2"></i></span>
+            <div><div class="t">Child cash (sab)</div><div class="v num">Rs. {{ pockets_total|floatformat:"2g" }}</div>
+                <div class="n">Har child ka apna cash aur apna profit.
+                {% if pockets %}<details><summary class="text-primary" style="cursor:pointer">Har child ka cash</summary>
+                    {% for p in pockets %}<div><a href="{% url 'income_source_detail' p.source.pk %}#cashsplit">{{ p.source.name }}</a>: <b class="num {% if p.balance < 0 %}neg{% endif %}">Rs. {{ p.balance|floatformat:"2g" }}</b></div>{% endfor %}
+                </details>{% endif %}</div></div>
+        </div>
+        {% if loan_pairs %}
+        <div class="isx-tile t-cash">
+            <span class="ic"><i class="bi bi-arrow-left-right"></i></span>
+            <div><div class="t">Sources ke beech udhaar</div><div class="v num">Rs. {{ loan_total_due|floatformat:"2g" }}</div>
+                <div class="n">Kul dena = kul wasool (ek hi raqam, income / profit mein shamil nahi).
+                <details><summary class="text-primary" style="cursor:pointer">Kis ne kis ko dena hai</summary>
+                    {% for p in loan_pairs %}<div><a href="{% url 'income_source_detail' p.borrower.pk %}#loans">{{ p.borrower.name }}</a> &rarr; <a href="{% url 'income_source_detail' p.lender.pk %}#loans">{{ p.lender.name }}</a>: <b class="num">Rs. {{ p.amount|floatformat:"2g" }}</b></div>{% endfor %}
+                </details></div></div>
+        </div>
+        {% endif %}
+        <div class="isx-tile t-cash">
+            <span class="ic"><i class="bi bi-bank"></i></span>
+            <div><div class="t">Kul dukaan cash</div><div class="v num">Rs. {{ shop_cash|floatformat:"2g" }}</div>
+                <div class="n">Main Cash + sab child cash (sirf dikhane ke liye).</div></div>
+        </div>
+        <div class="isx-tile t-cash">
+            <span class="ic"><i class="bi bi-diagram-3"></i></span>
+            <div><div class="t">Common cash (kisi source ka nahi)</div><div class="v num">Rs. {{ cash_split.common|floatformat:"2g" }}</div>
+                <div class="n">Opening, kharche, loan wagera. Neeche table mein root source ka main cash hissa aur har child ka apna cash hai; root hissay + Common = main cash. <a href="{% url 'income_common_cash' %}">Common kahan se aya &rarr;</a> &middot; <a href="{% url 'income_forecast' %}">Profit forecast (1 / 2 / 3 saal) &rarr;</a>
+                {% if cash_split.common < 0 %}<br><b class="neg">Common manfi hai: sources ke hissay main cash se zyada nikle. Kisi source ka page khol ke "Yeh hissa kahan se bana" dekhein - koi entry / purchase / sale ka cash main cash mein post nahi hua hoga.</b>{% endif %}{% if not cash_split.recorded %}<br><b class="neg">Purani cash entries ka source-wise record abhi nahi bana: server par ek baar <code>python manage.py backfill_cash_shares</code> chalayen. Tab tak purana hisaab dikh raha hai.</b>{% endif %}</div></div>
+        </div>
+        {% if saving_all %}
+        <div class="isx-tile t-save">
+            <span class="ic"><i class="bi bi-piggy-bank"></i></span>
+            <div><div class="t">Total saving</div><div class="v num">Rs. {{ saving_all|floatformat:"2g" }}</div>
+                <div class="n">Income / expense / profit mein shamil nahi.</div></div>
+        </div>
+        {% endif %}
+        {% if baqi %}
+        <div class="isx-tile t-baqi">
+            <span class="ic"><i class="bi bi-receipt"></i></span>
+            <div><div class="t">Customer baqi (udhaar)</div><div class="v num">Rs. {{ baqi.total|floatformat:"2g" }}</div>
+                <div class="n">{{ baqi.count }} customer{{ baqi.count|pluralize }} &middot; detail source page par.</div></div>
+        </div>
+        {% endif %}
+        {% if dena %}
+        <div class="isx-tile t-dena">
+            <span class="ic"><i class="bi bi-truck"></i></span>
+            <div><div class="t">Supplier udhaar (dena hai)</div><div class="v num">Rs. {{ dena.total|floatformat:"2g" }}</div>
+                <div class="n">{{ dena.count }} supplier{{ dena.count|pluralize }} &middot; detail source page par.</div></div>
+        </div>
+        {% endif %}
+        {% if stock_value is not None %}
+        <div class="isx-tile t-stock">
+            <span class="ic"><i class="bi bi-box-seam"></i></span>
+            <div><div class="t">Unsold stock value</div><div class="v num">Rs. {{ stock_value|floatformat:"2g" }}</div>
+                <div class="n">Abhi ka bacha hua maal. Sirf maloomat ke liye.</div></div>
+        </div>
+        {% endif %}
+        {% if unassigned %}
+        <div class="isx-tile t-warn">
+            <span class="ic"><i class="bi bi-exclamation-triangle"></i></span>
+            <div><div class="t">Kisi source mein nahi</div><div class="v num">Rs. {{ unassigned|floatformat:"2g" }}</div>
+                <div class="n">Products ki category kisi source se juri nahi. Source Edit mein category jodein.</div></div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="isx-panel">
+        <div class="isx-panel-h">
+            <h2>Sources</h2>
+            <a href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if not show_inactive %}&inactive=1{% endif %}">
+                <i class="bi {% if show_inactive %}bi-eye-slash{% else %}bi-eye{% endif %}"></i>
+                {% if show_inactive %}Hide inactive{% else %}Show inactive{% endif %}</a>
+        </div>
+        <div class="isx-scroll table-responsive">
+            <table class="isx-tbl">
+                <thead>
+                    <tr><th>Source</th><th class="r">Income</th><th class="r">Expense</th><th class="r">Profit</th>
+                        <th class="r" title="Root source: main cash mein hissa. Child: us ka apna cash">Cash</th>
+                        <th class="r" title="Profit change vs {{ prev_start|date:'d M' }} – {{ prev_end|date:'d M Y' }}">Growth (pichli muddat se)</th>
+                        <th class="r d-none d-md-table-cell">Own entries profit</th><th class="r" style="width:84px"><span class="visually-hidden">Actions</span></th></tr>
+                </thead>
+                <tbody>
+                {% for r in table %}
+                    <tr class="{% if r.depth == 0 %}parent{% endif %}{% if not r.source.is_active %} off{% endif %}">
+                        <td style="padding-inline-start: {{ r.indent|add:14 }}px;">
+                            <div class="isx-name">
+                                {% if r.depth == 0 %}<i class="bi bi-folder2-open tw"></i>{% else %}<i class="bi bi-arrow-return-right tw"></i>{% endif %}
+                                <a href="{% url 'income_source_detail' r.source.pk %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}">{{ r.source.name }}</a>
+                                <span class="code">{{ r.source.code }}</span>
+                                {% if r.source.is_sales_linked %}<span class="isx-chip link" title="Figures come automatically from Sales / POS"><i class="bi bi-link-45deg"></i>{% if r.source.is_category_linked %}Category{% else %}Sales{% endif %}{% if r.source.uses_purchases %} + Purchase{% endif %}</span>{% endif %}
+                                {% if not r.source.is_active %}<span class="isx-chip off">Inactive</span>{% endif %}
+                            </div>
+                            {% if r.saving or r.target_info %}
+                            <div class="isx-save">
+                                {% if r.saving %}<span><i class="bi bi-piggy-bank"></i> Saving <b class="num">Rs. {{ r.saving|floatformat:"2g" }}</b></span>{% else %}<span><i class="bi bi-bullseye"></i> Saving target</span>{% endif %}
+                                {% if r.target_info %}
+                                    <span class="bar" title="{{ r.target_info.pct }}%"><i style="width:{% if r.target_info.pct > 100 %}100{% else %}{{ r.target_info.pct }}{% endif %}%"></i></span>
+                                    <span class="num">{{ r.target_info.pct }}% of {{ r.target_info.target|floatformat:"0g" }}</span>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            {% if r.driver %}
+                            <div class="isx-driver"><i class="bi bi-signpost-split"></i> Biggest change: <b>{{ r.driver.name }}</b>
+                                <span class="num {% if r.driver.change < 0 %}neg{% else %}pos{% endif %}">{% if r.driver.change > 0 %}+{% endif %}{{ r.driver.change|floatformat:"2g" }}</span></div>
+                            {% endif %}
+                        </td>
+                        <td class="r num">{{ r.income|floatformat:"2g" }}</td>
+                        <td class="r num">{{ r.expense|floatformat:"2g" }}</td>
+                        <td class="r num {% if r.profit < 0 %}neg{% else %}pos{% endif %}">{{ r.profit|floatformat:"2g" }}</td>
+                        {% if r.is_child %}<td class="r num {% if r.pocket < 0 %}neg{% endif %}">{{ r.pocket|floatformat:"2g" }}<div class="muted" style="font-size:.75rem">child ka cash</div></td>
+                        {% else %}<td class="r num {% if r.cash_own < 0 %}neg{% endif %}">{{ r.cash_own|floatformat:"2g" }}{% if r.has_children %}<div class="muted" style="font-size:.75rem">main cash hissa</div>{% endif %}</td>{% endif %}
+                        <td class="r num">
+                            {% include "income_sources/_growth.html" with g=r.growth %}
+                        </td>
+                        <td class="r num d-none d-md-table-cell">{% if r.has_children %}{{ r.own_profit|floatformat:"2g" }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                        <td class="r text-nowrap">
+                            <a class="isx-rowbtn" title="Add child source" aria-label="Add child source" href="{% url 'income_source_create' %}?parent={{ r.source.pk }}"><i class="bi bi-node-plus"></i></a>
+                            <a class="isx-rowbtn" title="Edit" aria-label="Edit source" href="{% url 'income_source_edit' r.source.pk %}"><i class="bi bi-pencil"></i></a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8" class="isx-empty">
+                        <i class="bi bi-diagram-3" style="font-size:1.6rem;display:block;margin-bottom:6px"></i>
+                        No sources yet. <a href="{% url 'income_source_create' %}">Add your first parent source</a>, then add child sources under it.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="isx-panel-f"><div class="gx-legend mb-1"><b style="color:#16a34a">Barha</b> = profit pehle se zyada &middot; <b style="color:#dc2626">Kam hua</b> = pehle se kam &middot; <b style="color:#0284c7">Naya</b> = pehli muddat mein kuch nahi tha. Neeche ki do patliyan: <b>halki = pehle</b>, <b>gehri = ab</b>.</div>A parent's figures include all of its children. "Own entries profit" is what was entered directly on the parent itself.
+            Growth compares profit with the previous {{ prev_start|date:"d M" }} – {{ prev_end|date:"d M Y" }} (same number of days); a parent's growth is its own entries plus all its children.</div>
+    </div>
+
+    <div class="isx-panel">
+        <div class="isx-panel-h"><h2>Day by day</h2><span class="small muted">All sources &middot; growth is vs the previous day</span></div>
+        <div class="isx-scroll table-responsive">
+            <table class="isx-tbl">
+                <thead><tr><th>Date</th><th class="r">Income</th><th class="r">Expense</th><th class="r">Profit</th><th class="r" title="Profit change vs the previous day">Growth (pichle din se)</th><th class="d-none d-sm-table-cell" style="width:20%"></th></tr></thead>
+                <tbody>
+                {% for d in daily %}
+                    <tr>
+                        <td><a href="{% url 'income_daily_entry' %}?date={{ d.date|date:'Y-m-d' }}" style="text-decoration:none;font-weight:600">{{ d.date|date:"D, d M Y" }}</a></td>
+                        <td class="r num">{{ d.income|floatformat:"2g" }}</td>
+                        <td class="r num">{{ d.expense|floatformat:"2g" }}</td>
+                        <td class="r num {% if d.profit < 0 %}neg{% else %}pos{% endif %}">{{ d.profit|floatformat:"2g" }}</td>
+                        <td class="r num">
+                            {% include "income_sources/_growth.html" with g=d.growth %}
+                        </td>
+                        <td class="d-none d-sm-table-cell"><div class="isx-day"><i style="width:{{ d.bar }}%;background:{% if d.profit < 0 %}var(--isx-neg){% else %}var(--isx-pos){% endif %}"></i></div></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="isx-empty">No entries in this period. Use <a href="{% url 'income_daily_entry' %}">Daily Entry</a> to add one.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% include 'income_sources/_assistant.html' %}
+{% endblock %}

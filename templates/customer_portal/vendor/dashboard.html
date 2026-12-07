@@ -103,7 +103,7 @@
 
     <div class="vd-head">
         <div>
-            <h3><i class="bi bi-shop-window"></i> {{ profile.business_name }}</h3>
+            <h3><i class="bi bi-shop-window"></i> {{ profile.business_name }}{% if profile.location_verified %}{% include 'customer_portal/_verified_tick.html' %}{% endif %}</h3>
             <p>{% if profile.parent_id %}<b style="color:#c2410c;">Branch: {{ profile.branch_name }}</b> &middot; {% endif %}{{ profile.vendor.vendor_code }}{% if profile.city %} &middot; {{ profile.city }}{% endif %}</p>
             {% if switch_stores|length > 1 %}
             <form method="post" action="{% url 'vendor_switch_store' %}" style="margin-top:6px;">{% csrf_token %}
@@ -114,6 +114,11 @@
             {% endif %}
         </div>
     </div>
+
+    {% if profile.is_approved and not profile.location_verified %}{% url 'vendor_location_verify' as vlv2_url %}{% if vlv2_url %}
+    <a href="{{ vlv2_url }}" style="display:block;text-decoration:none;margin-top:12px;padding:11px 15px;border-radius:12px;font-weight:600;background:#e0f2fe;color:#075985;">
+        <i class="bi bi-geo-alt"></i> Verify your store location to get a blue tick {% include 'customer_portal/_verified_tick.html' %} Nazdeek ke customers ko aap ka store pehle dikhega. <u>Verify now &rarr;</u>
+    </a>{% endif %}{% endif %}
 
     {% for level, text in doc_warnings %}
     <a href="{% url 'vendor_documents' %}" style="display:block;text-decoration:none;margin-top:12px;padding:11px 15px;border-radius:12px;font-weight:600;{% if level == 'danger' %}background:#fee2e2;color:#b91c1c;{% else %}background:#fff3cd;color:#664d03;{% endif %}">📄 {{ text }}</a>
@@ -142,7 +147,12 @@
 
     <div class="vd-quick">
         <a href="{% url 'vendor_orders' %}"><i class="bi bi-bag-check"></i> Orders</a>
+        {# B se (Step 7): URL names Step 6 se pehle maujood na hon to link chupa rehta hai #}
+        {% url 'vendor_rider_cash' as vrc_url %}{% if vrc_url %}<a href="{{ vrc_url }}"><i class="bi bi-cash-coin"></i> Rider se cash{% if rider_cash_pending %} <span class="vd-badge" style="background:#dc3545;color:#fff;">{{ rider_cash_pending }}</span>{% endif %}</a>{% endif %}
         {% if vendor_role != 'orders' %}
+            {% url 'vendor_analytics' as van_url %}{% if van_url %}<a href="{{ van_url }}"><i class="bi bi-graph-up-arrow"></i> Analytics</a>{% endif %}
+            {% if profile.is_approved %}{% url 'vendor_quick_update' as vqu_url %}{% if vqu_url %}<a href="{{ vqu_url }}"><i class="bi bi-lightning-charge"></i> Quick Update</a>{% endif %}{% endif %}
+            {% if profile.is_approved %}{% url 'vendor_location_verify' as vlv_url %}{% if vlv_url %}<a href="{{ vlv_url }}"><i class="bi bi-geo-alt"></i> {% if profile.location_verified %}Update Location{% else %}Verify Location{% endif %}</a>{% endif %}{% endif %}
             {% if profile.is_approved %}<a href="{% url 'vendor_product_add' %}"><i class="bi bi-plus-circle"></i> Add product</a>{% endif %}
             <a href="{% url 'vendor_reports' %}"><i class="bi bi-graph-up"></i> Reports</a>
             {% if profile.is_approved and SHOP.shop_sponsored_enabled %}<a href="{% url 'vendor_promote' %}"><i class="bi bi-megaphone"></i> Promote</a>{% endif %}
@@ -291,5 +301,6 @@
         </table>
         </div>
     </div>
+    {% url 'delete_account_vendor' as da_url %}{% if da_url %}{% include 'customer_portal/_delete_account_box.html' with delete_action=da_url %}{% endif %}
 </div>
 {% endblock %}

@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load humanize %}
+{% load l10n %}
 
 {% block title %}Order #{{ order.order_no }}{% endblock %}
 {% block page_title %}📝 Order #{{ order.order_no }}{% endblock %}
@@ -127,6 +128,7 @@
     <h6><i class="bi bi-signpost-split"></i> Order Progress</h6>
     {% if order.status == 'cancelled' %}
         <div class="so-cancelled"><i class="bi bi-x-octagon-fill"></i> Yeh order cancel ho chuka hai.</div>
+        {% if order.reject_reason %}<div class="so-hint">Wajah: {{ order.reject_reason }}</div>{% endif %}
     {% else %}
     <div class="so-steps">
         {% for st in steps %}
@@ -143,24 +145,35 @@
 <div class="so-card no-print">
     <h6><i class="bi bi-lightning-charge-fill"></i> Actions</h6>
     <div class="so-actions">
-        {% if order.status == 'pending' %}
-        <a href="{% url 'sale_order_quick_status' order.pk 'confirmed' %}?next={{ request.path }}" class="so-btn primary"><i class="bi bi-check-circle-fill"></i> Confirm Order</a>
+        {% if order.status == 'pending' and order.order_source == 'wholesale_portal' %}
+        <form method="post" action="{% url 'sale_order_approve' order.pk %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="so-btn primary"><i class="bi bi-check-circle-fill"></i> Approve</button>
+        </form>
+        <form method="post" action="{% url 'sale_order_reject' order.pk %}" style="display:inline-flex; gap:6px; align-items:center;"
+              onsubmit="return confirm('Kya aap yeh order reject karna chahte hain?');">
+            {% csrf_token %}
+            <input type="text" name="reason" required maxlength="200" placeholder="Reject ki wajah" style="border:2px solid #e0e3eb; border-radius:8px; padding:7px 10px; font-size:0.85rem;">
+            <button type="submit" class="so-btn danger"><i class="bi bi-x-octagon-fill"></i> Reject</button>
+        </form>
+        {% elif order.status == 'pending' %}
+        <form method="post" action="{% url 'sale_order_quick_status' order.pk 'confirmed' %}?next={{ request.path }}" style="display:inline;margin:0">{% csrf_token %}<button type="submit" class="so-btn primary"><i class="bi bi-check-circle-fill"></i> Confirm Order</button></form>
         {% endif %}
         {% if order.status == 'confirmed' %}
-        <a href="{% url 'sale_order_quick_status' order.pk 'processing' %}?next={{ request.path }}" class="so-btn indigo"><i class="bi bi-arrow-repeat"></i> Start Processing</a>
+        <form method="post" action="{% url 'sale_order_quick_status' order.pk 'processing' %}?next={{ request.path }}" style="display:inline;margin:0">{% csrf_token %}<button type="submit" class="so-btn indigo"><i class="bi bi-arrow-repeat"></i> Start Processing</button></form>
         {% endif %}
         {% if order.status == 'processing' %}
-        <a href="{% url 'sale_order_quick_status' order.pk 'ready' %}?next={{ request.path }}" class="so-btn amber"><i class="bi bi-box-seam"></i> Mark Ready to Ship</a>
+        <form method="post" action="{% url 'sale_order_quick_status' order.pk 'ready' %}?next={{ request.path }}" style="display:inline;margin:0">{% csrf_token %}<button type="submit" class="so-btn amber"><i class="bi bi-box-seam"></i> Mark Ready to Ship</button></form>
         {% endif %}
 
-        {% if order.status == 'confirmed' or order.status == 'processing' or order.status == 'ready' or order.status == 'partially_delivered' %}
-        <a href="{% url 'sale_order_create_challan' order.pk %}" class="so-btn primary"><i class="bi bi-truck"></i> Create Delivery Challan</a>
+        {% if challan_rows %}
+        <a href="#challan-form" class="so-btn primary"><i class="bi bi-truck"></i> Challan banao</a>
         {% endif %}
 
         {% if order.converted_to_sale %}
         <a href="{% url 'sale_detail' order.converted_to_sale.pk %}" class="so-btn indigo"><i class="bi bi-receipt-cutoff"></i> View Invoice</a>
         {% elif order.status == 'delivered' or order.status == 'partially_delivered' or order.status == 'ready' %}
-        <a href="{% url 'sale_order_convert_invoice' order.pk %}" class="so-btn indigo"><i class="bi bi-receipt"></i> Convert to Invoice</a>
+        <form method="post" action="{% url 'sale_order_convert_invoice' order.pk %}" style="display:inline;margin:0">{% csrf_token %}<button type="submit" class="so-btn indigo"><i class="bi bi-receipt"></i> {% if uninvoiced_challans %}Invoice banao (bheji hui qty, {{ uninvoiced_challans }} challan){% else %}Convert to Invoice{% endif %}</button></form>
         {% endif %}
 
         {% if order.status == 'pending' or order.status == 'confirmed' %}
@@ -170,8 +183,8 @@
         <a href="{% url 'sale_order_list' %}" class="so-btn light"><i class="bi bi-arrow-left"></i> Back</a>
 
         {% if order.status != 'cancelled' and order.status != 'invoiced' %}
-        <a href="{% url 'sale_order_quick_status' order.pk 'cancelled' %}?next={{ request.path }}" class="so-btn danger"
-           onclick="return confirm('Kya aap yeh order cancel karna chahte hain?');"><i class="bi bi-x-circle"></i> Cancel Order</a>
+        <form method="post" action="{% url 'sale_order_quick_status' order.pk 'cancelled' %}?next={{ request.path }}" style="display:inline;margin:0">{% csrf_token %}<button type="submit" class="so-btn danger"
+           onclick="return confirm('Kya aap yeh order cancel karna chahte hain?');"><i class="bi bi-x-circle"></i> Cancel Order</button></form>
         {% endif %}
     </div>
     {% if order.status == 'pending' %}
@@ -197,6 +210,8 @@
         <div class="so-line"><span class="k">Warehouse</span><span class="v">{{ order.warehouse.name }}</span></div>
         <div class="so-line"><span class="k">PO Number</span><span class="v">{{ order.customer_po_number|default:'N/A' }}</span></div>
         <div class="so-line"><span class="k">Delivery Date</span><span class="v">{{ order.delivery_date|date:"d M, Y"|default:'Not Set' }}</span></div>
+        <div class="so-line"><span class="k">Source</span><span class="v">{{ order.get_order_source_display }}</span></div>
+        {% if order.approved_by %}<div class="so-line"><span class="k">Approved By</span><span class="v">{{ order.approved_by.username }} ({{ order.approved_at|date:"d M, h:i A" }})</span></div>{% endif %}
         <div class="so-line"><span class="k">Created By</span><span class="v">{{ order.created_by.username|default:'Admin' }}</span></div>
     </div>
 </div>
@@ -273,20 +288,96 @@
     </div>
 </div>
 
+<!-- ============ CHALLAN FORM (Step 6: apni gari se delivery) ============ -->
+{% if challan_rows %}
+<div class="so-card" id="challan-form">
+    <h6><i class="bi bi-truck"></i> Challan banao (apni gari se)</h6>
+    <form method="post" action="{% url 'sale_order_create_challan' order.pk %}">
+        {% csrf_token %}
+        <div class="so-table-wrap">
+            <table class="items-table" style="min-width:480px;">
+                <thead>
+                    <tr><th>Product</th><th class="text-right">Order Qty</th><th class="text-right">Pehle bheja</th><th class="text-right">Baqi</th><th class="text-right" style="width:140px;">Is challan mein</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in challan_rows %}
+                    <tr>
+                        <td>{{ r.name }}</td>
+                        <td class="text-right">{{ r.ordered|floatformat:"-3" }}</td>
+                        <td class="text-right">{{ r.delivered|floatformat:"-3" }}</td>
+                        <td class="text-right"><b>{{ r.pending|floatformat:"-3" }}</b></td>
+                        <td class="text-right"><input type="number" name="qty_{{ r.product_id }}" value="{{ r.pending|unlocalize }}"
+                            min="0" max="{{ r.pending|unlocalize }}" step="any" class="form-control form-control-sm text-right" style="min-width:100px;"></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:14px;">
+            <div style="min-width:240px;flex:1;">
+                <label class="small fw-bold" for="challan-vehicle">Gari</label>
+                <select name="vehicle" id="challan-vehicle" class="form-select form-select-sm">
+                    <option value="">-- gari chunein --</option>
+                    {% for v in vehicles %}
+                    <option value="{{ v.pk }}">{{ v.name }} - {{ v.vehicle_no }}{% if v.driver_name %} ({{ v.driver_name }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+                {% if not vehicles %}<div class="small text-muted mt-1">Koi gari nahi. Admin mein "Vehicles" mein gari jodein.</div>{% endif %}
+            </div>
+            <div style="min-width:240px;flex:2;">
+                <label class="small fw-bold" for="challan-notes">Remarks (optional)</label>
+                <input type="text" name="notes" id="challan-notes" maxlength="500" class="form-control form-control-sm">
+            </div>
+            <label class="small" style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                <input type="checkbox" name="dispatch_now" value="1"> Abhi dispatch karo (customer ko khabar jaye)
+            </label>
+            <button type="submit" class="so-btn primary"><i class="bi bi-truck"></i> Challan banao</button>
+        </div>
+        <div class="so-hint" style="margin-top:8px;">Qty kam likh sakte hain (partial delivery), baqi se zyada nahi. Jo qty nahi bhejni wahan 0 likhein.</div>
+    </form>
+</div>
+{% endif %}
+
+<!-- ============ INVOICES (Step 7: partial invoices) ============ -->
+{% if invoices %}
+<div class="so-card">
+    <h6><i class="bi bi-receipt-cutoff"></i> Invoices (bheji hui qty ke)</h6>
+    <div class="so-table-wrap">
+        <table class="items-table" style="min-width:420px;">
+            <thead><tr><th>Bill No</th><th>Date</th><th class="text-right">Total</th><th class="text-right">Paid</th><th class="text-right">Baqi</th></tr></thead>
+            <tbody>
+                {% for inv in invoices %}
+                <tr>
+                    <td><a href="{% url 'sale_detail' inv.pk %}" style="font-weight:800;text-decoration:none;color:#4f46e5;">{{ inv.bill_no }}</a></td>
+                    <td>{{ inv.sale_date|date:"d M, Y" }}</td>
+                    <td class="text-right">{{ inv.total_amount|floatformat:2|intcomma }}</td>
+                    <td class="text-right">{{ inv.paid|floatformat:2|intcomma }}</td>
+                    <td class="text-right">{{ inv.outstanding_balance|floatformat:2|intcomma }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
 <!-- ============ CHALLANS ============ -->
 {% if challans %}
 <div class="so-card">
     <h6><i class="bi bi-truck"></i> Delivery Challans</h6>
     <div class="so-table-wrap">
-        <table class="items-table" style="min-width:480px;">
+        <table class="items-table" style="min-width:640px;">
             <thead>
-                <tr><th>Challan No</th><th>Date</th><th>Items</th><th class="text-right">Total Qty</th><th class="text-right no-print">View</th></tr>
+                <tr><th>Challan No</th><th>Date</th><th>Gari</th><th>Status</th><th>Invoice</th><th>Items</th><th class="text-right">Total Qty</th><th class="text-right no-print">View</th></tr>
             </thead>
             <tbody>
                 {% for challan in challans %}
                 <tr>
                     <td><a href="{% url 'challan_detail' challan.pk %}" style="font-weight:800;text-decoration:none;color:#4f46e5;">{{ challan.challan_no }}</a></td>
                     <td>{{ challan.challan_date|date:"d M, Y" }}</td>
+                    <td>{{ challan.vehicle_no|default:"-" }}</td>
+                    <td>{% if challan.received_at %}Received{% elif challan.dispatched_at %}Dispatched{% else %}Tayyar{% endif %}</td>
+                    <td>{% if challan.converted_to_sale %}Ho gaya{% else %}-{% endif %}</td>
                     <td>{{ challan.total_items }}</td>
                     <td class="text-right">{{ challan.total_qty|floatformat:2 }}</td>
                     <td class="text-right no-print"><a href="{% url 'challan_detail' challan.pk %}" class="so-btn light" style="padding:6px 12px;"><i class="bi bi-eye"></i></a></td>

@@ -251,52 +251,83 @@ class CashBalance(models.Model):
     
     @classmethod
     def update_balance(cls, amount, transaction_type, user=None, description="", 
-                      reference_no="", payment_method='cash', related_obj=None):
-        """Update cash balance with debit/credit transaction record"""
+                      reference_no="", payment_method='cash', related_obj=None,
+                      shares=None, origin=''):
+        """Update cash balance with debit/credit transaction record.
+        shares = {income_source_id: part of `amount`} + origin tag.
+        Routing (child cash plan, Step 2): jo hissa CHILD source (jis ka parent ho) ka hai wo us child ke apne
+        pocket (SourceCash) mein jata / nikalta hai; baqi hissa (root source, Common, bina source) Main Cash mein.
+        Main CashBalance sirf 'baqi hissa' se badalta hai, aur 'Insufficient cash' check bhi sirf usi par hai.
+        Root sources ke hissay CashSourceShare mein likhe jate hain (child ke nahi). Sab ek transaction mein:
+        pocket mein paisa kam ho to ValidationError aur Main Cash bhi wapas. Return: Main Cash ka naya balance."""
         from django.db import transaction as db_transaction
         
         with db_transaction.atomic():
             balance_obj, _ = cls.objects.get_or_create(id=1)
-            
-            old_balance = balance_obj.balance
-            
-            if transaction_type in ['deposit', 'sale', 'opening']:
-                balance_obj.balance += amount
-                debit = amount
-                credit = 0
-            elif transaction_type in ['withdraw', 'purchase', 'expense']:
-                if balance_obj.balance < amount:
-                    raise ValidationError(f"Insufficient cash balance! Available: Rs. {balance_obj.balance:,.2f}")
-                balance_obj.balance -= amount
-                debit = 0
-                credit = amount
-            else:
+            is_inflow = transaction_type in ['deposit', 'sale', 'opening']
+            if not is_inflow and transaction_type not in ['withdraw', 'purchase', 'expense']:
                 raise ValidationError(f"Invalid transaction type: {transaction_type}")
-            
-            balance_obj.updated_by = user
-            balance_obj.save()
-            
-            # ✅ Create transaction with debit/credit/balance
-            cash_trans = CashTransaction.objects.create(
-                amount=amount,
-                transaction_type=transaction_type,
-                payment_method=payment_method,
-                description=description,
-                reference_no=reference_no,
-                debit=debit,
-                credit=credit,
-                balance=balance_obj.balance,
-                created_by=user
-            )
-            
-            # Link related objects
-            if related_obj:
-                if transaction_type == 'sale' and isinstance(related_obj, Sale):
-                    cash_trans.sale = related_obj
-                elif transaction_type == 'purchase' and isinstance(related_obj, Purchase):
-                    cash_trans.purchase = related_obj
-                cash_trans.save(update_fields=['sale', 'purchase'])
-            
+
+            # --- routing: child ka hissa pocket ke liye alag
+            main_part, child_parts, root_shares = amount, {}, shares
+            if shares:
+                from app.utils.cash_source import split_shares
+                from app.utils.source_cash import children_among
+                kids = children_among(list(shares.keys()))
+                if kids:
+                    main_part, child_parts = split_shares(amount, shares, kids)
+                    root_shares = {k: v for k, v in shares.items() if k not in kids}
+
+            cash_trans = None
+            if main_part > 0 or not child_parts:      # amount 0 par bhi pehle jaisa row banta tha
+                if is_inflow:
+                    balance_obj.balance += main_part
+                    debit, credit = main_part, 0
+                else:
+                    if balance_obj.balance < main_part:
+                        raise ValidationError(f"Insufficient cash balance! Available: Rs. {balance_obj.balance:,.2f}")
+                    balance_obj.balance -= main_part
+                    debit, credit = 0, main_part
+                balance_obj.updated_by = user
+                balance_obj.save()
+
+                # ✅ Create transaction with debit/credit/balance (sirf main hissa)
+                cash_trans = CashTransaction.objects.create(
+                    amount=main_part,
+                    transaction_type=transaction_type,
+                    payment_method=payment_method,
+                    description=description,
+                    reference_no=reference_no,
+                    debit=debit,
+                    credit=credit,
+                    balance=balance_obj.balance,
+                    created_by=user
+                )
+                
+                # Link related objects
+                if related_obj:
+                    if transaction_type == 'sale' and isinstance(related_obj, Sale):
+                        cash_trans.sale = related_obj
+                    elif transaction_type == 'purchase' and isinstance(related_obj, Purchase):
+                        cash_trans.purchase = related_obj
+                    cash_trans.save(update_fields=['sale', 'purchase'])
+                
+                if root_shares:
+                    from app.utils.cash_source import write_shares
+                    write_shares(cash_trans, transaction_type, root_shares, origin or transaction_type)
+
+            # --- child pockets (fail ho to upar ka sab bhi wapas)
+            if child_parts:
+                from app.utils import source_cash
+                pocket_origin = origin or ('sales' if transaction_type == 'sale' else
+                                           'purchase' if transaction_type == 'purchase' else 'adjust')
+                sale_obj = related_obj if isinstance(related_obj, Sale) else None
+                purchase_obj = related_obj if isinstance(related_obj, Purchase) else None
+                for sid, part in child_parts.items():
+                    source_cash.post(sid, part, to_cash=is_inflow, user=user, text=description,
+                                     origin=pocket_origin, sale=sale_obj, purchase=purchase_obj,
+                                     cash_txn=cash_trans)
+
             return balance_obj.balance
 
 

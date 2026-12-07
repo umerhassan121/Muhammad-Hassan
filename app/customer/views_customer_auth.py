@@ -153,7 +153,7 @@ def auto_place_order(request, customer):
             delivery_type = request.session.get('delivery_type', 'standard')
             cart_data = calculate_cart_data(cart, customer=customer, delivery_type=delivery_type)
             scheduled_for = store_orders.session_schedule(request.session)
-            store_error = store_orders.validate_cart_for_order(cart, cart_data['subtotal'], scheduled_for, delivery_type)
+            store_error = store_orders.validate_cart_for_order(cart, cart_data['subtotal'], scheduled_for)
             if store_error:
                 return None, store_error
             delivery_charges = cart_data['delivery_charges']
@@ -168,6 +168,7 @@ def auto_place_order(request, customer):
                 return None, summary['coupon_error'] + ' Coupon removed. Please check the total again.'
             delivery_charges = summary['delivery']
 
+            from . import substitution
             # Step 6: Create order
             order = SaleOrder.objects.create(
                 **{**store_orders.store_order_fields(cart, cart_data, payment_method),
@@ -178,12 +179,12 @@ def auto_place_order(request, customer):
                 status='pending',
                 scheduled_for=scheduled_for,
                 notes=(f"🌐 WEB ORDER (OTP Verified) | Payment: {payment_method} | "
-                       f"Delivery: {delivery_type} Rs. {delivery_charges}"),
+                       f"Delivery: {delivery_type} Rs. {delivery_charges}"
+                       + substitution.note_line(request.session, cart)),
                 **offers.order_fields(summary),
                 advance_payment=Decimal('0.00'),
                 created_by=customer.portal_profile.user,
             )
-            store_orders.mark_customer_pickup(order, delivery_type, customer.portal_profile.user)   # Pickup: rider dispatch mein nahi jata
             
             # Step 7: Add items
             total_amount = Decimal('0.00')
@@ -218,6 +219,8 @@ def auto_place_order(request, customer):
                     'total': float(item_total),
                 })
             
+            from . import tax as _tax
+            _tax.stamp_order(order)
             # Step 7b: Coupon ka istemal likho, wallet se paisa kato
             offers.finalize(order, summary, customer, request.session)
             from .sponsored import record_order        # sponsored click ke baad ka order
@@ -241,6 +244,11 @@ def auto_place_order(request, customer):
 
             # Step 9b: Store (vendor) ko naye order ki khabar
             store_orders.notify_vendor_new_order(order)
+            try:                                   # B: shop traffic analytics
+                from .shop_traffic import log_order
+                log_order(request, order)
+            except Exception:
+                logger.exception('shop_traffic order')
             
             # Step 10: Notify admin
             try:

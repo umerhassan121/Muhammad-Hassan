@@ -1,0 +1,99 @@
+<!doctype html>
+{% load humanize %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Challan {{ challan.challan_no }}</title>
+<style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 12px; margin: 0; background: #f3f4f6; }
+    .sheet { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 12mm; }
+    .bar { max-width: 210mm; margin: 10px auto; display: flex; gap: 8px; }
+    .bar button, .bar a { padding: 8px 16px; border: 1px solid #999; border-radius: 6px; background: #fff; cursor: pointer; text-decoration: none; color: #111; font-size: 13px; }
+    .head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 10px; }
+    .head h1 { margin: 0; font-size: 20px; }
+    .head .sub { margin-top: 2px; color: #444; }
+    .head h2 { margin: 8px 0 0; font-size: 16px; letter-spacing: 2px; }
+    table { width: 100%; border-collapse: collapse; }
+    .info td { border: 1px solid #999; padding: 6px 8px; vertical-align: top; }
+    .info td.k { width: 17%; background: #f1f1f1; font-weight: bold; }
+    .items { margin-top: 14px; }
+    .items th, .items td { border: 1px solid #555; padding: 6px 8px; }
+    .items th { background: #222; color: #fff; font-size: 11px; text-align: left; }
+    .items td.n, .items th.n { text-align: right; }
+    .items tfoot td { font-weight: bold; background: #eee; }
+    .notes { margin-top: 12px; }
+    .sign { margin-top: 60px; display: flex; gap: 40px; }
+    .sign > div { flex: 1; }
+    .sign .line { border-top: 1px solid #111; margin-top: 46px; padding-top: 4px; }
+    .foot { margin-top: 22px; font-size: 10px; color: #555; text-align: center; }
+    @media print { body { background: #fff; } .bar { display: none; } .sheet { width: auto; min-height: 0; margin: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar">
+    <button type="button" onclick="window.print()">Print</button>
+    <a href="{% url 'challan_detail' challan.pk %}">Wapas</a>
+</div>
+<div class="sheet">
+    <div class="head">
+        <h1>{{ company.name|default:"Delivery Challan" }}</h1>
+        {% if company.address or company.contact_number %}
+        <div class="sub">{{ company.address|default:"" }}{% if company.address and company.contact_number %} | {% endif %}{% if company.contact_number %}Ph: {{ company.contact_number }}{% endif %}</div>
+        {% endif %}
+        <h2>DELIVERY CHALLAN</h2>
+    </div>
+
+    <table class="info">
+        <tr>
+            <td class="k">Challan No</td><td>{{ challan.challan_no }}</td>
+            <td class="k">Date</td><td>{{ challan.challan_date|date:"d-m-Y h:i A" }}</td>
+        </tr>
+        <tr>
+            <td class="k">Customer</td><td>{{ challan.customer.name }}{% if challan.customer.shop_name %}<br>{{ challan.customer.shop_name }}{% endif %}</td>
+            <td class="k">Order Ref</td><td>{{ challan.order.order_no|default:"-" }}</td>
+        </tr>
+        <tr>
+            <td class="k">Deliver To</td><td>{{ challan.order.delivery_address|default:challan.customer.address|default:"-" }}{% if challan.customer.contact_number %}<br>Ph: {{ challan.customer.contact_number }}{% endif %}</td>
+            <td class="k">Warehouse</td><td>{{ challan.warehouse.name|default:"-" }}</td>
+        </tr>
+        <tr>
+            <td class="k">Gari No</td><td><b>{{ challan.vehicle_no|default:"-" }}</b>{% if challan.vehicle %}<br>{{ challan.vehicle.name }}{% endif %}</td>
+            <td class="k">Driver</td><td>{{ challan.driver_name|default:"-" }}{% if challan.driver_contact %}<br>Ph: {{ challan.driver_contact }}{% endif %}</td>
+        </tr>
+    </table>
+
+    <table class="items">
+        <thead>
+            <tr><th style="width:30px;">#</th><th>Product</th><th>Unit</th><th class="n">Order Qty</th><th class="n">Is challan mein</th><th class="n">Baqi</th></tr>
+        </thead>
+        <tbody>
+            {% for i in items %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ i.product.name }}</td>
+                <td>{{ i.unit|default:"-" }}</td>
+                <td class="n">{{ i.order_qty|floatformat:"-3" }}</td>
+                <td class="n"><b>{{ i.qty|floatformat:"-3" }}</b></td>
+                <td class="n">{{ i.pending_qty|floatformat:"-3" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr><td colspan="4">Total ({{ items|length }} items)</td><td class="n">{{ total_qty|floatformat:"-3" }}</td><td></td></tr>
+        </tfoot>
+    </table>
+
+    {% if challan.notes %}<div class="notes"><b>Remarks:</b> {{ challan.notes }}</div>{% endif %}
+
+    <div class="sign">
+        <div><div class="line">Receiver ka naam aur dastkhat</div></div>
+        <div><div class="line">Receiver ka phone / tareekh</div></div>
+        <div><div class="line">Dispatched by ({{ challan.created_by.username|default:"-" }})</div></div>
+    </div>
+    <div class="foot">Maal wasool karte waqt qty check kar lein. Computer generated challan.</div>
+</div>
+</body>
+</html>

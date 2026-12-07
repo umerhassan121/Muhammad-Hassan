@@ -1,0 +1,65 @@
+{% extends 'customer_portal/wholesale/base_wh.html' %}
+{% load humanize %}
+{% block title %}Mera Khata{% endblock %}
+{% block content %}
+<h4 class="mb-3"><i class="bi bi-journal-text"></i> Mera Khata</h4>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="wh-card"><div class="small text-muted">Kul outstanding</div><div class="fs-5 fw-bold">Rs {{ outstanding|floatformat:2|intcomma }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="wh-card"><div class="small text-muted">Credit limit</div><div class="fs-5 fw-bold">{% if credit_limit %}Rs {{ credit_limit|floatformat:2|intcomma }}{% else %}Koi hadd nahi{% endif %}</div></div></div>
+    <div class="col-6 col-md-3"><div class="wh-card"><div class="small text-muted">Bachi hui limit</div><div class="fs-5 fw-bold">{% if credit_available is None %}-{% else %}Rs {{ credit_available|floatformat:2|intcomma }}{% endif %}</div>{% if credit_limit %}<div class="small text-muted">Orders samet use: Rs {{ credit_used|floatformat:2|intcomma }}</div>{% endif %}</div></div>
+    <div class="col-6 col-md-3"><div class="wh-card"><div class="small text-muted">Overdue</div><div class="fs-5 fw-bold {% if overdue_total %}text-danger{% endif %}">Rs {{ overdue_total|floatformat:2|intcomma }}</div></div></div>
+</div>
+
+<div class="wh-card mb-3">
+    <h6 class="mb-2">Statement (print / PDF)</h6>
+    <form method="get" action="{% url 'wh_statement' %}" class="d-flex flex-wrap gap-2 align-items-end">
+        <div><label class="form-label small mb-1">Se</label><input type="date" name="from" class="form-control form-control-sm"></div>
+        <div><label class="form-label small mb-1">Tak</label><input type="date" name="to" class="form-control form-control-sm"></div>
+        <button class="btn btn-primary btn-sm" type="submit">Statement kholein</button>
+    </form>
+</div>
+
+<div class="wh-card mb-3">
+    <h6 class="mb-2">Baqi invoices</h6>
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Bill No</th><th>Tareekh</th><th>Due date</th><th class="text-end">Baqi</th><th></th></tr></thead>
+        <tbody>
+        {% for i in invoices %}
+        <tr>
+            <td>{{ i.bill_no }}</td>
+            <td>{{ i.sale_date|date:"d M Y" }}</td>
+            <td>{% if i.due_date %}{{ i.due_date|date:"d M Y" }}{% else %}-{% endif %}</td>
+            <td class="text-end">Rs {{ i.balance|floatformat:2|intcomma }}</td>
+            <td>{% if i.days_late %}<span class="wh-status st-bad">{{ i.days_late }} din late</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted">Koi baqi invoice nahi.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<div class="wh-card">
+    <h6 class="mb-2">Meri payments</h6>
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Tareekh</th><th>Tareeqa</th><th>Hawala</th><th class="text-end">Raqam</th></tr></thead>
+        <tbody>
+        {% for p in payments %}
+        <tr>
+            <td>{{ p.payment_date|date:"d M Y" }}</td>
+            <td>{{ p.payment_method.name|default:"-" }}</td>
+            <td>{{ p.reference_no|default:p.sale.bill_no|default:"-" }}</td>
+            <td class="text-end">Rs {{ p.amount|floatformat:2|intcomma }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-center text-muted">Abhi koi payment record nahi.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endblock %}

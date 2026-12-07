@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="{% static 'css/shop_theme.css' %}?v=5">   {# Naya theme: cream + ink + tangerine, editorial layout — shop.css ke baad #}
     
     {% if request.path|slice:":13" != "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/shop_theme_pages.css' %}?v=1">{% endif %}   {# Naya theme baqi saare customer pages par (cart, checkout, product, store, auth, account…); vendor par nahi #}
-    {% if request.path|slice:":13" != "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/shop_polish.css' %}?v=12">{% endif %}   {# v10: header, hero, chips, nav pill, trust row, skeleton, Urdu RTL #}
+    {% if request.path|slice:":13" != "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/shop_polish.css' %}?v=14">{% endif %}   {# v10: header, hero, chips, nav pill, trust row, skeleton, Urdu RTL #}
     {% if LANG_DIR == 'rtl' %}<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600&display=swap" rel="stylesheet">{% endif %}
     {% if request.path|slice:":13" == "/shop/vendor/" %}<link rel="stylesheet" href="{% static 'css/vendor.css' %}?v=2">{% endif %}   {# Vendor ka ek style #}
     {% block extra_css %}{% endblock %}
@@ -46,17 +46,7 @@
         
         <!-- LEFT: Hamburger + Brand -->
         <div class="navbar-left-group">
-            {% if not SHOP_MENU_ON %}
-            <button type="button" 
-                    class="hamburger-btn-navbar"
-                    id="navbarHamburgerBtn"
-                    onclick="toggleShopSidebar()"
-                    aria-label="Open menu"
-                    aria-controls="adminSidebar"
-                    aria-expanded="false">
-                <i class="bi bi-list" id="navbarHamburgerIcon"></i>
-            </button>
-            {% endif %}   {# customer pages par hamburger nahi: neeche ki bar + Account sheet #}
+            {# Hamburger (sidebar) button hata diya: neeche ki bar + Account sheet use hoti hai #}
             
             <a href="{% url 'shop_home' %}" class="shop-brand" aria-label="{{ company_name }} - Home">
                 {% if company_logo %}
@@ -131,6 +121,8 @@
                 </a>
                 {% endif %}
             {% endif %}
+
+            {% include 'customer_portal/_shop_bell.html' %}   {# B se: notification bell (/api/notifications/) #}
 
             <a href="{% url 'cart_view' %}" class="cart-btn" aria-label="Shopping cart">
                 <i class="bi bi-cart3" aria-hidden="true"></i>
@@ -207,7 +199,7 @@
     <span id="voiceToastText">Result</span>
 </div>
 
-{% if not SHOP_MENU_ON %}
+{% if not SHOP_MENU_ON and not SHOP_AUTH_PAGE %}
 <!-- ============================================ -->
 <!-- SIDEBAR OVERLAY                              -->
 <!-- ============================================ -->

@@ -5,6 +5,7 @@ Project middleware.
     LiveVisitorMiddleware             Tracks shop visitors (throttled).
     AdminActivityMiddleware           Tracks staff activity (throttled).
     SecurityMiddleware                IP access control and session timeout.
+    ShopTrafficMiddleware             Traffic Analytics page views (B se; settings.MIDDLEWARE mein add karna hai).
 
 Place SecurityMiddleware after AuthenticationMiddleware in settings.MIDDLEWARE.
 """
@@ -243,3 +244,39 @@ class SecurityMiddleware:
                 )
 
         return None
+
+
+class ShopTrafficMiddleware:
+    """Traffic Analytics: counts shop page views (HTML GET pages only, bots/staff skipped)."""
+
+    SKIP = ("/shop/api/", "/shop/cart/count", "/shop/chat", "/shop/static", "/shop/ajax")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        try:
+            path = request.path
+            if (
+                request.method == "GET"
+                and path.startswith("/shop/")
+                and not path.startswith(self.SKIP)
+                and response.status_code == 200
+                and "text/html" in response.get("Content-Type", "")
+                and request.headers.get("x-requested-with") != "XMLHttpRequest"
+            ):
+                from app.customer.shop_traffic import log_page
+
+                log_page(request)
+            elif request.method == "GET" and response.status_code == 404:
+                from app.customer.shop_traffic import log_404
+
+                log_404(request)
+            if getattr(request, "_kc_vid_set", False):          # naye visitor ko 1 saal ki pehchan cookie
+                response.set_cookie(
+                    "kc_vid", request._kc_vid, max_age=365 * 24 * 3600, httponly=True,
+                    samesite="Lax", secure=request.is_secure())
+        except Exception:
+            logger.exception("Shop traffic middleware failed")
+        return response

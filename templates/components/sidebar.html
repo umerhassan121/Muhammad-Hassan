@@ -581,7 +581,7 @@
 
 
         <!-- ################ FINANCE & ACCOUNTS ################ -->
-        {% if SHOW_ACCOUNTS_MODULE or SHOW_CASH_MODULE or SHOW_BUDGETS_MODULE or SHOW_LOANS_MODULE or SHOW_AUDIT_MODULE %}
+        {% if SHOW_ACCOUNTS_MODULE or SHOW_CASH_MODULE or SHOW_INCOME_SOURCES_MODULE or SHOW_BUDGETS_MODULE or SHOW_LOANS_MODULE or SHOW_AUDIT_MODULE %}
         <li class="menu-group-label" role="presentation">Finance &amp; Accounts</li>
         {% endif %}
 
@@ -720,6 +720,49 @@
                 <li><a href="{% url 'expense_category_create' %}" class="sub-link"><span>➕</span> Add Category</a></li>
                 <li><a href="{% url 'expense_claim_list' %}" class="sub-link"><span>📋</span> Claims</a></li>
                 <li><a href="{% url 'expense_report' %}" class="sub-link"><span>📈</span> Reports</a></li>
+            </ul>
+        </li>
+        {% endif %}
+
+        {% if SHOW_INCOME_SOURCES_MODULE %}
+        <!-- ========== INCOME SOURCES SECTION ========== -->
+<li class="has-submenu">
+            <a href="#incomeSourcesSubmenu" data-bs-toggle="collapse" aria-controls="incomeSourcesSubmenu" role="button" aria-expanded="{% if 'income-sources' in request.path %}true{% else %}false{% endif %}">
+                <span class="menu-icon">🌳</span> Income Sources
+                <i class="bi bi-chevron-down ms-auto arrow-icon"></i>
+            </a>
+            <ul class="collapse list-unstyled {% if 'income-sources' in request.path %}show{% endif %}" id="incomeSourcesSubmenu">
+                {% load income_sidebar %}
+                {% with isn=request.resolver_match.url_name cur=request.resolver_match.kwargs.pk %}
+                <li class="menu-section-label" role="presentation">OVERVIEW</li>
+                <li><a href="{% url 'income_dashboard' %}" class="sub-link {% if isn == 'income_dashboard' %}active{% endif %}"><span>📊</span> Sources Dashboard</a></li>
+                <li><a href="{% url 'income_daily_entry' %}" class="sub-link {% if isn == 'income_daily_entry' %}active{% endif %}"><span>📅</span> Daily Entry</a></li>
+                <li><a href="{% url 'income_reports' %}" class="sub-link {% if isn == 'income_reports' %}active{% endif %}"><span>📈</span> Reports</a></li>
+                <li><a href="{% url 'income_common_cash' %}" class="sub-link {% if isn == 'income_common_cash' %}active{% endif %}"><span>🏦</span> Common Cash</a></li>
+                <li><a href="{% url 'income_forecast' %}" class="sub-link {% if isn == 'income_forecast' %}active{% endif %}"><span>🔮</span> Profit Forecast</a></li>
+
+                <li class="menu-section-label" role="presentation">🌳 MY SOURCES</li>
+                {% income_sidebar_tree as isrc %}
+                {% for s in isrc %}
+                <li><a href="{% url 'income_source_detail' s.pk %}" class="sub-link is-tree {% if isn == 'income_source_detail' and cur == s.pk %}active{% endif %}" style="padding-left: {{ s.indent|add:14 }}px;" title="{{ s.name }}"><span>{% if s.has_children %}📁{% else %}📄{% endif %}</span> <em class="is-name">{{ s.name }}</em>{% if s.auto %}<small class="is-auto">AUTO</small>{% endif %}</a></li>
+                {% empty %}
+                <li><span class="sub-link text-muted" style="opacity:.6;"><span>ℹ️</span> No sources yet</span></li>
+                {% endfor %}
+                <li><a href="{% url 'income_source_create' %}" class="sub-link {% if isn == 'income_source_create' %}active{% endif %}"><span>➕</span> Add Source</a></li>
+
+                {% if isn == 'income_source_detail' or isn == 'income_source_edit' %}
+                <li class="menu-section-label" role="presentation">THIS SOURCE</li>
+                {% if isn == 'income_source_detail' %}
+                <li><a href="#services" class="sub-link sub-link--nested"><span>🛠️</span> Services &amp; Customer Baqi</a></li>
+                <li><a href="#cashsplit" class="sub-link sub-link--nested"><span>💵</span> Cash Split</a></li>
+                <li><a href="#parentdue" class="sub-link sub-link--nested"><span>🤝</span> Parent Due</a></li>
+                <li><a href="#saving" class="sub-link sub-link--nested"><span>🐖</span> Saving</a></li>
+                <li><a href="{% url 'income_source_edit' cur %}" class="sub-link sub-link--nested"><span>✏️</span> Edit Source</a></li>
+                {% else %}
+                <li><a href="{% url 'income_source_detail' cur %}" class="sub-link sub-link--nested"><span>↩️</span> Back to Source</a></li>
+                {% endif %}
+                {% endif %}
+                {% endwith %}
             </ul>
         </li>
         {% endif %}
@@ -927,6 +970,7 @@
                 <li><a href="{% url 'vendor_list' %}" class="sub-link"><span>🏢</span> Vendors</a></li>
                 <li><a href="{% url 'vendor_create' %}" class="sub-link"><span>➕</span> Add Vendor</a></li>
                 <li><a href="{% url 'vendor_approvals' %}" class="sub-link"><span>✅</span> Vendor Approvals</a></li>
+                {% url 'traffic_analytics' as ta_url %}{% if ta_url %}<li><a href="{{ ta_url }}" class="sub-link"><span>📈</span> Traffic Analytics</a></li>{% endif %}
                 <li><a href="{% url 'shop_banner_list' %}" class="sub-link"><span>🖼️</span> Shop Banners</a></li>
                 <li><a href="{% url 'rider_manage' %}" class="sub-link"><span>🏍️</span> Riders</a></li>
                 <li><a href="{% url 'dispute_list' %}" class="sub-link"><span>⚠️</span> Disputes</a></li>
@@ -2315,6 +2359,15 @@
         border-radius: 3px;
         font-weight: 600;
     }
+
+    /* ===== Income Sources submenu ===== */
+    #incomeSourcesSubmenu .menu-section-label { letter-spacing: 1.2px; }
+    #incomeSourcesSubmenu .sub-link { display: flex; align-items: center; }
+    #incomeSourcesSubmenu .sub-link--nested { margin-left: 26px; padding-top: 6px; padding-bottom: 6px; font-size: .8rem; }
+    #incomeSourcesSubmenu .is-tree { padding-top: 6px; padding-bottom: 6px; font-size: .85rem; }
+    #incomeSourcesSubmenu .is-name { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+    #incomeSourcesSubmenu .is-auto { font-size: .5rem; font-weight: 700; letter-spacing: .6px; padding: 2px 6px; margin-left: 6px; border-radius: 999px; color: #86efac; background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.35); }
+    #incomeSourcesSubmenu .sub-link.active { background: rgba(124,140,255,0.16); color: #fff; box-shadow: inset 3px 0 0 #7c8cff; }
 
     /* ===== Business Intelligence submenu ===== */
     #biSubmenu .menu-section-label { letter-spacing: 1.2px; }

@@ -8,6 +8,7 @@ Fully responsive HTML email layout with Dark Mode & Outlook compatibility.
 import logging
 from django.core.mail import EmailMultiAlternatives
 from django.conf import settings
+from html import escape as html_escape
 
 logger = logging.getLogger(__name__)
 
@@ -390,11 +391,38 @@ def send_customer_order_email(recipient_email, order_no, customer_name, order_su
 # 3. ADMIN NEW ORDER ALERT EMAIL
 # ============================================
 
-def send_admin_order_notification(admin_emails, order_no, customer_name, customer_phone, total_amount, items_count, payment_method="COD", order_link=None):
+def _order_items_table(items):
+    """items = [{'name','qty','price','total'}] -> HTML table (khali ho to '')."""
+    from django.utils.html import escape
+    if not items:
+        return ''
+    rows = ''.join(
+        f'<tr><td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;">{escape(str(it.get("name", "")))}</td>'
+        f'<td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:center;">{it.get("qty", "")}</td>'
+        f'<td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right;">Rs. {float(it.get("total", 0)):,.0f}</td></tr>'
+        for it in items
+    )
+    return (
+        '<table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:#111827;margin-bottom:20px;">'
+        '<tr style="background:#f3f4f6;"><th align="left" style="padding:6px 8px;">Item</th>'
+        '<th style="padding:6px 8px;">Qty</th><th align="right" style="padding:6px 8px;">Total</th></tr>'
+        f'{rows}</table>'
+    )
+
+
+def send_admin_order_notification(admin_emails, order_no, customer_name, customer_phone, total_amount, items_count,
+                                  payment_method="COD", order_link=None, store_name=None, items=None, address=None):
     """
     Sends the admin an instant alert Email on a new order placement.
+    Optional: store_name (kis vendor/store ka order), items (item list), address (delivery address).
     """
+    from django.utils.html import escape
     subject = f"🚨 NEW ORDER #{order_no} - Rs. {total_amount:,.2f}"
+
+    store_row = (f'<p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Store:</strong> '
+                 f'{escape(str(store_name))}</p>') if store_name else ''
+    addr_row = (f'<p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Address:</strong> '
+                f'{escape(str(address))}</p>') if address else ''
 
     content = f"""
     <div style="background-color: #fef2f2; border-left: 4px solid #ef4444; padding: 14px 16px; border-radius: 0 6px 6px 0; margin-bottom: 20px;">
@@ -406,23 +434,60 @@ def send_admin_order_notification(admin_emails, order_no, customer_name, custome
     <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 20px;">
         <tr>
             <td style="padding: 16px;">
-                <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Order ID:</strong> #{order_no}</p>
-                <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Customer:</strong> {customer_name}</p>
-                <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Phone:</strong> {customer_phone}</p>
+                <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Order ID:</strong> #{escape(str(order_no))}</p>
+                {store_row}
+                <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Customer:</strong> {escape(str(customer_name))}</p>
+                <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Phone:</strong> {escape(str(customer_phone))}</p>
+                {addr_row}
                 <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Items Count:</strong> {items_count}</p>
-                <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Payment:</strong> <span style="background-color: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 12px;">{str(payment_method).upper()}</span></p>
+                <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Payment:</strong> <span style="background-color: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 12px;">{escape(str(payment_method).upper())}</span></p>
                 <p style="margin: 0; font-size: 16px; color: #16a34a; font-weight: 800;"><strong>Total Value:</strong> Rs. {total_amount:,.2f}</p>
             </td>
         </tr>
     </table>
+    {_order_items_table(items)}
     """
 
     return send_notification_email(
         recipient_email=admin_emails,
         subject=subject,
         body_html=content,
+        body_text=f"New order #{order_no} from {customer_name} ({customer_phone}) - Rs. {total_amount:,.2f}",
         action_link=order_link,
         button_text="⚙️ Manage Order in Admin Panel"
+    )
+
+
+def send_vendor_order_notification(vendor_email, order_no, store_name, customer_name, customer_phone, address,
+                                   items, total_amount, payment_method="COD", order_link=None):
+    """Vendor/store ko naye order ki email: customer, address, items, total aur Accept/Reject ka link."""
+    from django.utils.html import escape
+    subject = f"🛒 Naya order #{order_no} - Rs. {total_amount:,.0f}"
+    content = f"""
+    <div style="background-color: #fff7ed; border-left: 4px solid #ff5a00; padding: 14px 16px; border-radius: 0 6px 6px 0; margin-bottom: 20px;">
+        <p style="margin: 0; color: #9a3412; font-weight: 700; font-size: 15px;">
+            {escape(str(store_name))} ko naya order mila hai. Dashboard mein Accept ya Reject karein.
+        </p>
+    </div>
+    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 20px;">
+        <tr><td style="padding: 16px;">
+            <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Order:</strong> #{escape(str(order_no))}</p>
+            <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Customer:</strong> {escape(str(customer_name))}</p>
+            <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Phone:</strong> {escape(str(customer_phone))}</p>
+            <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Address:</strong> {escape(str(address or 'N/A'))}</p>
+            <p style="margin: 0 0 8px 0; font-size: 14px; color: #111827;"><strong>Payment:</strong> {escape(str(payment_method).upper())}</p>
+            <p style="margin: 0; font-size: 16px; color: #16a34a; font-weight: 800;"><strong>Total:</strong> Rs. {total_amount:,.0f}</p>
+        </td></tr>
+    </table>
+    {_order_items_table(items)}
+    """
+    return send_notification_email(
+        recipient_email=vendor_email,
+        subject=subject,
+        body_html=content,
+        body_text=f"Naya order #{order_no} - {customer_name} ({customer_phone}) - Rs. {total_amount:,.0f}",
+        action_link=order_link,
+        button_text="Orders dekhein (Accept / Reject)",
     )
 
 
@@ -430,15 +495,16 @@ def send_admin_order_notification(admin_emails, order_no, customer_name, custome
 # 4. ORDER STATUS UPDATE EMAIL
 # ============================================
 
-def send_order_status_update_email(recipient_email, order_no, customer_name, new_status, tracking_url=None):
+def send_order_status_update_email(recipient_email, order_no, customer_name, new_status, tracking_url=None, note=None, store_name=None):
     """
     Order Status Change hone par Customer ko Email notification bheje ga.
     """
     status_config = {
-        'confirmed': ('Order Confirmed', '✅', '#16a34a'),
+        'confirmed': ('Order Accepted', '✅', '#16a34a'),
         'processing': ('Processing & Packing', '⚙️', '#2563eb'),
         'ready': ('Ready to Ship', '📦', '#8b5cf6'),
         'dispatched': ('Out for Delivery', '🚚', '#0284c7'),
+        'partially_delivered': ('Partially Delivered', '📬', '#0284c7'),
         'delivered': ('Delivered Successfully', '🎉', '#16a34a'),
         'cancelled': ('Order Cancelled', '❌', '#dc2626'),
     }
@@ -461,6 +527,11 @@ def send_order_status_update_email(recipient_email, order_no, customer_name, new
         </span>
     </div>
     """
+    if store_name:
+        content += f'<p style="font-size: 13px; color: #6b7280; text-align: center;">Store: <strong>{html_escape(str(store_name))}</strong></p>'
+    if note:
+        content += (f'<div style="background:#f3f4f6;border-radius:10px;padding:12px 16px;font-size:14px;color:#374151;">'
+                    f'{html_escape(str(note))}</div>')
 
     return send_notification_email(
         recipient_email=recipient_email,

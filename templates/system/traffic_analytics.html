@@ -1,0 +1,487 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Traffic Analytics{% endblock %}
+{% block page_title %}📈 Traffic Analytics{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ta-kpi { background:#fff; border-radius:14px; padding:14px 16px; box-shadow:0 2px 10px rgba(0,0,0,.06); height:100%; }
+  .ta-kpi .n { font-size:28px; font-weight:800; line-height:1.1; }
+  .ta-kpi .l { font-size:12px; color:#6b7280; text-transform:uppercase; letter-spacing:.4px; margin-top:4px; }
+  .ta-chg { font-size:12px; font-weight:700; }
+  .ta-up { color:#16a34a; } .ta-down { color:#dc2626; } .ta-flat { color:#6b7280; }
+  .ta-card { background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 10px rgba(0,0,0,.06); margin-bottom:16px; }
+  .ta-card h6 { font-weight:800; margin-bottom:12px; }
+  .ta-table { font-size:14px; }
+  .ta-table th { font-size:11px; text-transform:uppercase; color:#6b7280; letter-spacing:.4px; white-space:nowrap; }
+  .ta-bar { height:10px; border-radius:6px; background:#e5e7eb; overflow:hidden; }
+  .ta-bar > span { display:block; height:100%; background:linear-gradient(90deg,#6366f1,#8b5cf6); }
+  .ta-funnel-row { margin-bottom:10px; }
+  .ta-live { display:inline-flex; align-items:center; gap:6px; background:#ecfdf5; color:#047857; font-weight:700;
+             border-radius:20px; padding:4px 12px; font-size:13px; }
+  .ta-live i { width:9px; height:9px; border-radius:50%; background:#10b981; display:inline-block; }
+  .ta-pill { display:inline-block; background:#eef2ff; color:#4338ca; font-weight:700; font-size:12px; border-radius:10px; padding:2px 8px; }
+  .ta-pill.red { background:#fee2e2; color:#b91c1c; } .ta-pill.green { background:#dcfce7; color:#15803d; }
+  .ta-scroll { overflow-x:auto; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="btn-group" role="group">
+      {% for d, label in periods.items %}
+        <a href="?days={{ d }}" class="btn btn-sm {% if d == days %}btn-primary{% else %}btn-outline-primary{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="btn-group btn-group-sm">
+        <a href="{% url 'traffic_export' %}?days={{ days }}" class="btn btn-success">⬇️ Excel</a>
+        <button type="button" class="btn btn-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"><span class="visually-hidden">CSV</span></button>
+        <ul class="dropdown-menu">
+          {% for t in csv_tables %}<li><a class="dropdown-item" href="{% url 'traffic_export' %}?days={{ days }}&format=csv&table={{ t }}">CSV: {{ t }}</a></li>{% endfor %}
+        </ul>
+      </div>
+      {% if mail_configured %}<button type="button" class="btn btn-sm btn-outline-secondary" id="taMailBtn">✉️ Kal ki summary email karo</button>{% endif %}
+      <span class="ta-live"><i></i> {{ live_now }} abhi online</span>
+      <small class="text-muted">{{ start|date:"d M Y" }}{% if days > 1 %} → {{ end|date:"d M Y" }}{% endif %}</small>
+    </div>
+  </div>
+
+  {% if not tracking_since %}
+  <div class="alert alert-info">Tracking abhi shuru hui hai. Jaise hi shop par visitors aayenge, yahan numbers nazar aane lagenge.</div>
+  {% endif %}
+
+  <!-- KPIs -->
+  <div class="row g-3 mb-3">
+    {% for k in kpis %}
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="ta-kpi">
+        <div class="n">{{ k.icon }} {{ k.value }}</div>
+        <div class="l">{{ k.label }}</div>
+        <div class="ta-chg {% if k.change is None %}ta-flat{% elif k.change > 0 %}ta-up{% elif k.change < 0 %}ta-down{% else %}ta-flat{% endif %}">
+          {% if k.change is None %}—{% elif k.change > 0 %}▲ {{ k.change }}%{% elif k.change < 0 %}▼ {{ k.change }}%{% else %}0%{% endif %}
+          <span class="text-muted fw-normal">pichle {% if days == 1 %}din{% else %}{{ days }} din{% endif %} se</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="ta-card">
+        <h6>Daily Views &amp; Visitors</h6>
+        <canvas id="taDaily" height="110"></canvas>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="ta-card">
+        <h6>Funnel: dekha → cart → checkout → order</h6>
+        {% for f in funnel %}
+        <div class="ta-funnel-row">
+          <div class="d-flex justify-content-between small"><span>{{ f.label }}</span>
+            <span><strong>{{ f.n }}</strong>{% if f.drop is not None %} <span class="ta-pill red">▼ {{ f.drop }}%</span>{% endif %}</span></div>
+          <div class="ta-bar"><span style="width:{{ f.pct }}%"></span></div>
+        </div>
+        {% endfor %}
+        <div class="small mt-2 p-2 rounded" style="background:#fffbeb;color:#92400e">💡 {{ checkout.hint }}</div>
+      </div>
+      <div class="ta-card">
+        <h6>🔁 Naye vs Wapas aane wale</h6>
+        {% if visitor_mix.total %}
+        <div class="d-flex justify-content-between small"><span>Naye visitors</span><strong>{{ visitor_mix.new }} ({{ visitor_mix.new_pct }}%)</strong></div>
+        <div class="ta-bar mb-2"><span style="width:{{ visitor_mix.new_pct }}%"></span></div>
+        <div class="d-flex justify-content-between small"><span>Wapas aaye (loyal)</span><strong>{{ visitor_mix.returning }} ({{ visitor_mix.ret_pct }}%)</strong></div>
+        <div class="ta-bar"><span style="width:{{ visitor_mix.ret_pct }}%;background:linear-gradient(90deg,#10b981,#34d399)"></span></div>
+        {% else %}<span class="small text-muted">Abhi data nahi (cookie se pehchan banne mein kuch din lagte hain).</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="ta-card">
+        <h6>🛍️ Sab se zyada dekhe gaye products</h6>
+        <div class="ta-scroll">
+        <table class="table table-sm ta-table align-middle mb-0">
+          <thead><tr><th>#</th><th>Product</th><th class="text-end">Views</th><th class="text-end">Visitors</th>
+            <th class="text-end">Cart</th><th class="text-end">Orders</th><th class="text-end">Conv.</th></tr></thead>
+          <tbody>
+          {% for p in top_viewed %}
+            <tr><td>{{ forloop.counter }}</td><td>{{ p.name }}</td><td class="text-end fw-bold">{{ p.views }}</td>
+              <td class="text-end">{{ p.viewers }}</td><td class="text-end">{{ p.carts }}</td>
+              <td class="text-end">{{ p.orders }}</td>
+              <td class="text-end">{% if p.conv is None %}—{% else %}{{ p.conv }}%{% endif %}</td></tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-3">Is muddat mein koi product view nahi hua.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="ta-card">
+        <h6>👀 Dekha bohat, kharida nahi</h6>
+        <p class="small text-muted mb-2">Kam az kam 3 views, magar 0 orders: price, photo ya stock check karein.</p>
+        <table class="table table-sm ta-table mb-0">
+          <tbody>
+          {% for p in viewed_not_bought %}
+            <tr><td>{{ p.name }}</td><td class="text-end"><span class="ta-pill">{{ p.views }} views</span>
+              {% if p.carts %}<span class="ta-pill green">{{ p.carts }} cart</span>{% endif %}</td></tr>
+          {% empty %}
+            <tr><td class="text-muted text-center py-3">Abhi koi nahi.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-4">
+      <div class="ta-card">
+        <h6>🔎 Top Searches</h6>
+        <table class="table table-sm ta-table mb-0">
+          <thead><tr><th>Keyword</th><th class="text-end">Searches</th><th class="text-end">Mila?</th></tr></thead>
+          <tbody>
+          {% for s in top_searches %}
+            <tr><td>{{ s.shown|default:s.keyword_norm }}</td><td class="text-end fw-bold">{{ s.n }}</td>
+              <td class="text-end">{% if s.found %}<span class="ta-pill green">{{ s.found }}</span>{% else %}<span class="ta-pill red">0</span>{% endif %}</td></tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-center text-muted py-3">Koi search nahi hui.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="ta-card">
+        <h6>❌ Not Found (0 results)</h6>
+        <p class="small text-muted mb-2">Customers ye maang rahe hain magar shop mein nahi mila: naye products ka idea.</p>
+        <table class="table table-sm ta-table mb-0">
+          <thead><tr><th>Keyword</th><th class="text-end">Baar</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+          {% for s in not_found %}
+            <tr><td>{{ s.shown|default:s.keyword_norm }}</td><td class="text-end"><span class="ta-pill red">{{ s.zero }}</span></td>
+              {% if can_manage %}<td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 ta-act" data-kw="{{ s.keyword_norm }}" data-shown="{{ s.shown|default:s.keyword_norm }}">Action</button>
+              </td>{% endif %}</tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-center text-muted py-3">Sab searches ka result mila.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% if handled_rows %}
+        <div class="small text-muted mt-3 mb-1">Pehle se handle:</div>
+        {% for h in handled_rows %}
+          <div class="small">{{ h.kw }} →
+            {% if h.action.action == 'alias' %}<span class="ta-pill green">alias: {{ h.action.product.name|default:"(product hata diya gaya)" }}</span>{% else %}<span class="ta-pill">ignored</span>{% endif %}</div>
+        {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="ta-card">
+        <h6>🔥 Trending Searches</h6>
+        {% if days == 1 %}
+          <p class="small text-muted mb-0">Trending dekhne ke liye 7, 30 ya 90 din select karein.</p>
+        {% else %}
+        <table class="table table-sm ta-table mb-0">
+          <thead><tr><th>Keyword</th><th class="text-end">Ab</th><th class="text-end">Pehle</th></tr></thead>
+          <tbody>
+          {% for t in trending %}
+            <tr><td>{{ t.kw }} {% if t.new %}<span class="ta-pill green">new</span>{% endif %}</td>
+              <td class="text-end fw-bold">{{ t.now }}</td><td class="text-end text-muted">{{ t.before }}</td></tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-center text-muted py-3">Abhi koi khaas rujhan nahi.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-6">
+      <div class="ta-card">
+        <h6>🕒 Peak Hours{% if peak_hour is not None %} <small class="text-muted fw-normal">(sab se zyada: {{ peak_hour }}:00)</small>{% endif %}</h6>
+        <canvas id="taHours" height="110"></canvas>
+      </div>
+    </div>
+    <div class="col-lg-3">
+      <div class="ta-card">
+        <h6>📱 Device</h6>
+        {% for d in devices %}<div class="d-flex justify-content-between small mb-1"><span>{{ d.name }}</span><strong>{{ d.n }}</strong></div>
+        {% empty %}<span class="text-muted small">—</span>{% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-3">
+      <div class="ta-card">
+        <h6>🌐 Traffic Source</h6>
+        {% for s in sources %}<div class="d-flex justify-content-between small mb-1"><span>{{ s.name }}</span><strong>{{ s.n }}</strong></div>
+        {% empty %}<span class="text-muted small">—</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="ta-card">
+    <h6>📍 Area-wise Traffic</h6>
+    <p class="small text-muted mb-2">Customer ne shop par jo "Deliver to" area chuna (ya login customer ka default shehar). Orders shipping city se aate hain.</p>
+    <div class="ta-scroll">
+    <table class="table table-sm ta-table align-middle mb-0">
+      <thead><tr><th>Area</th><th class="text-end">Visitors</th><th class="text-end">Product views</th>
+        <th class="text-end">Cart</th><th class="text-end">Orders</th><th class="text-end">Order value</th><th class="text-end">Conv.</th></tr></thead>
+      <tbody>
+      {% for a in areas %}
+        <tr><td>{{ a.name }}</td><td class="text-end fw-bold">{{ a.visitors }}</td><td class="text-end">{{ a.product_views }}</td>
+          <td class="text-end">{{ a.cart_adds }}</td><td class="text-end">{{ a.orders }}</td>
+          <td class="text-end">Rs. {{ a.order_value }}</td>
+          <td class="text-end">{% if a.conv is None %}—{% else %}{{ a.conv }}%{% endif %}</td></tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-3">Abhi area ka data nahi.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="ta-card">
+    <h6>🛒 Abandoned Carts <small class="text-muted fw-normal">(cart mein dala, 1 ghante se zyada guzra, order nahi hua)</small></h6>
+    {% if abandoned %}<p class="small mb-2"><span class="ta-pill red">{{ abandoned|length }} carts</span>
+      <span class="ta-pill">Rs. {{ abandoned_value }} ka maal</span></p>{% endif %}
+    <div class="ta-scroll">
+    <table class="table table-sm ta-table align-middle mb-0">
+      <thead><tr><th>Customer</th><th>Maal</th><th class="text-end">Value</th><th>Kab</th>{% if can_followup %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for a in abandoned %}
+        <tr><td>{% if a.is_guest %}<span class="text-muted">Guest</span>{% else %}{{ a.name|default:"Customer" }}{% endif %}
+              {% if a.area %}<div class="small text-muted">{{ a.area }}</div>{% endif %}</td>
+          <td class="small">{{ a.items }}</td>
+          <td class="text-end">{% if a.value %}Rs. {{ a.value }}{% else %}—{% endif %}</td>
+          <td class="small text-nowrap">{{ a.last|date:"d M, H:i" }}</td>
+          {% if can_followup %}<td class="text-end text-nowrap">
+            {% if a.wa_url %}
+              <a href="{{ a.wa_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success py-0 ta-follow" data-key="{{ a.key }}">💬 WhatsApp</a>
+            {% else %}<span class="small text-muted">phone nahi</span>{% endif %}
+            {% if a.followed %}<div class="small text-success">✔ {{ a.followed_by|default:"contacted" }} {{ a.followed_at|date:"d M H:i" }}</div>{% endif %}
+          </td>{% endif %}</tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-3">Koi abandoned cart nahi.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if abandoned and not can_followup %}<p class="small text-muted mt-2 mb-0">Customer ka phone aur WhatsApp follow-up ke liye "Manage Orders" permission chahiye.</p>{% endif %}
+  </div>
+
+  <div class="row">
+    <div class="col-lg-6">
+      <div class="ta-card">
+        <h6>🖼️ Banner Performance <small class="text-muted fw-normal">(shop home {{ banners.home_views }} baar khuli)</small></h6>
+        <table class="table table-sm ta-table mb-0">
+          <thead><tr><th>Banner</th><th class="text-end">Clicks</th><th class="text-end">Log</th><th class="text-end">CTR</th></tr></thead>
+          <tbody>
+          {% for b in banners.rows %}
+            <tr><td>{{ b.title }}{% if not b.active %} <span class="ta-pill">off</span>{% endif %}</td>
+              <td class="text-end fw-bold">{{ b.clicks }}</td><td class="text-end">{{ b.people }}</td>
+              <td class="text-end">{% if b.ctr is None %}—{% else %}{{ b.ctr }}%{% endif %}</td></tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-3">Koi banner nahi.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="ta-card">
+        <h6>🏪 Store Performance</h6>
+        <div class="ta-scroll">
+        <table class="table table-sm ta-table mb-0">
+          <thead><tr><th>Store</th><th class="text-end">Page</th><th class="text-end">Products</th><th class="text-end">Cart</th><th class="text-end">Orders</th><th class="text-end">Revenue</th></tr></thead>
+          <tbody>
+          {% for r in stores %}
+            <tr><td>{{ r.name }}</td><td class="text-end">{{ r.page_views }}</td><td class="text-end">{{ r.product_views }}</td>
+              <td class="text-end">{{ r.cart_adds }}</td><td class="text-end fw-bold">{{ r.orders }}</td><td class="text-end">Rs. {{ r.revenue }}</td></tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-3">Abhi store ka data nahi.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-6">
+      <div class="ta-card">
+        <h6>🔗 Broken Links (404)</h6>
+        <p class="small text-muted mb-2">Jo page customers ko nahi mile. Link theek kar ke "Theek ho gaya" dabayein.</p>
+        <div class="ta-scroll">
+        <table class="table table-sm ta-table mb-0">
+          <thead><tr><th>Page</th><th class="text-end">Baar</th><th>Kahan se aaye</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+          {% for r in broken %}
+            <tr><td class="small text-break">{{ r.path }}<div class="text-muted">{{ r.last|date:"d M H:i" }}</div></td>
+              <td class="text-end"><span class="ta-pill red">{{ r.hits }}</span></td><td class="small">{{ r.ref }}</td>
+              {% if can_manage %}<td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary py-0 ta-hide" data-path="{{ r.path }}">Theek ho gaya</button></td>{% endif %}</tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-3">Koi broken link nahi mila.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="ta-card">
+        <h6>🤝 Aksar saath khareedi jane wali jodiyan <small class="text-muted fw-normal">(pichle 90 din)</small></h6>
+        <p class="small text-muted mb-2">Bundle/combo offer ka idea. Ye jodiyan product page par "Aksar saath khareeda jata hai" mein bhi khud dikhti hain.</p>
+        <table class="table table-sm ta-table mb-0">
+          <tbody>
+          {% for p in pairs %}
+            <tr><td>{{ p.a }} <span class="text-muted">+</span> {{ p.b }}</td><td class="text-end"><span class="ta-pill green">{{ p.count }} orders</span></td></tr>
+          {% empty %}
+            <tr><td class="text-center text-muted py-3">Abhi kam orders hain, jodiyan banne mein waqt lagega.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <p class="text-muted small mb-0">
+    Raw data 90 din tak rehta hai, us ke baad daily summary mein save ho jata hai (summary kabhi delete nahi hoti).
+    Bots aur staff ke views count nahi hote.{% if tracking_since %} Tracking shuru: {{ tracking_since|date:"d M Y" }}.{% endif %}
+  </p>
+</div>
+
+{% if can_manage %}
+<div class="modal fade" id="taModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="modal-title">❌ "<span id="taKw"></span>" ka kya karna hai?</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="fw-bold small mb-1">1) Maujooda product se jodein (alias)</div>
+        <input type="text" id="taProdQ" class="form-control" placeholder="Product ka naam ya code likhein..." autocomplete="off">
+        <div id="taProdList" class="list-group mt-2"></div>
+        <hr>
+        <div class="d-flex flex-wrap gap-2">
+          <a id="taNewProd" href="#" class="btn btn-sm btn-primary" target="_blank">➕ Naya product banao</a>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="taIgnore">Ignore (kaam ki search nahi)</button>
+        </div>
+        <div id="taMsg" class="small mt-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{{ chart_labels|json_script:"ta-labels" }}
+{{ chart_views|json_script:"ta-views" }}
+{{ chart_visitors|json_script:"ta-visitors" }}
+{{ hour_data|json_script:"ta-hours" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var hasChart = typeof Chart !== 'undefined';
+  var j = function (id) { return JSON.parse(document.getElementById(id).textContent); };
+  if (hasChart) new Chart(document.getElementById('taDaily'), {
+    type: 'bar',
+    data: { labels: j('ta-labels'), datasets: [
+      { label: 'Views', data: j('ta-views'), backgroundColor: '#6366f1' },
+      { label: 'Visitors', data: j('ta-visitors'), backgroundColor: '#10b981' } ] },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+  var csrf = '{{ csrf_token }}';
+  var post = function (url, body) {
+    return fetch(url, { method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json(); });
+  };
+
+  var mail = document.getElementById('taMailBtn');
+  if (mail) mail.addEventListener('click', function () {
+    mail.disabled = true;
+    post("{% url 'traffic_send_summary' %}").then(function (j) { alert(j.message); })
+      .catch(function () { alert('Email nahi gayi'); }).then(function () { mail.disabled = false; });
+  });
+
+  document.querySelectorAll('.ta-follow').forEach(function (a) {
+    a.addEventListener('click', function () {
+      fetch("{% url 'traffic_cart_followup' %}", { method: 'POST', credentials: 'same-origin', keepalive: true,
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+        body: JSON.stringify({ cart_key: a.dataset.key }) });
+      a.textContent = '✔ Bhej diya';
+    });
+  });
+  document.querySelectorAll('.ta-hide').forEach(function (b) {
+    b.addEventListener('click', function () {
+      post("{% url 'traffic_hide_item' %}", { kind: '404', key: b.dataset.path }).then(function (j) {
+        if (j.success) b.closest('tr').remove();
+      });
+    });
+  });
+
+  var modalEl = document.getElementById('taModal');
+  if (modalEl) {
+    var modal = new bootstrap.Modal(modalEl), kw = '', timer = null;
+    var q = document.getElementById('taProdQ'), list = document.getElementById('taProdList'),
+        msg = document.getElementById('taMsg');
+    document.querySelectorAll('.ta-act').forEach(function (b) {
+      b.addEventListener('click', function () {
+        kw = b.dataset.kw;
+        document.getElementById('taKw').textContent = b.dataset.shown;
+        document.getElementById('taNewProd').href = "{% url 'product_create' %}?name=" + encodeURIComponent(b.dataset.shown);
+        q.value = ''; list.innerHTML = ''; msg.textContent = '';
+        modal.show();
+      });
+    });
+    var done = function (j) {
+      msg.className = 'small mt-3 ' + (j.success ? 'text-success' : 'text-danger');
+      msg.textContent = j.message;
+      if (j.success) setTimeout(function () { location.reload(); }, 1200);
+    };
+    q.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (q.value.trim().length < 2) { list.innerHTML = ''; return; }
+        fetch("{% url 'traffic_product_search' %}?q=" + encodeURIComponent(q.value.trim()), { credentials: 'same-origin' })
+          .then(function (r) { return r.json(); }).then(function (j) {
+            list.innerHTML = '';
+            (j.results || []).forEach(function (p) {
+              var a = document.createElement('button');
+              a.type = 'button'; a.className = 'list-group-item list-group-item-action small';
+              a.textContent = p.name + (p.sku ? '  (' + p.sku + ')' : '');
+              a.addEventListener('click', function () {
+                post("{% url 'traffic_keyword_action' %}", { keyword: kw, action: 'alias', product_id: p.id }).then(done);
+              });
+              list.appendChild(a);
+            });
+            if (!list.children.length) list.innerHTML = '<div class="small text-muted">Koi product nahi mila</div>';
+          });
+      }, 300);
+    });
+    document.getElementById('taIgnore').addEventListener('click', function () {
+      post("{% url 'traffic_keyword_action' %}", { keyword: kw, action: 'ignore' }).then(done);
+    });
+  }
+
+  var hrs = []; for (var i = 0; i < 24; i++) hrs.push(i + ':00');
+  if (hasChart) new Chart(document.getElementById('taHours'), {
+    type: 'bar',
+    data: { labels: hrs, datasets: [{ label: 'Views', data: j('ta-hours'), backgroundColor: '#f59e0b' }] },
+    options: { responsive: true, plugins: { legend: { display: false } },
+               scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+})();
+</script>
+{% endblock %}

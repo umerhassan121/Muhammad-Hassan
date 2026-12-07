@@ -333,8 +333,8 @@ def _checkout(request, data, client_uuid=''):
                 SalePayment.objects.create(sale=sale, method=pm, amount=amt, reference_no=ref or None,
                                            created_by=request.user)
                 if method == 'cash':          # only cash goes to the drawer; bank money goes to the bank
-                    CashBalance.update_balance(amount=amt, transaction_type='sale', user=request.user,
-                                               description=f"POS Sale #{sale.bill_no} - {customer.name}")
+                    from ...utils.sale_cash import post_sale_cash
+                    post_sale_cash(sale, amt, request.user, f"POS Sale #{sale.bill_no} - {customer.name}")
             emi_info = None
             if plan:
                 calc = plan.calculate_emi(sale.total_amount())

@@ -293,12 +293,11 @@
                                     
                                     <!-- Convert Button (only if not converted) -->
                                     {% if not challan.converted_to_sale %}
-                                    <a href="{% url 'challan_convert_to_sale' challan.pk %}" 
+                                    <form method="post" action="{% url 'challan_convert_to_sale' challan.pk %}" style="display:inline;margin:0" onsubmit="return confirm('Convert this challan to Sale Invoice?')">{% csrf_token %}<button type="submit" 
                                        class="btn btn-outline-success"
-                                       title="Convert to Sale"
-                                       onclick="return confirm('Convert this challan to Sale Invoice?')">
+                                       title="Convert to Sale">
                                         <i class="bi bi-arrow-right-circle"></i>
-                                    </a>
+                                    </button></form>
                                     {% endif %}
                                 </div>
                             </td>

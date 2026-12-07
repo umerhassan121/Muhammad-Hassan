@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Milan - Income Sources{% endblock %}
+
+{% block extra_css %}
+<style>
+.rc-page{max-width:1100px;margin:0 auto;padding:4px 4px 32px;color:#1f2937;font-variant-numeric:tabular-nums}
+.rc-page .card{border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.05);overflow:hidden}
+.rc-page .card-header{background:#fff;border-bottom:1px solid #e5e7eb;font-weight:600}
+.rc-page h2{font-size:1.55rem;font-weight:700}
+.rc-page .btn{border-radius:10px;font-weight:600;font-size:.86rem}
+.rc-banner{border-radius:14px;padding:.9rem 1.1rem;font-weight:600;margin-bottom:1rem;border-left:5px solid}
+.rc-banner.ok{background:#ecfdf5;color:#065f46;border-color:#059669}
+.rc-banner.bad{background:#fef2f2;color:#991b1b;border-color:#dc2626}
+.rc-check{display:flex;gap:.75rem;align-items:flex-start;padding:.8rem 1.1rem;border-bottom:1px solid #f1f5f9}
+.rc-check:last-child{border-bottom:0}
+.rc-pill{flex:0 0 auto;border-radius:999px;padding:.2rem .65rem;font-size:.72rem;font-weight:700;letter-spacing:.04em}
+.rc-pill.ok{background:#d1fae5;color:#065f46}
+.rc-pill.bad{background:#fee2e2;color:#991b1b}
+.rc-pill.na{background:#e5e7eb;color:#4b5563}
+.rc-check ul{margin:.35rem 0 0;padding-left:1.1rem;font-size:.86rem;color:#4b5563}
+.rc-page .table thead th{background:#f9fafb;color:#6b7280;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.rc-page .table td,.rc-page .table th{padding:.6rem .8rem}
+.rc-page .table tbody tr:hover{background:#f5f7ff}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid rc-page">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{% url 'income_dashboard' %}">Income Sources</a></li>
+        <li class="breadcrumb-item active">Milan</li>
+    </ol></nav>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="mb-0">&#9989; Milan (Reconciliation)</h2>
+        <a href="{% url 'income_dashboard' %}" class="btn btn-outline-secondary">&larr; Dashboard</a>
+    </div>
+
+    {% include "income_sources/_range_bar.html" %}
+
+    {% if problems %}
+    <div class="rc-banner bad">&#9888;&#65039; {{ problems }} cheez{{ problems|pluralize:",en" }} check karni hain. Neeche laal wale hisse dekho.</div>
+    {% else %}
+    <div class="rc-banner ok">&#9989; Sab number mil rahe hain ({{ start|date:"d M" }} - {{ end|date:"d M Y" }}).</div>
+    {% endif %}
+
+    <div class="card mb-3">
+        <div class="card-header">Jaanch</div>
+        {% for c in checks %}
+        <div class="rc-check">
+            {% if c.skipped %}<span class="rc-pill na">LAGU NAHI</span>{% elif c.ok %}<span class="rc-pill ok">OK</span>{% else %}<span class="rc-pill bad">CHECK</span>{% endif %}
+            <div>
+                <div><strong>{{ c.title }}</strong></div>
+                {% if c.skipped %}<div class="text-muted small">Koi source Sales se linked nahi.</div>
+                {% elif c.all_income is not None and c.linked_income is not None %}<div class="text-muted small">Kul sales Rs. {{ c.all_income|floatformat:"2g" }} &middot; sources mein Rs. {{ c.linked_income|floatformat:"2g" }}</div>{% endif %}
+                {% if c.items %}<ul>{% for it in c.items %}<li>{{ it }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="card">
+        <div class="card-header">Har source (apna hisaab, bachon ke baghair)</div>
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead><tr><th>Source</th><th>Link</th><th class="text-end">Income</th><th class="text-end">Expense</th><th class="text-end">Profit</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for r in table %}
+                <tr>
+                    <td style="padding-left:{{ r.depth|add:1 }}rem"><a href="{% url 'income_source_detail' r.source.pk %}">{% if r.depth %}&#8627; {% endif %}{{ r.source.name }}</a></td>
+                    <td>{{ r.link }}</td>
+                    <td class="text-end">{{ r.income|floatformat:"2g" }}</td>
+                    <td class="text-end">{{ r.expense|floatformat:"2g" }}</td>
+                    <td class="text-end {% if r.profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ r.profit|floatformat:"2g" }}</td>
+                    <td>{% if r.check %}<span class="rc-pill bad">ENTRY BAAKI</span>{% else %}<span class="rc-pill ok">OK</span>{% endif %}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-3">Koi active source nahi.</td></tr>
+            {% endfor %}
+            </tbody>
+            <tfoot><tr class="fw-bold"><td colspan="2">Jor</td><td class="text-end">{{ total_income|floatformat:"2g" }}</td><td class="text-end">{{ total_expense|floatformat:"2g" }}</td><td colspan="2"></td></tr></tfoot>
+        </table></div>
+    </div>
+</div>
+{% endblock %}

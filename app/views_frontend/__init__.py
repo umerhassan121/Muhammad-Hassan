@@ -6,6 +6,7 @@ import types as _types
 from importlib import import_module as _im
 
 _MODULES = [
+    "system.traffic_analytics",   # B se (Shop Traffic Analytics)
     "system.dashboard",
     "purchase.purchases",
     "purchase.vendor_reports",
@@ -30,6 +31,7 @@ _MODULES = [
     "finance.cash",
     "system.reports",
     "pos_sales.sales",
+    "pos_sales.overdue",
     "pos_sales.ocr.catalog",
     "pos_sales.ocr.scan",
     "pos_sales.ocr.feedback",
@@ -75,7 +77,8 @@ _MODULES = [
     "people.dispatch_board",
     "system.translations",
     "finance.profit_analysis",
-    "finance.subledger"
+    "finance.subledger",
+    "finance.income_sources",
 ]
 _CONSTANTS = ['ROLE_GROUPS', 'ROLE_ICONS']
 

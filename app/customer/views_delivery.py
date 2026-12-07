@@ -98,9 +98,6 @@ def delivery_settings_view(request):
                 settings_obj.store_pickup_enabled = (
                     request.POST.get('store_pickup_enabled') == 'on'
                 )
-                settings_obj.pickup_time = (
-                    request.POST.get('pickup_time') or '2-4 hours'
-                ).strip()[:100]
                 
                 # FREE DELIVERY
                 settings_obj.free_delivery_enabled = (

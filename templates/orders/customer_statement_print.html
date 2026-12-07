@@ -1,0 +1,99 @@
+<!doctype html>
+{% load humanize %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statement - {{ customer.name }}</title>
+<style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 12px; margin: 0; background: #f3f4f6; }
+    .sheet { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 12mm; }
+    .bar { max-width: 210mm; margin: 10px auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+    .bar button, .bar a, .bar input { padding: 7px 12px; border: 1px solid #999; border-radius: 6px; background: #fff; text-decoration: none; color: #111; font-size: 13px; }
+    .bar label { font-size: 11px; display: block; color: #444; }
+    .head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 10px; }
+    .head h1 { margin: 0; font-size: 20px; }
+    .head .sub { margin-top: 2px; color: #444; }
+    .head h2 { margin: 8px 0 0; font-size: 16px; letter-spacing: 2px; }
+    table { width: 100%; border-collapse: collapse; }
+    .info td { border: 1px solid #999; padding: 6px 8px; vertical-align: top; }
+    .info td.k { width: 17%; background: #f1f1f1; font-weight: bold; }
+    .lines { margin-top: 14px; }
+    .lines th, .lines td { border: 1px solid #555; padding: 5px 7px; }
+    .lines th { background: #222; color: #fff; font-size: 11px; text-align: left; }
+    .n { text-align: right; }
+    .lines tfoot td, .lines tr.open td { font-weight: bold; background: #eee; }
+    h3 { margin: 18px 0 6px; font-size: 13px; }
+    .late { color: #b00020; font-weight: bold; }
+    .foot { margin-top: 22px; font-size: 10px; color: #555; text-align: center; }
+    @media print { body { background: #fff; } .bar { display: none; } .sheet { width: auto; min-height: 0; margin: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<form method="get" class="bar">
+    <div><label>Se (from)</label><input type="date" name="from" value="{{ st.date_from|date:'Y-m-d' }}"></div>
+    <div><label>Tak (to)</label><input type="date" name="to" value="{{ st.date_to|date:'Y-m-d' }}"></div>
+    <button type="submit">Dikhao</button>
+    <button type="button" onclick="window.print()">Print / PDF</button>
+    {% if back_url %}<a href="{{ back_url }}">Wapas</a>{% endif %}
+</form>
+<div class="sheet">
+    <div class="head">
+        <h1>{{ company.name|default:"Statement" }}</h1>
+        {% if company.address or company.contact_number %}
+        <div class="sub">{{ company.address|default:"" }}{% if company.address and company.contact_number %} | {% endif %}{% if company.contact_number %}Ph: {{ company.contact_number }}{% endif %}</div>
+        {% endif %}
+        <h2>CUSTOMER STATEMENT</h2>
+    </div>
+
+    <table class="info">
+        <tr>
+            <td class="k">Customer</td><td>{{ customer.name }}{% if customer.shop_name %}<br>{{ customer.shop_name }}{% endif %}</td>
+            <td class="k">Muddat</td><td>{% if st.date_from %}{{ st.date_from|date:"d-m-Y" }}{% else %}shuru se{% endif %} se {% if st.date_to %}{{ st.date_to|date:"d-m-Y" }}{% else %}aaj tak{% endif %}</td>
+        </tr>
+        <tr>
+            <td class="k">Credit limit</td><td>{% if customer.credit_limit %}Rs {{ customer.credit_limit|floatformat:2|intcomma }}{% else %}koi limit nahi{% endif %}</td>
+            <td class="k">Credit days</td><td>{{ customer.credit_days }}</td>
+        </tr>
+    </table>
+
+    <table class="lines">
+        <thead><tr><th>Tareekh</th><th>Hawala</th><th>Tafseel</th><th class="n">Debit (bill)</th><th class="n">Credit (wasool)</th><th class="n">Baqi</th></tr></thead>
+        <tbody>
+            <tr class="open"><td colspan="5">Pichla baqi (opening)</td><td class="n">{{ st.opening|floatformat:2|intcomma }}</td></tr>
+            {% for l in st.lines %}
+            <tr>
+                <td>{{ l.date|date:"d-m-Y" }}</td><td>{{ l.ref|default:"-" }}</td><td>{{ l.text }}</td>
+                <td class="n">{% if l.debit %}{{ l.debit|floatformat:2|intcomma }}{% endif %}</td>
+                <td class="n">{% if l.credit %}{{ l.credit|floatformat:2|intcomma }}{% endif %}</td>
+                <td class="n">{{ l.balance|floatformat:2|intcomma }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="text-align:center;color:#666">Is muddat mein koi entry nahi.</td></tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr><td colspan="3">Kul</td><td class="n">{{ st.total_debit|floatformat:2|intcomma }}</td><td class="n">{{ st.total_credit|floatformat:2|intcomma }}</td><td class="n">{{ st.closing|floatformat:2|intcomma }}</td></tr>
+        </tfoot>
+    </table>
+
+    {% if st.invoices %}
+    <h3>Abhi ke baqi invoices</h3>
+    <table class="lines">
+        <thead><tr><th>Bill No</th><th>Tareekh</th><th>Due date</th><th class="n">Baqi</th><th class="n">Late (din)</th></tr></thead>
+        <tbody>
+        {% for i in st.invoices %}
+        <tr><td>{{ i.bill_no }}</td><td>{{ i.sale_date|date:"d-m-Y" }}</td><td>{{ i.due_date|date:"d-m-Y"|default:"-" }}</td>
+            <td class="n">{{ i.balance|floatformat:2|intcomma }}</td>
+            <td class="n {% if i.days_late %}late{% endif %}">{{ i.days_late|default:"-" }}</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="3">Kul baqi (aaj tak)</td><td class="n">{{ st.outstanding_now|floatformat:2|intcomma }}</td><td></td></tr></tfoot>
+    </table>
+    {% endif %}
+    <div class="foot">Ye statement computer se bana hai. Koi farq ho to dukan se rabta karein.</div>
+</div>
+</body>
+</html>

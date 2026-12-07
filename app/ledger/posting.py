@@ -381,6 +381,9 @@ DEFAULT_CHART = [
     ('interest_expense', 'GL-6020', 'Loan Interest & Charges', 'expense', {},                        'Expenses'),
     ('salary_expense',  'GL-6030', 'Salaries & Wages',       'expense',  {},                         'Expenses'),
     ('cash_over_short', 'GL-6040', 'Cash Over / Short',      'expense',  {},                         'Expenses'),
+    # Income Sources - manual entries and saving that go through the main cash
+    ('source_income',   'GL-4050', 'Income Source Income (manual)', 'income', {},                       'Income'),
+    ('source_savings',  'GL-1500', 'Income Source Savings (set aside)', 'asset', {},                   'Assets'),
 ]
 
 
@@ -403,3 +406,4 @@ def setup_defaults():
 from . import posting_stock  # noqa: E402,F401
 from . import posting_gaps  # noqa: E402,F401   (Step 2b: money paid on the bill itself)
 from . import posting_step5  # noqa: E402,F401  (Step 5: cash book, payroll, daily closing)
+from . import posting_income  # noqa: E402,F401  (Income Sources: manual entries and saving)

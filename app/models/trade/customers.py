@@ -59,6 +59,24 @@ class Customer(models.Model):
         related_name='customers'
     )
 
+    # ---- Wholesale (chhoti dukan) ----
+    CUSTOMER_TYPES = [
+        ('retail', 'Retail'),
+        ('wholesale', 'Wholesale'),
+    ]
+    customer_type = models.CharField(
+        max_length=10, choices=CUSTOMER_TYPES, default='retail', verbose_name="Customer Type")
+    shop_name = models.CharField(max_length=100, blank=True, default='', verbose_name="Shop Name")
+    credit_limit = models.DecimalField(
+        max_digits=15, decimal_places=2, default=Decimal('0.00'), verbose_name="Credit Limit",
+        help_text="Udhaar ki hadd (Rs). 0 = koi hadd nahi")
+    credit_days = models.PositiveIntegerField(
+        default=0, verbose_name="Credit Days",
+        help_text="Invoice ki payment ki muddat (din). 0 = foran")
+
+    # Ye orders abhi invoice nahi hue, is liye unki raqam bhi customer ki credit mein ginti hai
+    OPEN_ORDER_STATUSES = ('pending', 'confirmed', 'processing', 'ready', 'partially_delivered', 'delivered')
+
     class Meta:
         verbose_name_plural = '2. Customers'
         indexes = [
@@ -87,6 +105,52 @@ class Customer(models.Model):
         adjusted_balance = total_outstanding - total_returned
 
         return adjusted_balance
+
+    @property
+    def is_wholesale(self):
+        return self.customer_type == 'wholesale'
+
+    def _invoice_outstanding(self):
+        """Invoices (Sale) ka baqi udhaar: items - discount - paid - returns.
+
+        Items, discount aur paid alag alag aggregate hote hain. Ek hi query mein
+        Sum('saleitem__total_amt') ke saath Sum('paid') karne se paid/discount har item ki row
+        ke hisaab se kayi baar jama ho jate hain (jin sales mein 2+ items hon).
+        """
+        from .sales import Sale, SaleItem
+        from .sale_returns import SaleRetrn
+        zero = Decimal('0.00')
+        items = SaleItem.objects.filter(sale__customer=self).aggregate(t=Sum('total_amt'))['t'] or zero
+        sales = Sale.objects.filter(customer=self).aggregate(d=Sum('discount_value'), p=Sum('paid'))
+        returned = SaleRetrn.objects.filter(sale__customer=self).aggregate(
+            t=Sum('return_items__total_amt'))['t'] or zero
+        return items - (sales['d'] or zero) - (sales['p'] or zero) - returned
+
+    def _open_orders_amount(self):
+        """Khule orders (jo abhi invoice nahi hue) ki baqi raqam: items - discount + delivery fee - advance."""
+        from .sale_orders import SaleOrder
+        zero = Decimal('0.00')
+        total = zero
+        orders = SaleOrder.objects.filter(
+            customer=self, status__in=self.OPEN_ORDER_STATUSES, converted_to_sale__isnull=True,
+        ).prefetch_related('items')
+        for order in orders:
+            amount = (order.total_after_discount() + (order.delivery_fee or zero)
+                      - (order.advance_payment or zero))
+            if amount > 0:
+                total += amount
+        return total
+
+    def credit_used(self):
+        """Ab tak ki udhaar: invoices ka baqi (minus mein nahi) + khule orders ki raqam."""
+        return max(self._invoice_outstanding(), Decimal('0.00')) + self._open_orders_amount()
+
+    def credit_available(self):
+        """Bachi hui credit. credit_limit 0 ho (koi hadd nahi) to None; hadd paar ho to 0."""
+        limit = self.credit_limit or Decimal('0.00')
+        if limit <= 0:
+            return None
+        return max(limit - self.credit_used(), Decimal('0.00'))
 
     def save(self, *args, **kwargs):
         # ✅ If customer_code is empty, auto-generate it

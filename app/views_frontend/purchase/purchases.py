@@ -91,6 +91,10 @@ def purchase_create(request):
                 # ✅ NEW: Cash payment fields
                 payment_type = request.POST.get('payment_type', 'credit')
                 cash_used = Decimal(request.POST.get('cash_used', 0))
+                # Credit totally band: purchase sirf cash se (ya cash + baqi) ho sakti hai.
+                if payment_type == 'credit':
+                    messages.error(request, '❌ Credit band hai. Payment Cash mein karein.')
+                    return redirect('purchase_create')
                 
                 # ✅ FIX: Purchase date field - THIS IS IMPORTANT
                 pur_date = request.POST.get('pur_date')
@@ -111,8 +115,37 @@ def purchase_create(request):
                     messages.error(request, 'Please add at least one product!')
                     return redirect('purchase_create')
                 
+                # "Parent ke paise se" tick: jo item parent ke paise se liya gaya wo vendor ko paid hai, is liye bill cash se
+                # poora paid mana jata hai (warna vendor ka outstanding ban jata). Form bhi yahi karta hai; server aakhri faisla.
+                try:
+                    from ...utils.income_parent_due import parent_autopay_amount, parent_shortfalls
+                    _pq, _pp = request.POST.getlist('qty[]'), request.POST.getlist('price[]')
+                    _pf = request.POST.getlist('parent_item[]')
+                    _prods = {str(p.pk): p for p in Product.objects.filter(pk__in=[x for x in product_ids if x])}
+                    _plines = [(_prods[product_ids[i]], Decimal(str(_pq[i])) * Decimal(str(_pp[i])),
+                                i < len(_pf) and _pf[i] == '1')
+                               for i in range(len(product_ids))
+                               if product_ids[i] in _prods and i < len(_pq) and i < len(_pp)]
+                    _auto = parent_autopay_amount(_plines, warehouse_id)
+                    _short = parent_shortfalls(_plines, warehouse_id)
+                except Exception:
+                    _auto, _short = Decimal('0'), []
+                for _pname, _has, _need in _short:
+                    messages.error(request, f'❌ "{_pname}" (parent) ke cash mein Rs. {_has:,.2f} hain, lekin is purchase ke liye parent se '
+                                            f'Rs. {_need:,.2f} chahiye. Pehle parent ka cash barhayein, ya Parent ka tick hatayein.')
+                if _short:
+                    return redirect('purchase_create')
+                if _auto > 0:
+                    if cash_used < _auto or paid < _auto:
+                        cash_used = max(cash_used, _auto)
+                        paid = max(paid, cash_used)
+                        messages.info(request, f'🤝 Parent ke paise wale items hain, is liye bill (Rs. {_auto:,.2f}) vendor ko paid mark hua.')
+
                 # ✅ CASH BALANCE VALIDATION - STRICT CHECK
-                current_balance = CashBalance.get_balance()
+                # Child ka kharcha uske apne pocket se katta hai, is liye yahan Main Cash + sab pockets ka jor dekhte
+                # hain; asal (sahi) check CashBalance.update_balance mein hota hai aur kam paise par sab wapas ho jata hai.
+                from ...utils import source_cash as _sc
+                current_balance = CashBalance.get_balance() + _sc.total_pockets()
                 
                 # If the payment type is cash or mixed and cash_used > 0
                 if payment_type == 'cash':
@@ -135,6 +168,18 @@ def purchase_create(request):
                             messages.error(request, f'❌ Cash used cannot be more than total paid amount!')
                             return redirect('purchase_create')
                 
+                # Cash used must fit the BILL, not only the paid amount: the bill total is worked out from the
+                # submitted lines (the items are not saved yet). This runs for every payment type, so a "credit"
+                # purchase cannot carry a hidden cash_used either.
+                from ...utils.purchase_cash_check import cash_used_error
+                _qtys, _prices = request.POST.getlist('qty[]'), request.POST.getlist('price[]')
+                _lines = [(_qtys[i], _prices[i]) for i in range(len(product_ids))
+                          if product_ids[i] and i < len(_qtys) and i < len(_prices)]
+                _err = cash_used_error(cash_used, paid, _lines)
+                if _err:
+                    messages.error(request, '❌ ' + _err)
+                    return redirect('purchase_create')
+
                 # ✅ FIX: set pur_date on the purchase
                 purchase = Purchase(
                     vendor_id=vendor_id,
@@ -151,22 +196,31 @@ def purchase_create(request):
                 qtys = request.POST.getlist('qty[]')
                 prices = request.POST.getlist('price[]')
                 
+                from ...utils.income_parent_due import record_purchase_dues
+                parent_flags = request.POST.getlist('parent_item[]')
+                _entries = []
                 for i in range(len(product_ids)):
                     if product_ids[i]:
-                        PurchaseItem.objects.create(
+                        item = PurchaseItem.objects.create(
                             purchase=purchase,
                             product_id=product_ids[i],
                             qty=float(qtys[i]),
                             price=Decimal(prices[i]),
                         )
+                        _entries.append((item, i < len(parent_flags) and parent_flags[i] == '1'))
+                # Ticked "Parent ke paise se" items: parent se SIRF kami li jati hai (source ke cash se jo kam pade),
+                # poori purchase nahi. Baqi source ke apne cash se.
+                record_purchase_dues(_entries, purchase, request.user, pur_date_obj)
                 
                 # ✅ If cash was used, deduct the cash balance
                 if cash_used > 0:
+                    from ...utils.cash_source import purchase_shares
                     CashBalance.update_balance(
                         amount=cash_used,
                         transaction_type='purchase',
                         user=request.user,
-                        description=f"Purchase #{purchase.bill_no or purchase.id} - {purchase.vendor.name}"
+                        description=f"Purchase #{purchase.bill_no or purchase.id} - {purchase.vendor.name}",
+                        shares=purchase_shares(purchase, cash_used), origin='purchase'
                     )
                     messages.info(request, f'💰 Rs. {cash_used:,.2f} deducted from cash balance!')
                 
@@ -174,15 +228,18 @@ def purchase_create(request):
                 return redirect('purchase_list')
                 
         except Exception as e:
-            messages.error(request, f'❌ Error: {str(e)}')
+            from ...utils.source_cash import error_text
+            messages.error(request, f'❌ Error: {error_text(e)}')
             return redirect('purchase_create')
     
+    from ...utils import source_cash as _source_cash
     context = {
         'company_name': CompanyInfo.objects.first().name if CompanyInfo.objects.exists() else 'ERP System',
         'vendors': Vendor.objects.all().order_by('vendor_code'),
         'warehouses': Warehouse.objects.order_by('name'),
         'products': Product.objects.all().order_by('name')[:50],
         'cash_balance': CashBalance.get_balance(),
+        'pockets_total': _source_cash.total_pockets(),
         'today': date.today(),  
         'vendor_groups': VendorGroup.objects.all(),
         'locations': Location.objects.all(),
@@ -733,6 +790,17 @@ def purchase_list(request):
 
 @login_required
 @perm_required('view_purchases', 'create_purchases', 'edit_purchases')
+def purchase_source_cash(request):
+    """AJAX: har product ki category ke Income Source ka cash (parent ke paise se lena hai ya nahi, yeh janne ke liye).
+    GET ids=1,2,3 & warehouse_id=.. -> {'success': True, 'info': {product_id: {found, source, is_child, parent, cash}}}"""
+    from ...utils.purchase_source_cash import info_for_products
+    ids = [int(x) for x in request.GET.get('ids', '').split(',') if x.strip().isdigit()][:100]
+    products = Product.objects.filter(pk__in=ids)
+    return JsonResponse({'success': True, 'info': info_for_products(products, request.GET.get('warehouse_id', ''))})
+
+
+@login_required
+@perm_required('view_purchases', 'create_purchases', 'edit_purchases')
 def search_products_purchase(request):
     """
     AJAX: Product search for PURCHASE module only
@@ -753,6 +821,10 @@ def search_products_purchase(request):
         Q(barcode__icontains=query)
     ).distinct()[:20]
     
+    # Soft hint only: products with no batch on the shelf that has a selling price (one query for all)
+    priced_ids = set(StockBatch.objects.filter(product_id__in=[p.id for p in products], remaining_qty__gt=0, selling_price__gt=0)
+                     .values_list('product_id', flat=True))
+
     result = []
     for product in products:
         # ✅ Get stock
@@ -803,6 +875,7 @@ def search_products_purchase(request):
             'unit': product.unit.name if product.unit else '',
             'has_batch': latest_batch_price > 0,
             'batch_count': all_batches.count(),
+            'no_selling_price': product.id not in priced_ids,
         })
     
     return JsonResponse({'success': True, 'products': result})
@@ -861,7 +934,8 @@ def purchase_pay(request, pk):
         # ========================================== #
         # Cash balance check                         #
         # ========================================== #
-        current_cash = CashBalance.get_balance()
+        from ...utils.source_cash import total_pockets as _pockets      # child ka paisa uske pocket se katta hai
+        current_cash = CashBalance.get_balance() + _pockets()
         if amount > current_cash:
             return JsonResponse({
                 'success': False,
@@ -896,12 +970,14 @@ def purchase_pay(request, pk):
                 created_by=request.user,
             )
             
-            # 3. Deduct from cash balance
+            # 3. Deduct from cash balance (child ke items ka hissa uske pocket se)
+            from ...utils.cash_source import purchase_shares
             CashBalance.update_balance(
                 amount=amount,
                 transaction_type='withdraw',
                 user=request.user,
-                description=f"Vendor payment: {purchase.vendor.name} - {purchase.bill_no}"
+                description=f"Vendor payment: {purchase.vendor.name} - {purchase.bill_no}",
+                shares=purchase_shares(purchase, amount), origin='purchase'
             )
         
         # ========================================== #
@@ -921,8 +997,9 @@ def purchase_pay(request, pk):
     except Exception as e:
         import logging
         logging.getLogger(__name__).error(f"Purchase payment error: {e}")
+        from ...utils.source_cash import error_text
         
         return JsonResponse({
             'success': False,
-            'message': f'❌ Error: {str(e)}'
+            'message': f'❌ Error: {error_text(e)}'
         })

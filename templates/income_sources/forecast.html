@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Profit Forecast - {{ company_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="mb-0">🔮 Profit Forecast &mdash; raftaar aur aage ka andaza</h2>
+        <a href="{% url 'income_dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Back</a>
+    </div>
+
+    <div class="alert alert-info py-2 small">
+        <strong>Roz naya andaza:</strong> {{ as_of|date:"d M Y" }} (aaj) tak ka roz ka data ({{ first_day|date:"d M Y" }} se, zyada se zyada 2 saal). Sirf <strong>1 din</strong> ka data bhi kaafi hai; har naye din ke saath andaza khud badalta hai, mahine ke aakhir ka intezar nahi. Aaj ka din abhi adhoora ho sakta hai, is liye shaam ko aaj ki entry poori hone par andaza thora behtar ho jata hai.
+        Yeh <strong>andaza</strong> hai, wada nahi: bazaar, mausam, rate, nayi cheezein ya aap ke faislay is mein shamil nahi. Figures "mahine ke barabar" hain (roz ka profit &times; 30.33).
+    </div>
+
+    {% if total and total.week_incomplete %}
+    <div class="alert alert-warning py-2 small">Abhi 7 din se kam ka data hai ({{ total.days_used }} din). Haftay ke din (jaise Jumma / Itwar) ka farq abhi shamil nahi, is liye andaza kachcha hai; poora hafta hone par behtar ho jayega.</div>
+    {% endif %}
+
+    <div class="btn-group mb-3" role="group">
+        {% for key, label in scenario_names %}
+        <a href="?scenario={{ key }}" class="btn btn-sm {% if scenario == key %}btn-primary{% else %}btn-outline-primary{% endif %}">{{ label }}</a>
+        {% endfor %}
+    </div>
+
+    {% if not total %}
+    <div class="card"><div class="card-body text-muted">Andaza banane ke liye kam az kam 1 poore din (aaj ya us se pehle) ka data chahiye. Abhi koi din ka data nahi hai.</div></div>
+    {% else %}
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2">
+            <small class="text-muted">Profit ki raftaar (trend)</small>
+            <div class="fs-5 fw-bold {% if total.direction == 'down' %}text-danger{% elif total.direction == 'up' %}text-success{% endif %}">
+                {% if total.direction == 'up' %}▲ Barh raha hai{% elif total.direction == 'down' %}▼ Gir raha hai{% elif total.direction == 'new' %}Abhi trend nahi{% else %}► Lagbhag same{% endif %}</div>
+            <small>{% if total.trend_ready %}{{ total.slope|floatformat:"0g" }} Rs har 28 din{% if total.slope_pct is not None %} ({{ total.slope_pct|floatformat:"1" }}% of ausat){% endif %}{% else %}Trend ke liye 28 din ka data chahiye, abhi sirf abhi ka level aage barha hai{% endif %}</small>
+        </div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2">
+            <small class="text-muted">Pichhle 84 din ka ausat (mahine ke barabar)</small>
+            <div class="fs-5 fw-bold">Rs. {{ total.last3|floatformat:"0g" }}</div>
+            <small>{% if total.change_3m_pct is not None %}Is se pehle ke 84 din ke muqable {{ total.change_3m_pct|floatformat:"1" }}%{% else %}Muqabla: abhi data kam{% endif %}</small>
+        </div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2">
+            <small class="text-muted">Ausat profit (mahine ke barabar)</small>
+            <div class="fs-5 fw-bold">Rs. {{ total.avg|floatformat:"0g" }}</div>
+            <small>{{ total.days_used }} din ke data par</small>
+        </div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2">
+            <small class="text-muted">Andaze par bharosa</small>
+            <div class="fs-5 fw-bold">{% if total.confidence == 'good' %}Achha{% elif total.confidence == 'medium' %}Darmiyana{% else %}Kam{% endif %}</div>
+            <small>{% if total.confidence == 'good' %}364+ din (1 saal+) ka data{% elif total.confidence == 'medium' %}28 se 363 din ka data{% else %}28 din se kam ({{ total.days_used }} din) hain, andaza kachcha hai{% endif %}</small>
+        </div></div></div>
+    </div>
+
+    <div class="card mb-3 border-warning"><div class="card-body">
+        <form method="post" action="{% url 'income_forecast_target' %}" class="row g-2 align-items-end">{% csrf_token %}
+            <input type="hidden" name="scenario" value="{{ scenario }}">
+            <div class="col-12 col-md-4"><label class="form-label small mb-0">🎯 Target kis ka</label>
+                <select name="source" class="form-select form-select-sm">
+                    {% for o in target_rows %}<option value="{{ o.id|default_if_none:'' }}">{{ o.name }}{% if o.value %} (abhi Rs. {{ o.value|floatformat:"0g" }}){% endif %}</option>{% endfor %}
+                </select></div>
+            <div class="col-8 col-md-4"><label class="form-label small mb-0">Mahine ka profit target (Rs.) <span class="text-muted">(khali = hata do)</span></label>
+                <input type="number" name="monthly_target" min="1" step="1" inputmode="numeric" class="form-control form-control-sm" placeholder="jaise 50000"></div>
+            <div class="col-auto"><button class="btn btn-sm btn-warning">Target set karein</button></div>
+        </form>
+        {% if target %}
+        <hr class="my-2"><div class="small fw-bold mb-1">Kul (sab sources) ka target</div>
+        <div class="progress" style="height:14px"><div class="progress-bar {% if target.reached %}bg-success{% else %}bg-warning{% endif %}" style="width:{% if target.pct > 100 %}100{% else %}{{ target.pct|floatformat:0 }}{% endif %}%">{{ target.pct|floatformat:0 }}%</div></div>
+        <div class="small mt-2">Abhi (84 din ka ausat, mahine ke barabar): <strong>Rs. {{ target.now|floatformat:"0g" }}</strong> &middot; Target: <strong>Rs. {{ target.target|floatformat:"0g" }}</strong>
+            &middot; Roz ka profit: abhi Rs. {{ target.daily_now|floatformat:"0g" }}, chahiye Rs. {{ target.daily_needed|floatformat:"0g" }}</div>
+        {% if target.reached %}
+            <div class="small text-success mt-1 fw-bold">Target abhi ke level par hi poora hai ✅</div>
+        {% else %}
+            <div class="small mt-1">Baqi farq: <strong>Rs. {{ target.gap|floatformat:"0g" }}</strong> mahine mein.
+            {% if target.within_3y %}Is andaze ke mutabiq target <strong>{{ target.reach_date|date:"d M Y" }}</strong> tak (lagbhag {{ target.reach_months }} mahine) poora hoga.
+            {% else %}<span class="text-danger">Is andaze mein 3 saal mein bhi target poora nahi hota{% if not total.trend_ready %}; abhi trend nahi bana (28 din ka data chahiye), "Rujhan" ya "Tez" andaza 28 din ke baad dekhein{% endif %}. Roz ka profit barhana parega.</span>
+            <div class="small mt-1">Is andaze mein 3 saal tak sab se bara mahina: <strong>Rs. {{ target.max_3y|floatformat:"0g" }}</strong>.
+                Agar har mahine +5% barhe (sab se tez hadd) to 3 saal baad lagbhag <strong>Rs. {{ target.cap_3y|floatformat:"0g" }}</strong> mahina.
+                {% if target.years_at %}<br>Agar profit har mahine barhe to target kitne saal mein: {% for r, y in target.years_at %}<strong>{{ r|floatformat:"0" }}%</strong> &rarr; {{ y|floatformat:"1" }} saal{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}
+                {% if target.times_needed %}Target abhi ke profit se <strong>{{ target.times_needed|floatformat:"1" }} guna</strong> hai.{% endif %}</div>
+            {% endif %}</div>
+        {% endif %}
+        {% endif %}
+    </div></div>
+
+    <div class="row g-3 mb-3">
+        {% for r in table.0.rows %}
+        <div class="col-12 col-md-4"><div class="card h-100 border-primary"><div class="card-body">
+            <div class="fw-bold mb-1">{{ r.years }} saal baad</div>
+            <div class="small text-muted">Us waqt ek mahine ka profit</div>
+            <div class="fs-4 fw-bold {% if r.monthly < 0 %}text-danger{% endif %}">Rs. {{ r.monthly|floatformat:"0g" }}</div>
+            <div class="small mt-2">Us saal ka kul profit: <strong>Rs. {{ r.year_total|floatformat:"0g" }}</strong></div>
+            <div class="small">Abhi se tab tak ka kul: <strong>Rs. {{ r.cumulative|floatformat:"0g" }}</strong></div>
+            {% if r.low is not None %}<div class="small text-muted">Mumkin range (80%): Rs. {{ r.low|floatformat:"0g" }} se Rs. {{ r.high|floatformat:"0g" }}</div>{% endif %}
+            {% if r.monthly < 0 %}<div class="small text-danger mt-1">Is andaze mein nuqsan aa raha hai.</div>{% endif %}
+        </div></div></div>
+        {% endfor %}
+    </div>
+
+    <div class="card mb-3"><div class="card-header fw-bold">Mahine ke barabar profit: ab tak (28-din ke hisson mein) aur aage ka andaza</div>
+        <div class="card-body" style="height:340px;"><canvas id="chForecast"></canvas></div></div>
+
+    <div class="card mb-3"><div class="card-header fw-bold">Har source ki raftaar aur andaza (mahine ke barabar profit)</div>
+        <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+            <thead class="table-light"><tr>
+                <th>Source</th><th>Raftaar</th><th class="text-end">Abhi (84 din ausat)</th>
+                <th class="text-end">1 saal baad</th><th class="text-end">2 saal baad</th><th class="text-end">3 saal baad</th><th>Target</th></tr></thead>
+            <tbody>
+            {% for t in table %}
+            <tr {% if forloop.first %}class="table-active fw-bold"{% endif %}>
+                <td>{% if t.depth %}<span style="padding-left:{{ t.depth }}0px;">↳</span> {% endif %}{{ t.name }}</td>
+                {% if t.a %}
+                <td class="text-nowrap {% if t.a.direction == 'down' %}text-danger{% elif t.a.direction == 'up' %}text-success{% endif %}">
+                    {% if t.a.direction == 'up' %}▲{% elif t.a.direction == 'down' %}▼{% elif t.a.direction == 'new' %}•{% else %}►{% endif %} {% if t.a.trend_ready %}{{ t.a.slope|floatformat:"0g" }}/28 din{% else %}nayi (trend nahi){% endif %}</td>
+                <td class="text-end">{{ t.a.last3|floatformat:"0g" }}</td>
+                {% for r in t.rows %}<td class="text-end {% if r.monthly < 0 %}text-danger{% endif %}">{{ r.monthly|floatformat:"0g" }}<small class="d-block text-muted">saal: {{ r.year_total|floatformat:"0g" }}</small>{% if r.low is not None %}<small class="d-block text-muted">range: {{ r.low|floatformat:"0g" }} - {{ r.high|floatformat:"0g" }}</small>{% endif %}</td>{% endfor %}
+                <td class="small text-nowrap">{% if t.target %}<strong>{{ t.target.pct|floatformat:0 }}%</strong> of {{ t.target.target|floatformat:"0g" }}<br>{% if t.target.reached %}<span class="text-success">poora ✅</span>{% elif t.target.within_3y %}{{ t.target.reach_date|date:"M Y" }}{% else %}<span class="text-danger">3 saal mein nahi</span>{% endif %}{% else %}-{% endif %}</td>
+                {% else %}
+                <td colspan="6" class="text-muted small">Is source ka abhi koi din ka data nahi - andaza nahi ban sakta.</td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        <div class="card-body py-2"><small class="text-muted">Parent ka andaza uske sab children ko mila kar banta hai. Source ka andaza uske apne data se alag nikalta hai, is liye parent = children ka jor ek jaisa na ho sakta hai. Jo source naya hai uska data shuru hone ke din se gina jata hai. 28 din se kam data par sirf abhi ka level aage barhta hai (trend nahi).</small></div>
+    </div>
+
+    <div class="card mb-3"><div class="card-body small text-muted">
+        <strong>Teen andaze kya hain:</strong>
+        <ul class="mb-0">
+            <li><strong>Mehfooz:</strong> pichhle 84 din ka ausat hi aage chalta rahe (koi izafa nahi).</li>
+            <li><strong>Rujhan:</strong> abhi jis raftaar se profit barh / ghat raha hai, wahi seedhi lakeer mein chalti rahe. Yeh main andaza hai.</li>
+            <li><strong>Tez:</strong> trend se nikli hui 28 din ki fisad (zyada se zyada +5% / &minus;3% har 28 din) lagti rahe. Lamba arsa hone par yeh bohat barh sakta hai, ehtiyat se dekhein.</li>
+        </ul>
+    </div></div>
+    {% endif %}
+</div>
+
+{% if chart %}
+{{ chart|json_script:"forecast-chart-data" }}
+<script>
+(function () {
+    if (typeof Chart === 'undefined') { return; }   // Chart.js comes from base.html (needs internet)
+    var d = JSON.parse(document.getElementById('forecast-chart-data').textContent);
+    var scen = '{{ scenario }}';
+    var colors = {flat: '#6b7280', trend: '#4f46e5', growth: '#16a34a'};
+    var names = {flat: 'Mehfooz', trend: 'Rujhan', growth: 'Tez'};
+    var ds = [
+        {label: 'Asal profit', data: d.actual, borderColor: '#111827', backgroundColor: '#111827', tension: .25, pointRadius: 2},
+        {label: 'Trend lakeer', data: d.fitted, borderColor: '#9ca3af', borderDash: [4, 4], pointRadius: 0}
+    ];
+    ['flat', 'trend', 'growth'].forEach(function (k) {
+        ds.push({label: names[k] + ' andaza', data: d[k], borderColor: colors[k], backgroundColor: colors[k],
+                 borderWidth: k === scen ? 3 : 1, borderDash: [6, 4], pointRadius: 0, hidden: k !== scen && k !== 'trend'});
+    });
+    new Chart(document.getElementById('chForecast'), {
+        type: 'line', data: {labels: d.labels, datasets: ds},
+        options: {responsive: true, maintainAspectRatio: false, spanGaps: true,
+            plugins: {tooltip: {callbacks: {label: function (c) { return c.dataset.label + ': Rs. ' + Number(c.parsed.y).toLocaleString(); }}}}}
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

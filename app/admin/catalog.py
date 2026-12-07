@@ -124,6 +124,14 @@ class ProductOptionGroupAdmin(admin.ModelAdmin):
     inlines = [ProductOptionInline]
 
 
+class WholesalePriceInline(admin.TabularInline):
+    """Wholesale Step 2: product par qty ke hisaab se rate (tiers)."""
+    model = WholesalePrice
+    extra = 1
+    fields = ('customer_group', 'min_qty', 'price', 'is_active')
+    ordering = ('customer_group', 'min_qty')
+
+
 @admin.register(Product, site=admin.site)
 
 class ProductAdmin(ImportExportModelAdmin, admin.ModelAdmin):
@@ -154,7 +162,7 @@ class ProductAdmin(ImportExportModelAdmin, admin.ModelAdmin):
         }),
     )
     
-    inlines = [ProductOptionGroupInline]
+    inlines = [ProductOptionGroupInline, WholesalePriceInline]
 
     # Add price to readonly_fields
     readonly_fields = ('price',)

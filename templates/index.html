@@ -242,6 +242,26 @@
     html[dir="rtl"] .dp-kpi .val, html[dir="rtl"] .dp-stat .v, html[dir="rtl"] .dp-shift .big, html[dir="rtl"] .dp-top .line span,
     html[dir="rtl"] .dp-legend b, html[dir="rtl"] .dp-total b, html[dir="rtl"] .dp-table .r { unicode-bidi: isolate; font-variant-numeric: lining-nums; }
     html[dir="rtl"] .dp-act i, html[dir="rtl"] .dp-card > .hd h2 i { margin: 0; }
+    /* ---------- Voice settings panel ---------- */
+    #dashVoiceSettingsBtn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2);
+        background: rgba(255,255,255,.12); color: #fff; cursor: pointer; transition: all .2s; }
+    #dashVoiceSettingsBtn:hover { background: rgba(255,255,255,.22); transform: scale(1.05); }
+    #dashVoicePanel { display: none; position: fixed; top: 70px; right: 16px; z-index: 9999; width: 330px; max-width: calc(100vw - 24px);
+        max-height: calc(100vh - 90px); overflow-y: auto; background: rgba(15,17,35,.98); color: #fff; border-radius: 16px;
+        padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.12); font-size: .82rem; }
+    #dashVoicePanel.open { display: block; }
+    #dashVoicePanel h6 { margin: 0 0 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    #dashVoicePanel .vp-row { margin-bottom: 12px; }
+    #dashVoicePanel label { display: flex; justify-content: space-between; margin-bottom: 4px; color: #c7cbe6; font-weight: 600; }
+    #dashVoicePanel label output { color: #7dd3fc; font-weight: 700; }
+    #dashVoicePanel select, #dashVoicePanel input[type=range] { width: 100%; }
+    #dashVoicePanel select { background: #1d2040; color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 6px 8px; }
+    #dashVoicePanel .vp-btns { display: flex; gap: 8px; margin-top: 6px; }
+    #dashVoicePanel .vp-btns button { flex: 1; border: none; border-radius: 8px; padding: 8px; font-weight: 700; cursor: pointer; color: #fff; background: #4f46e5; }
+    #dashVoicePanel .vp-btns button.sec { background: rgba(255,255,255,.12); }
+    #dashVoicePanel .vp-note { font-size: .7rem; color: #9aa0c3; margin-top: 8px; line-height: 1.4; }
+    #dashVoicePanel .vp-close { background: none; border: none; color: #fff; font-size: 1.1rem; cursor: pointer; }
+    #dashVoicePanel .vp-switch { display: flex; justify-content: space-between; align-items: center; }
 </style>
 {% endblock %}
 
@@ -268,10 +288,43 @@
         </div>
     </div>
     <div class="right">
+        <button onclick="toggleVoicePanel()" id="dashVoiceSettingsBtn" title="Voice settings" aria-label="Voice settings"><i class="bi bi-sliders"></i></button>
         <button onclick="startDashboardVoice()" id="dashVoiceBtn" title="Voice command (Ctrl+Space)" aria-label="Voice command"><i class="bi bi-mic-fill"></i></button>
         <div class="dp-date"><b>{% now "d" %} <bdi>{% now "M" %}</bdi></b><span>{% now "Y" %} | <bdi>{% now "l" %}</bdi></span></div>
     </div>
 </section>
+
+<!-- ================= VOICE SETTINGS PANEL ================= -->
+<div id="dashVoicePanel" role="dialog" aria-label="Voice settings">
+    <h6><span><i class="bi bi-soundwave"></i> Voice Settings / آواز کی سیٹنگ</span><button class="vp-close" onclick="toggleVoicePanel()" aria-label="Close">&times;</button></h6>
+
+    <div class="vp-row vp-switch"><label style="margin:0">Voice replies / بولنا</label><input type="checkbox" id="vpEnabled"></div>
+
+    <div class="vp-row vp-switch"><label style="margin:0">Welcome greeting / خوش آمدید</label><input type="checkbox" id="vpWelcome"></div>
+
+    <div class="vp-row"><label>Language / زبان</label>
+        <select id="vpLang"><option value="auto">Auto (page language)</option><option value="en">English</option><option value="ur">اردو (Urdu)</option></select></div>
+
+    <div class="vp-row"><label>Gender / آواز کی قسم</label>
+        <select id="vpGender"><option value="any">Any / کوئی بھی</option><option value="female">Female / عورت</option><option value="male">Male / مرد</option></select></div>
+
+    <div class="vp-row"><label>Voice / آواز</label><select id="vpVoice"></select></div>
+
+    <div class="vp-row"><label>Pitch / باریکی <output id="vpPitchO"></output></label>
+        <input type="range" id="vpPitch" min="0.5" max="2" step="0.05"></div>
+
+    <div class="vp-row"><label>Speed / رفتار <output id="vpRateO"></output></label>
+        <input type="range" id="vpRate" min="0.5" max="2" step="0.05"></div>
+
+    <div class="vp-row"><label>Volume / آواز کی بلندی <output id="vpVolumeO"></output></label>
+        <input type="range" id="vpVolume" min="0" max="1" step="0.05"></div>
+
+    <div class="vp-btns">
+        <button onclick="testVoice()"><i class="bi bi-play-fill"></i> Test</button>
+        <button class="sec" onclick="resetVoiceSettings()"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+    </div>
+    <div class="vp-note" id="vpNote"></div>
+</div>
 
 <div id="dashVoiceStatus" style="display:none;">
     <div style="display:flex; align-items:center; gap:12px;">
@@ -700,98 +753,285 @@
         setTimeout(hideLoading, 500);
     });
     
-    function speakText(text, lang = 'en-US') {
-        if ('speechSynthesis' in window) {
-            window.speechSynthesis.cancel();
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = lang;
-            utterance.rate = 0.9;
-            window.speechSynthesis.speak(utterance);
+    // ---- Dashboard voice: bolna + sunna, sab settings se control hoti hain (localStorage mein save) ----
+    const PAGE_UR = "{{ LANG_CODE }}" === "ur";
+    const VT_UR = {
+        listening: 'سن رہا ہوں...', listenSay: 'میں سن رہا ہوں۔', opening: 'کھول رہا ہوں',
+        openingSay: function (n) { return n + ' کھول رہا ہوں۔'; }, loading: function (n) { return n + ' کھل رہا ہے...'; },
+        logout: 'لاگ آؤٹ ہو رہا ہوں۔', sorry: 'معاف کیجیے، سمجھ نہیں آیا۔',
+        mic: 'مائیک کی اجازت نہیں ملی، براؤزر کی سیٹنگ میں اجازت دیں۔', nospeech: 'آواز سنائی نہیں دی، دوبارہ کوشش کریں۔',
+        test: 'السلام علیکم، یہ آواز کی جانچ ہے۔',
+        welcome: function (h, n) {
+            const g = h < 12 ? 'صبح بخیر' : (h < 17 ? 'دوپہر بخیر' : 'شام بخیر');
+            return g + '، ' + n + '۔ خوش آمدید۔';
+        }
+    };
+    const VT_EN = {
+        listening: 'Listening...', listenSay: "I'm listening.", opening: 'Opening',
+        openingSay: function (n) { return 'Opening ' + n + '.'; }, loading: function (n) { return 'Opening ' + n + '...'; },
+        logout: 'Logging out.', sorry: "Sorry, I didn't understand.",
+        mic: 'Microphone permission was denied (allow it in browser settings).', nospeech: "Didn't catch that, please try again.",
+        test: 'Hello, this is a voice test.',
+        welcome: function (h, n) {
+            const g = h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+            return g + ', ' + n + '. Welcome.';
+        }
+    };
+    const DASH_HOUR = parseInt("{{ dp_hour|default:12 }}", 10) || 12;
+    const DASH_USER = "{{ user.get_full_name|default:user.username|title|escapejs }}";
+
+    // ----- Settings -----
+    const VOICE_DEFAULTS = { enabled: true, welcome: true, lang: 'auto', gender: 'any', voiceURI: '', pitch: 1, rate: 0.95, volume: 1 };
+    const VOICE_KEY = 'dashVoiceSettings';
+    let voiceSettings = Object.assign({}, VOICE_DEFAULTS);
+    try { Object.assign(voiceSettings, JSON.parse(localStorage.getItem(VOICE_KEY) || '{}')); } catch (e) {}
+    function saveVoiceSettings() { try { localStorage.setItem(VOICE_KEY, JSON.stringify(voiceSettings)); } catch (e) {} }
+
+    // Current language (page ya user ki choice)
+    function isUr() { return voiceSettings.lang === 'ur' || (voiceSettings.lang === 'auto' && PAGE_UR); }
+    function VT_() { return isUr() ? VT_UR : VT_EN; }
+    function langCode() { return isUr() ? 'ur-PK' : 'en-US'; }
+
+    // Browser gender nahi batata, isliye naam se andaza lagate hain.
+    const FEMALE_RE = /female|woman|zira|samantha|hazel|susan|heera|uzma|karen|moira|tessa|victoria|fiona|veena|aria|jenny|sara|emma|libby|sonia|catherine|linda|amy|joanna|ivy|kendra|kimberly|salli|nicole|raveena|zoe|allison|ava/i;
+    const MALE_RE = /(^|[^a-z])male|man\b|david|mark|george|james|richard|asad|daniel|alex|fred|ryan|guy|thomas|oliver|arthur|eric|brian|joey|matthew|justin|russell|rishi|ravi|liam|aaron/i;
+    function voiceGender(v) {
+        const n = v.name || '';
+        if (/female/i.test(n)) return 'female';
+        if (/(^|[^a-z])male/i.test(n)) return 'male';
+        if (FEMALE_RE.test(n)) return 'female';
+        if (MALE_RE.test(n)) return 'male';
+        return 'unknown';
+    }
+
+    function allVoices() { return ('speechSynthesis' in window) ? window.speechSynthesis.getVoices() : []; }
+    function voicesForLang() {
+        const pre = isUr() ? /^ur/i : /^en/i;
+        return allVoices().filter(function (v) { return pre.test(v.lang); });
+    }
+    function candidateVoices() {
+        let list = voicesForLang();
+        if (voiceSettings.gender !== 'any') {
+            const g = list.filter(function (v) { return voiceGender(v) === voiceSettings.gender; });
+            if (g.length) list = g;
+        }
+        return list;
+    }
+    function chooseVoice() {
+        const all = voicesForLang();
+        const saved = all.filter(function (v) { return v.voiceURI === voiceSettings.voiceURI; })[0];
+        if (saved) return saved;
+        return candidateVoices()[0] || null;
+    }
+
+    function speakText(text, force) {
+        if (!('speechSynthesis' in window)) return;
+        if (!voiceSettings.enabled && !force) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = langCode();
+        u.rate = parseFloat(voiceSettings.rate);
+        u.volume = parseFloat(voiceSettings.volume);
+        let pitch = parseFloat(voiceSettings.pitch);
+        const v = chooseVoice();
+        if (v) {
+            u.voice = v; u.lang = v.lang;
+            // Agar is gender ki asli voice nahi mili to pitch se halka sa farq paida karo
+            if (voiceSettings.gender !== 'any' && voiceGender(v) !== voiceSettings.gender && voiceGender(v) !== 'unknown') {
+                pitch = Math.max(0.1, Math.min(2, pitch * (voiceSettings.gender === 'male' ? 0.75 : 1.25)));
+            }
+        } else if (voiceSettings.gender !== 'any') {
+            pitch = Math.max(0.1, Math.min(2, pitch * (voiceSettings.gender === 'male' ? 0.75 : 1.25)));
+        }
+        u.pitch = pitch;
+        window.speechSynthesis.speak(u);
+    }
+
+    // ----- Settings panel UI -----
+    function toggleVoicePanel() {
+        const p = document.getElementById('dashVoicePanel');
+        p.classList.toggle('open');
+        if (p.classList.contains('open')) { refreshVoiceList(); syncVoiceUI(); }
+    }
+    function refreshVoiceList() {
+        const sel = document.getElementById('vpVoice');
+        if (!sel) return;
+        const list = candidateVoices();
+        sel.innerHTML = '';
+        const auto = document.createElement('option');
+        auto.value = ''; auto.textContent = 'Auto / خودکار';
+        sel.appendChild(auto);
+        list.forEach(function (v) {
+            const o = document.createElement('option');
+            const g = voiceGender(v);
+            o.value = v.voiceURI;
+            o.textContent = v.name + ' (' + v.lang + (g !== 'unknown' ? ', ' + g : '') + ')';
+            sel.appendChild(o);
+        });
+        sel.value = list.some(function (v) { return v.voiceURI === voiceSettings.voiceURI; }) ? voiceSettings.voiceURI : '';
+        const note = document.getElementById('vpNote');
+        if (note) {
+            let t = 'Gender browser/phone ki installed voices ke naam se pehchani jati hai. ';
+            if (!voicesForLang().length) t = (isUr() ? 'Is device mein Urdu voice install nahi (Settings > Language > Text-to-speech mein Urdu voice download karein). Engine default se bolega. ' : 'Is language ki koi voice nahi mili. ') + t;
+            else if (voiceSettings.gender !== 'any' && !voicesForLang().some(function (v) { return voiceGender(v) === voiceSettings.gender; })) t = 'Is gender ki asli voice nahi mili, pitch se farq paida kiya ja raha hai. ';
+            note.textContent = t;
         }
     }
-    
+    function syncVoiceUI() {
+        const set = function (id, val) { const el = document.getElementById(id); if (el) el.value = val; };
+        const en = document.getElementById('vpEnabled'); if (en) en.checked = !!voiceSettings.enabled;
+        const wl = document.getElementById('vpWelcome'); if (wl) wl.checked = !!voiceSettings.welcome;
+        set('vpLang', voiceSettings.lang); set('vpGender', voiceSettings.gender);
+        set('vpPitch', voiceSettings.pitch); set('vpRate', voiceSettings.rate); set('vpVolume', voiceSettings.volume);
+        document.getElementById('vpPitchO').textContent = parseFloat(voiceSettings.pitch).toFixed(2);
+        document.getElementById('vpRateO').textContent = parseFloat(voiceSettings.rate).toFixed(2) + 'x';
+        document.getElementById('vpVolumeO').textContent = Math.round(voiceSettings.volume * 100) + '%';
+    }
+    function testVoice() { speakText(VT_().test, true); }
+    function resetVoiceSettings() {
+        voiceSettings = Object.assign({}, VOICE_DEFAULTS);
+        saveVoiceSettings(); refreshVoiceList(); syncVoiceUI();
+    }
+    function bindVoiceUI() {
+        const on = function (id, ev, fn) { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+        on('vpWelcome', 'change', function () { voiceSettings.welcome = this.checked; saveVoiceSettings(); if (this.checked) speakWelcome(true); });
+        on('vpEnabled', 'change', function () { voiceSettings.enabled = this.checked; saveVoiceSettings(); });
+        on('vpLang', 'change', function () { voiceSettings.lang = this.value; voiceSettings.voiceURI = ''; saveVoiceSettings(); refreshVoiceList(); syncVoiceUI(); });
+        on('vpGender', 'change', function () { voiceSettings.gender = this.value; voiceSettings.voiceURI = ''; saveVoiceSettings(); refreshVoiceList(); testVoice(); });
+        on('vpVoice', 'change', function () { voiceSettings.voiceURI = this.value; saveVoiceSettings(); testVoice(); });
+        ['Pitch', 'Rate', 'Volume'].forEach(function (k) {
+            on('vp' + k, 'input', function () { voiceSettings[k.toLowerCase()] = parseFloat(this.value); saveVoiceSettings(); syncVoiceUI(); });
+            on('vp' + k, 'change', testVoice);
+        });
+        if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = function () { refreshVoiceList(); };
+        syncVoiceUI(); refreshVoiceList();
+    }
+    document.addEventListener('DOMContentLoaded', bindVoiceUI);
+
+    // ----- Welcome: Urdu select ho to Urdu mein, warna English mein (session mein ek dafa) -----
+    function speakWelcome(force) {
+        if (!force) {
+            if (!voiceSettings.welcome || !voiceSettings.enabled) return false;
+            try { if (sessionStorage.getItem('dashWelcomed')) return false; } catch (e) {}
+        }
+        if (!('speechSynthesis' in window)) return false;
+        speakText(VT_().welcome(DASH_HOUR, DASH_USER), force);
+        try { sessionStorage.setItem('dashWelcomed', '1'); } catch (e) {}
+        return true;
+    }
+    // Browser bina user-action ke bolne nahi deta: pehle page load par koshish, warna pehle click/touch/key par.
+    (function () {
+        function once() {
+            ['click', 'touchstart', 'keydown'].forEach(function (ev) { document.removeEventListener(ev, once, true); });
+            setTimeout(function () { speakWelcome(false); }, 150);
+        }
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                let blocked = false;
+                try { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) blocked = true; } catch (e) {}
+                if (!blocked) speakWelcome(false);
+            }, 900);
+        });
+        ['click', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, once, true); });
+    })();
+
     let dashRecognition = null;
-    
+
     function startDashboardVoice() {
         if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
             alert('❌ Voice commands work best in Chrome browser!');
             return;
         }
-        
+
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         dashRecognition = new SpeechRecognition();
-        dashRecognition.lang = 'en-US';
+        dashRecognition.lang = langCode();
         dashRecognition.continuous = false;
         dashRecognition.interimResults = true;
-        
+
         const statusDiv = document.getElementById('dashVoiceStatus');
         const voiceBtn = document.getElementById('dashVoiceBtn');
         const voiceText = document.getElementById('dashVoiceText');
-        
+        const VT = VT_();
+
         if (statusDiv) statusDiv.style.display = 'block';
         if (voiceBtn) voiceBtn.classList.add('listening');
-        if (voiceText) voiceText.textContent = 'Listening...';
-        
-        speakText("I'm listening.");
+        if (voiceText) voiceText.textContent = VT.listening;
+
+        speakText(VT.listenSay);
         dashRecognition.start();
-        
-        dashRecognition.onresult = function(event) {
+
+        dashRecognition.onresult = function (event) {
             const transcript = event.results[0][0].transcript.toLowerCase().trim();
             const voiceTextEl = document.getElementById('dashVoiceText');
             if (voiceTextEl) voiceTextEl.textContent = '"' + transcript + '"';
             if (event.results[0].isFinal) executeDashboardCommand(transcript);
         };
-        
-        dashRecognition.onend = function() { 
-            setTimeout(stopDashboardVoice, 1500); 
+
+        dashRecognition.onerror = function (e) {
+            const el = document.getElementById('dashVoiceCommand');
+            if (el) el.textContent = (e.error === 'not-allowed' || e.error === 'service-not-allowed') ? VT_().mic : VT_().nospeech;
+        };
+
+        dashRecognition.onend = function () {
+            setTimeout(stopDashboardVoice, 1500);
         };
     }
-    
+
     function stopDashboardVoice() {
-        if (dashRecognition) { 
-            dashRecognition.stop(); 
-            dashRecognition = null; 
+        if (dashRecognition) {
+            dashRecognition.stop();
+            dashRecognition = null;
         }
         const statusDiv = document.getElementById('dashVoiceStatus');
         const voiceBtn = document.getElementById('dashVoiceBtn');
         if (statusDiv) statusDiv.style.display = 'none';
         if (voiceBtn) voiceBtn.classList.remove('listening');
     }
-    
+
+    // Har command: [English naam, Urdu naam, url, [bolne ke alfaaz: English + Urdu + Roman]]. Pehle wala match jeetta hai.
+    function dashCommands() {
+        return [
+            ['new sale', 'نئی سیل', "{% url 'pos_screen' %}", ['new sale', 'naya bill', 'nayi sale', 'نئی سیل', 'نیا بل', 'نئی فروخت', 'سیل بناؤ', 'نیا بل بناؤ']],
+            ['sales', 'سیل', "{% url 'sale_list' %}", ['sales', 'sale', 'بکری', 'فروخت', 'سیل', 'بل']],
+            ['purchase', 'خریداری', "{% url 'purchase_list' %}", ['purchase', 'خریداری', 'پرچیز', 'خرید']],
+            ['customers', 'کسٹمرز', "{% url 'customer_list' %}", ['customers', 'customer', 'کسٹمر', 'گاہک', 'گاہکوں']],
+            ['products', 'پروڈکٹس', "{% url 'product_list' %}", ['products', 'product', 'پروڈکٹ', 'مصنوعات', 'آئٹم']],
+            ['inventory', 'انوینٹری', "{% url 'inventory_list' %}", ['inventory', 'stock', 'انوینٹری', 'اسٹاک', 'سٹاک', 'گودام']],
+            ['reports', 'رپورٹس', "{% url 'reports_dashboard' %}", ['reports', 'report', 'رپورٹ']],
+            ['dashboard', 'ڈیش بورڈ', "{% url 'dashboard' %}", ['dashboard', 'home', 'ڈیش بورڈ', 'ڈیشبورڈ', 'ہوم']],
+            ['users', 'یوزرز', "{% url 'user_list' %}", ['users', 'user', 'یوزر', 'صارف', 'صارفین']]
+        ];
+    }
+
     function executeDashboardCommand(cmd) {
         const commandTextEl = document.getElementById('dashVoiceCommand');
-        const voiceUrls = {
-            'new sale': "{% url 'pos_screen' %}",
-            'sales': "{% url 'sale_list' %}",
-            'purchase': "{% url 'purchase_list' %}",
-            'customers': "{% url 'customer_list' %}",
-            'products': "{% url 'product_list' %}",
-            'inventory': "{% url 'inventory_list' %}",
-            'reports': "{% url 'reports_dashboard' %}",
-            'dashboard': "{% url 'dashboard' %}",
-            'users': "{% url 'user_list' %}",
-        };
-        
-        for (const [phrase, url] of Object.entries(voiceUrls)) {
-            if (cmd.includes(phrase)) {
-                if (commandTextEl) commandTextEl.textContent = '✅ Opening: ' + phrase;
-                speakText(`Opening ${phrase}.`);
-                showLoading(`Opening ${phrase}...`);
-                setTimeout(() => { window.location = url; }, 1000);
+        const VT = VT_();
+        const list = dashCommands();
+
+        for (let i = 0; i < list.length; i++) {
+            const item = list[i], words = item[3];
+            if (words.some(function (w) { return cmd.includes(w); })) {
+                const name = isUr() ? item[1] : item[0];
+                if (commandTextEl) commandTextEl.textContent = '✅ ' + VT.opening + ': ' + name;
+                speakText(VT.openingSay(name));
+                showLoading(VT.loading(name));
+                setTimeout(function () { window.location = item[2]; }, 1000);
                 return;
             }
         }
-        
-        if (cmd.includes('logout')) {
-            speakText('Logging out.');
-            setTimeout(() => { window.location = "{% url 'logout' %}"; }, 1000);
+
+        const logoutWords = ['logout', 'log out', 'لاگ آؤٹ', 'لاگ آوٹ', 'لاگ اوٹ', 'باہر نکلو'];
+        if (logoutWords.some(function (w) { return cmd.includes(w); })) {
+            speakText(VT.logout);
+            setTimeout(function () { window.location = "{% url 'logout' %}"; }, 1000);
             return;
         }
-        
-        speakText("Sorry, I didn't understand.");
+
+        speakText(VT.sorry);
         setTimeout(stopDashboardVoice, 2500);
     }
-    
+
     document.addEventListener('keydown', function(e) {
         if (e.ctrlKey && e.code === 'Space') {
             e.preventDefault();

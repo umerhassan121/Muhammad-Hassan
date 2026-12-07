@@ -96,6 +96,8 @@ def rate_order(request, order_id):
 
     di = DeliveryInfo.objects.filter(sale_order=order, status='delivered', rider__isnull=False).select_related('rider').first()
     rider = di.rider if di else None
+    if rider is None and order.big_vehicle_state == 'approved' and order.big_vehicle_driver_id:
+        rider = order.big_vehicle_driver          # bari gari ka driver bhi rate ho sakta hai
 
     vendor_stars = _stars(request.POST.get('vendor_rating')) if order.vendor_id else None
     rider_stars = _stars(request.POST.get('rider_rating')) if rider else None
@@ -114,19 +116,9 @@ def rate_order(request, order_id):
         messages.info(request, 'You have already rated this order.')
         return redirect('order_detail_customer', order_id=order.id)
 
-    # Store aur rider ko khabar
-    try:
-        if vendor_stars:
-            vp = VendorProfile.objects.filter(vendor_id=order.vendor_id).select_related('user').first()
-            store_orders._notify(vp.user if vp else None, f'⭐ Order #{order.order_no}: {vendor_stars}/5',
-                                 request.POST.get('vendor_comment', '').strip()[:200] or 'Customer ne aap ke store ko rating di.',
-                                 '/shop/vendor/', 'success' if vendor_stars >= 4 else 'warning')
-        if rider_stars:
-            store_orders._notify(rider.user, f'⭐ Order #{order.order_no}: {rider_stars}/5',
-                                 request.POST.get('rider_comment', '').strip()[:200] or 'Customer ne aap ko rating di.',
-                                 '/shop/rider/earnings/', 'success' if rider_stars >= 4 else 'warning')
-    except Exception as exc:
-        logger.error("Review notify error: %s", exc)
+    # Store aur rider ko khabar (+ vendor app push) - same helper the customer app API uses
+    notify_review(order, vendor_stars, request.POST.get('vendor_comment', ''), rider, rider_stars,
+                  request.POST.get('rider_comment', ''))
 
     messages.success(request, '⭐ Thank you for your rating!')
     return redirect('order_detail_customer', order_id=order.id)
@@ -219,3 +211,31 @@ def vendor_reply_review(request, review_id):
             logger.error("Review reply notify error: %s", exc)
     messages.success(request, '✅ Reply saved. Customers can see it on your store page.')
     return redirect('vendor_reviews')
+
+
+# ---- merged from Prfinal (B) in Step 7 ----
+
+def notify_review(order, vendor_stars, vendor_comment, rider, rider_stars, rider_comment):
+    """Rating milne par store (push + inbox) aur rider ko khabar. Web aur customer app dono yahi use karte hain.
+    Koi bhi masla ho to rating save rehti hai (yahan kabhi exception bahar nahi jati)."""
+    # Vendor app ko push (store ki rating par)
+    try:
+        if vendor_stars:
+            from .. import vendor_push
+            vendor_push.notify_new_review(order.pk)
+    except Exception:
+        logger.exception('Vendor push (review) hook error')
+
+    # Store aur rider ko khabar
+    try:
+        if vendor_stars:
+            vp = VendorProfile.objects.filter(vendor_id=order.vendor_id).select_related('user').first()
+            store_orders._notify(vp.user if vp else None, f'⭐ Order #{order.order_no}: {vendor_stars}/5',
+                                 (vendor_comment or '').strip()[:200] or 'Customer ne aap ke store ko rating di.',
+                                 '/shop/vendor/', 'success' if vendor_stars >= 4 else 'warning')
+        if rider_stars:
+            store_orders._notify(rider.user, f'⭐ Order #{order.order_no}: {rider_stars}/5',
+                                 (rider_comment or '').strip()[:200] or 'Customer ne aap ko rating di.',
+                                 '/shop/rider/earnings/', 'success' if rider_stars >= 4 else 'warning')
+    except Exception as exc:
+        logger.error("Review notify error: %s", exc)

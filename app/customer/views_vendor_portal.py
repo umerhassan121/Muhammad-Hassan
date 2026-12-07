@@ -56,6 +56,8 @@ from ..models import (
     Brand, Category, CompanyInfo, DeliveryArea, DeliveryInfo, Inventory, OrderReview, Product, RiderProfile, SaleOrder,
     StockBatch, StoreCategory, Unit, Vendor, VendorDayHours, VendorProfile, VendorStaff, Warehouse,
 )
+from ..models import RiderCashHandover  # B: rider cash
+from .geo import max_accuracy_m, parse_coords  # B: location verify
 from . import store_orders
 from .views_reviews import vendor_rating
 from .views_customer_auth import get_client_ip, is_valid_phone, normalize_phone, safe_login
@@ -164,12 +166,18 @@ def _validate_image(f):
     return None
 
 
-def _clean_product_form(request, editing=False, prefix=''):
+def _clean_product_form(request, editing=False, prefix='', post=None, files=None, require_image=None):
     """
     POST data validate karo. `prefix` multi-row form ke liye ("p3-" => p3-name, p3-price ...).
     Returns (data dict, errors list).
+
+    Vendor app API (B se): `post` / `files` dein to request.POST / request.FILES ki jagah wohi padhe jate hain
+    (JSON body se banaya string dict); `require_image=False` ho to naye product par bhi image zaroori nahi.
+    Web ke liye teeno default (None) hain, to web ka rawayya bilkul wahi hai.
     """
-    post = request.POST
+    post = request.POST if post is None else post
+    files = request.FILES if files is None else files
+    need_image = (not editing) if require_image is None else require_image
     errors = []
 
     name = post.get(prefix + 'name', '').strip()[:100]
@@ -246,12 +254,12 @@ def _clean_product_form(request, editing=False, prefix=''):
     if not editing and stock <= 0:
         errors.append('Enter stock greater than 0')
 
-    image = request.FILES.get(prefix + 'image')
+    image = files.get(prefix + 'image')
     if image:
         err = _validate_image(image)
         if err:
             errors.append(err)
-    elif not editing:
+    elif need_image:
         errors.append('Upload a product image')
 
     return {
@@ -608,6 +616,8 @@ def vendor_dashboard(request):
                   if promo_active(profile) and commission_percent(profile) < base_commission_percent(profile)
                   else None),
         'new_orders': new_orders,
+        'rider_cash_pending': RiderCashHandover.objects.filter(
+            receiver='vendor', vendor=vendor, status='pending').count(),
         'dispute_pending': dispute_pending,
         'company_name': _company_name(),
     })
@@ -672,9 +682,13 @@ def _bulk_context(request, rows):
     }
 
 
-def _save_new_product(request, profile, warehouse, data):
-    """Ek naya product + uska stock save karo (apni transaction mein)."""
-    live = _auto_approve_products()
+def _save_new_product(request, profile, warehouse, data, user=None, force_pending=False):
+    """Ek naya product + uska stock save karo (apni transaction mein).
+
+    Vendor app API (B se): `user` (app token wala vendor user; web mein request.user) aur `force_pending`
+    (bina photo wala product auto-approve ke bawajood live na ho). Web ke liye dono default hain.
+    """
+    live = _auto_approve_products() and not force_pending
     cost = vendor_share(data['price'], data['discount'], commission_percent(profile))  # vendor ka hissa == shop ka cost
     with transaction.atomic():
         product = Product(
@@ -683,7 +697,7 @@ def _save_new_product(request, profile, warehouse, data):
             original_price=data['price'], price=data['price'],
             discount_percentage=data['discount'],
             image=data['image'],
-            vendor=profile.vendor, created_by=request.user,
+            vendor=profile.vendor, created_by=user or request.user,
             approval_status='approved' if live else 'pending',
             is_active=live,
         )
@@ -1082,17 +1096,6 @@ def vendor_store_settings(request):
             auto_prep = profile.auto_accept_prep_minutes
             errors.append('Auto-accept prep time must be 1 to 600 minutes')
 
-        pickup_raw = (post.get('pickup_prep_minutes') or '').strip()
-        pickup_prep = None
-        if pickup_raw:
-            try:
-                pickup_prep = int(pickup_raw)
-                if not 1 <= pickup_prep <= 600:
-                    raise ValueError
-            except ValueError:
-                pickup_prep = profile.pickup_prep_minutes
-                errors.append('Pickup ready time must be 1 to 600 minutes (or leave it empty)')
-
         logo, cover = request.FILES.get('logo'), request.FILES.get('cover_image')
         for f in (logo, cover):
             if f:
@@ -1117,7 +1120,6 @@ def vendor_store_settings(request):
                 profile.fee_per_km, profile.free_radius_km = fee_per_km, free_radius
                 profile.delivery_time_min, profile.delivery_time_max = t_min, t_max
             profile.auto_accept, profile.auto_accept_prep_minutes = auto_accept, auto_prep
-            profile.pickup_prep_minutes = pickup_prep
             profile.hide_sold_out, profile.low_stock_level = hide_sold_out, low_level
             profile.delivery_areas = ', '.join(area_list)
             if logo:
@@ -1168,11 +1170,6 @@ def _vendor_orders(vendor):
     return SaleOrder.objects.filter(vendor=vendor)
 
 
-def _customer_code(order):
-    from . import pickup_code
-    return pickup_code.customer_code_for(order)
-
-
 def _pickup_code_for(order, delivery):
     """Store ko dikhane wala pickup code: switch ON, rider assign ho aur abhi order le kar na gaya ho."""
     if not shop_flag('rider_pickup_code_required'):
@@ -1198,7 +1195,7 @@ def vendor_orders(request):
     counts = {key: base.filter(status__in=statuses).count() for key, (_, statuses) in ORDER_TABS.items()}
 
     qs = (base.filter(status__in=ORDER_TABS[tab][1])
-          .select_related('customer').prefetch_related('items__product')
+          .select_related('customer', 'big_vehicle_driver').prefetch_related('items__product')
           .order_by('order_date' if tab == 'new' else '-order_date')[:100])
 
     # Privacy (Talabat jaisa): vendor ko customer ka phone/address sirf tab tak jab tak zaroorat ho.
@@ -1210,6 +1207,14 @@ def vendor_orders(request):
     orders = []
     for o in qs:
         items = list(o.items.all())
+        if o.status in ('pending', 'confirmed', 'processing'):
+            from . import order_item_changes as _oic
+            for _it in items:
+                try:
+                    _it.cands = _oic.candidates(_it)
+                except Exception:
+                    logger.exception('vendor_orders candidates')
+                    _it.cands = []
         delivery = DeliveryInfo.objects.filter(sale_order=o).select_related('rider').first()
         is_final = o.status in final_statuses
         try:
@@ -1226,6 +1231,9 @@ def vendor_orders(request):
         orders.append({
             'order': o,
             'items': items,
+            'can_edit_items': o.status in ('pending', 'confirmed', 'processing') and len(items) > 0,
+            'sub_text': next((ln.split(':', 1)[1].strip() for ln in (o.notes or '').splitlines()
+                              if ln.startswith('If out of stock:')), ''),
             'subtotal': o.total_after_discount(),
             'total': store_orders.order_payable_total(o),
             'cash_due': store_orders.order_cash_due(o),
@@ -1237,14 +1245,12 @@ def vendor_orders(request):
             'is_cod': (o.payment_method or 'cod') == 'cod',
             'delivery': delivery,
             'pickup_code': _pickup_code_for(o, delivery),
-            'is_pickup': bool(delivery and delivery.delivery_type == 'customer_pickup'),
-            'customer_pickup_code': (_customer_code(o) if (delivery and delivery.delivery_type == 'customer_pickup'
-                                                          and o.status in ('confirmed', 'processing', 'ready')) else ''),
             'accept_deadline': store_orders.accept_deadline(o),
         })
 
     return render(request, 'customer_portal/vendor/orders.html', {
-        'riders': list(RiderProfile.objects.filter(is_active=True, approval_status='approved')),
+        'riders': list(RiderProfile.objects.filter(is_active=True, approval_status='approved', rider_kind='bike')),
+        'big_vehicles': store_orders.big_vehicle_choices(getattr(profile, 'lat', None), getattr(profile, 'lng', None)),
         'page_title': 'Orders',
         'profile': profile,
         'orders': orders,
@@ -1308,6 +1314,36 @@ def vendor_order_action(request, pk, action):
 
 
 @vendor_login_required
+@flag_required('vendor_can_manage_orders')
+@require_POST
+def vendor_order_item(request, pk):
+    """Out-of-stock item: replace ya remove. POST: item_id, change=replace|remove, product_id (replace par)."""
+    from . import order_item_changes as oic
+    profile = get_vendor_profile(request.user)
+    back = f"{reverse('vendor_orders')}?tab={request.POST.get('tab', 'new')}"
+    if not profile.is_approved:
+        messages.error(request, '❌ You can handle orders only after your account is approved.')
+        return redirect(back)
+    order = get_object_or_404(SaleOrder, pk=pk, vendor=profile.vendor)
+    try:
+        item_id = int(request.POST.get('item_id', ''))
+        change = request.POST.get('change', '')
+        if change == 'remove':
+            oic.remove_item(order, item_id, profile.vendor, request.user)
+            messages.success(request, f'✅ Item removed from order #{order.order_no}. The customer has been told.')
+        elif change == 'replace':
+            oic.replace_item(order, item_id, int(request.POST.get('product_id', '')), profile.vendor, request.user)
+            messages.success(request, f'✅ Item replaced in order #{order.order_no}. The customer has been told.')
+        else:
+            raise oic.OrderChangeError('Choose replace or remove.')
+    except ValueError:
+        messages.error(request, '❌ Choose an item and a replacement.')
+    except oic.OrderChangeError as exc:
+        messages.error(request, f'❌ {exc}')
+    return redirect(back)
+
+
+@vendor_login_required
 @flag_required('vendor_can_manage_orders', json=True)
 def vendor_orders_poll(request):
     """Orders page har 30 second mein poochta hai: kitne naye order hain (naya aane par beep)."""
@@ -1316,3 +1352,207 @@ def vendor_orders_poll(request):
     new = _vendor_orders(vendor).filter(status='pending')
     latest = new.order_by('-id').values_list('id', flat=True).first() or 0
     return JsonResponse({'new': new.count(), 'latest_id': latest})
+
+
+# ---- merged from Prfinal (B) in Step 7 ----
+
+@vendor_login_required
+def vendor_location_verify(request):
+    """
+    GET  : Urdu privacy page (hum location kyun lete hain) + "Main ittefaq karta hun" button.
+    POST : browser se aayi current location (lat/lng) + consent -> VendorProfile mein save,
+           location_verified=True (store naam ke saath blue tick).
+    Sirf naye columns update hote hain; koi purana data nahi chhera jata.
+    """
+    profile = request.user.vendor_profile
+
+    if request.method == 'POST':
+        wants_json = request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'json' in (request.content_type or '')
+
+        def fail(msg, status=400):
+            if wants_json:
+                return JsonResponse({'success': False, 'error': msg}, status=status)
+            messages.error(request, msg)
+            return redirect('vendor_location_verify')
+
+        if not profile.is_approved:
+            return fail('Pehle admin aap ka account approve kare, phir location verify hogi.', 403)
+
+        if (request.POST.get('consent') or '') != '1':
+            return fail('Location lene se pehle aap ka ittefaq (agree) zaroori hai.')
+
+        lat, lng, acc, err = parse_coords(request)
+        if err:
+            return fail(err)
+        if acc is not None and acc > max_accuracy_m():
+            return fail('Location sahi tarah nahi aayi (ghalti %d meter). Store ke andar phone ka GPS/Location on kar '
+                        'ke dobara koshish karein.' % acc)
+
+        profile.latitude, profile.longitude, profile.location_accuracy_m = lat, lng, acc
+        profile.location_consent_at = now()
+        profile.location_verified = True
+        profile.location_verified_at = now()
+        profile.save(update_fields=[
+            'latitude', 'longitude', 'location_accuracy_m', 'location_consent_at',
+            'location_verified', 'location_verified_at',
+        ])
+        logger.info('Vendor %s store location verified', profile.pk)
+
+        if wants_json:
+            return JsonResponse({'success': True, 'redirect': reverse('vendor_dashboard')})
+        messages.success(request, 'Aap ke store ki location verify ho gayi. Ab store naam ke saath blue tick nazar aayega.')
+        return redirect('vendor_dashboard')
+
+    return render(request, 'customer_portal/vendor/location_verify.html', {
+        'page_title': 'Store location verify karein',
+        'profile': profile,
+        'company_name': _company_name(),
+        'max_accuracy': int(max_accuracy_m()),
+    })
+
+
+def _apply_product_edit(profile, product, data, warehouse):
+    """Product ki tabdeeliyan save karo (web edit aur vendor app API dono yahi chalate hain).
+
+    `data` = `_clean_product_form` ka nateeja. True wapas aaye to product dobara admin review mein gaya.
+    ValidationError (jaise margin policy) uthta hai - caller pakde. Poora kaam ek transaction mein.
+    """
+    # Ye badlein to dobara review chahiye; price/stock/discount par nahi.
+    needs_review = (
+        data['name'] != product.name
+        or data['description'] != (product.description or '')
+        or data['category'] != product.category
+        or data['brand'] != product.brand
+        or data['image'] is not None
+    )
+    # Phase V9: bina photo ke jama hua (pending) product ko photo mil jaye to auto-approve setting ke hisab se live.
+    photo_completed = (
+        data['image'] is not None and not product.image and product.approval_status == 'pending'
+        and _auto_approve_products()
+    )
+
+    product.name = data['name']
+    product.description = data['description']
+    product.category = data['category']
+    product.brand = data['brand']
+    product.unit = data['unit']
+    product.original_price = data['price']
+    product.price = data['price']
+    product.discount_percentage = data['discount']
+
+    if data['image']:
+        product.image = data['image']
+    else:
+        # Product.save() har save par image dobara process karta hai (API call).
+        # Image na badli ho to usay skip karo.
+        product._image_processed = True
+
+    if product.approval_status == 'rejected' or (
+        needs_review and product.approval_status == 'approved' and not _auto_approve_products()
+    ):
+        product.approval_status = 'pending'
+        product.rejection_reason = ''
+        product.is_active = False
+        resubmitted = True
+    elif photo_completed:
+        product.approval_status = 'approved'
+        product.rejection_reason = ''
+        product.is_active = True
+        resubmitted = False
+    else:
+        resubmitted = False
+
+    pct = commission_percent(profile)
+    cost = vendor_share(data['price'], data['discount'], pct)
+    with transaction.atomic():
+        product.save()
+        reprice_open_batches(product, data['price'], data['discount'], pct)
+        if data['stock'] > 0:
+            if not warehouse:
+                raise ValidationError('Shop mein warehouse set nahi hai')
+            _add_stock(product, warehouse, data['stock'], cost, data['price'])
+    return resubmitted
+
+
+def create_master_entry(user_id, kind, raw_name):
+    """Naya Category/Brand/Unit banao (web "+" button aur vendor app API dono). Returns (payload dict, http status).
+
+    Agar wohi naam pehle se hai (capital/small ya extra spaces ka farq ignore) to naya nahi banta,
+    mojooda wala wapas aata hai (existed=True). Ek user ghante mein MASTER_CREATE_LIMIT se zyada naye naam nahi.
+    """
+    model = MASTER_MODELS.get(kind)
+    if not model:
+        return {'success': False, 'message': 'Invalid request'}, 400
+    label = MASTER_LABELS[kind]
+
+    name = ' '.join(str(raw_name or '').split())
+    if len(name) < 2 or len(name) > 100:
+        return {'success': False, 'message': f'{label} ka naam 2 se 100 characters ka likhein.'}, 200
+
+    existing = model.objects.filter(name__iexact=name).first()
+    if existing:
+        return {'success': True, 'id': existing.id, 'name': existing.name, 'existed': True}, 200
+
+    # Spam se bachao: ek vendor sirf limited naye naam bana sake.
+    key = f'vendor_master_create_{user_id}'
+    used = cache.get(key, 0)
+    if used >= MASTER_CREATE_LIMIT:
+        return {'success': False,
+                'message': 'Naye naam banane ki hadd poori ho gayi, thori der baad koshish karein.'}, 200
+
+    try:
+        obj = model.objects.create(name=name)
+    except IntegrityError:           # isi lamhe kisi aur ne wohi naam bana diya
+        obj = model.objects.filter(name__iexact=name).first()
+        if not obj:
+            return {'success': False, 'message': 'Save nahi ho saka, dobara koshish karein.'}, 200
+        return {'success': True, 'id': obj.id, 'name': obj.name, 'existed': True}, 200
+
+    cache.set(key, used + 1, 3600)
+    # Shop ke category/brand filter ki list 10 minute cache hoti hai; naya naam foran dikhane ke liye hata do.
+    cache.delete('all_categories')
+    cache.delete('all_brands')
+    return {'success': True, 'id': obj.id, 'name': obj.name, 'existed': False}, 200
+
+
+@vendor_login_required
+def vendor_rider_cash(request):
+    """Rider ke bheje hue cash handovers: pending (Confirm / Reject) aur purani history."""
+    from .rider_cash_service import pending_for_vendor
+    profile = request.user.vendor_profile
+    vendor = profile.vendor
+    pending = list(pending_for_vendor(vendor))
+    history = list(RiderCashHandover.objects.filter(receiver='vendor', vendor=vendor)
+                   .exclude(status='pending').select_related('rider')[:50])
+    confirmed_total = (RiderCashHandover.objects.filter(receiver='vendor', vendor=vendor, status='confirmed')
+                       .aggregate(t=Sum('amount'))['t'] or Decimal('0'))
+    return render(request, 'customer_portal/vendor/rider_cash.html', {
+        'page_title': 'Rider se cash',
+        'profile': profile,
+        'pending': pending,
+        'pending_total': sum((h.amount for h in pending), Decimal('0')),
+        'history': history,
+        'confirmed_total': confirmed_total,
+        'company_name': _company_name(),
+    })
+
+
+@vendor_login_required
+@require_POST
+def vendor_rider_cash_action(request, pk, action):
+    """action: confirm | reject. Sirf apne (is vendor ke) handover par."""
+    from .rider_cash_service import HandoverError, confirm_handover, reject_handover
+    vendor = request.user.vendor_profile.vendor
+    if action not in ('confirm', 'reject'):
+        messages.error(request, '❌ Ghalat action.')
+        return redirect('vendor_rider_cash')
+    try:
+        if action == 'confirm':
+            h = confirm_handover(pk, request.user, vendor=vendor)
+            messages.success(request, f'✅ Rider {h.rider.name} se Rs. {h.amount:,.0f} cash mil gaya (confirm).')
+        else:
+            h = reject_handover(pk, request.user, request.POST.get('reason'), vendor=vendor)
+            messages.success(request, f'Handover reject kar diya. Rider {h.rider.name} ko wajah bhej di.')
+    except HandoverError as exc:
+        messages.error(request, f'❌ {exc}')
+    return redirect('vendor_rider_cash')

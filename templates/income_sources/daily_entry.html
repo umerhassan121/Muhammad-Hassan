@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Daily Income Entry - {{ company_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="mb-0">📅 Daily Income Entry</h2>
+        <a href="{% url 'income_dashboard' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Back</a>
+    </div>
+
+    <div class="card mb-3"><div class="card-body py-2">
+        <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+            <a class="btn btn-sm btn-outline-secondary" href="?date={{ prev_date|date:'Y-m-d' }}"><i class="bi bi-chevron-left"></i></a>
+            <input type="date" name="date" value="{{ entry_date|date:'Y-m-d' }}" class="form-control form-control-sm" style="width:auto" onchange="this.form.submit()">
+            <a class="btn btn-sm btn-outline-secondary" href="?date={{ next_date|date:'Y-m-d' }}"><i class="bi bi-chevron-right"></i></a>
+            <a class="btn btn-sm btn-outline-primary" href="?date={{ today_date|date:'Y-m-d' }}">Today</a>
+            <span class="ms-md-3 fw-semibold">{{ entry_date|date:"l, d F Y" }}</span>
+        </form>
+    </div></div>
+
+    <div class="alert alert-primary py-2 small">💵 Har baar <strong>Add</strong> dabane par <strong>nayi entry</strong> judti hai &ndash; aik din mein aik source ki jitni marzi entries kar sakte hain. <strong>Income</strong> us source ke cash mein jama hoti hai aur <strong>expense</strong> us se kam hoti hai &ndash; <strong>child</strong> ka cash uska apna hai, root source ka main Cash Balance. Galat entry neeche list se delete karein. Sales / Purchase se linked sources automatic hain.</div>
+
+    <div class="d-flex flex-wrap gap-3 small mb-3">
+        <span>Din ab tak: income <strong>{{ day.income|floatformat:"2g" }}</strong></span>
+        <span>expense <strong>{{ day.expense|floatformat:"2g" }}</strong></span>
+        <span>profit <strong class="{% if day.profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ day.profit|floatformat:"2g" }}</strong></span>
+    </div>
+
+    {% if rows %}
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="entry_date" value="{{ entry_date|date:'Y-m-d' }}">
+        <div class="card mb-3">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" id="dailyTable">
+                    <thead class="table-light"><tr><th>Source</th><th style="width:150px">Income</th><th style="width:150px">Expense</th>
+                        <th class="text-end" style="width:130px">Profit</th><th>Note</th></tr></thead>
+                    <tbody>
+                    {% for r in rows %}
+                        <tr class="{% if r.depth == 0 %}table-secondary{% endif %}">
+                            <td style="padding-left: {{ r.indent|add:8 }}px;">{% if r.depth == 0 %}📁 <strong>{{ r.source.name }}</strong>{% else %}↳ {{ r.source.name }}{% endif %}
+                                {% if r.has_children %}<small class="text-muted d-block">own income only – children are entered below</small>{% endif %}
+                                {% if r.booked_count %}<small class="d-block text-success">Aaj ki {{ r.booked_count }} entr{{ r.booked_count|pluralize:"y,ies" }}: +{{ r.booked_income|floatformat:"2g" }} / -{{ r.booked_expense|floatformat:"2g" }}</small>{% endif %}</td>
+                            {% if r.linked %}
+                            <td><input type="number" value="{{ r.income|floatformat:'2u' }}" class="form-control form-control-sm js-inc" disabled></td>
+                            <td><input type="number" value="{{ r.expense|floatformat:'2u' }}" class="form-control form-control-sm js-exp" disabled></td>
+                            <td class="text-end js-profit">—</td>
+                            <td><span class="badge bg-info text-dark">🔗 Automatic {% if r.source.is_category_linked %}by Category{% else %}from Sales{% endif %}{% if r.source.link_warehouse %} ({{ r.source.link_warehouse.name }}){% endif %}</span> <small class="text-muted">expense = {% if r.source.uses_purchases %}purchases{% else %}cost of goods{% endif %}</small></td>
+                            {% else %}
+                            <td><input type="number" step="0.01" min="0" inputmode="decimal" name="inc_{{ r.source.pk }}" value="" class="form-control form-control-sm js-inc" placeholder="0.00"></td>
+                            <td><input type="number" step="0.01" min="0" inputmode="decimal" name="exp_{{ r.source.pk }}" value="" class="form-control form-control-sm js-exp" placeholder="0.00"></td>
+                            <td class="text-end js-profit">—</td>
+                            <td><input type="text" maxlength="255" name="note_{{ r.source.pk }}" value="" class="form-control form-control-sm" placeholder="Note (optional)">
+                                {% if r.source.parent_id %}<div class="d-flex flex-wrap align-items-center gap-2 mt-1 small">
+                                    <label class="mb-0"><input type="checkbox" name="par_{{ r.source.pk }}" value="1" class="form-check-input"> 🤝 Kharcha parent ke paise se</label>
+                                    <small class="text-muted d-block">Tick: kharcha main (parent ke) cash se katega, income child ke cash mein jayegi. Bina tick: child ke apne cash se.</small>
+                                    <span class="d-inline-flex align-items-center gap-1">Parent ko wapas (child ke cash se main cash mein): <input type="number" step="0.01" min="0" inputmode="decimal" name="rep_{{ r.source.pk }}" class="form-control form-control-sm" style="width:100px" placeholder="0.00"></span>
+                                </div>{% endif %}</td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light fw-semibold"><tr><td>Adding now</td><td class="text-end" id="totInc">0.00</td><td class="text-end" id="totExp">0.00</td><td class="text-end" id="totProfit">0.00</td><td></td></tr></tfoot>
+                </table>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-success" id="addBtn"><i class="bi bi-plus-circle"></i> Add entries for {{ entry_date|date:"d M Y" }}</button>
+        <small class="text-muted ms-2">Jis source ka income aur expense khali ho, us ki entry nahi banti. Sirf profit pata ho to usay income mein likhein.</small>
+    </form>
+
+    <div class="card mb-4">
+        <div class="card-header"><strong>Entries of {{ entry_date|date:"d M Y" }}</strong></div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>Source</th><th class="text-end">Income</th><th class="text-end">Expense</th><th class="text-end">Profit</th><th>Note</th><th>Time</th><th></th></tr></thead>
+                <tbody>
+                {% for e in day_entries %}
+                    <tr>
+                        <td>{{ e.source.name }}</td>
+                        <td class="text-end">{{ e.income|floatformat:"2g" }}</td>
+                        <td class="text-end">{{ e.expense|floatformat:"2g" }}</td>
+                        <td class="text-end {% if e.profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ e.profit|floatformat:"2g" }}</td>
+                        <td>{{ e.note }}</td>
+                        <td class="text-muted small">{{ e.created_at|time:"H:i" }}</td>
+                        <td class="text-end">
+                            <form method="post" action="{% url 'income_entry_delete' e.pk %}" class="d-inline" onsubmit="return confirm('Delete this entry?');">{% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-3">Is din koi manual entry nahi.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">No active sources yet. <a href="{% url 'income_source_create' %}">Add a source</a> first.</div>
+    {% endif %}
+</div>
+
+<script>
+(function () {
+    var table = document.getElementById('dailyTable');
+    if (!table) return;
+    function num(el) { var v = parseFloat(el.value); return isNaN(v) ? 0 : v; }
+    function fmt(n) { return n.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+    function recalc() {
+        var ti = 0, te = 0;
+        table.querySelectorAll('tbody tr').forEach(function (tr) {
+            var i = tr.querySelector('.js-inc'), e = tr.querySelector('.js-exp'), p = tr.querySelector('.js-profit');
+            if (i.disabled) return;
+            var empty = i.value === '' && e.value === '';
+            var pi = num(i), pe = num(e);
+            ti += pi; te += pe;
+            p.textContent = empty ? '—' : fmt(pi - pe);
+            p.className = 'text-end js-profit ' + (empty ? '' : (pi - pe < 0 ? 'text-danger' : 'text-success'));
+        });
+        document.getElementById('totInc').textContent = fmt(ti);
+        document.getElementById('totExp').textContent = fmt(te);
+        var tp = document.getElementById('totProfit');
+        tp.textContent = fmt(ti - te);
+        tp.className = 'text-end ' + (ti - te < 0 ? 'text-danger' : 'text-success');
+    }
+    table.addEventListener('input', recalc);
+    recalc();
+    var form = table.closest('form'), btn = document.getElementById('addBtn');
+    if (form && btn) form.addEventListener('submit', function () { btn.disabled = true; });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'customer_portal/wholesale/base_wh.html' %}
+{% load humanize %}
+{% block title %}Cart{% endblock %}
+{% block content %}
+<h4 class="mb-3"><i class="bi bi-cart3"></i> Wholesale Cart</h4>
+
+{% if not lines %}
+<div class="wh-card text-center text-muted">Cart khali hai. <a href="{% url 'wh_catalog' %}">Catalog</a> se maal chunein.</div>
+{% else %}
+<div class="wh-card mb-3">
+    <div class="table-responsive">
+    <table class="table align-middle mb-0">
+        <thead><tr><th>Product</th><th style="width:150px;">Qty</th><th class="text-end">Rate</th><th class="text-end">Total</th><th></th></tr></thead>
+        <tbody>
+        {% for l in lines %}
+        <tr>
+            <td>{{ l.name }}{% if l.error %}<div class="text-danger small">{{ l.error }}</div>{% endif %}</td>
+            <td>
+                <form method="post" action="{% url 'wh_cart_update' %}" class="d-flex gap-1">
+                    {% csrf_token %}
+                    <input type="hidden" name="product_id" value="{{ l.product_id }}">
+                    <input type="number" name="qty" value="{{ l.qty|floatformat:'-3' }}" min="0" step="any" class="form-control form-control-sm">
+                    <button class="btn btn-sm btn-outline-primary" type="submit" title="Update"><i class="bi bi-check2"></i></button>
+                </form>
+            </td>
+            <td class="text-end">{% if l.price is not None %}Rs {{ l.price|floatformat:"-2" }}{% else %}-{% endif %}</td>
+            <td class="text-end">{% if l.total is not None %}Rs {{ l.total|floatformat:"-2"|intcomma }}{% else %}-{% endif %}</td>
+            <td class="text-end">
+                <form method="post" action="{% url 'wh_cart_remove' l.product_id %}">{% csrf_token %}
+                    <button class="btn btn-sm btn-outline-danger" type="submit" title="Hatayein"><i class="bi bi-trash"></i></button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="3" class="text-end">Kul raqam</th><th class="text-end">Rs {{ subtotal|floatformat:"-2"|intcomma }}</th><th></th></tr></tfoot>
+    </table>
+    </div>
+</div>
+
+{% if credit %}
+<div class="wh-card mb-3 small {% if credit.over %}border-danger{% endif %}">
+    Credit limit: <b>Rs {{ credit.limit|floatformat:"-2"|intcomma }}</b> |
+    Ab tak use: <b>Rs {{ credit.used|floatformat:"-2"|intcomma }}</b> |
+    Bachi hui: <b>Rs {{ credit.available|floatformat:"-2"|intcomma }}</b>
+    {% if credit.over %}<div class="text-danger fw-bold mt-1">Ye order credit limit se zyada hai. Order nahi ho sakega.</div>{% endif %}
+</div>
+{% endif %}
+
+<form method="post" action="{% url 'wh_place_order' %}" class="wh-card">
+    {% csrf_token %}
+    <div class="row g-2">
+        <div class="col-md-4"><label class="form-label small fw-bold">PO Number (optional)</label>
+            <input type="text" name="po_number" maxlength="50" class="form-control"></div>
+        <div class="col-md-8"><label class="form-label small fw-bold">Note (optional)</label>
+            <input type="text" name="note" maxlength="300" class="form-control"></div>
+    </div>
+    <button type="submit" class="btn btn-primary w-100 mt-3" {% if problem %}disabled{% endif %}>
+        <i class="bi bi-send"></i> Order manzoori ke liye bhejein
+    </button>
+    {% if problem %}<div class="text-danger small mt-2">Pehle upar likhi masle wali lines theek karein.</div>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

@@ -301,3 +301,64 @@ class BudgetForecastAdmin(admin.ModelAdmin):
                     'variance', 'variance_percent', 'confidence_level')
     list_filter = ('forecast_date',)
     search_fields = ('budget__name',)
+
+
+# ---------------- Income Sources (parent / child) ----------------
+from ..models import IncomeSource, IncomeEntry
+
+
+@admin.register(IncomeSource, site=admin.site)
+class IncomeSourceAdmin(admin.ModelAdmin):
+    list_display = ('code', 'name', 'parent', 'link_type', 'is_active', 'created_at')
+    list_filter = ('is_active',)
+    search_fields = ('name', 'code')
+    readonly_fields = ('code',)
+
+
+@admin.register(IncomeEntry, site=admin.site)
+class IncomeEntryAdmin(admin.ModelAdmin):
+    list_display = ('entry_date', 'source', 'income', 'expense', 'note')
+    list_filter = ('source',)
+    date_hierarchy = 'entry_date'
+    search_fields = ('source__name', 'note')
+
+
+# ---------------- Child source ka apna cash (sirf dekhne ke liye) ----------------
+from ..models import SourceCash, SourceCashTransaction  # noqa: E402
+
+
+class _ReadOnlyAdmin(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(SourceCash, site=admin.site)
+class SourceCashAdmin(_ReadOnlyAdmin):
+    list_display = ('source', 'balance', 'updated_at')
+    search_fields = ('source__name', 'source__code')
+
+
+@admin.register(SourceCashTransaction, site=admin.site)
+class SourceCashTransactionAdmin(_ReadOnlyAdmin):
+    list_display = ('date', 'source', 'direction', 'amount', 'balance_after', 'origin', 'description')
+    list_filter = ('direction', 'origin')
+    date_hierarchy = 'date'
+    search_fields = ('source__name', 'description')
+
+
+# ---------------- Source-se-source udhaar (sirf dekhne ke liye) ----------------
+from ..models import SourceDue  # noqa: E402
+
+
+@admin.register(SourceDue, site=admin.site)
+class SourceDueAdmin(_ReadOnlyAdmin):
+    list_display = ('entry_date', 'lender', 'borrower', 'kind', 'amount', 'note')
+    list_filter = ('kind',)
+    date_hierarchy = 'entry_date'
+    search_fields = ('lender__name', 'borrower__name', 'note')

@@ -358,6 +358,8 @@
                             <textarea name="address" class="form-control" rows="3">{{ customer.address|default:'' }}</textarea>
                         </div>
                         
+                        {% include 'customers/_wholesale_fields.html' %}
+
                         <button type="submit" class="btn-update">
                             <i class="bi bi-check-lg"></i> Update Customer
                         </button>

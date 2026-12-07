@@ -528,6 +528,27 @@ class WhatsAppBulkSender:
         return links
     
     @staticmethod
+    def generate_overdue_links(today=None, customer_ids=None):
+        """Wholesale Step 8: overdue invoices wale customers ko reminder links (wohi wa.me tareeqa).
+
+        Har customer ka ek link, jis mein us ke overdue invoices aur kul baqi likha hota hai.
+        Phone na ho to customer 'no_phone' mein aata hai (link nahi banta)."""
+        from .overdue import group_by_customer, overdue_invoices, payment_reminder_text
+
+        company = WhatsAppSender.get_company_name()
+        links, no_phone = [], []
+        for g in group_by_customer(overdue_invoices(today, customer_ids=customer_ids)):
+            cust = g['customer']
+            url = None
+            if cust.contact_number:
+                text = payment_reminder_text(cust.name, g['invoices'], g['total'], company)
+                url = WhatsAppSender._generate_link(cust.contact_number, text)
+            row = {'customer': cust, 'name': cust.name, 'phone': cust.contact_number,
+                   'total': g['total'], 'max_late': g['max_late'], 'count': len(g['invoices']), 'url': url}
+            (links if url else no_phone).append(row)
+        return {'links': links, 'no_phone': no_phone}
+
+    @staticmethod
     def send_promotional_broadcast(message, customer_ids=None):
         """Sab ya selected customers ko broadcast"""
         from ..models import Customer

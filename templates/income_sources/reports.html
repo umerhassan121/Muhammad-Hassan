@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Income Sources Reports - {{ company_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="mb-0">📊 Income Sources Reports</h2>
+        <a href="{% url 'income_dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Back</a>
+    </div>
+
+    <div class="card mb-3"><div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-6 col-md-2"><label class="form-label mb-0 small">Saal</label>
+                <input type="number" name="year" value="{{ year }}" min="2000" max="2100" class="form-control form-control-sm"></div>
+            <div class="col-6 col-md-2"><label class="form-label mb-0 small">Muqabla: mahina</label>
+                <select name="month" class="form-select form-select-sm">{% for n, label in month_choices %}<option value="{{ n }}" {% if n == month %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+            <div class="col-auto"><button class="btn btn-sm btn-secondary">Dikhao</button></div>
+            <div class="col-auto ms-md-auto">
+                <a class="btn btn-sm btn-success" href="?year={{ year }}&month={{ month }}&fmt=xlsx"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+                <a class="btn btn-sm btn-danger" href="?year={{ year }}&month={{ month }}&fmt=pdf"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+            </div>
+        </form>
+    </div></div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="card text-bg-success"><div class="card-body py-2"><small>Income {{ year }}</small><h5 class="mb-0">Rs. {{ year_totals.income|floatformat:"2g" }}</h5></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card text-bg-danger"><div class="card-body py-2"><small>Expense {{ year }}</small><h5 class="mb-0">Rs. {{ year_totals.expense|floatformat:"2g" }}</h5></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card text-bg-primary"><div class="card-body py-2"><small>Profit {{ year }}</small><h5 class="mb-0">Rs. {{ year_totals.profit|floatformat:"2g" }}</h5></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-2"><small>💰 Saving ab tak</small><h5 class="mb-0 text-success">Rs. {{ data.saving.closing|floatformat:"2g" }}</h5></div></div></div>
+    </div>
+
+    <div class="card mb-3"><div class="card-header"><strong>Mahine ke hisab se Income / Expense / Profit ({{ year }})</strong></div>
+        <div class="card-body"><div style="position:relative;height:280px"><canvas id="chMonthly"></canvas></div></div>
+        <div class="table-responsive"><table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Mahina</th><th class="text-end">Income</th><th class="text-end">Expense</th><th class="text-end">Profit</th></tr></thead>
+            <tbody>{% for m in data.months %}<tr><td>{{ m.label }}</td><td class="text-end">{{ m.income|floatformat:"2g" }}</td><td class="text-end">{{ m.expense|floatformat:"2g" }}</td>
+                <td class="text-end {% if m.profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ m.profit|floatformat:"2g" }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+
+    <div class="card mb-3"><div class="card-header"><strong>Mahine ka muqabla: {{ data.cur_label }} vs {{ data.prev_label }}</strong> <small class="text-muted">(har source ka profit)</small></div>
+        <div class="card-body"><div style="position:relative;height:{% if data.compare|length > 6 %}380{% else %}260{% endif %}px"><canvas id="chCompare"></canvas></div></div>
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Source</th><th class="text-end">{{ data.cur_label }}</th><th class="text-end">{{ data.prev_label }}</th><th class="text-end">Farq</th><th class="text-end">%</th></tr></thead>
+            <tbody>{% for r in data.compare %}<tr><td style="padding-left:{{ r.depth|add:0 }}rem">{% if r.depth %}↳ {% endif %}{{ r.name }}</td>
+                <td class="text-end">{{ r.cur_profit|floatformat:"2g" }}</td><td class="text-end">{{ r.prev_profit|floatformat:"2g" }}</td>
+                <td class="text-end {% if r.change < 0 %}text-danger{% elif r.change > 0 %}text-success{% endif %}">{% if r.change > 0 %}+{% endif %}{{ r.change|floatformat:"2g" }}</td>
+                <td class="text-end">{% if r.pct is None %}-{% else %}{{ r.pct }}%{% endif %}</td></tr>
+            {% empty %}<tr><td colspan="5" class="text-muted text-center">Koi source nahi.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+
+    <div class="card mb-3"><div class="card-header"><strong>💰 Saving report ({{ year }})</strong>
+        <small class="text-muted">shuru: Rs. {{ data.saving.opening|floatformat:"2g" }} · jama: {{ saving_year_jama|floatformat:"2g" }} · nikala: {{ saving_year_nikala|floatformat:"2g" }} · ab: {{ data.saving.closing|floatformat:"2g" }}</small></div>
+        <div class="card-body"><div style="position:relative;height:260px"><canvas id="chSaving"></canvas></div></div>
+        <div class="table-responsive"><table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Mahina</th><th class="text-end">Jama</th><th class="text-end">Nikala</th><th class="text-end">Net</th><th class="text-end">Balance</th></tr></thead>
+            <tbody>{% for m in data.saving.months %}<tr><td>{{ m.label }}</td><td class="text-end">{{ m.jama|floatformat:"2g" }}</td><td class="text-end">{{ m.nikala|floatformat:"2g" }}</td>
+                <td class="text-end">{{ m.net|floatformat:"2g" }}</td><td class="text-end"><strong>{{ m.balance|floatformat:"2g" }}</strong></td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% if data.saving.sources %}
+        <div class="table-responsive border-top"><table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Source</th><th class="text-end">Saving</th><th class="text-end">Target</th><th class="text-end">Target %</th></tr></thead>
+            <tbody>{% for r in data.saving.sources %}<tr><td>{% if r.depth %}↳ {% endif %}{{ r.name }}</td><td class="text-end">{{ r.balance|floatformat:"2g" }}</td>
+                <td class="text-end">{% if r.target %}{{ r.target|floatformat:"2g" }}{% else %}-{% endif %}</td><td class="text-end">{% if r.pct is None %}-{% else %}{{ r.pct }}%{% endif %}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% endif %}
+    </div>
+</div>
+
+{{ chart|json_script:"report-chart-data" }}
+<script>
+(function () {
+    if (typeof Chart === 'undefined') { return; }   // Chart.js comes from base.html (needs internet)
+    var d = JSON.parse(document.getElementById('report-chart-data').textContent);
+    var money = function (v) { return 'Rs. ' + Number(v).toLocaleString(); };
+    var opts = function (extra) {
+        return Object.assign({responsive: true, maintainAspectRatio: false,
+            plugins: {tooltip: {callbacks: {label: function (c) { return c.dataset.label + ': ' + money(c.parsed.y !== undefined && c.indexAxis !== 'y' ? c.parsed.y : c.parsed.x); }}}}}, extra || {});
+    };
+    new Chart(document.getElementById('chMonthly'), {
+        data: {labels: d.labels, datasets: [
+            {type: 'bar', label: 'Income', data: d.income, backgroundColor: '#198754'},
+            {type: 'bar', label: 'Expense', data: d.expense, backgroundColor: '#dc3545'},
+            {type: 'line', label: 'Profit', data: d.profit, borderColor: '#4f46e5', backgroundColor: '#4f46e5', tension: .25}]},
+        options: opts()});
+    new Chart(document.getElementById('chCompare'), {
+        type: 'bar',
+        data: {labels: d.src_labels, datasets: [
+            {label: d.cur_label, data: d.src_cur, backgroundColor: '#4f46e5'},
+            {label: d.prev_label, data: d.src_prev, backgroundColor: '#9ca3af'}]},
+        options: opts({indexAxis: 'y'})});
+    new Chart(document.getElementById('chSaving'), {
+        data: {labels: d.labels, datasets: [
+            {type: 'bar', label: 'Jama', data: d.sv_jama, backgroundColor: '#198754'},
+            {type: 'bar', label: 'Nikala', data: d.sv_nikala, backgroundColor: '#ffc107'},
+            {type: 'line', label: 'Balance', data: d.sv_balance, borderColor: '#0d6efd', backgroundColor: '#0d6efd', tension: .25}]},
+        options: opts()});
+})();
+</script>
+{% endblock %}

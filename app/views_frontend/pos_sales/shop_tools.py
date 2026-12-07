@@ -330,8 +330,9 @@ def pos_void(request):
             Sale.objects.filter(pk=sale.pk).update(paid=Decimal('0.00'), discount_value=Decimal('0.00'))
 
             if cash_paid > 0:
-                CashBalance.update_balance(amount=cash_paid, transaction_type='withdraw', user=request.user,
-                                           description=f'Void refund {sale.bill_no} - {sale.customer.name}')
+                from ...utils.sale_cash import post_sale_cash
+                post_sale_cash(sale, cash_paid, request.user,
+                               f'Void refund {sale.bill_no} - {sale.customer.name}', refund=True)
             if need_movement:
                 ShiftCashMovement.objects.create(shift=my_shift, kind='out', amount=cash_paid,
                                                  reason=f'Void refund {sale.bill_no}'[:200], created_by=request.user)

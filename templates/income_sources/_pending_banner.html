@@ -1,0 +1,12 @@
+{# Aaj ki entry baaki wali patti. Needs: pending_today = [{id, name}] (khali ho to kuch nahi dikhta). #}
+{# Band kar diya (user manual entry khud karta hai). Wapas chalane ke liye neeche ke {% comment %} / {% endcomment %} hata do. #}
+{% comment %}
+{% if pending_today %}
+<div class="alert alert-warning py-2 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <span>&#9200; <strong>Aaj ki entry baaki ({{ pending_today|length }}):</strong>
+        {% for p in pending_today|slice:":5" %}<a href="{% url 'income_source_detail' p.id %}">{{ p.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% if pending_today|length > 5 %} <span class="text-muted">+{{ pending_today|length|add:"-5" }} aur</span>{% endif %}
+    </span>
+    <a href="{% url 'income_daily_entry' %}" class="btn btn-sm btn-warning"><i class="bi bi-calendar-plus"></i> Entry karo</a>
+</div>
+{% endif %}
+{% endcomment %}

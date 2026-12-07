@@ -161,9 +161,6 @@ class VendorProfile(models.Model):
     auto_accept_prep_minutes = models.PositiveSmallIntegerField(
         default=20, verbose_name="Auto-accept prep time (min)",
         help_text="Auto-accept par customer ko itne minute mein tayyar hone ka ETA dikhta hai.")
-    pickup_prep_minutes = models.PositiveSmallIntegerField(
-        null=True, blank=True, verbose_name="Pickup ready time (min)",
-        help_text="Customer pickup par itne minute mein order tayyar. Khali = auto-accept prep time.")
     paused_until = models.DateTimeField(
         null=True, blank=True,
         help_text="Busy mode: is waqt tak naye orders band (khud khul jata hai). Khali = pause nahi."
@@ -192,6 +189,26 @@ class VendorProfile(models.Model):
     delivery_time_max = models.PositiveSmallIntegerField(default=45, help_text="Minutes")
     lat = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
     lng = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+
+    # ---- Verified store location (blue tick) ----
+    # Vendor ki marzi (consent) ke baad uske phone/browser se li gayi location.
+    # Sab fields null/False default ke saath hain, is liye purana data jyon ka tyon rehta hai.
+    latitude = models.FloatField(null=True, blank=True, help_text="Store ki verified latitude")
+    longitude = models.FloatField(null=True, blank=True, help_text="Store ki verified longitude")
+    location_accuracy_m = models.FloatField(
+        null=True, blank=True, help_text="GPS accuracy (meters) jab location li gayi")
+    location_consent_at = models.DateTimeField(
+        null=True, blank=True, help_text="Vendor ne privacy page par kab ittefaq kiya")
+    location_verified = models.BooleanField(
+        default=False, verbose_name="Location verified",
+        help_text="True = store naam ke saath blue tick nazar aata hai")
+    location_verified_at = models.DateTimeField(null=True, blank=True)
+    # Dark store (Talabat Mart jaisa): company ka apna store, sirf delivery ke liye (customer ke jaane ki dukaan nahi).
+    is_dark_store = models.BooleanField(
+        default=False, db_index=True, verbose_name="Dark store (Mart)",
+        help_text="ON = company ka apna tez-delivery store: sirf platform riders, order khud qubool, "
+                  "delivery time is store ka apna (10-20 min), aur shop mein sab se upar \u26a1 Mart nishan ke saath. "
+                  "Stock bhi baqi sab ki tarah default warehouse se chalta hai.")
     # Branch: parent khali = main store; parent bhara = us owner ki branch (alag store, alag products/orders)
     parent = models.ForeignKey(
         'self', null=True, blank=True, on_delete=models.PROTECT, related_name='branches',
@@ -207,6 +224,19 @@ class VendorProfile(models.Model):
     class Meta:
         verbose_name_plural = '3.2 Vendor Portal Accounts'
         ordering = ['-created_at']
+
+    def save(self, *args, **kwargs):
+        if self.is_dark_store:
+            # Dark store ki tareef: platform riders + khud qubool; commission khali ho to 0 (company apne aap se commission nahi leti)
+            from decimal import Decimal
+            self.delivery_by = 'platform'
+            self.auto_accept = True
+            if self.commission_percent is None:
+                self.commission_percent = Decimal('0')
+            fields = kwargs.get('update_fields')
+            if fields is not None:
+                kwargs['update_fields'] = set(fields) | {'delivery_by', 'auto_accept', 'commission_percent'}
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.business_name} ({'approved' if self.is_approved else 'pending'})"
@@ -225,6 +255,11 @@ class VendorProfile(models.Model):
                 seen.add(name.lower())
                 out.append(name)
         return out[:cls.MAX_AREAS]
+    @property
+    def has_location(self):
+        """Verified location maujood hai? (distance sirf isi surat mein dikhai jati hai)"""
+        return bool(self.location_verified and self.latitude is not None and self.longitude is not None)
+
 
     @property
     def delivery_area_list(self):
@@ -252,12 +287,12 @@ class VendorProfile(models.Model):
         return self._platform()['free_radius_km'] if self.uses_platform_delivery else self.free_radius_km
 
     @property
-    def eff_time_min(self):
-        return self._platform()['time_min'] if self.uses_platform_delivery else self.delivery_time_min
+    def eff_time_min(self):      # dark store: platform rider, lekin delivery time store ka apna (tez)
+        return self._platform()['time_min'] if (self.uses_platform_delivery and not self.is_dark_store) else self.delivery_time_min
 
     @property
     def eff_time_max(self):
-        return self._platform()['time_max'] if self.uses_platform_delivery else self.delivery_time_max
+        return self._platform()['time_max'] if (self.uses_platform_delivery and not self.is_dark_store) else self.delivery_time_max
 
     @property
     def eff_time_text(self):

@@ -1136,7 +1136,8 @@ def vendor_ledger_pay(request, pk):
                 return redirect('vendor_ledger_pay', pk=pk)
             
             # Check cash balance
-            current_cash = CashBalance.get_balance()
+            from ...utils.source_cash import total_pockets as _pockets      # child ka paisa uske pocket se katta hai
+            current_cash = CashBalance.get_balance() + _pockets()
             if amount > current_cash:
                 messages.error(
                     request, 
@@ -1163,6 +1164,7 @@ def vendor_ledger_pay(request, pk):
                 )
                 
                 purchase = None
+                cash_pairs = []        # [(purchase, amount)] - cash ka source-hissa nikalne ke liye
                 
                 # ✅ IF specific purchase selected
                 if purchase_id:
@@ -1179,6 +1181,7 @@ def vendor_ledger_pay(request, pk):
                     # Update purchase paid amount
                     purchase.paid += amount
                     purchase.save()
+                    cash_pairs.append((purchase, amount))
                     
                     messages.success(
                         request, 
@@ -1207,6 +1210,7 @@ def vendor_ledger_pay(request, pk):
                         p.paid += pay_amount
                         p.save()
                         remaining -= pay_amount
+                        cash_pairs.append((p, pay_amount))
                         paid_purchases.append({
                             'bill_no': p.bill_no or str(p.id),
                             'amount': pay_amount
@@ -1234,18 +1238,21 @@ def vendor_ledger_pay(request, pk):
                     created_by=request.user
                 )
                 
-                # ✅ Deduct from cash
+                # ✅ Deduct from cash (child ke bills ka hissa uske pocket se)
+                from ...utils.cash_source import purchase_shares_multi
                 CashBalance.update_balance(
                     amount=amount,
                     transaction_type='withdraw',
                     user=request.user,
-                    description=f"Vendor payment: {vendor.name}"
+                    description=f"Vendor payment: {vendor.name}",
+                    shares=purchase_shares_multi(cash_pairs), origin='purchase'     # bina bill ka hissa main cash se
                 )
                 
                 return redirect('vendor_ledger', pk=vendor.pk)
                 
         except Exception as e:
-            messages.error(request, f'❌ Error: {str(e)}')
+            from ...utils.source_cash import error_text
+            messages.error(request, f'❌ Error: {error_text(e)}')
             return redirect('vendor_ledger_pay', pk=pk)
     
     # GET request - show form

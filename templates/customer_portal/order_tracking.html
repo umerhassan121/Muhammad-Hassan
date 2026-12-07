@@ -21,6 +21,7 @@
                 <i class="bi bi-calendar"></i> 
                 {{ order.order_date|date:"d M, Y - h:i A" }}
             </p>
+            {% include 'customer_portal/_wa_support.html' %}
         </div>
         <div>
             {% if order.status == 'delivered' %}

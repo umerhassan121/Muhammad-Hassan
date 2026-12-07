@@ -1,0 +1,53 @@
+{% extends 'customer_portal/wholesale/base_wh.html' %}
+{% load humanize %}
+{% block title %}Order {{ order.order_no }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Order #{{ order.order_no }}</h4>
+    <a href="{% url 'wh_my_orders' %}" class="btn btn-outline-secondary btn-sm">&laquo; Wapas</a>
+</div>
+<div class="wh-card mb-3">
+    <div class="mb-2">{% include 'customer_portal/wholesale/_status.html' with order=order %}</div>
+    <div class="small text-muted">Tareekh: {{ order.order_date|date:"d M Y, h:i A" }}
+        {% if order.approved_at %} | Manzoor: {{ order.approved_at|date:"d M Y, h:i A" }}{% endif %}
+        {% if order.customer_po_number %} | PO: {{ order.customer_po_number }}{% endif %}</div>
+</div>
+<div class="wh-card">
+    <div class="table-responsive">
+    <table class="table mb-0">
+        <thead><tr><th>Product</th><th class="text-end">Qty</th><th class="text-end">Rate</th><th class="text-end">Total</th></tr></thead>
+        <tbody>
+        {% for i in items %}
+        <tr><td>{{ i.product.name }}</td><td class="text-end">{{ i.qty|floatformat:"-3" }}</td>
+            <td class="text-end">Rs {{ i.price|floatformat:"-2" }}</td><td class="text-end">Rs {{ i.total_amt|floatformat:"-2"|intcomma }}</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="3" class="text-end">Kul raqam</th><th class="text-end">Rs {{ total|floatformat:"-2"|intcomma }}</th></tr></tfoot>
+    </table>
+    </div>
+</div>
+{% if challans %}
+<div class="wh-card mt-3">
+    <h6 class="mb-2">🚚 Delivery (hamari gari se)</h6>
+    <div class="table-responsive">
+    <table class="table mb-0">
+        <thead><tr><th>Tareekh</th><th>Challan</th><th>Gari No</th><th>Driver</th><th>Maal</th><th class="text-end">Bheja</th><th class="text-end">Baqi</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for r in challans %}
+        <tr>
+            <td>{{ r.challan.dispatched_at|date:"d M Y, h:i A" }}</td>
+            <td>{{ r.challan.challan_no }}</td>
+            <td><b>{{ r.challan.vehicle_no|default:"-" }}</b></td>
+            <td>{{ r.challan.driver_name|default:"-" }}{% if r.challan.driver_contact %}<br><a href="tel:{{ r.challan.driver_contact }}">{{ r.challan.driver_contact }}</a>{% endif %}</td>
+            <td class="small">{% for name, qty in r.items %}{{ name }} x {{ qty|floatformat:"-3" }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+            <td class="text-end">{{ r.sent|floatformat:"-3" }}</td>
+            <td class="text-end">{{ r.pending|floatformat:"-3" }}</td>
+            <td>{% if r.challan.received_at %}Mil gaya{% else %}Rastay mein{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

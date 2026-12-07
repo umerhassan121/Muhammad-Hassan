@@ -1,8 +1,13 @@
-from django.urls import path, re_path
+from django.urls import path, re_path, include
 from django.views.generic import RedirectView
 from django.contrib.auth import views as auth_views
 from . import views_frontend
 from .customer import views_customer_portal
+from .customer import shop_traffic_views           # Step 6 (B): banner click tracking
+from app.customer import views_account_deletion    # Step 6 (B): privacy policy / delete account
+from app.customer import views_extras              # Step 6 (B): favorite stores, vendor review reply
+from app.customer import views_location            # Step 6 (B): customer location (nearest store)
+from .customer import views_wholesale
 from app.customer import views_customer_auth
 from app.customer import views_vendor_portal
 from app.customer import views_password_reset
@@ -10,6 +15,8 @@ from app.customer import views_product_options
 from app.customer import views_vendor_menu
 from app.customer import views_vendor_performance
 from app.customer import views_favorites
+from app.customer import views_addresses
+from app.customer import views_big_vehicle
 from app.customer import views_order_chat
 from app.customer import views_vendor_tools
 from app.customer import views_coupons
@@ -46,6 +53,7 @@ from app.customer import views_schedule
 from app.customer import views_push
 from app.customer import push_actions
 from app.customer import views_stores
+from app.customer import views_mart
 from app.security import views_admin_otp
 from app.security import views_security
 from app.security import views_totp
@@ -260,6 +268,25 @@ urlpatterns = [
     path('orders/sale/<int:pk>/status/<str:status>/', views_frontend.sale_order_quick_status, name='sale_order_quick_status'),
     path('orders/sale/<int:pk>/create-challan/', views_frontend.sale_order_create_challan, name='sale_order_create_challan'),
     path('orders/sale/<int:pk>/convert-invoice/', views_frontend.sale_order_convert_invoice, name='sale_order_convert_invoice'),
+
+    # ---- Wholesale (B2B) ----
+    path('ajax/wholesale-price/', views_frontend.wholesale_price_lookup, name='wholesale_price_lookup'),
+    path('orders/sale/<int:pk>/approve/', views_frontend.sale_order_approve, name='sale_order_approve'),
+    path('orders/sale/<int:pk>/reject/', views_frontend.sale_order_reject, name='sale_order_reject'),
+    path('wholesale/', views_wholesale.catalog, name='wh_catalog'),
+    path('wholesale/cart/', views_wholesale.cart_view, name='wh_cart'),
+    path('wholesale/cart/add/', views_wholesale.cart_add, name='wh_cart_add'),
+    path('wholesale/cart/update/', views_wholesale.cart_update, name='wh_cart_update'),
+    path('wholesale/cart/remove/<int:product_id>/', views_wholesale.cart_remove, name='wh_cart_remove'),
+    path('wholesale/place-order/', views_wholesale.place_order, name='wh_place_order'),
+    path('wholesale/order-sent/<int:order_id>/', views_wholesale.order_sent, name='wh_order_sent'),
+    path('wholesale/orders/', views_wholesale.my_orders, name='wh_my_orders'),
+    path('wholesale/orders/<int:order_id>/', views_wholesale.order_detail, name='wh_order_detail'),
+    # Step 8: udhaar / khata
+    path('wholesale/khata/', views_wholesale.my_khata, name='wh_khata'),
+    path('wholesale/khata/statement/', views_wholesale.my_statement, name='wh_statement'),
+    path('reports/overdue-invoices/', views_frontend.overdue_invoices_report, name='overdue_invoices_report'),
+    path('customers/<int:pk>/khata-statement/', views_frontend.customer_statement_print, name='customer_statement_print'),
     
     # ============================================
     # CHALLANS & GRN
@@ -964,6 +991,7 @@ urlpatterns = [
     path('vendors/purchase-product-export/', views_frontend.vendor_purchase_product_export, name='vendor_purchase_product_export'),
     path('vendors/purchase-product-pdf/', views_frontend.vendor_purchase_product_pdf, name='vendor_purchase_product_pdf'),
     path('ajax/search-products-purchase/', views_frontend.search_products_purchase, name='search_products_purchase'),
+    path('ajax/purchase-source-cash/', views_frontend.purchase_source_cash, name='purchase_source_cash'),
     path('loan-returns/', views_frontend.loan_return_list, name='loan_return_list'),
     path('loan-returns/create/', views_frontend.loan_return_create, name='loan_return_create'),
     path('loan-returns/<int:pk>/', views_frontend.loan_return_detail, name='loan_return_detail'),
@@ -1059,6 +1087,9 @@ urlpatterns = [
     path('challans/<int:pk>/convert/', views_frontend.challan_convert_to_sale, name='challan_convert_to_sale'),
     path('challans/<int:pk>/delete/', views_frontend.challan_delete, name='challan_delete'),
     path('challans/<int:pk>/pdf/', views_frontend.challan_pdf, name='generate_challan_pdf'),
+    path('challans/<int:pk>/print/', views_frontend.challan_print, name='challan_print'),
+    path('challans/<int:pk>/dispatch/', views_frontend.challan_dispatch, name='challan_dispatch'),
+    path('challans/<int:pk>/receive/', views_frontend.challan_receive, name='challan_receive'),
     path('api/risk-assessment/', views_frontend.risk_assessment_api, name='risk_assessment_api'),
     path('ai/dashboard/', views_frontend.ai_dashboard, name='ai_dashboard'),
     path('ai/run-analysis/', views_frontend.ai_run_analysis, name='ai_run_analysis'),
@@ -1166,6 +1197,8 @@ urlpatterns = [
      
      path('shop/', views_customer_portal.shop_home, name='shop_home'),
      path('shop/product/<int:pk>/', views_customer_portal.product_detail, name='shop_product_detail'),
+     path('shop/mart/', views_mart.mart_home, name='mart_home'),
+     path('shop/mart/substitution/', views_mart.mart_substitution, name='mart_substitution'),
      path('shop/stores/', views_stores.store_list, name='store_list'),
      path('shop/stores/<int:pk>/', views_stores.store_detail, name='store_detail'),
      path('shop/cart/', views_customer_portal.cart_view, name='cart_view'),
@@ -1220,6 +1253,10 @@ urlpatterns = [
      path('shop/pro/wallet/', views_offers.pro_buy_wallet, name='pro_buy_wallet'),
      path('shop/wallet/points/', views_offers.loyalty_redeem, name='loyalty_redeem'),
      path('shop/favourites/', views_favorites.favorites_page, name='favorites_page'),
+     path('shop/addresses/', views_addresses.my_addresses, name='my_addresses'),
+     path('shop/addresses/save/', views_addresses.address_save, name='address_save'),
+     path('shop/addresses/<int:pk>/default/', views_addresses.address_set_default, name='address_set_default'),
+     path('shop/addresses/<int:pk>/delete/', views_addresses.address_delete, name='address_delete'),
      path('shop/favourites/store/<int:pk>/toggle/', views_favorites.favorite_store_toggle, name='favorite_store_toggle'),
      path('shop/favourites/item/<int:pk>/toggle/', views_favorites.wishlist_toggle, name='wishlist_toggle'),
      path('shop/favourites/item/<int:pk>/alert/<str:kind>/', views_favorites.wishlist_alert_toggle, name='wishlist_alert_toggle'),
@@ -1232,6 +1269,8 @@ urlpatterns = [
      path('shop/vendor/pos-api/menu/', views_vendor_pos.pos_menu, name='pos_menu'),
      path('shop/vendor/pos-api/menu/<int:pk>/availability/', views_vendor_pos.pos_product_availability, name='pos_product_availability'),
      path('shop/vendor/orders/<int:pk>/assign-rider/', views_rider_portal.vendor_assign_rider, name='vendor_assign_rider'),
+     path('shop/vendor/orders/<int:pk>/big-vehicle/', views_big_vehicle.vendor_big_vehicle, name='vendor_big_vehicle'),
+     path('shop/vendor/orders/<int:pk>/item/', views_vendor_portal.vendor_order_item, name='vendor_order_item'),
      path('shop/vendor/orders/<int:pk>/<str:action>/', views_vendor_portal.vendor_order_action, name='vendor_order_action'),
      path('shop/vendor/api/orders-poll/', views_vendor_portal.vendor_orders_poll, name='vendor_orders_poll'),
      # ---- Rider portal (Talabat jaisa rider) ----
@@ -1302,6 +1341,9 @@ urlpatterns = [
      path('shop/my-orders/', views_customer_portal.my_orders, name='my_orders'),
      path('shop/order/<int:order_id>/', views_customer_portal.order_detail_customer, name='order_detail_customer'),
      path('shop/order/<int:order_id>/cancel/', views_customer_portal.cancel_order_customer, name='cancel_order_customer'),
+     path('shop/order/<int:order_id>/big-vehicle/', views_big_vehicle.big_vehicle_respond, name='big_vehicle_respond'),
+     path('shop/rider/big-vehicle/<int:pk>/respond/', views_rider_portal.rider_big_vehicle_respond, name='rider_big_vehicle_respond'),
+     path('shop/rider/big-vehicle/<int:pk>/delivered/', views_rider_portal.rider_big_vehicle_delivered, name='rider_big_vehicle_delivered'),
      path('shop/order/<int:order_id>/rate/', views_reviews.rate_order, name='rate_order'),
      path('shop/order/<int:order_id>/tip/', views_reviews.tip_rider, name='tip_rider'),
      path('shop/vendor/reviews/', views_reviews.vendor_reviews, name='vendor_reviews'),
@@ -1437,4 +1479,66 @@ urlpatterns = [
      path('reports/ledger/receivable-aging/', views_frontend.gl_receivable_aging, name='gl_receivable_aging'),
      path('reports/ledger/payable-aging/', views_frontend.gl_payable_aging, name='gl_payable_aging'),
 
+     # Income Sources - parent / child sources with daily income, expense and profit
+     path('income-sources/', views_frontend.income_dashboard, name='income_dashboard'),
+     path('income-sources/daily/', views_frontend.income_daily_entry, name='income_daily_entry'),
+     path('income-sources/reconcile/', views_frontend.income_reconcile, name='income_reconcile'),
+     path('income-sources/assistant/ask/', views_frontend.income_assistant_ask, name='income_assistant_ask'),
+     path('income-sources/reports/', views_frontend.income_reports, name='income_reports'),
+     path('income-sources/common-cash/', views_frontend.income_common_cash, name='income_common_cash'),
+     path('income-sources/forecast/', views_frontend.income_forecast, name='income_forecast'),
+     path('income-sources/forecast/target/', views_frontend.income_forecast_target, name='income_forecast_target'),
+     path('income-sources/add/', views_frontend.income_source_create, name='income_source_create'),
+     path('income-sources/<int:pk>/', views_frontend.income_source_detail, name='income_source_detail'),
+     path('income-sources/<int:pk>/edit/', views_frontend.income_source_edit, name='income_source_edit'),
+     path('income-sources/<int:pk>/toggle/', views_frontend.income_source_toggle, name='income_source_toggle'),
+     path('income-sources/<int:pk>/delete/', views_frontend.income_source_delete, name='income_source_delete'),
+     path('income-sources/entry/<int:pk>/delete/', views_frontend.income_entry_delete, name='income_entry_delete'),
+     path('income-sources/<int:pk>/saving/add/', views_frontend.income_saving_add, name='income_saving_add'),
+     path('income-sources/saving/<int:pk>/delete/', views_frontend.income_saving_delete, name='income_saving_delete'),
+     path('income-sources/<int:pk>/parent-due/add/', views_frontend.income_due_add, name='income_due_add'),
+     path('income-sources/parent-due/<int:pk>/delete/', views_frontend.income_due_delete, name='income_due_delete'),
+     path('income-sources/<int:pk>/udhaar/add/', views_frontend.income_loan_add, name='income_loan_add'),
+     path('income-sources/udhaar/<int:pk>/delete/', views_frontend.income_loan_delete, name='income_loan_delete'),
+     path('income-sources/<int:pk>/saving/target/', views_frontend.income_saving_target, name='income_saving_target'),
+     path('income-sources/<int:pk>/service/add/', views_frontend.income_service_add, name='income_service_add'),
+     path('income-sources/service/<int:pk>/payment/', views_frontend.income_service_payment, name='income_service_payment'),
+     path('income-sources/service/<int:pk>/delete/', views_frontend.income_service_delete, name='income_service_delete'),
+     path('income-sources/service-payment/<int:pk>/delete/', views_frontend.income_service_payment_delete, name='income_service_payment_delete'),
+
+     # ============================================
+     # STEP 6: routes merged from Prfinal (B). A routes above are untouched.
+     # Skipped on purpose (A already has an equivalent): wishlist (A=favourites), forgot/reset password,
+     # remove_from_cart(int), product_delete. Held for the Coupon decision: vendor_coupons x3, my_coupons.
+     # ============================================
+     # --- Shop traffic analytics (admin) + banner click tracking
+     path('traffic-analytics/', views_frontend.traffic_analytics, name='traffic_analytics'),
+     path('traffic-analytics/export/', views_frontend.traffic_export, name='traffic_export'),
+     path('traffic-analytics/product-search/', views_frontend.traffic_product_search, name='traffic_product_search'),
+     path('traffic-analytics/keyword-action/', views_frontend.traffic_keyword_action, name='traffic_keyword_action'),
+     path('traffic-analytics/send-summary/', views_frontend.traffic_send_summary, name='traffic_send_summary'),
+     path('traffic-analytics/cart-followup/', views_frontend.traffic_cart_followup, name='traffic_cart_followup'),
+     path('traffic-analytics/hide-item/', views_frontend.traffic_hide_item, name='traffic_hide_item'),
+     path('shop/banner/<int:pk>/go/', shop_traffic_views.banner_click, name='shop_banner_click'),
+     # --- Vendor tools: location verify, analytics, quick update, rider cash, review reply
+     path('shop/vendor/location/', views_vendor_portal.vendor_location_verify, name='vendor_location_verify'),
+     path('shop/vendor/analytics/', views_vendor_tools.vendor_analytics, name='vendor_analytics'),
+     path('shop/vendor/analytics/export/', views_vendor_tools.vendor_analytics_export, name='vendor_analytics_export'),
+     path('shop/vendor/quick-update/', views_vendor_tools.vendor_quick_update, name='vendor_quick_update'),
+     path('shop/vendor/rider-cash/', views_vendor_portal.vendor_rider_cash, name='vendor_rider_cash'),
+     path('shop/vendor/rider-cash/<int:pk>/<str:action>/', views_vendor_portal.vendor_rider_cash_action, name='vendor_rider_cash_action'),
+     path('shop/vendor/account/delete/', views_account_deletion.delete_account_vendor, name='delete_account_vendor'),
+     # --- Account deletion + privacy policy (Play Store requirement)
+     path('shop/rider/account/delete/', views_account_deletion.delete_account_rider, name='delete_account_rider'),
+     path('privacy-policy/', views_account_deletion.privacy_policy, name='privacy_policy'),
+     path('delete-account/', views_account_deletion.delete_account_info, name='delete_account_info'),
+     # --- Customer: live order location, favorite stores, location
+     path('shop/order/<int:order_id>/live/', views_customer_portal.order_live_location, name='order_live_location'),
+     path('shop/favorite-stores/', views_extras.favorite_stores_view, name='favorite_stores_view'),
+     path('shop/favorite-stores/toggle/<int:pk>/', views_extras.store_favorite_toggle, name='store_favorite_toggle'),
+     path('shop/set-location/', views_location.set_customer_location, name='set_customer_location'),
+     path('shop/clear-location/', views_location.clear_customer_location, name='clear_customer_location'),
+
+     # --- JSON API for Flutter apps (api/customer, api/vendor, api/rider): see app/urls_api.py
+     path('', include('app.urls_api')),
 ]
