@@ -37,25 +37,6 @@ else:
     SECRET_KEY = SECRET_KEY or 'django-insecure-dev-only-key'
     SALT_KEY = SALT_KEY or 'dev-only-salt-key'
 
-# --- DATA ENCRYPTION KEY (address / CNIC fields, see app/security/field_crypto.py) ---
-# One key, or "new_key,old_key" while rotating (first key encrypts, all keys decrypt).
-# Generate:  python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-# Put it ONLY in the server's .env, back it up somewhere else, and never commit or share it.
-# Losing it makes the encrypted addresses unreadable.
-DATA_ENCRYPTION_KEY = os.environ.get('DATA_ENCRYPTION_KEY', '').strip()
-if not DEBUG:
-    # On a real server never fall back to a key derived from SECRET_KEY: refuse to start instead.
-    if not DATA_ENCRYPTION_KEY:
-        raise ImproperlyConfigured('DATA_ENCRYPTION_KEY is missing. Generate one (command in settings.py) and add '
-                                   'DATA_ENCRYPTION_KEY="..." to the .env file.')
-    try:
-        from cryptography.fernet import Fernet as _Fernet
-        for _k in DATA_ENCRYPTION_KEY.split(','):
-            _Fernet(_k.strip().encode())
-    except Exception:
-        raise ImproperlyConfigured('DATA_ENCRYPTION_KEY is not a valid Fernet key (44 characters, ends with "="). '
-                                   'For several keys separate them with a comma, no spaces.')
-
 # Software license (see app/licensing). The PUBLIC key is not a secret, but keep it here in the code,
 # not in .env, so that deleting a .env line cannot switch licensing off. Empty = licensing off (development).
 # Paste the key printed by:  python make_license.py keygen
@@ -103,13 +84,46 @@ if BEHIND_PROXY:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # --- EMAIL CONFIGURATION ---
-EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+def _env_first(*names):
+    """Pehla non-empty environment variable (GitHub Secrets / .env)."""
+    for n in names:
+        v = os.environ.get(n, '').strip()
+        if v:
+            return v
+    return ''
+
+# Brevo API (GitHub Secrets se): key + sender name + sender email
+# Gemini: nayi Category ko master category dene ke liye (sirf server par; app mein kabhi nahi)
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-2.5-flash').strip()
+CATEGORY_AI_AUTO = os.environ.get('CATEGORY_AI_AUTO', '1').strip().lower() in ('1', 'true', 'yes')
+
+BREVO_API_KEY = _env_first('BREVO_API_KEY', 'BREVO_KEY', 'SENDINBLUE_API_KEY')
+BREVO_SENDER_NAME = _env_first('BREVO_SENDER_NAME', 'SENDER_NAME', 'EMAIL_SENDER_NAME') or 'UQN88 Store'
+BREVO_SENDER_EMAIL = _env_first('BREVO_SENDER_EMAIL', 'SENDER_EMAIL', 'EMAIL_SENDER_EMAIL')
+
+# Purana SMTP tareeqa (sirf tab jab Brevo API ki secrets maujood na hon)
+# Naye order ki admin email (comma separated). Admin/staff users ki email ke ilawa yahan bhi bhej sakte hain.
+# .env mein: ORDER_ALERT_EMAILS=owner@example.com,manager@example.com
+ORDER_ALERT_EMAILS = [e.strip() for e in os.environ.get('ORDER_ALERT_EMAILS', '').split(',') if e.strip()]
+
+# Traffic Analytics daily summary email: receiver GitHub secret SUMMERY_REC (comma se alag kar ke kai address bhi chalte hain)
+TRAFFIC_SUMMARY_RECIPIENTS = [
+    e.strip() for e in (os.environ.get('SUMMERY_REC') or os.environ.get('SUMMARY_REC') or '').split(',') if e.strip()
+]
+
 EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp-relay.brevo.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 't')
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'info@uqn88.store')
+
+if BREVO_API_KEY and BREVO_SENDER_EMAIL:
+    EMAIL_BACKEND = 'app.utils.brevo_backend.BrevoAPIEmailBackend'
+    DEFAULT_FROM_EMAIL = BREVO_SENDER_EMAIL      # sirf email (display name backend lagata hai)
+else:
+    EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'info@uqn88.store')
 
 # --- SESSION CONFIGURATION ---
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
@@ -158,12 +172,15 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'app.module_access.ModuleAccessMiddleware',   # blocks URLs of OFF modules / roles without access
     'axes.middleware.AxesMiddleware',
     'app.middleware.SecurityMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'app.middleware.license_gate.LicenseMiddleware',
-    
+  #  "django.middleware.clickjacking.XFrameOptionsMiddleware",
+       # XFrameOptionsMiddleware ke BAAD likhein
+
     # Custom Middleware
     'app.middleware.ShareholderRestrictionMiddleware',
     'app.security.security_2fa.TwoFactorMiddleware',
@@ -407,10 +424,10 @@ BACKUP_INCLUDE_MEDIA = True       # media/ folder (logo, documents) bhi backup h
 BACKUP_MAX_AGE_HOURS = 26         # is se purana last backup = "unhealthy"
 BACKUP_NOTIFY_EMAIL = []          # backup fail ho to email, e.g. ['owner@example.com']
 
-PWA_APP_NAME = 'Business Management System'
-PWA_APP_SHORT_NAME = 'BMS App'
-PWA_APP_DESCRIPTION = "Executive & Business Management Platform"
-PWA_APP_THEME_COLOR = '#0d6efd'
+PWA_APP_NAME = 'Khanewal Connect'
+PWA_APP_SHORT_NAME = 'Khanewal Connect'
+PWA_APP_DESCRIPTION = "Khanewal Connect - Delivery, Home Services, Relocation"
+PWA_APP_THEME_COLOR = '#1e3a8a'
 PWA_APP_BACKGROUND_COLOR = '#ffffff'
 PWA_APP_DISPLAY = 'standalone'
 PWA_APP_SCOPE = '/'
@@ -418,15 +435,30 @@ PWA_APP_ORIENTATION = 'any'
 PWA_APP_START_URL = '/shop/'
 PWA_APP_STATUS_BAR_COLOR = 'default'
 PWA_APP_ICONS = [
-    {'src': '/static/ceo/images/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
-    {'src': '/static/ceo/images/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}
+    {'src': '/static/icons/icon-192x192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+    {'src': '/static/icons/icon-512x512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+    {'src': '/static/icons/icon-maskable-512x512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+]
+PWA_APP_ICONS_APPLE = [
+    {'src': '/static/icons/apple-touch-icon.png', 'sizes': '180x180', 'type': 'image/png'},
 ]
 PWA_APP_DIR = 'ltr'
 PWA_APP_LANG = 'en-US'
 PWA_SERVICE_WORKER_PATH = os.path.join(BASE_DIR, 'static', 'serviceworker.js')
 
-# ============================================
-# STORE ORDERS: auto-expire (Talabat jaisa)
-# Vendor itne minute mein Accept/Reject na kare to order khud cancel ho jata hai. 0 = band.
-# ============================================
-VENDOR_ACCEPT_TIMEOUT_MINUTES = 5
+# --- Phase V17: Vendor app API rate limit (ek vendor ke token par, ek window mein zyada se zyada itni requests) ---
+# 0 = band (tests mein khud band rehta hai). Zarurat ho to .env / environment se badlein.
+VENDOR_API_RATE_LIMIT = 0 if 'test' in sys.argv else int(os.environ.get('VENDOR_API_RATE_LIMIT', '240'))
+VENDOR_API_RATE_WINDOW = int(os.environ.get('VENDOR_API_RATE_WINDOW', '60'))      # seconds
+# Login par IP ke hisab se hadd (phone + IP wale 5-galat-koshish lockout ke ilawa; phone badal badal kar ghalat koshish rokne ke liye)
+VENDOR_LOGIN_IP_LIMIT = 0 if 'test' in sys.argv else int(os.environ.get('VENDOR_LOGIN_IP_LIMIT', '60'))
+VENDOR_LOGIN_IP_WINDOW = int(os.environ.get('VENDOR_LOGIN_IP_WINDOW', '300'))     # seconds
+
+# --- Phase C17: Customer app API rate limit (login wale customer par customer ke hisab se, guest par IP ke hisab se) ---
+# 0 = band (tests mein khud band rehta hai). Zarurat ho to .env / environment se badlein.
+CUSTOMER_API_RATE_LIMIT = 0 if 'test' in sys.argv else int(os.environ.get('CUSTOMER_API_RATE_LIMIT', '240'))
+CUSTOMER_API_RATE_WINDOW = int(os.environ.get('CUSTOMER_API_RATE_WINDOW', '60'))      # seconds
+# Login par IP ke hisab se hadd (phone + IP wale 5-galat-koshish lockout ke ilawa)
+CUSTOMER_LOGIN_IP_LIMIT = 0 if 'test' in sys.argv else int(os.environ.get('CUSTOMER_LOGIN_IP_LIMIT', '60'))
+CUSTOMER_LOGIN_IP_WINDOW = int(os.environ.get('CUSTOMER_LOGIN_IP_WINDOW', '300'))     # seconds
+CUSTOMER_REGISTER_IP_LIMIT = 0 if 'test' in sys.argv else int(os.environ.get('CUSTOMER_REGISTER_IP_LIMIT', '20'))  # ek ghante mein
