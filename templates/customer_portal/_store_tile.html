@@ -10,11 +10,7 @@
   </div>
   <div class="stl-body">
     {% if s.is_dark_store %}<span class="stl-spons" style="background:#fff3bf;color:#7c5a00;">⚡ Mart &middot; Fast delivery</span>{% elif s.sponsored %}<span class="stl-spons">Sponsored</span>{% endif %}
-<<<<<<< HEAD
-    <div class="stl-name">{{ s.business_name }}{% if s.location_verified %}{% include 'customer_portal/_verified_tick.html' %}{% endif %}</div>
-=======
     <div class="stl-name">{{ s.business_name }}</div>
->>>>>>> a32b738 (MH)
     {% if s.store_category or s.cuisine_list or s.tags or s.city %}<div class="stl-tags">{% if s.store_category %}{{ s.store_category.icon }} {{ s.store_category.name }}{% if s.cuisine_list or s.tags or s.city %} &middot; {% endif %}{% endif %}{% if s.cuisine_list %}{% for c in s.cuisine_list %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% elif s.tags %}{{ s.tags|join:", " }}{% endif %}{% if s.city %}{% if s.cuisine_list or s.tags %} &middot; {% endif %}{{ s.city }}{% endif %}</div>{% endif %}
     {% if s.matched_items %}<div class="stl-line stl-found"><i class="bi bi-search"></i> {{ s.matched_items|join:", " }}</div>{% endif %}
     {% if s.max_discount %}<div class="stl-line stl-off"><i class="bi bi-tag-fill"></i> {% t "Up to {}% off" s.max_discount|floatformat:0 %}</div>{% endif %}

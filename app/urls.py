@@ -3,13 +3,6 @@ from django.views.generic import RedirectView
 from django.contrib.auth import views as auth_views
 from . import views_frontend
 from .customer import views_customer_portal
-<<<<<<< HEAD
-from .customer import shop_traffic_views           # Step 6 (B): banner click tracking
-from app.customer import views_account_deletion    # Step 6 (B): privacy policy / delete account
-from app.customer import views_extras              # Step 6 (B): favorite stores, vendor review reply
-from app.customer import views_location            # Step 6 (B): customer location (nearest store)
-=======
->>>>>>> a32b738 (MH)
 from .customer import views_wholesale
 from app.customer import views_customer_auth
 from app.customer import views_vendor_portal
@@ -1509,42 +1502,4 @@ urlpatterns = [
      path('income-sources/service/<int:pk>/delete/', views_frontend.income_service_delete, name='income_service_delete'),
      path('income-sources/service-payment/<int:pk>/delete/', views_frontend.income_service_payment_delete, name='income_service_payment_delete'),
 
-<<<<<<< HEAD
-     # ============================================
-     # STEP 6: routes merged from Prfinal (B). A routes above are untouched.
-     # Skipped on purpose (A already has an equivalent): wishlist (A=favourites), forgot/reset password,
-     # remove_from_cart(int), product_delete. Held for the Coupon decision: vendor_coupons x3, my_coupons.
-     # ============================================
-     # --- Shop traffic analytics (admin) + banner click tracking
-     path('traffic-analytics/', views_frontend.traffic_analytics, name='traffic_analytics'),
-     path('traffic-analytics/export/', views_frontend.traffic_export, name='traffic_export'),
-     path('traffic-analytics/product-search/', views_frontend.traffic_product_search, name='traffic_product_search'),
-     path('traffic-analytics/keyword-action/', views_frontend.traffic_keyword_action, name='traffic_keyword_action'),
-     path('traffic-analytics/send-summary/', views_frontend.traffic_send_summary, name='traffic_send_summary'),
-     path('traffic-analytics/cart-followup/', views_frontend.traffic_cart_followup, name='traffic_cart_followup'),
-     path('traffic-analytics/hide-item/', views_frontend.traffic_hide_item, name='traffic_hide_item'),
-     path('shop/banner/<int:pk>/go/', shop_traffic_views.banner_click, name='shop_banner_click'),
-     # --- Vendor tools: location verify, analytics, quick update, rider cash, review reply
-     path('shop/vendor/location/', views_vendor_portal.vendor_location_verify, name='vendor_location_verify'),
-     path('shop/vendor/analytics/', views_vendor_tools.vendor_analytics, name='vendor_analytics'),
-     path('shop/vendor/analytics/export/', views_vendor_tools.vendor_analytics_export, name='vendor_analytics_export'),
-     path('shop/vendor/quick-update/', views_vendor_tools.vendor_quick_update, name='vendor_quick_update'),
-     path('shop/vendor/rider-cash/', views_vendor_portal.vendor_rider_cash, name='vendor_rider_cash'),
-     path('shop/vendor/rider-cash/<int:pk>/<str:action>/', views_vendor_portal.vendor_rider_cash_action, name='vendor_rider_cash_action'),
-     path('shop/vendor/account/delete/', views_account_deletion.delete_account_vendor, name='delete_account_vendor'),
-     # --- Account deletion + privacy policy (Play Store requirement)
-     path('shop/rider/account/delete/', views_account_deletion.delete_account_rider, name='delete_account_rider'),
-     path('privacy-policy/', views_account_deletion.privacy_policy, name='privacy_policy'),
-     path('delete-account/', views_account_deletion.delete_account_info, name='delete_account_info'),
-     # --- Customer: live order location, favorite stores, location
-     path('shop/order/<int:order_id>/live/', views_customer_portal.order_live_location, name='order_live_location'),
-     path('shop/favorite-stores/', views_extras.favorite_stores_view, name='favorite_stores_view'),
-     path('shop/favorite-stores/toggle/<int:pk>/', views_extras.store_favorite_toggle, name='store_favorite_toggle'),
-     path('shop/set-location/', views_location.set_customer_location, name='set_customer_location'),
-     path('shop/clear-location/', views_location.clear_customer_location, name='clear_customer_location'),
-
-     # --- JSON API for Flutter apps (api/customer, api/vendor, api/rider): see app/urls_api.py
-     path('', include('app.urls_api')),
-=======
->>>>>>> a32b738 (MH)
 ]

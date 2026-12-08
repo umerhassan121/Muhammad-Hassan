@@ -189,23 +189,6 @@ class VendorProfile(models.Model):
     delivery_time_max = models.PositiveSmallIntegerField(default=45, help_text="Minutes")
     lat = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
     lng = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
-<<<<<<< HEAD
-
-    # ---- Verified store location (blue tick) ----
-    # Vendor ki marzi (consent) ke baad uske phone/browser se li gayi location.
-    # Sab fields null/False default ke saath hain, is liye purana data jyon ka tyon rehta hai.
-    latitude = models.FloatField(null=True, blank=True, help_text="Store ki verified latitude")
-    longitude = models.FloatField(null=True, blank=True, help_text="Store ki verified longitude")
-    location_accuracy_m = models.FloatField(
-        null=True, blank=True, help_text="GPS accuracy (meters) jab location li gayi")
-    location_consent_at = models.DateTimeField(
-        null=True, blank=True, help_text="Vendor ne privacy page par kab ittefaq kiya")
-    location_verified = models.BooleanField(
-        default=False, verbose_name="Location verified",
-        help_text="True = store naam ke saath blue tick nazar aata hai")
-    location_verified_at = models.DateTimeField(null=True, blank=True)
-=======
->>>>>>> a32b738 (MH)
     # Dark store (Talabat Mart jaisa): company ka apna store, sirf delivery ke liye (customer ke jaane ki dukaan nahi).
     is_dark_store = models.BooleanField(
         default=False, db_index=True, verbose_name="Dark store (Mart)",
