@@ -9,7 +9,7 @@
 from django.core.management.base import BaseCommand
 from django.db.models import Q
 
-from app.customer.category_ai import assign_master, classify
+from app.category_ai import assign_master, classify
 from app.models import Category, MasterCategory
 
 

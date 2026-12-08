@@ -9,7 +9,7 @@ tabdeeli nahi hoti.
 from django.core.management.base import BaseCommand
 from django.db.models import F
 
-from app.customer import vendor_push
+from app import vendor_push
 from app.customer import views_vendor_api as api
 from app.models import VendorProfile
 

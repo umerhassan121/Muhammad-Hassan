@@ -16,7 +16,7 @@ from django.db import transaction
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
-from app.customer import rider_push
+from app import rider_push
 
 logger = logging.getLogger(__name__)
 

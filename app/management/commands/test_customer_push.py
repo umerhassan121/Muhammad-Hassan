@@ -8,7 +8,7 @@ Customer ke registered phone(s) par ek test notification bhejta hai aur batata h
 """
 from django.core.management.base import BaseCommand, CommandError
 
-from app.customer import customer_push, rider_push
+from app import customer_push, rider_push
 from app.customer.views_customer_auth import normalize_phone
 from app.models import Customer, CustomerPushToken
 

@@ -22,7 +22,7 @@ import logging
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
-from app.customer import customer_push
+from app import customer_push
 
 logger = logging.getLogger(__name__)
 

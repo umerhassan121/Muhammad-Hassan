@@ -266,11 +266,11 @@ class ShopTrafficMiddleware:
                 and "text/html" in response.get("Content-Type", "")
                 and request.headers.get("x-requested-with") != "XMLHttpRequest"
             ):
-                from app.customer.shop_traffic import log_page
+                from app.shop_traffic import log_page
 
                 log_page(request)
             elif request.method == "GET" and response.status_code == 404:
-                from app.customer.shop_traffic import log_404
+                from app.shop_traffic import log_404
 
                 log_404(request)
             if getattr(request, "_kc_vid_set", False):          # naye visitor ko 1 saal ki pehchan cookie

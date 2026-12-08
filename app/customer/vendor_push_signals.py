@@ -14,7 +14,7 @@ import logging
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from app.customer import vendor_push
+from app import vendor_push
 
 logger = logging.getLogger(__name__)
 

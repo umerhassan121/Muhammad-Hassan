@@ -18,7 +18,7 @@ from app.customer import views_vendor_api as api
 from app.customer import views_vendor_tools as vtools
 from app.models import (Customer, Inventory, OrderReview, Product, RiderCashHandover, RiderProfile, SaleOrder,
                         SaleOrderItem, VendorProfile, Warehouse)
-from app.tests_vendor_api import PHONE_A, PHONE_B, make_vendor
+from app.tests_suite.tests_vendor_api import PHONE_A, PHONE_B, make_vendor
 from app.vendor_commission import vendor_earnings
 
 LOCMEM = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}

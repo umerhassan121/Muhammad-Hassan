@@ -7,9 +7,9 @@ from django.db import models
 
 class ShopWishlist(models.Model):
     customer = models.ForeignKey(
-        'Customer', on_delete=models.CASCADE, related_name='shop_wishlist_items')
+        'Customer', on_delete=models.CASCADE, related_name='wishlist_items')
     product = models.ForeignKey(
-        'Product', on_delete=models.CASCADE, related_name='shop_wishlisted_by')
+        'Product', on_delete=models.CASCADE, related_name='wishlisted_by')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

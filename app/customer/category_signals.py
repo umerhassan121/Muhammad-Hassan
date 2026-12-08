@@ -8,7 +8,7 @@ from django.db import connection, transaction
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
-from app.customer.category_ai import assign_master, clear_shop_category_cache, keyword_master
+from app.category_ai import assign_master, clear_shop_category_cache, keyword_master
 from app.models import Category, MasterCategory
 
 logger = logging.getLogger(__name__)

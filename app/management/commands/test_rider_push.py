@@ -5,7 +5,7 @@ Rider ke registered phone(s) par ek test notification bhejta hai aur batata hai 
 """
 from django.core.management.base import BaseCommand, CommandError
 
-from app.customer import rider_push
+from app import rider_push
 from app.models import RiderProfile, RiderPushToken
 
 

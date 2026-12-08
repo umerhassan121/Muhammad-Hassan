@@ -131,7 +131,7 @@ def _log_app_view(request, profile, product):
     """App par product khulne ka record (web log_product_view jaisa), taake 'sab se zyada dekhe gaye' mein app ke views bhi ginay jayen.
     Session nahi banata; 10 minute mein ek hi product dobara ho to ek hi view. Kabhi masla nahi."""
     try:
-        from app.customer.shop_traffic import _device, _local_now, is_bot
+        from app.shop_traffic import _device, _local_now, is_bot
         if is_bot(request):
             return
         who = f'app-c{profile.pk}' if profile is not None else 'app-guest'
@@ -170,7 +170,7 @@ def _log_search(request, profile, text, count, corrected):
     """Traffic Analytics ke liye lafz ka record (web log_search jaisa), magar session bana kar nahi. Kabhi masla nahi."""
     try:
         from app.models import ShopSearchLog
-        from app.customer.shop_traffic import _device, _local_now, is_bot, normalize_keyword
+        from app.shop_traffic import _device, _local_now, is_bot, normalize_keyword
         norm = normalize_keyword(text)
         if not norm or is_bot(request):
             return

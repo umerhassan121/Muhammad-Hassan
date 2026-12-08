@@ -2260,14 +2260,7 @@ def _coupon_form(d):
 
 
 def _local_ymd(dt):
-    if not dt:
-        return ''
-    if isinstance(dt, datetime):
-        return timezone.localtime(dt).date().isoformat()
-    return dt.isoformat()      # date (A ke Coupon: starts_on / ends_on)
-
-
-_COUPON_STATUS = {'live': 'active', 'off': 'paused'}   # A ke status -> app / summary ke naam
+    return timezone.localtime(dt).date().isoformat() if dt else ''
 
 
 def _coupon_share_text(c, store):
@@ -2294,7 +2287,7 @@ def _coupon_json(c, used, given, store=''):
         'usage_limit': c.usage_limit, 'per_customer_limit': c.per_customer_limit,
         'first_order_only': bool(c.first_order_only),
         'valid_from': _local_ymd(c.valid_from), 'valid_until': _local_ymd(c.valid_until),
-        'is_active': bool(c.is_active), 'status': _COUPON_STATUS.get(c.status, c.status),
+        'is_active': bool(c.is_active), 'status': c.status,
         'used': used, 'remaining': remaining, 'given': _money(given),
         'core_locked': used > 0,     # istemal ke baad type / value / code badalna band
         'created_at': _iso(c.created_at),
@@ -2304,11 +2297,11 @@ def _coupon_json(c, used, given, store=''):
 
 def _coupon_usage(vendor, ids=None):
     """{coupon_id: (used, given)} - cancelled order wali redemption ginti mein nahi (Coupon.live_redemptions jaisa)."""
-    qs = CouponRedemption.objects.filter(coupon__store__vendor=vendor).exclude(order__status='cancelled')
+    qs = CouponRedemption.objects.filter(coupon__vendor=vendor).exclude(sale_order__status='cancelled')
     if ids is not None:
         qs = qs.filter(coupon_id__in=ids)
-    rows = qs.values('coupon_id').annotate(n=Count('id'), d=Sum('amount'))
-    return {r['coupon_id']: (r['n'] or 0, Decimal(r['d'] or 0)) for r in rows}
+    rows = qs.values('coupon_id').annotate(n=Count('id'), d=Sum('discount_amount'), w=Sum('delivery_waived'))
+    return {r['coupon_id']: (r['n'] or 0, Decimal(r['d'] or 0) + Decimal(r['w'] or 0)) for r in rows}
 
 
 def _coupon_summary(coupons, usage):
@@ -2316,7 +2309,7 @@ def _coupon_summary(coupons, usage):
          'used_total': 0, 'given_total': 0.0}
     given = Decimal('0')
     for c in coupons:
-        st = _COUPON_STATUS.get(c.status, c.status)
+        st = c.status
         key = 'expired' if st in ('expired', 'used_up') else st
         if key in s:
             s[key] += 1
@@ -2329,7 +2322,7 @@ def _coupon_summary(coupons, usage):
 
 def _coupons_payload(profile):
     vendor = profile.vendor
-    coupons = list(Coupon.objects.filter(store__vendor=vendor).select_related('store').order_by('-created_at', '-pk'))
+    coupons = list(Coupon.objects.filter(vendor=vendor).order_by('-created_at', '-pk'))
     usage = _coupon_usage(vendor)
     store = store_orders.store_name(vendor.pk)
     return {
@@ -2344,7 +2337,7 @@ def _one_coupon_json(profile, c):
 
 
 def _owned_coupon(profile, pk, lock=False):
-    qs = Coupon.objects.filter(pk=pk, store__vendor=profile.vendor).select_related('store')
+    qs = Coupon.objects.filter(pk=pk, vendor=profile.vendor)
     return (qs.select_for_update() if lock else qs).first()
 
 
@@ -2357,7 +2350,7 @@ def api_coupons(request, profile):
     """GET  /api/vendor/coupons/   -> {summary, coupons[]} (sirf apne coupons, naya pehle; zyada se zyada 50)
     POST /api/vendor/coupons/   -> naya coupon.
 
-    POST body: code, title?, discount_type (percent | fixed), value, max_discount? (percent par),
+    POST body: code, title?, discount_type (percent | fixed | free_delivery), value, max_discount? (percent par),
     min_order?, usage_limit?, per_customer_limit? (0 = be-had, default 1), first_order_only?, valid_from?, valid_until?
     (YYYY-MM-DD), request_key? (8-64 akshar: double tap / retry par dobara coupon na bane).
     Validation web wali `_clean_vendor_coupon` (percent max 70, code unique, tareekhein)."""
@@ -2382,7 +2375,7 @@ def api_coupons(request, profile):
             return _err('Coupon ban raha hai, thora intezar karein.', 409, code='in_progress')
 
     try:
-        if Coupon.objects.filter(store__vendor=vendor).count() >= MAX_VENDOR_COUPONS:
+        if Coupon.objects.filter(vendor=vendor).count() >= MAX_VENDOR_COUPONS:
             return _err(f'Zyada se zyada {MAX_VENDOR_COUPONS} coupons ho sakte hain. Purane delete karein.', 400,
                         code='limit')
         data, errors = _clean_vendor_coupon(_coupon_form(d))
@@ -2390,7 +2383,7 @@ def api_coupons(request, profile):
             return _validation_err(errors)
         try:
             with transaction.atomic():
-                c = Coupon.objects.create(store=profile, **data)
+                c = Coupon.objects.create(vendor=vendor, created_by=profile.user, **data)
         except IntegrityError:
             return _validation_err(['Yeh code pehle se maujood hai, doosra code chunein'])
         except Exception:

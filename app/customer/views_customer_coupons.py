@@ -109,20 +109,20 @@ def _available_list(customer):
 
 def _expired_list():
     """Haal hi mein khatam (tareekh) ya poore istemal ho chuke coupons. Naye pehle."""
-    today = timezone.localdate()
-    since = today - timedelta(days=EXPIRED_DAYS)
+    now = timezone.now()
+    since = now - timedelta(days=EXPIRED_DAYS)
     qs = (Coupon.objects.filter(is_active=True)
-          .filter(Q(starts_on__isnull=True) | Q(starts_on__lte=today))
-          .filter(Q(ends_on__gte=since, ends_on__lt=today) |
-                  (Q(usage_limit__isnull=False) & (Q(ends_on__isnull=True) | Q(ends_on__gte=today))))
-          .annotate(live_n=Count('redemptions', filter=~Q(redemptions__order__status='cancelled')))
-          .select_related('store', 'store__vendor')
+          .filter(Q(valid_from__isnull=True) | Q(valid_from__lte=now))
+          .filter(Q(valid_until__gte=since, valid_until__lt=now) |
+                  (Q(usage_limit__isnull=False) & (Q(valid_until__isnull=True) | Q(valid_until__gte=now))))
+          .annotate(live_n=Count('redemptions', filter=~Q(redemptions__sale_order__status='cancelled')))
+          .select_related('vendor', 'vendor__portal_profile')
           .order_by('-created_at')[:EXPIRED_POOL])
     out = []
     for c in qs:
         if not _store_ok(c):
             continue
-        if c.ends_on and c.ends_on < today:
+        if c.valid_until and c.valid_until < now:
             out.append((c, 'expired'))
         elif c.usage_limit is not None and c.live_n >= c.usage_limit:
             out.append((c, 'used_up'))
@@ -131,7 +131,7 @@ def _expired_list():
 
 def _used_qs(customer):
     return (CouponRedemption.objects.filter(customer=customer)
-            .select_related('coupon', 'coupon__store', 'coupon__store__vendor', 'order')
+            .select_related('coupon', 'coupon__vendor', 'coupon__vendor__portal_profile', 'sale_order')
             .order_by('-created_at', '-id'))
 
 
@@ -198,12 +198,12 @@ def api_coupons(request, profile):
         items = []
         for r in used_qs[start:start + COUPON_PAGE_SIZE]:
             j = _coupon_json(r.coupon)
-            cancelled = r.order.status == 'cancelled'
+            cancelled = r.sale_order.status == 'cancelled'
             j.update({
                 'used_at': _iso(r.created_at),
-                'order_id': r.order_id,
-                'order_no': r.order.order_no,
-                'saving': _f(r.amount),
+                'order_id': r.sale_order_id,
+                'order_no': r.sale_order.order_no,
+                'saving': _f(r.discount_amount + r.delivery_waived),
                 'cancelled': cancelled,
                 'note': 'Order cancel hua, coupon wapis mil gaya.' if cancelled else '',
             })

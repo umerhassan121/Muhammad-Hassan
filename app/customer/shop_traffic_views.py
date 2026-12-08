@@ -2,7 +2,7 @@
 from django.http import Http404, HttpResponseRedirect
 
 from app.models import ShopBanner
-from app.customer.shop_traffic import log_banner_click
+from app.shop_traffic import log_banner_click
 
 
 def banner_click(request, pk):

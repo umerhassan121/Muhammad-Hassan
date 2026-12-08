@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from app.customer.shop_traffic import rollup_old_traffic
+from app.shop_traffic import rollup_old_traffic
 
 
 class Command(BaseCommand):

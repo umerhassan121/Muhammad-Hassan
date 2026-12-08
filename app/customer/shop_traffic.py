@@ -344,7 +344,7 @@ def build_summary_email(day):
     """(subject, text, html) for one day."""
     from html import escape
 
-    from app.customer.traffic_reports import collect
+    from app.traffic_reports import collect
     d = collect(day, day, limit=5)
     title = f"Shop Traffic Summary: {day:%d %b %Y}"
 
