@@ -24,6 +24,18 @@ def assetlinks(request):
     return JsonResponse(data, safe=False)
 
 
+def serve_static_any(request, path):
+    """Serve /static/ even if collectstatic did not run: STATIC_ROOT first, then the source static folders."""
+    from django.contrib.staticfiles import finders
+    full_root = os.path.join(settings.STATIC_ROOT, path)
+    if os.path.isfile(full_root):
+        return serve(request, path, document_root=settings.STATIC_ROOT)
+    found = finders.find(path)  # STATICFILES_DIRS + app static folders (safe against ../ paths)
+    if not found or not os.path.isfile(found):
+        raise Http404('static file not found')
+    return serve(request, os.path.basename(found), document_root=os.path.dirname(found))
+
+
 urlpatterns = [
     # Bootstrap / icons served from our own domain (CDN blocked on some ISPs). Only whitelisted files.
     path('static/cdn/<path:asset>', cdn_proxy.cdn_asset, name='cdn_asset'),
@@ -56,5 +68,5 @@ urlpatterns = [
 # Force-serve media and static files in CI/CD Runner & Cloudflare Tunnel
 urlpatterns += [
     re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
-    re_path(r'^static/(?P<path>.*)$', serve, {'document_root': settings.STATIC_ROOT}),
+    re_path(r'^static/(?P<path>.*)$', serve_static_any),
 ]

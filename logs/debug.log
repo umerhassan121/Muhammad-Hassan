@@ -29356,3 +29356,8 @@ INFO 2026-12-08 08:02:24,505 apps AXES: BEGIN version 8.3.1, blocking by combina
 INFO 2026-12-08 08:02:24,610 autoreload Watching for file changes with StatReloader
 WARNING 2026-12-08 08:03:49,775 log Not Found: /favicon.ico
 WARNING 2026-12-08 08:04:21,009 log Not Found: /pwa/manifest/shop.json
+INFO 2026-12-08 08:26:05,961 signals ✅ All signals loaded successfully
+INFO 2026-12-08 08:26:06,907 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
+INFO 2026-12-08 08:26:14,400 signals ✅ All signals loaded successfully
+INFO 2026-12-08 08:26:14,673 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
+INFO 2026-12-08 08:26:14,744 autoreload Watching for file changes with StatReloader
