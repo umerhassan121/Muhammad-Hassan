@@ -38,6 +38,7 @@
         <div class="sm-quick">
             {% if SHOP.shop_wallet_enabled %}<a class="sm-q" href="{% url 'wallet_page' %}"><span class="sm-qi"><i class="bi bi-wallet2"></i></span><span class="sm-qt">Wallet</span></a>{% endif %}
             {% if SHOP.shop_favorites_enabled %}<a class="sm-q" href="{% url 'favorites_page' %}"><span class="sm-qi"><i class="bi bi-heart"></i></span><span class="sm-qt">Favourites</span></a>{% endif %}
+            {% if SHOP.shop_coupons_enabled %}<a class="sm-q" href="{% url 'my_coupons' %}"><span class="sm-qi"><i class="bi bi-ticket-perforated"></i></span><span class="sm-qt">Coupons</span></a>{% endif %}
             <a class="sm-q" href="{% url 'repeat_plans' %}"><span class="sm-qi"><i class="bi bi-arrow-repeat"></i></span><span class="sm-qt">Repeat orders</span></a>
             {% if SHOP.shop_pro_enabled %}<a class="sm-q" href="{% url 'pro_page' %}"><span class="sm-qi"><i class="bi bi-stars"></i></span><span class="sm-qt">Pro</span></a>{% endif %}
         </div>

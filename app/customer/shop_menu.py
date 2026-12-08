@@ -32,7 +32,7 @@ TAB_FOR_URL = {
     'my_orders': 'orders', 'order_detail_customer': 'orders', 'order_success_page': 'orders',
     'track_order': 'orders', 'track_live_public': 'orders',
     'my_account': 'account', 'wallet_page': 'account', 'pro_page': 'account',
-    'favorites_page': 'account', 'repeat_plans': 'account', 'my_addresses': 'account', 'customer_login': 'account',
+    'favorites_page': 'account', 'my_coupons': 'account', 'repeat_plans': 'account', 'my_addresses': 'account', 'customer_login': 'account',
     'customer_register': 'account', 'shop_help': 'account', 'shop_faq': 'account',
     'shop_about': 'account', 'shop_returns': 'account', 'shop_terms': 'account',
     'shop_privacy': 'account', 'delete_my_account': 'account',

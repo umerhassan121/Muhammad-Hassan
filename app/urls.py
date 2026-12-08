@@ -19,7 +19,7 @@ from app.customer import views_addresses
 from app.customer import views_big_vehicle
 from app.customer import views_order_chat
 from app.customer import views_vendor_tools
-from app.customer import views_coupons
+from app.customer import views_coupons, views_vendor_coupons, views_my_coupons
 from app.customer import views_offers
 from app.customer import views_rider_portal
 from app.customer import views_rider_onboarding
@@ -1538,6 +1538,12 @@ urlpatterns = [
      path('shop/favorite-stores/toggle/<int:pk>/', views_extras.store_favorite_toggle, name='store_favorite_toggle'),
      path('shop/set-location/', views_location.set_customer_location, name='set_customer_location'),
      path('shop/clear-location/', views_location.clear_customer_location, name='clear_customer_location'),
+
+     path('shop/my-coupons/', views_my_coupons.my_coupons, name='my_coupons'),
+     # --- Vendor coupons (web)
+     path('shop/vendor/coupons/', views_vendor_coupons.vendor_coupons, name='vendor_coupons'),
+     path('shop/vendor/coupons/<int:pk>/toggle/', views_vendor_coupons.vendor_coupon_toggle, name='vendor_coupon_toggle'),
+     path('shop/vendor/coupons/<int:pk>/delete/', views_vendor_coupons.vendor_coupon_delete, name='vendor_coupon_delete'),
 
      # --- JSON API for Flutter apps (api/customer, api/vendor, api/rider): see app/urls_api.py
      path('', include('app.urls_api')),

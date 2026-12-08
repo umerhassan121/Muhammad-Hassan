@@ -29,6 +29,7 @@
         <a href="{% url 'my_addresses' %}" class="ql-item"><i class="bi bi-geo-alt-fill"></i><span>Addresses</span></a>
         <a href="{% url 'my_orders' %}" class="ql-item"><i class="bi bi-receipt"></i><span>Orders</span></a>
         {% if SHOP.shop_favorites_enabled %}<a href="{% url 'favorites_page' %}" class="ql-item"><i class="bi bi-heart-fill"></i><span>Favourites</span></a>{% endif %}
+        {% if SHOP.shop_coupons_enabled %}<a href="{% url 'my_coupons' %}" class="ql-item"><i class="bi bi-ticket-perforated"></i><span>Coupons</span></a>{% endif %}
         {% if SHOP.shop_wallet_enabled %}<a href="{% url 'wallet_page' %}" class="ql-item"><i class="bi bi-wallet2"></i><span>Wallet</span></a>{% endif %}
         {% if SHOP.shop_pro_enabled %}<a href="{% url 'pro_page' %}" class="ql-item"><i class="bi bi-patch-check-fill"></i><span>Pro</span></a>{% endif %}
         <a href="{% url 'repeat_plans' %}" class="ql-item"><i class="bi bi-arrow-repeat"></i><span>Repeat</span></a>

@@ -1,0 +1,18 @@
+{% extends 'customer_portal/base_shop.html' %}
+{% block title %}My Coupons{% endblock %}
+{% block content %}
+<div style="max-width:640px;margin:26px auto;padding:0 14px">
+  <h4>My Coupons</h4>
+  {% for c in coupons %}
+    <div style="border:1px dashed #f59e0b;border-radius:14px;padding:14px;margin-bottom:12px">
+      <b style="font-size:18px">{{ c.code }}</b> &middot; {{ c.badge }}<br>
+      <small>
+        {% if c.store %}{{ c.store.business_name }}{% else %}Har store par{% endif %}
+        {% if c.min_order %} &middot; kam az kam order {{ c.min_order|floatformat:0 }}{% endif %}
+        {% if c.ends_on %} &middot; {{ c.ends_on|date:"d M Y" }} tak{% endif %}
+      </small>
+    </div>
+  {% empty %}<p>Abhi koi coupon available nahi.</p>{% endfor %}
+  <p><small>Code cart ya checkout par likhein.</small></p>
+</div>
+{% endblock %}

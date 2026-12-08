@@ -37,6 +37,8 @@ NAV_GROUPS = [
         'key': 'marketing', 'label': 'Marketing', 'icon': 'bi-megaphone',
         'items': [
             {'url_name': 'vendor_offers', 'label': 'Offers', 'icon': 'bi-tag', 'needs_approved': True},
+            {'url_name': 'vendor_coupons', 'label': 'Coupons', 'icon': 'bi-ticket-perforated', 'needs_approved': True,
+             'flag': 'shop_coupons_enabled', 'also': {'vendor_coupon_toggle', 'vendor_coupon_delete'}},
             {'url_name': 'vendor_deals', 'label': 'Deals', 'icon': 'bi-gift', 'needs_approved': True,
              'flag': 'vendor_deals_enabled', 'also': {'vendor_deal_end'}},
             {'url_name': 'vendor_promote', 'label': 'Promote', 'icon': 'bi-megaphone', 'needs_approved': True,
