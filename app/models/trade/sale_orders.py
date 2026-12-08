@@ -58,7 +58,10 @@ class SaleOrder(models.Model):
         help_text="Khali = shop ka apna order. Bhara = is store ke dashboard par dikhega."
     )
     delivery_fee = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+<<<<<<< HEAD
     coupon_code = models.CharField(max_length=30, blank=True, default='')
+=======
+>>>>>>> a32b738 (MH)
     gst_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'),
                                      help_text="Total mein shamil GST (qeematein tax-inclusive hain)")
     payment_method = models.CharField(max_length=20, blank=True, default='')

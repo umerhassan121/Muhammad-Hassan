@@ -3,10 +3,13 @@ from django.views.generic import RedirectView
 from django.contrib.auth import views as auth_views
 from . import views_frontend
 from .customer import views_customer_portal
+<<<<<<< HEAD
 from .customer import shop_traffic_views           # Step 6 (B): banner click tracking
 from app.customer import views_account_deletion    # Step 6 (B): privacy policy / delete account
 from app.customer import views_extras              # Step 6 (B): favorite stores, vendor review reply
 from app.customer import views_location            # Step 6 (B): customer location (nearest store)
+=======
+>>>>>>> a32b738 (MH)
 from .customer import views_wholesale
 from app.customer import views_customer_auth
 from app.customer import views_vendor_portal
@@ -1506,6 +1509,7 @@ urlpatterns = [
      path('income-sources/service/<int:pk>/delete/', views_frontend.income_service_delete, name='income_service_delete'),
      path('income-sources/service-payment/<int:pk>/delete/', views_frontend.income_service_payment_delete, name='income_service_payment_delete'),
 
+<<<<<<< HEAD
      # ============================================
      # STEP 6: routes merged from Prfinal (B). A routes above are untouched.
      # Skipped on purpose (A already has an equivalent): wishlist (A=favourites), forgot/reset password,
@@ -1541,4 +1545,6 @@ urlpatterns = [
 
      # --- JSON API for Flutter apps (api/customer, api/vendor, api/rider): see app/urls_api.py
      path('', include('app.urls_api')),
+=======
+>>>>>>> a32b738 (MH)
 ]

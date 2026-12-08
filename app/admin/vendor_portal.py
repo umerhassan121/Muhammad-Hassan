@@ -45,6 +45,7 @@ class DeliveryAreaAdmin(admin.ModelAdmin):
 
 @admin.register(VendorProfile, site=admin.site)
 class VendorProfileAdmin(admin.ModelAdmin):
+<<<<<<< HEAD
     list_display = ('business_name', 'vendor', 'user', 'city', 'store_category', 'is_approved', 'is_dark_store', 'location_verified', 'store_status', 'created_at', 'last_login_at')
     list_filter = ('is_approved', 'is_dark_store', 'location_verified', 'store_status', 'store_category', 'cuisines', 'city')
     filter_horizontal = ('cuisines',)
@@ -58,6 +59,14 @@ class VendorProfileAdmin(admin.ModelAdmin):
         n = queryset.update(location_verified=False, latitude=None, longitude=None,
                             location_accuracy_m=None, location_consent_at=None, location_verified_at=None)
         self.message_user(request, f'{n} vendor(s) ki location verification hata di gayi.', messages.WARNING)
+=======
+    list_display = ('business_name', 'vendor', 'user', 'city', 'store_category', 'is_approved', 'is_dark_store', 'store_status', 'created_at', 'last_login_at')
+    list_filter = ('is_approved', 'is_dark_store', 'store_status', 'store_category', 'cuisines', 'city')
+    filter_horizontal = ('cuisines',)
+    search_fields = ('business_name', 'vendor__name', 'vendor__contact_number', 'user__email')
+    readonly_fields = ('vendor', 'user', 'approved_at', 'last_login_at', 'created_at')
+    actions = ['approve_accounts', 'suspend_accounts', 'make_dark_store', 'remove_dark_store']
+>>>>>>> a32b738 (MH)
 
     @admin.action(description='⚡ Dark store (Mart) banao: platform riders, auto-accept, 10-20 min')
     def make_dark_store(self, request, queryset):

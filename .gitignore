@@ -6,3 +6,8 @@ app/_backups/
 license_private.key
 *.key
 .env
+
+__pycache__/
+django_cache/
+logs/
+license.key

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Income Sources - {{ company_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="mb-0">🌳 Income Sources</h2>
+        <div>
+            <a href="{% url 'income_daily_entry' %}" class="btn btn-success"><i class="bi bi-calendar-plus"></i> Daily Entry</a>
+            <a href="{% url 'income_reports' %}" class="btn btn-outline-secondary"><i class="bi bi-bar-chart-line"></i> Reports</a>
+            <a href="{% url 'income_source_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Add Source</a>
+        </div>
+    </div>
+
+    {% include "income_sources/_range_bar.html" %}
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="card text-white bg-success h-100"><div class="card-body">
+            <h6>Income ({{ start|date:"d M" }} – {{ end|date:"d M Y" }})</h6><h4 class="mb-0">Rs. {{ grand.income|floatformat:"2g" }}</h4></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card text-white bg-danger h-100"><div class="card-body">
+            <h6>Expense</h6><h4 class="mb-0">Rs. {{ grand.expense|floatformat:"2g" }}</h4></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card text-white {% if grand.profit < 0 %}bg-dark{% else %}bg-primary{% endif %} h-100"><div class="card-body">
+            <h6>Profit</h6><h4 class="mb-0">Rs. {{ grand.profit|floatformat:"2g" }}</h4></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+            <h6>Today's Profit</h6><h4 class="mb-0 {% if today.profit < 0 %}text-danger{% else %}text-success{% endif %}">Rs. {{ today.profit|floatformat:"2g" }}</h4>
+            <small class="text-muted">{{ parent_count }} parent / {{ child_count }} child sources</small></div></div></div>
+    </div>
+
+    <div class="alert alert-primary py-2 small mb-3">💵 <strong>Main Cash Balance:</strong> Rs. {{ main_cash|floatformat:"2g" }}
+        <span class="text-muted">– sources ki manual entries aur saving isi cash se judi hain.</span></div>
+
+    {% if unassigned %}
+    <div class="alert alert-warning py-2 small mb-3">⚠️ <strong>Kisi source mein nahi:</strong> Rs. {{ unassigned|floatformat:"2g" }} ki bikri
+        <span class="text-muted">– in products ki category kisi source se juri nahi (ya category hi nahi). Source Edit mein category jodein.</span></div>
+    {% endif %}
+
+    {% if dena %}
+    <div class="alert alert-warning py-2 small mb-3">🚚 <strong>Supplier udhaar (humein dena hai):</strong> Rs. {{ dena.total|floatformat:"2g" }}
+        <span class="text-muted">– {{ dena.count }} supplier{{ dena.count|pluralize }}. Detail source page par.</span></div>
+    {% endif %}
+
+    {% if baqi %}
+    <div class="alert alert-danger py-2 small mb-3">🧾 <strong>Customer baqi (udhaar):</strong> Rs. {{ baqi.total|floatformat:"2g" }}
+        <span class="text-muted">– {{ baqi.count }} customer{{ baqi.count|pluralize }}, sales-linked sources ki sales se. Detail source page par.</span></div>
+    {% endif %}
+
+    {% if saving_all %}
+    <div class="alert alert-success py-2 small mb-3">💰 <strong>Total saving (sab sources):</strong> Rs. {{ saving_all|floatformat:"2g" }}
+        <span class="text-muted">– income / expense / profit mein shamil nahi.</span></div>
+    {% endif %}
+
+    {% if stock_value is not None %}
+    <div class="alert alert-warning py-2 small d-flex flex-wrap justify-content-between align-items-center">
+        <span><strong>📦 Unsold stock value (abhi ki, current):</strong> Rs. {{ stock_value|floatformat:"2g" }}
+            <span class="text-muted">– Purchases basis mein bacha hua maal. Sirf maloomat ke liye, income / expense / profit mein shamil nahi.</span></span>
+    </div>
+    {% endif %}
+
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Sources (parent → child)</strong>
+            <a href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if not show_inactive %}&inactive=1{% endif %}" class="small">
+                {% if show_inactive %}Hide inactive{% else %}Show inactive{% endif %}</a>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr><th>Source</th><th class="text-end">Income</th><th class="text-end">Expense</th>
+                            <th class="text-end">Profit</th><th class="text-end d-none d-md-table-cell">Own entries profit</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    {% for r in table %}
+                        <tr class="{% if r.depth == 0 %}table-secondary fw-semibold{% endif %}{% if not r.source.is_active %} text-muted{% endif %}">
+                            <td style="padding-left: {{ r.indent|add:8 }}px;">
+                                {% if r.depth == 0 %}📁{% else %}↳{% endif %}
+                                <a href="{% url 'income_source_detail' r.source.pk %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}">{{ r.source.name }}</a>
+                                <small class="text-muted">{{ r.source.code }}</small>
+                                {% if r.source.is_sales_linked %}<span class="badge bg-info text-dark" title="Figures come automatically from Sales / POS">🔗 {% if r.source.is_category_linked %}Category{% else %}Sales{% endif %}{% if r.source.uses_purchases %} + Purchase{% endif %}</span>{% endif %}
+                                {% if not r.source.is_active %}<span class="badge bg-secondary">inactive</span>{% endif %}
+                                {% if r.saving %}<small class="d-block text-success fw-normal">💰 Saving: Rs. {{ r.saving|floatformat:"2g" }}{% if r.target_info %} · 🎯 {{ r.target_info.pct }}% of {{ r.target_info.target|floatformat:"0g" }}{% endif %}</small>{% elif r.target_info %}<small class="d-block text-muted fw-normal">🎯 Saving target: Rs. {{ r.target_info.target|floatformat:"0g" }} (0%)</small>{% endif %}
+                            </td>
+                            <td class="text-end">{{ r.income|floatformat:"2g" }}</td>
+                            <td class="text-end">{{ r.expense|floatformat:"2g" }}</td>
+                            <td class="text-end {% if r.profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ r.profit|floatformat:"2g" }}</td>
+                            <td class="text-end d-none d-md-table-cell">{% if r.has_children %}{{ r.own_profit|floatformat:"2g" }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-secondary" title="Add child source" href="{% url 'income_source_create' %}?parent={{ r.source.pk }}"><i class="bi bi-node-plus"></i></a>
+                                <a class="btn btn-sm btn-outline-primary" title="Edit" href="{% url 'income_source_edit' r.source.pk %}"><i class="bi bi-pencil"></i></a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">
+                            No sources yet. <a href="{% url 'income_source_create' %}">Add your first parent source</a>, then add child sources under it.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer small text-muted">
+            A parent's figures include all of its children. "Own entries profit" is what was entered directly on the parent itself.
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header"><strong>Day by day (all sources)</strong></div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-striped mb-0 align-middle">
+                    <thead class="table-light"><tr><th>Date</th><th class="text-end">Income</th><th class="text-end">Expense</th><th class="text-end">Profit</th><th style="width:25%"></th></tr></thead>
+                    <tbody>
+                    {% for d in daily %}
+                        <tr>
+                            <td><a href="{% url 'income_daily_entry' %}?date={{ d.date|date:'Y-m-d' }}">{{ d.date|date:"D, d M Y" }}</a></td>
+                            <td class="text-end">{{ d.income|floatformat:"2g" }}</td>
+                            <td class="text-end">{{ d.expense|floatformat:"2g" }}</td>
+                            <td class="text-end {% if d.profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ d.profit|floatformat:"2g" }}</td>
+                            <td><div class="progress" style="height:8px;"><div class="progress-bar {% if d.profit < 0 %}bg-danger{% else %}bg-success{% endif %}" style="width: {{ d.bar }}%"></div></div></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">No entries in this period. Use <a href="{% url 'income_daily_entry' %}">Daily Entry</a>.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

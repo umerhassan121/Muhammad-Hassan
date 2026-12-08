@@ -1278,6 +1278,7 @@ def update_big_vehicle_details(order, *, vehicle_no, driver_phone):
         _notify(_customer_user(order), f'🚚 Order #{order.order_no}: vehicle details',
                 f'{store_name(order.vendor_id)} shared {" and ".join(bits)}.',
                 link=f'/shop/order/{order.id}/', kind='info', category='orders', priority='normal')
+<<<<<<< HEAD
 
 
 # ---- merged from Prfinal (B) in Step 7 ----
@@ -1408,3 +1409,5 @@ def email_new_order(order, request=None):
             logger.exception('New order email failed (order %s)', getattr(order, 'order_no', '?'))
 
     transaction.on_commit(_send)
+=======
+>>>>>>> a32b738 (MH)
