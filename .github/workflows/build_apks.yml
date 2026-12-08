@@ -1,0 +1,57 @@
+name: Build APKs
+on: { workflow_dispatch: {}, push: { branches: [apk-build] } }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: customer, id: com.khanewal.customer.app, name: "Customer App", gs: GOOGLE_SERVICES_JSON_CUSTOMER }
+          - { app: vendor, id: com.khanewal.vendor.app, name: "Vendor App", gs: GOOGLE_SERVICES_JSON_VENDOR }
+          - { app: rider, id: com.khanewal.riders88.app, name: "88 Riders", gs: GOOGLE_SERVICES_JSON }
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}_app
+    env:
+      API_BASE: https://kwl.uqn88.store
+      APP: ${{ matrix.app }}
+      APP_ID: ${{ matrix.id }}
+      APP_NAME: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - name: Android project banana
+        run: flutter create --platforms=android --org com.khanewal --project-name "kconn_$APP" .
+      - name: Firebase file
+        env:
+          GS: ${{ secrets[matrix.gs] }}
+        run: if [ -n "$GS" ]; then printf '%s' "$GS" > android/app/google-services.json; fi
+      - name: Patches
+        run: |
+          python3 tool/patch_gradle.py android/app "$APP_ID"
+          python3 tool/patch_manifest.py android/app/src/main/AndroidManifest.xml "$APP_NAME"
+          python3 tool/patch_push.py android "$APP_ID"
+          if [ -f tool/patch_notification.py ]; then python3 tool/patch_notification.py android; fi
+      - name: Signing
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ]; then echo "::warning::Keystore nahi - debug key se sign hoga"; exit 0; fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyPassword=%s\nkeyAlias=upload\n' "$RUNNER_TEMP/release.jks" "$PASS" "$PASS" > android/key.properties
+          python3 tool/patch_signing.py android/app
+      - name: Icons aur build
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons
+          if grep -q '^flutter_native_splash:' pubspec.yaml; then dart run flutter_native_splash:create; fi
+          flutter build apk --release --dart-define=API_BASE="$API_BASE" --dart-define=APP_NAME="$APP_NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-apk
+          path: ${{ matrix.app }}_app/build/app/outputs/flutter-apk/app-release.apk

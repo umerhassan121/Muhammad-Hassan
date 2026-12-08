@@ -6,7 +6,7 @@ profile, aur **background live location** (notification ke saath, app minimize/s
 - App ka naam: **88 Riders**
 - Package name (applicationId): `com.khanewal.riders88.app`
   (Android mein package ka koi hissa digit se shuru nahi ho sakta, is liye `88riders` ki jagah `riders88`.)
-- Server fixed: `https://khanewalconnect.store` - app mein kahin dikhta nahi, rider badal nahi sakta.
+- Server fixed: `https://kwl.uqn88.store` - app mein kahin dikhta nahi, rider badal nahi sakta.
 
 ## GitHub par APK banane ka tareeqa
 1. Pura project (`rider_app` folder + `.github/workflows/build_rider_apk.yml`) GitHub repo mein push karein.
