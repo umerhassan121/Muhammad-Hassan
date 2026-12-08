@@ -1017,6 +1017,8 @@ def shop_home(request):
 
     # Talabat-style home: admin banners + featured stores (sirf kharab hone par khali, page nahi tootta)
     banners, featured_stores = [], []
+    from .geo import add_nearby, get_customer_location
+    customer_loc = get_customer_location(request)
     try:
         from ..models import ShopBanner, VendorProfile
         banners = list(ShopBanner.live()[:8])
@@ -1029,7 +1031,7 @@ def shop_home(request):
         spons_ids = sponsored_profile_ids()
         featured_stores = list(
             VendorProfile.objects.filter(is_approved=True, vendor__in=live_vendors)
-            .select_related('vendor').order_by('business_name')[:12]
+            .select_related('vendor').order_by('business_name')[:200 if customer_loc else 12]
         )
         if spons_ids:       # sponsored stores 12 ki hadd se bahar hon tab bhi shamil
             have = {st.pk for st in featured_stores}
@@ -1045,7 +1047,8 @@ def shop_home(request):
             _r = ratings.get(st.vendor_id)
             st.rating_avg = _r['avg'] if _r else None
             st.rating_count = _r['count'] if _r else 0
-        featured_stores.sort(key=lambda x: (order.get(x.status, 3), 0 if x.sponsored else 1))
+        add_nearby(featured_stores, customer_loc)
+        featured_stores.sort(key=lambda x: (order.get(x.status, 3), 0 if x.sponsored else 1, x.near_km))
         if spons_ids:
             from .sponsored import record_impressions
             record_impressions(request, [st.pk for st in featured_stores[:max(12, len(spons_ids))] if st.sponsored])
@@ -1078,6 +1081,7 @@ def shop_home(request):
         'reco': _home_reco(request, search, category_id, brand_id),
         'reorder_widget': _home_reorder(request, search, category_id, brand_id),
         'featured_stores': featured_stores,
+        'location_prompt': customer_loc is None,
         'home_nav': _home_nav(request, search, category_id, brand_id, delivery_settings, featured_stores),
         'company_name': company.name if company else 'Shop',
         'company': company,

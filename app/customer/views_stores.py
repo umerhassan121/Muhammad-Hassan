@@ -22,6 +22,7 @@ from .views_reviews import store_rating_map, store_reviews
 from .views_favorites import current_customer, favorite_store_ids
 from . import coupons as coupon_logic
 from . import delivery_pricing
+from .geo import add_nearby, get_customer_location
 from .voice_terms import q_any
 
 STATUS_ORDER = {'open': 0, 'busy': 1, 'closed': 2}
@@ -93,9 +94,14 @@ def store_list(request):
     rating_min = request.GET.get('rating') == '4'          # "4+" stars
     favorites_on = shop_flag('shop_favorites_enabled')
     fav_only = favorites_on and request.GET.get('fav') == '1'
-    sort = request.GET.get('sort', 'recommended')
-    if sort not in SORTS:
-        sort = 'recommended'
+    customer_loc = get_customer_location(request)
+    sorts = dict(SORTS)
+    if customer_loc:
+        sorts = {'nearest': 'Nearest to me', **SORTS}      # location maloom ho to yahi default
+    default_sort = next(iter(sorts))
+    sort = request.GET.get('sort', default_sort)
+    if sort not in sorts:
+        sort = default_sort
     try:
         category_id = int(request.GET.get('category', ''))
     except (TypeError, ValueError):
@@ -234,7 +240,9 @@ def store_list(request):
         from .sponsored import record_impressions
         record_impressions(request, [st.pk for st in stores if st.sponsored])
 
+    add_nearby(stores, customer_loc)
     sort_keys = {
+        'nearest': lambda s: (STATUS_ORDER[s.status], 0 if s.sponsored else 1, s.near_km, s.business_name.lower()),
         'recommended': lambda s: (STATUS_ORDER[s.status], 0 if s.is_dark_store else 1, 0 if s.sponsored else 1, s.business_name.lower()),
         'rating': lambda s: (STATUS_ORDER[s.status], -(s.rating_avg or 0), -s.rating_count, s.business_name.lower()),
         'fastest': lambda s: (STATUS_ORDER[s.status], s.eff_time_min, s.eff_time_max),
@@ -263,7 +271,8 @@ def store_list(request):
         'fav_only': fav_only,
         'favorites_on': favorites_on,
         'sort': sort,
-        'sorts': SORTS,
+        'sorts': sorts,
+        'location_prompt': customer_loc is None,
         'delivery_area': area,
         'area_filter_on': bool(area) and not show_all,
         'outside_count': outside_count,
@@ -378,6 +387,7 @@ def store_detail(request, pk):
         'store_deals': store_deals,
         'store': store,
         'status': store.status_label,
+        'location_prompt': get_customer_location(request) is None,
         'products': page_obj,
         'popular': popular,
         'favorites_on': favorites_on,

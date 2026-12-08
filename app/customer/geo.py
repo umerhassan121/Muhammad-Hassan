@@ -104,3 +104,18 @@ def attach_distances(stores, customer_loc):
             st.distance_km = haversine_km(customer_loc[0], customer_loc[1], st.latitude, st.longitude)
             st.distance_text = format_distance(st.distance_km)
     return stores
+
+
+def add_nearby(stores, customer_loc):
+    """
+    Har store par .near_km (sort ke liye) lagata hai; sirf verified location wale stores par.
+    Delivery fee wala .distance_km pehle se ho to usay nahi badalta, na ho to card ke liye bhar deta hai.
+    """
+    for st in stores:
+        st.near_km = float('inf')
+        if customer_loc and st.has_location:
+            km = haversine_km(customer_loc[0], customer_loc[1], st.latitude, st.longitude)
+            st.near_km = km
+            if getattr(st, 'distance_km', None) is None:
+                st.distance_km = max(round(km, 1), 0.1)
+    return stores
