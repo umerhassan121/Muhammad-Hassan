@@ -7,9 +7,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { app: customer, id: com.khanewal.customer.app, name: "Customer App", gs: GOOGLE_SERVICES_JSON_CUSTOMER }
-          - { app: vendor, id: com.khanewal.vendor.app, name: "Vendor App", gs: GOOGLE_SERVICES_JSON_VENDOR }
-          - { app: rider, id: com.khanewal.riders88.app, name: "88 Riders", gs: GOOGLE_SERVICES_JSON }
+          - { app: customer, id: store.uqn88.customer, name: "Customer App", gs: GOOGLE_SERVICES_JSON_CUSTOMER }
+          - { app: vendor, id: store.uqn88.vendor, name: "Vendor App", gs: GOOGLE_SERVICES_JSON_VENDOR }
+          - { app: rider, id: store.uqn88.rider, name: "88 Riders", gs: GOOGLE_SERVICES_JSON }
     defaults:
       run:
         working-directory: ${{ matrix.app }}_app
