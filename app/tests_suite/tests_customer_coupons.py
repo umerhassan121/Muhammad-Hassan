@@ -42,8 +42,7 @@ class CouponBase(CheckoutBase):
         """Coupon ka istemal likho (order seedha bana kar, checkout chalaye baghair)."""
         n = SaleOrder.objects.count() + 1
         order = SaleOrder.objects.create(order_no=f'T{n:05d}', customer=customer, status=status, warehouse=_wh())
-        return CouponRedemption.objects.create(coupon=coupon, customer=customer, sale_order=order,
-                                               discount_amount=D(amount), funded_by=coupon.funded_by)
+        return CouponRedemption.objects.create(coupon=coupon, customer=customer, order=order, amount=D(amount))
 
 
 class CouponAuthTests(CouponBase):
@@ -65,7 +64,7 @@ class CouponAuthTests(CouponBase):
 class AvailableTests(CouponBase):
     def test_shape_and_terms(self):
         self.mk('SAVE10', title='Dus fisad off', min_order=D('300'), max_discount=D('50'), first_order_only=True,
-                valid_until=timezone.now() + timedelta(days=3))
+                ends_on=timezone.localdate() + timedelta(days=3))
         r = self.list()
         d = r.json()
         self.assertTrue(d['ok'])
@@ -73,7 +72,7 @@ class AvailableTests(CouponBase):
         self.assertEqual(d['counts'], {'available': 1, 'used': 0, 'expired': 0})
         it = d['items'][0]
         for key in ('id', 'code', 'title', 'label', 'discount_type', 'value', 'max_discount', 'min_order',
-                    'valid_until', 'first_order_only', 'scope', 'store_id', 'store_name', 'terms'):
+                    'valid_from', 'valid_until', 'first_order_only', 'scope', 'store_id', 'store_name', 'terms'):
             self.assertIn(key, it)
         self.assertEqual(it['code'], 'SAVE10')
         self.assertEqual(it['title'], 'Dus fisad off')
@@ -92,8 +91,8 @@ class AvailableTests(CouponBase):
         now = timezone.now()
         self.mk('LIVE')
         self.mk('PAUSED', is_active=False)
-        self.mk('OLD', valid_until=now - timedelta(days=1))
-        self.mk('LATER', valid_from=now + timedelta(days=1))
+        self.mk('OLD', ends_on=timezone.localdate() - timedelta(days=1))
+        self.mk('LATER', starts_on=timezone.localdate() + timedelta(days=1))
         full = self.mk('FULL', usage_limit=1, per_customer_limit=0)
         self.use(full, self.b.customer)
         self.assertEqual(codes(self.list()), ['LIVE'])
@@ -119,12 +118,12 @@ class AvailableTests(CouponBase):
 
     def test_vendor_coupon_of_unapproved_store_hidden(self):
         vp2, _ = make_store('Hidden', approved=False)
-        self.mk('HIDDEN', vendor=vp2.vendor)
+        self.mk('HIDDEN', store=vp2)
         self.mk('SHOPWIDE')
         self.assertEqual(codes(self.list()), ['SHOPWIDE'])
 
     def test_store_coupon_shows_store_name(self):
-        self.mk('MINE', vendor=self.vp.vendor)
+        self.mk('MINE', store=self.vp)
         it = self.list().json()['items'][0]
         self.assertEqual(it['scope'], 'store')
         self.assertEqual(it['store_id'], self.vp.pk)
@@ -169,7 +168,7 @@ class ForCartTests(CouponBase):
     def test_other_store_coupon_blocked(self):
         vp2, _ = make_store('Other')
         self.fill(2)
-        self.mk('OTHERONLY', vendor=vp2.vendor)
+        self.mk('OTHERONLY', store=vp2)
         it = self.list(for_cart='1').json()['items'][0]
         self.assertFalse(it['usable'])
         self.assertIn('Other', it['reason'])
@@ -213,12 +212,6 @@ class UsedTests(CouponBase):
         self.assertTrue(it['cancelled'])
         self.assertIn('wapis', it['note'])
 
-    def test_free_delivery_saving_counts_waived(self):
-        c = self.mk('FREEDEL', discount_type=Coupon.TYPE_FREE_DELIVERY, value=D('0'))
-        r = self.use(c, self.a.customer, amount='0')
-        CouponRedemption.objects.filter(pk=r.pk).update(delivery_waived=D('50'))
-        self.assertEqual(self.list('used').json()['items'][0]['saving'], 50)
-
     def test_newest_first(self):
         c = self.mk('SAVE10', per_customer_limit=0)
         self.use(c, self.a.customer, amount='5')
@@ -229,7 +222,7 @@ class UsedTests(CouponBase):
 class ExpiredTests(CouponBase):
     def test_recently_expired_and_used_up_listed(self):
         now = timezone.now()
-        self.mk('JUSTGONE', valid_until=now - timedelta(days=2))
+        self.mk('JUSTGONE', ends_on=timezone.localdate() - timedelta(days=2))
         full = self.mk('FULL', usage_limit=1, per_customer_limit=0)
         self.use(full, self.b.customer)
         self.mk('LIVE')
@@ -242,10 +235,10 @@ class ExpiredTests(CouponBase):
     def test_very_old_paused_scheduled_and_hidden_store_not_listed(self):
         now = timezone.now()
         vp2, _ = make_store('Hidden', approved=False)
-        self.mk('ANCIENT', valid_until=now - timedelta(days=200))
-        self.mk('PAUSED', is_active=False, valid_until=now - timedelta(days=1))
-        self.mk('LATER', valid_from=now + timedelta(days=1), valid_until=now + timedelta(days=5))
-        self.mk('HIDDEN', vendor=vp2.vendor, valid_until=now - timedelta(days=1))
+        self.mk('ANCIENT', ends_on=timezone.localdate() - timedelta(days=200))
+        self.mk('PAUSED', is_active=False, ends_on=timezone.localdate() - timedelta(days=1))
+        self.mk('LATER', starts_on=timezone.localdate() + timedelta(days=1), ends_on=timezone.localdate() + timedelta(days=5))
+        self.mk('HIDDEN', store=vp2, ends_on=timezone.localdate() - timedelta(days=1))
         self.assertEqual(self.list('expired').json()['items'], [])
 
     def test_cancelled_use_does_not_count_as_used_up(self):
@@ -256,7 +249,7 @@ class ExpiredTests(CouponBase):
 
     def test_expired_coupon_cannot_be_applied(self):
         self.fill(2)
-        self.mk('JUSTGONE', valid_until=timezone.now() - timedelta(days=1))
+        self.mk('JUSTGONE', ends_on=timezone.localdate() - timedelta(days=1))
         r = self.post('customer_api_coupon_apply', {'code': 'JUSTGONE'}, self.ta)
         self.assertEqual(r.status_code, 400)
 

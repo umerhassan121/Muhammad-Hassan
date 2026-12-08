@@ -5,6 +5,7 @@ CouponRedemption: har order par kitna discount laga (limits ginne aur report ke 
 
 Discount SaleOrder.discount_value mein jata hai (isi se total, invoice aur vendor ka hissa chalta hai).
 """
+from datetime import datetime, time
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.db import models
@@ -48,6 +49,39 @@ class Coupon(models.Model):
     def save(self, *args, **kwargs):
         self.code = (self.code or '').strip().upper().replace(' ', '')
         super().save(*args, **kwargs)
+
+    # ---- apps API ke liye read-only naam (koi migration nahi) ----
+    @property
+    def vendor(self):
+        return self.store.vendor if self.store_id else None
+
+    @property
+    def vendor_id(self):
+        return self.store.vendor_id if self.store_id else None
+
+    @property
+    def short_label(self):
+        v = f"{self.value:f}"
+        v = v.rstrip('0').rstrip('.') if '.' in v else v
+        if self.discount_type == self.TYPE_PERCENT:
+            cap = f" (max Rs. {self.max_discount:,.0f})" if self.max_discount else ''
+            return f"{v}% off{cap}"
+        return f"Rs. {v} off"
+
+    @property
+    def valid_from(self):
+        return timezone.make_aware(datetime.combine(self.starts_on, time.min)) if self.starts_on else None
+
+    @property
+    def valid_until(self):
+        return timezone.make_aware(datetime.combine(self.ends_on, time.max)) if self.ends_on else None
+
+    @property
+    def api_status(self):
+        return {'live': 'active', 'off': 'paused'}.get(self.status, self.status)
+
+    def live_redemptions(self):
+        return self.redemptions.exclude(order__status='cancelled')
 
     # ---- display ----
     @property

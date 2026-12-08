@@ -96,3 +96,79 @@ def store_offers():
         if cur is None or rank > (cur.discount_type == 'percent', cur.value):
             out[c.store.vendor_id] = c
     return out
+
+
+# ---------------------------------------------------------------- apps API (website wale functions upar waise hi hain)
+
+class CouponResult:
+    free_delivery = False          # is model mein free delivery coupon nahi
+    delivery_waived = ZERO
+
+    def __init__(self, ok=False, message='', coupon=None, discount=ZERO):
+        self.ok, self.message, self.coupon, self.discount = ok, message, coupon, discount
+
+    @property
+    def total_saving(self):
+        return self.discount
+
+
+def normalize_code(raw):
+    return ''.join((raw or '').split()).upper()[:30]
+
+
+def evaluate(code, customer, cart, subtotal, delivery_charges=ZERO):
+    from ..shop_flags import shop_flag
+    from . import store_orders
+    if not shop_flag('shop_coupons_enabled'):
+        return CouponResult(message='Coupons abhi band hain')
+    code = normalize_code(code)
+    if not code:
+        return CouponResult(message='Coupon code likhein')
+    coupon, discount, error = validate(code, customer, store_orders.cart_store_id(cart) or 0, subtotal)
+    if error:
+        return CouponResult(message=error)
+    return CouponResult(True, f'Coupon lag gaya: Rs. {_fmt(discount)} ki bachat', coupon, discount)
+
+
+def apply_to_new_order(result, order, customer, original_delivery_fee):
+    """Order ban chuka. Lock ke sath limit dobara dekho; -> (applied, discount, delivery_fee)."""
+    from django.db import transaction
+    from ..models import Coupon
+    if not result or not result.ok:
+        return False, ZERO, original_delivery_fee
+    with transaction.atomic():
+        c = Coupon.objects.select_for_update().get(pk=result.coupon.pk)
+        used = c.live_redemptions().exclude(order=order)
+        full = ((c.usage_limit is not None and used.count() >= c.usage_limit)
+                or (c.per_customer_limit and used.filter(customer=customer).count() >= c.per_customer_limit))
+        if not full:
+            record_redemption(order, c, customer, result.discount)
+            order.coupon_code = c.code
+            order.save(update_fields=['coupon_code'])
+            return True, result.discount, order.delivery_fee
+    order.discount_value = ZERO
+    order.save(update_fields=['discount_value'])
+    return False, ZERO, order.delivery_fee
+
+
+def available_for_customer(customer, store_id=None):
+    """Abhi chalne wale coupons. store_id = Vendor id."""
+    from ..models import Coupon, SaleOrder
+    from ..shop_flags import shop_flag
+    if not shop_flag('shop_coupons_enabled'):
+        return []
+    qs = Coupon.live().select_related('store', 'store__vendor')
+    if store_id:
+        qs = qs.filter(Q(store__isnull=True) | Q(store__vendor_id=store_id))
+    ordered = customer is not None and SaleOrder.objects.filter(customer=customer).exclude(status='cancelled').exists()
+    out = []
+    for c in qs.order_by('-created_at')[:60]:
+        if c.status != 'live' or (c.store_id and not c.store.is_approved):
+            continue
+        if customer is not None:
+            if c.first_order_only and ordered:
+                continue
+            if c.per_customer_limit and c.live_redemptions().filter(customer=customer).count() >= c.per_customer_limit:
+                continue
+        out.append(c)
+    return out

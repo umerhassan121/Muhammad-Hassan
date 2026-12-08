@@ -16,6 +16,7 @@ from django.utils.html import escape
 from ..config.context_processors import module_visibility
 
 from ..module_config.module_catalog import get_module_catalog
+from ..module_config.module_roles import role_allows
 
 # These stay reachable even when the Security module is off (2FA login step, own password change).
 ALWAYS_OPEN = ('/security/two-factor/', '/security/change-password/')
@@ -68,7 +69,7 @@ class ModuleAccessMiddleware:
             vis = module_visibility()
             if hit and not request.path.startswith(ALWAYS_OPEN):
                 key, label = hit
-                if not vis.get(key, True):
+                if not vis.get(key, True) or not role_allows(user, key):
                     return self._blocked(request, user, label, vis.get('_mode', 'both'))
         return self.get_response(request)
 

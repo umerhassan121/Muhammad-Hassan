@@ -249,7 +249,7 @@ def _detail_json(st, loc, area, profile, ratings_summary):
     coupons = []
     try:
         for c in coupon_engine.available_for_customer(customer, store_id=st.vendor_id)[:3]:
-            coupons.append({'code': c.code, 'title': c.title or c.short_label, 'label': c.short_label,
+            coupons.append({'code': c.code, 'title': c.title or c.short_label, 'label': c.badge,
                             'min_order': _f(c.min_order), 'valid_until': _iso(c.valid_until),
                             'first_order_only': bool(c.first_order_only)})
     except Exception:

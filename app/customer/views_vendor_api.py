@@ -2259,8 +2259,9 @@ def _coupon_form(d):
     return form
 
 
-def _local_ymd(dt):
-    return timezone.localtime(dt).date().isoformat() if dt else ''
+def _ymd(d):
+    """Folder 4: Coupon.starts_on / ends_on seedhi date hain -> 'YYYY-MM-DD' (khali = '')."""
+    return d.isoformat() if d else ''
 
 
 def _coupon_share_text(c, store):
@@ -2270,14 +2271,14 @@ def _coupon_share_text(c, store):
         lines.append(f'Kam az kam Rs. {c.min_order:,.0f} ka order')
     if c.first_order_only:
         lines.append('Sirf pehle order par')
-    if c.valid_until:
-        lines.append(f'{_local_ymd(c.valid_until)} tak')
+    if c.ends_on:
+        lines.append(f'{_ymd(c.ends_on)} tak')
     lines.append('Checkout par code likh kar discount lein.')
     return '\n'.join(lines)
 
 
 def _coupon_json(c, used, given, store=''):
-    """`used` = cancelled orders ke baghair istemal; `given` = ab tak diya gaya discount + delivery maaf (Rs.)."""
+    """`used` = cancelled orders ke baghair istemal; `given` = ab tak diya gaya coupon discount (Rs.)."""
     remaining = None if c.usage_limit is None else max(0, c.usage_limit - used)
     return {
         'id': c.pk, 'code': c.code, 'title': c.title or '', 'label': c.short_label,
@@ -2286,8 +2287,8 @@ def _coupon_json(c, used, given, store=''):
         'min_order': _money(c.min_order),
         'usage_limit': c.usage_limit, 'per_customer_limit': c.per_customer_limit,
         'first_order_only': bool(c.first_order_only),
-        'valid_from': _local_ymd(c.valid_from), 'valid_until': _local_ymd(c.valid_until),
-        'is_active': bool(c.is_active), 'status': c.status,
+        'valid_from': _ymd(c.starts_on), 'valid_until': _ymd(c.ends_on),
+        'is_active': bool(c.is_active), 'status': c.api_status,
         'used': used, 'remaining': remaining, 'given': _money(given),
         'core_locked': used > 0,     # istemal ke baad type / value / code badalna band
         'created_at': _iso(c.created_at),
@@ -2295,13 +2296,14 @@ def _coupon_json(c, used, given, store=''):
     }
 
 
-def _coupon_usage(vendor, ids=None):
-    """{coupon_id: (used, given)} - cancelled order wali redemption ginti mein nahi (Coupon.live_redemptions jaisa)."""
-    qs = CouponRedemption.objects.filter(coupon__vendor=vendor).exclude(sale_order__status='cancelled')
+def _coupon_usage(profile, ids=None):
+    """{coupon_id: (used, given)} - sirf is store (VendorProfile) ke coupons; cancelled order wali redemption ginti
+    mein nahi (Coupon.live_redemptions jaisa)."""
+    qs = CouponRedemption.objects.filter(coupon__store=profile).exclude(order__status='cancelled')
     if ids is not None:
         qs = qs.filter(coupon_id__in=ids)
-    rows = qs.values('coupon_id').annotate(n=Count('id'), d=Sum('discount_amount'), w=Sum('delivery_waived'))
-    return {r['coupon_id']: (r['n'] or 0, Decimal(r['d'] or 0) + Decimal(r['w'] or 0)) for r in rows}
+    rows = qs.values('coupon_id').annotate(n=Count('id'), d=Sum('amount'))
+    return {r['coupon_id']: (r['n'] or 0, Decimal(r['d'] or 0)) for r in rows}
 
 
 def _coupon_summary(coupons, usage):
@@ -2309,7 +2311,7 @@ def _coupon_summary(coupons, usage):
          'used_total': 0, 'given_total': 0.0}
     given = Decimal('0')
     for c in coupons:
-        st = c.status
+        st = c.api_status
         key = 'expired' if st in ('expired', 'used_up') else st
         if key in s:
             s[key] += 1
@@ -2322,8 +2324,8 @@ def _coupon_summary(coupons, usage):
 
 def _coupons_payload(profile):
     vendor = profile.vendor
-    coupons = list(Coupon.objects.filter(vendor=vendor).order_by('-created_at', '-pk'))
-    usage = _coupon_usage(vendor)
+    coupons = list(Coupon.objects.filter(store=profile).order_by('-created_at', '-pk'))
+    usage = _coupon_usage(profile)
     store = store_orders.store_name(vendor.pk)
     return {
         'summary': _coupon_summary(coupons, usage),
@@ -2332,12 +2334,12 @@ def _coupons_payload(profile):
 
 
 def _one_coupon_json(profile, c):
-    usage = _coupon_usage(profile.vendor, [c.pk])
+    usage = _coupon_usage(profile, [c.pk])
     return _coupon_json(c, *usage.get(c.pk, (0, Decimal('0'))), store=store_orders.store_name(profile.vendor.pk))
 
 
 def _owned_coupon(profile, pk, lock=False):
-    qs = Coupon.objects.filter(pk=pk, vendor=profile.vendor)
+    qs = Coupon.objects.filter(pk=pk, store=profile)
     return (qs.select_for_update() if lock else qs).first()
 
 
@@ -2350,7 +2352,7 @@ def api_coupons(request, profile):
     """GET  /api/vendor/coupons/   -> {summary, coupons[]} (sirf apne coupons, naya pehle; zyada se zyada 50)
     POST /api/vendor/coupons/   -> naya coupon.
 
-    POST body: code, title?, discount_type (percent | fixed | free_delivery), value, max_discount? (percent par),
+    POST body: code, title?, discount_type (percent | fixed), value, max_discount? (percent par),
     min_order?, usage_limit?, per_customer_limit? (0 = be-had, default 1), first_order_only?, valid_from?, valid_until?
     (YYYY-MM-DD), request_key? (8-64 akshar: double tap / retry par dobara coupon na bane).
     Validation web wali `_clean_vendor_coupon` (percent max 70, code unique, tareekhein)."""
@@ -2375,7 +2377,7 @@ def api_coupons(request, profile):
             return _err('Coupon ban raha hai, thora intezar karein.', 409, code='in_progress')
 
     try:
-        if Coupon.objects.filter(vendor=vendor).count() >= MAX_VENDOR_COUPONS:
+        if Coupon.objects.filter(store=profile).count() >= MAX_VENDOR_COUPONS:
             return _err(f'Zyada se zyada {MAX_VENDOR_COUPONS} coupons ho sakte hain. Purane delete karein.', 400,
                         code='limit')
         data, errors = _clean_vendor_coupon(_coupon_form(d))
@@ -2383,7 +2385,7 @@ def api_coupons(request, profile):
             return _validation_err(errors)
         try:
             with transaction.atomic():
-                c = Coupon.objects.create(vendor=vendor, created_by=profile.user, **data)
+                c = Coupon.objects.create(store=profile, **data)
         except IntegrityError:
             return _validation_err(['Yeh code pehle se maujood hai, doosra code chunein'])
         except Exception:

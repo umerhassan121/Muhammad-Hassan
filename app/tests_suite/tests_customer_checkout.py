@@ -137,7 +137,7 @@ class CouponTests(CheckoutBase):
         from datetime import timedelta
         from django.utils import timezone
         self.fill()
-        self.coupon('OLD1', valid_until=timezone.now() - timedelta(days=1))
+        self.coupon('OLD1', ends_on=timezone.localdate() - timedelta(days=1))
         self.coupon('OFF1', is_active=False)
         self.assertEqual(self.post(APPLY, {'code': 'OLD1'}, self.ta).status_code, 400)
         self.assertEqual(self.post(APPLY, {'code': 'OFF1'}, self.ta).status_code, 400)
@@ -146,12 +146,16 @@ class CouponTests(CheckoutBase):
         self.coupon()
         self.assertEqual(self.post(APPLY, {'code': 'SAVE10'}, self.ta).status_code, 409)
 
-    def test_free_delivery(self):
+    def test_fixed_amount(self):
         self.fill(2)
-        self.coupon('FREEDEL', discount_type=Coupon.TYPE_FREE_DELIVERY, value=D('0'))
-        d = self.post(APPLY, {'code': 'FREEDEL'}, self.ta).json()
-        self.assertEqual(d['bill']['delivery_waived'], 50)
-        self.assertEqual(d['bill']['total'], 200)
+        self.coupon('FLAT30', discount_type=Coupon.TYPE_FIXED, value=D('30'))
+        d = self.post(APPLY, {'code': 'FLAT30'}, self.ta).json()
+        self.assertEqual(d['bill']['discount'], 30)
+        self.assertEqual(d['bill']['delivery_waived'], 0)        # Folder 4: free delivery coupon nahi
+        self.assertEqual(d['bill']['total'], 220)
+
+    def test_free_delivery_type_is_not_a_thing(self):
+        self.assertFalse(hasattr(Coupon, 'TYPE_FREE_DELIVERY'))
 
     def test_throttle(self):
         self.fill()
@@ -336,16 +340,39 @@ class PlaceOrderTests(CheckoutBase):
         self.assertEqual(o.discount_value, D('20.00'))
         self.assertEqual(o.coupon_code, 'SAVE10')
         self.assertEqual(r.json()['order']['total'], 230)
-        self.assertEqual(CouponRedemption.objects.filter(sale_order=o).count(), 1)
+        self.assertEqual(CouponRedemption.objects.filter(order=o).count(), 1)
 
-    def test_free_delivery_coupon(self):
+    def test_redemption_amount_and_order_link(self):
         self.fill(2)
-        self.coupon('FREEDEL', discount_type=Coupon.TYPE_FREE_DELIVERY, value=D('0'))
-        r = self.place(coupon='FREEDEL')
-        self.assertEqual(r.status_code, 201)
+        self.coupon()
+        r = self.place(coupon='SAVE10')
         o = SaleOrder.objects.get(pk=r.json()['order']['id'])
-        self.assertEqual(o.delivery_fee, D('0.00'))
-        self.assertEqual(r.json()['order']['total'], 200)
+        red = CouponRedemption.objects.get(order=o)
+        self.assertEqual(red.amount, D('20.00'))
+        self.assertEqual(red.customer_id, self.a.customer.pk)
+
+    def test_stock_counts_other_open_orders(self):
+        """Web jaisa: dusre khule (pending) order ka maal bhi ginte hain (check_and_lock_stock)."""
+        from app.models import SaleOrderItem
+        self.fill(2)
+        wh = Warehouse.objects.first()
+        other = SaleOrder.objects.create(order_no='T-OPEN-1', customer=self.b.customer, status='pending', warehouse=wh)
+        SaleOrderItem.objects.create(order=other, product=self.p, qty=9, price=D('100'))      # stock 10, 9 pehle se bike
+        r = self.place()
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.json()['code'], 'out_of_stock')
+        self.assertEqual(r.json()['product_id'], self.p.pk)
+        self.assertEqual(r.json()['available'], 1)
+        self.assertEqual(SaleOrder.objects.filter(customer=self.a.customer).count(), 0)
+
+    def test_order_delivery_address_saved(self):
+        self.fill(1)
+        a = CustomerAddress.objects.filter(customer=self.a.customer).first()
+        if a is None:
+            self.skipTest('is test base mein address nahi')
+        r = self.place(address_id=a.pk)
+        o = SaleOrder.objects.get(pk=r.json()['order']['id'])
+        self.assertIn(a.address_line_1, o.delivery_address)
 
     def test_bad_coupon_blocks_order(self):
         self.fill(2)

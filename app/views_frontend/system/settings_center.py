@@ -175,25 +175,31 @@ _STORES = {
 # ============================================================ special parts
 def _modules_context():
     from ...context_processors import module_visibility, unit_enabled
+    from ...module_config.module_roles import list_roles, roles_map
     visible = module_visibility()
     rows = [{
+        'roles': roles_map().get(m['key'], []),
         'id': m['key'], 'name': m['label'], 'icon': m['icon'],
         'description': m['description'], 'group': m['group'],
         'shop': unit_enabled(m['key'], 'shop'),
         'visible': visible.get(m['key'], True),
     } for m in get_module_catalog()]
     groups = [{'name': g, 'items': [r for r in rows if r['group'] == g]} for g in MODULE_GROUPS]
-    return {'module_groups': [g for g in groups if g['items']], 'module_count': len(rows)}
+    return {'module_groups': [g for g in groups if g['items']], 'module_count': len(rows),
+            'module_roles': list_roles()}
 
 
 def _save_modules(request):
     """The on/off switch of each module (unchecked = off is saved too). Factory mode is removed."""
+    from ...module_config.module_roles import clear_cache, save_roles
     for k in get_module_keys():
+        save_roles(k, request.POST.getlist('roles_%s' % k), request.user)
         shop_on = request.POST.get('mode_shop_%s' % k) == 'on'
         SystemSetting.set_value('mode_shop_%s' % k, shop_on, request.user)
         # old global switch in sync (for old code)
         SystemSetting.set_value('show_%s_module' % k, shop_on, request.user)
     cache.delete('module_visibility')
+    clear_cache()
 
 
 def _shareholder_context():

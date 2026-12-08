@@ -356,11 +356,11 @@ def _coupons_section(profile):
     customer = profile.customer if profile is not None else None
     out = []
     for c in coupon_engine.available_for_customer(customer)[:HOME_COUPONS_LIMIT]:
-        vp = getattr(c.vendor, 'portal_profile', None) if c.vendor_id else None
+        vp = c.store if c.store_id else None
         out.append({
             'code': c.code,
             'title': c.title or c.short_label,
-            'label': c.short_label,
+            'label': c.badge,
             'min_order': _f(c.min_order),
             'valid_until': _iso(c.valid_until),
             'first_order_only': bool(c.first_order_only),

@@ -334,8 +334,8 @@ class StoreDetailTests(StoresBase):
     def test_store_coupons(self):
         vp, _ = make_store('Shop')
         other, _ = make_store('Other')
-        Coupon.objects.create(code='SHOP10', discount_type='percent', value=D('10'), vendor=vp.vendor)
-        Coupon.objects.create(code='OTHER5', discount_type='percent', value=D('5'), vendor=other.vendor)
+        Coupon.objects.create(code='SHOP10', discount_type='percent', value=D('10'), store=vp)
+        Coupon.objects.create(code='OTHER5', discount_type='percent', value=D('5'), store=other)
         Coupon.objects.create(code='ALL20', discount_type='percent', value=D('20'))
         codes = sorted(c['code'] for c in self.detail(vp.pk).json()['store']['coupons'])
         self.assertEqual(codes, ['ALL20', 'SHOP10'])

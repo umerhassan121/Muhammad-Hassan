@@ -56,10 +56,9 @@ EXPIRED_POOL = 100
 
 def _store_ok(c):
     """Vendor coupon ho to us ka store approved hona chahiye. Shop wala coupon hamesha theek."""
-    if not c.vendor_id:
+    if not c.store_id:
         return True
-    vp = getattr(c.vendor, 'portal_profile', None)
-    return bool(vp and vp.is_approved)
+    return bool(c.store.is_approved)
 
 
 def _terms(c):
@@ -74,21 +73,20 @@ def _terms(c):
     if c.per_customer_limit:
         out.append('Ek dafa istemal ho sakta hai' if c.per_customer_limit == 1
                    else f'Har customer {c.per_customer_limit} dafa istemal kar sakta hai')
-    if c.vendor_id:
-        vp = getattr(c.vendor, 'portal_profile', None)
-        out.append(f'Sirf {vp.business_name if vp else "is store"} ke order par')
+    if c.store_id:
+        out.append(f'Sirf {c.store.business_name} ke order par')
     else:
         out.append('Har store ke order par')
     return out
 
 
 def _coupon_json(c):
-    vp = getattr(c.vendor, 'portal_profile', None) if c.vendor_id else None
+    vp = c.store if c.store_id else None       # Folder 4: coupon.store = VendorProfile (stores API ki id yahi hai)
     return {
         'id': c.pk,
         'code': c.code,
         'title': c.title or c.short_label,
-        'label': c.short_label,
+        'label': c.badge,
         'discount_type': c.discount_type,
         'value': _f(c.value),
         'max_discount': _f(c.max_discount),
@@ -96,7 +94,7 @@ def _coupon_json(c):
         'valid_from': _iso(c.valid_from),
         'valid_until': _iso(c.valid_until),
         'first_order_only': bool(c.first_order_only),
-        'scope': 'store' if c.vendor_id else 'shop',
+        'scope': 'store' if c.store_id else 'shop',
         'store_id': vp.pk if vp else None,
         'store_name': vp.business_name if vp else '',
         'terms': _terms(c),
@@ -111,12 +109,13 @@ def _expired_list():
     """Haal hi mein khatam (tareekh) ya poore istemal ho chuke coupons. Naye pehle."""
     now = timezone.now()
     since = now - timedelta(days=EXPIRED_DAYS)
+    today = timezone.localdate()
     qs = (Coupon.objects.filter(is_active=True)
-          .filter(Q(valid_from__isnull=True) | Q(valid_from__lte=now))
-          .filter(Q(valid_until__gte=since, valid_until__lt=now) |
-                  (Q(usage_limit__isnull=False) & (Q(valid_until__isnull=True) | Q(valid_until__gte=now))))
-          .annotate(live_n=Count('redemptions', filter=~Q(redemptions__sale_order__status='cancelled')))
-          .select_related('vendor', 'vendor__portal_profile')
+          .filter(Q(starts_on__isnull=True) | Q(starts_on__lte=today))
+          .filter(Q(ends_on__gte=since.date(), ends_on__lt=today) |
+                  (Q(usage_limit__isnull=False) & (Q(ends_on__isnull=True) | Q(ends_on__gte=today))))
+          .annotate(live_n=Count('redemptions', filter=~Q(redemptions__order__status='cancelled')))
+          .select_related('store', 'store__vendor')
           .order_by('-created_at')[:EXPIRED_POOL])
     out = []
     for c in qs:
@@ -131,7 +130,7 @@ def _expired_list():
 
 def _used_qs(customer):
     return (CouponRedemption.objects.filter(customer=customer)
-            .select_related('coupon', 'coupon__vendor', 'coupon__vendor__portal_profile', 'sale_order')
+            .select_related('coupon', 'coupon__store', 'coupon__store__vendor', 'order')
             .order_by('-created_at', '-id'))
 
 
@@ -149,7 +148,9 @@ def _cart_view(profile):
         return None, 0, 0
     if not c['calc'] or not c['data']:
         return None, 0, 0
-    return c['calc'], c['subtotal'], c['delivery']
+    # checkout jaisa: coupon deals ke baad bache subtotal par, delivery Pro maafi ke baad (views_customer_checkout._compute)
+    return (c['calc'], max(c['subtotal'] - c['deals_discount'], 0),
+            max(c['delivery'] - c['pro_waived'], 0))
 
 
 # ---------------------------------------------------------------- GET coupons/
@@ -198,12 +199,12 @@ def api_coupons(request, profile):
         items = []
         for r in used_qs[start:start + COUPON_PAGE_SIZE]:
             j = _coupon_json(r.coupon)
-            cancelled = r.sale_order.status == 'cancelled'
+            cancelled = r.order.status == 'cancelled'
             j.update({
                 'used_at': _iso(r.created_at),
-                'order_id': r.sale_order_id,
-                'order_no': r.sale_order.order_no,
-                'saving': _f(r.discount_amount + r.delivery_waived),
+                'order_id': r.order_id,
+                'order_no': r.order.order_no,
+                'saving': _f(r.amount),
                 'cancelled': cancelled,
                 'note': 'Order cancel hua, coupon wapis mil gaya.' if cancelled else '',
             })

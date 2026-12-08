@@ -25,15 +25,14 @@ def cart_for(vendor_id):
 class CouponBase(VendorPushBase):
     def make(self, profile=None, **kw):
         profile = profile or self.a
-        data = dict(code='SAVE10', discount_type='percent', value=D('10'), vendor=profile.vendor)
+        data = dict(code='SAVE10', discount_type='percent', value=D('10'), store=profile)   # Folder 4: coupon.store = VendorProfile
         data.update(kw)
         return Coupon.objects.create(**data)
 
     def redeem(self, coupon, order_status='pending', amount='100'):
         order = self._order(status=order_status)
         return CouponRedemption.objects.create(
-            coupon=coupon, customer=self.customer, sale_order=order,
-            discount_amount=D(amount), funded_by='vendor')
+            coupon=coupon, customer=self.customer, order=order, amount=D(amount))
 
     def list(self, profile=None):
         return self.client.get(reverse('vendor_api_coupons'), **self.bearer(profile or self.a))
@@ -79,7 +78,7 @@ class ListTests(CouponBase):
     def test_only_own_coupons(self):
         mine = self.make(code='MINE')
         self.make(self.b, code='THEIRS')
-        self.make(None, code='SHOPWIDE', vendor=None)       # poori shop ka (admin) coupon
+        self.make(None, code='SHOPWIDE', store=None)       # poori shop ka (admin) coupon
         d = self.list().json()
         self.assertTrue(d['ok'])
         self.assertEqual([c['id'] for c in d['coupons']], [mine.pk])
@@ -88,7 +87,7 @@ class ListTests(CouponBase):
 
     def test_json_fields_and_remaining(self):
         c = self.make(code='LIM', usage_limit=5, min_order=D('300'), max_discount=D('80'),
-                      valid_until=timezone.now() + timedelta(days=3))
+                      ends_on=timezone.localdate() + timedelta(days=3))
         self.redeem(c, amount='40')
         self.redeem(c, amount='60')
         row = self.list().json()['coupons'][0]
@@ -124,8 +123,8 @@ class ListTests(CouponBase):
         now = timezone.now()
         self.make(code='ON')
         self.make(code='PAUSED', is_active=False)
-        self.make(code='OLD', valid_until=now - timedelta(days=1))
-        self.make(code='SOON', valid_from=now + timedelta(days=2))
+        self.make(code='OLD', ends_on=timezone.localdate() - timedelta(days=1))
+        self.make(code='SOON', starts_on=timezone.localdate() + timedelta(days=2))
         full = self.make(code='FULL', usage_limit=1)
         self.redeem(full)
         s = self.list().json()['summary']
@@ -145,8 +144,8 @@ class CreateTests(CouponBase):
         d = r.json()
         self.assertTrue(d['ok'])
         c = Coupon.objects.get(code='WELCOME50')
-        self.assertEqual(c.vendor_id, self.a.vendor_id)
-        self.assertEqual(c.created_by_id, self.a.user_id)
+        self.assertEqual(c.store_id, self.a.pk)                   # VendorProfile
+        self.assertEqual(c.store.vendor_id, self.a.vendor_id)
         self.assertEqual(c.value, D('20'))
         self.assertEqual(c.max_discount, D('150'))
         self.assertEqual(c.min_order, D('500'))
@@ -155,15 +154,16 @@ class CreateTests(CouponBase):
         self.assertEqual(d['coupon']['valid_from'], '2026-12-01')
         self.assertEqual(d['coupon']['valid_until'], '2026-12-31')
         self.assertEqual(d['summary']['total'], 1)
-        self.assertEqual(c.funded_by, 'vendor')
+        from datetime import date
+        self.assertEqual(c.starts_on, date(2026, 12, 1))
+        self.assertEqual(c.ends_on, date(2026, 12, 31))
 
-    def test_create_fixed_and_free_delivery(self):
+    def test_create_fixed_ok_and_free_delivery_rejected(self):
         self.assertEqual(self.create({'code': 'FLAT100', 'discount_type': 'fixed', 'value': '100'}).status_code, 200)
-        self.assertEqual(self.create({'code': 'FREEDEL', 'discount_type': 'free_delivery'}).status_code, 200)
         self.assertEqual(Coupon.objects.get(code='FLAT100').value, D('100'))
-        fd = Coupon.objects.get(code='FREEDEL')
-        self.assertEqual(fd.discount_type, 'free_delivery')
-        self.assertEqual(fd.value, D('0'))
+        r = self.create({'code': 'FREEDEL', 'discount_type': 'free_delivery'})       # Folder 4: yeh type nahi
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Coupon.objects.filter(code='FREEDEL').exists())
 
     def test_defaults(self):
         self.create({'code': 'PLAIN', 'discount_type': 'fixed', 'value': 50})
@@ -171,7 +171,7 @@ class CreateTests(CouponBase):
         self.assertEqual(c.per_customer_limit, 1)
         self.assertIsNone(c.usage_limit)
         self.assertFalse(c.first_order_only)
-        self.assertIsNone(c.valid_from)
+        self.assertIsNone(c.starts_on)
 
     def test_validation_errors_return_all(self):
         r = self.create({'code': 'a b', 'discount_type': 'percent', 'value': 95})
@@ -260,7 +260,7 @@ class EditTests(CouponBase):
         self.assertEqual(c.value, D('10'))
 
     def test_edit_shop_coupon_404(self):
-        c = self.make(None, code='SHOP1', vendor=None)
+        c = self.make(None, code='SHOP1', store=None)
         self.assertEqual(self.edit(c.pk, self.good()).status_code, 404)
 
     def test_edit_validation(self):
@@ -293,13 +293,13 @@ class EditTests(CouponBase):
         self.assertEqual(self.edit(c.pk, self.good(value=10, usage_limit=2)).status_code, 200)
 
     def test_clear_optional_fields(self):
-        c = self.make(code='CLR10', usage_limit=5, min_order=D('200'), valid_until=timezone.now() + timedelta(days=5))
+        c = self.make(code='CLR10', usage_limit=5, min_order=D('200'), ends_on=timezone.localdate() + timedelta(days=5))
         r = self.edit(c.pk, {'discount_type': 'percent', 'value': 10, 'usage_limit': '', 'min_order': '', 'valid_until': ''})
         self.assertEqual(r.status_code, 200, r.content)
         c.refresh_from_db()
         self.assertIsNone(c.usage_limit)
         self.assertEqual(c.min_order, D('0'))
-        self.assertIsNone(c.valid_until)
+        self.assertIsNone(c.ends_on)
 
 
 class ToggleTests(CouponBase):
@@ -368,7 +368,6 @@ class CheckoutEngineTests(CouponBase):
         ok = engine.evaluate('CHK20', self.customer, cart_for(self.a.vendor_id), D('1000'), D('100'))
         self.assertTrue(ok.ok, ok.message)
         self.assertEqual(ok.discount, D('150.00'))                  # 20% = 200, max 150
-        self.assertEqual(ok.coupon.funded_by, 'vendor')
         # doosre store ke cart par nahi chalta
         self.assertFalse(engine.evaluate('CHK20', self.customer, cart_for(self.b.vendor_id), D('1000'), D('100')).ok)
         # min order se kam par nahi
@@ -379,7 +378,7 @@ class CheckoutEngineTests(CouponBase):
         c = Coupon.objects.get(code='PAUSE1')
         self.toggle(c.pk, {'active': False})
         self.assertFalse(engine.evaluate('PAUSE1', self.customer, cart_for(self.a.vendor_id), D('1000'), D('0')).ok)
-        self.make(code='OLDONE', valid_until=timezone.now() - timedelta(days=1))
+        self.make(code='OLDONE', ends_on=timezone.localdate() - timedelta(days=1))
         self.assertFalse(engine.evaluate('OLDONE', self.customer, cart_for(self.a.vendor_id), D('1000'), D('0')).ok)
 
     def test_usage_limit_reached_stops_coupon(self):

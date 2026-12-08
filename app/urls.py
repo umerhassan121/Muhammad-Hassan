@@ -20,6 +20,7 @@ from app.customer import views_big_vehicle
 from app.customer import views_order_chat
 from app.customer import views_vendor_tools
 from app.customer import views_coupons, views_vendor_coupons, views_my_coupons
+from app.views_frontend.purchase import coupons as admin_coupons
 from app.customer import views_offers
 from app.customer import views_rider_portal
 from app.customer import views_rider_onboarding
@@ -351,6 +352,7 @@ urlpatterns = [
     path('products/', views_frontend.product_list, name='product_list'),
     path('products/create/', views_frontend.product_create, name='product_create'),
     path('products/<int:pk>/update/', views_frontend.product_update, name='product_update'),
+    path('products/<int:pk>/delete/', views_frontend.product_delete, name='product_delete'),
     
     # ============================================
     # INVENTORY
@@ -1539,6 +1541,12 @@ urlpatterns = [
      path('shop/set-location/', views_location.set_customer_location, name='set_customer_location'),
      path('shop/clear-location/', views_location.clear_customer_location, name='clear_customer_location'),
 
+     # --- Admin coupons
+     path('vendors/coupons/', admin_coupons.coupon_list, name='coupon_list'),
+     path('vendors/coupons/add/', admin_coupons.coupon_form, name='coupon_create'),
+     path('vendors/coupons/<int:pk>/edit/', admin_coupons.coupon_form, name='coupon_edit'),
+     path('vendors/coupons/<int:pk>/toggle/', admin_coupons.coupon_toggle, name='coupon_toggle'),
+     path('vendors/coupons/<int:pk>/delete/', admin_coupons.coupon_delete, name='coupon_delete'),
      path('shop/my-coupons/', views_my_coupons.my_coupons, name='my_coupons'),
      # --- Vendor coupons (web)
      path('shop/vendor/coupons/', views_vendor_coupons.vendor_coupons, name='vendor_coupons'),

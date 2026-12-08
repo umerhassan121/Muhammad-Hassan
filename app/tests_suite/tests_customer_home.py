@@ -190,7 +190,7 @@ class HomeTests(HomeBase):
     def test_coupons_strip_shows_live_only(self):
         now = timezone.now()
         Coupon.objects.create(code='LIVE10', discount_type='percent', value=D('10'), title='10% off')
-        Coupon.objects.create(code='OLD', discount_type='percent', value=D('10'), valid_until=now - timedelta(days=1))
+        Coupon.objects.create(code='OLD', discount_type='percent', value=D('10'), ends_on=timezone.localdate() - timedelta(days=1))
         Coupon.objects.create(code='PAUSED', discount_type='percent', value=D('10'), is_active=False)
         codes = [c['code'] for c in self.get().json()['coupons']]
         self.assertEqual(codes, ['LIVE10'])

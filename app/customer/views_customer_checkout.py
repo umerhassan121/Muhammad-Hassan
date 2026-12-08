@@ -21,9 +21,12 @@ Farq sirf itna (app ke paas session nahi):
 - Coupon session ki jagah har request mein `coupon` code ke sath (server par kuch save nahi hota).
 - Double order se bachao: `idempotency_key` (CustomerOrderKey, migration 0068). Wahi key dobara aaye to naya order
   nahi banta, pehla order wapas milta hai (`duplicate: true`).
-- Delivery address: customer ka chuna hua address (`address_id`, sirf apna). Web ki tarah order mein alag address
-  column nahi, vendor / rider `customer.address` dekhte hain; is liye chuna hua address customer.address aur default
-  address ban jata hai (web `update_delivery_address` jaisa) aur order ke notes mein bhi likha jata hai.
+- Delivery address: customer ka chuna hua address (`address_id`, sirf apna). Order ke `delivery_address` mein likha
+  jata hai (web place_order jaisa), customer.address / default address bhi wahi ban jata hai (web
+  `update_delivery_address` jaisa) aur order ke notes mein bhi.
+- Hisaab web jaisa (offers.prepare): vendor ki deals pehle, coupon deals ke baad bache subtotal par, Pro member ki
+  delivery maaf. Stock check web jaisa (store_orders.check_and_lock_stock: reserved + khule orders gin kar).
+  Order par GST ka nishan (tax.stamp_order) aur deals ka record (OrderDeal) web jaisa. Wallet app mein abhi nahi.
 
 Rules:
 - Sab kuch sirf profile.customer ka (cart, address, key). Doosre ka address -> 404.
@@ -43,10 +46,13 @@ from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.utils.timezone import now
 
-from ..models import (CompanyInfo, CustomerAddress, CustomerOrderKey, CustomerProfile, Inventory, SaleOrder,
-                      SaleOrderItem, Warehouse)
+from ..models import CompanyInfo, CustomerAddress, CustomerOrderKey, CustomerProfile, SaleOrder, SaleOrderItem
+from ..utils.default_warehouse import get_default_warehouse
 from . import coupons as coupon_engine
+from . import deals as deals_logic
+from . import offers
 from . import store_orders
+from . import tax as tax_logic
 from .payment_options import get_payment_options
 from .views_coupons import _throttled
 from .views_customer_api import _data, _err, _s, customer_api, is_order_verified, order_otp_required
@@ -152,7 +158,7 @@ def _coupon_json(res, code):
             'saving': _f(res.total_saving), 'discount': _f(res.discount), 'free_delivery': bool(res.free_delivery)}
 
 
-def _compute(profile, delivery_type, coupon_code, addr, cart_row=None):
+def _compute(profile, delivery_type, coupon_code, addr, cart_row=None, lock=False):
     """Checkout ka poora hisaab. Kuch save nahi karta. dict lautata hai (view + place dono yahi use karte hain)."""
     customer = profile.customer
     cart_row = cart_row or _get_cart(customer)
@@ -172,19 +178,34 @@ def _compute(profile, delivery_type, coupon_code, addr, cart_row=None):
 
     subtotal = _money(data['subtotal']) if data else ZERO
     delivery = _money(data['delivery_charges']) if data else ZERO
+
+    # web jaisa hisaab (offers.prepare): vendor ki deals + Pro member ki delivery maaf. Session ki jagah khali dict:
+    # coupon / wallet yahan nahi, coupon neeche coupon_engine se.
+    deals, deals_discount, pro_waived = [], ZERO, ZERO
+    if data:
+        offer = offers.prepare(calc, data, customer, {}, lock=lock)
+        deals = offer['deals']
+        deals_discount = _money(offer['deals_discount'])
+        pro_waived = _money(offer['pro_waived'])
+
     res = None
     if data and coupon_code:
-        res = coupon_engine.evaluate(coupon_code, customer, calc, subtotal, delivery)
+        # web ki tarah coupon deals ke baad bache hue subtotal par
+        res = coupon_engine.evaluate(coupon_code, customer, calc, max(subtotal - deals_discount, ZERO),
+                                     delivery - pro_waived)
     ok = bool(res and res.ok)
-    discount = _money(res.discount) if ok else ZERO
-    waived = _money(res.delivery_waived) if ok else ZERO
+    coupon_discount = _money(res.discount) if ok else ZERO
+    waived = pro_waived + (_money(res.delivery_waived) if ok else ZERO)
+    discount = deals_discount + coupon_discount          # order.discount_value yehi banta hai
     total = max(ZERO, subtotal + delivery - (discount + waived))
 
     return {
         'payload': payload, 'new_items': new_items, 'calc': calc, 'data': data, 'options': options,
         'delivery_type': selected, 'subtotal': subtotal, 'delivery': delivery, 'coupon_res': res,
-        'coupon_code': coupon_code, 'discount': discount, 'waived': waived, 'total': total,
-        'delivery_fee_final': ZERO if (ok and res.free_delivery) else delivery,
+        'coupon_code': coupon_code, 'discount': discount, 'coupon_discount': coupon_discount,
+        'deals': deals, 'deals_discount': deals_discount, 'pro_waived': pro_waived,
+        'waived': waived, 'total': total,
+        'delivery_fee_final': max(ZERO, delivery - waived),
     }
 
 
@@ -410,6 +431,10 @@ def api_place_order(request, profile):
                 return JsonResponse({'ok': True, 'duplicate': True, 'message': 'Yeh order pehle hi ho chuka hai.',
                                      'order': _order_json(prev.order)})
 
+            # 2b) suspend account (web place_order jaisa)
+            if getattr(locked_profile, 'is_suspended', False):
+                raise _Fail(_err('Aap ka account suspend hai, order nahi ho sakta.', 403, code='suspended'))
+
             # 3) OTP (web wala rule)
             if not is_order_verified(locked_profile):
                 raise _Fail(_err('Pehle OTP verify karein', 403, code='otp_required'))
@@ -423,7 +448,7 @@ def api_place_order(request, profile):
 
             # 5) cart (row lock) + hisaab
             cart_row = _locked_cart(customer)
-            c = _compute(locked_profile, dt, code, addr, cart_row=cart_row)
+            c = _compute(locked_profile, dt, code, addr, cart_row=cart_row, lock=True)
             if not c['calc']:
                 raise _Fail(_err('Cart khali hai', 409, code='empty_cart'))
             payload = c['payload']
@@ -444,19 +469,22 @@ def api_place_order(request, profile):
                 raise _Fail(_err('Qeemat badal gayi hai. Naya total dekh kar dobara order karein.', 409,
                                  code='price_changed', checkout=_summary(locked_profile, c, addr, _addresses(customer))))
 
-            # 6) stock (web jaisa: warehouse ka stock) - rows lock
-            warehouse = Warehouse.objects.first()
+            # 6) stock (web jaisa: store_orders.check_and_lock_stock - reserved + khule orders gin kar, rows lock)
+            warehouse = get_default_warehouse()
             if warehouse is None:
                 raise _Fail(_err('Abhi order nahi ho sakta. Thori der baad try karein.', 503, code='no_warehouse'))
-            pids = sorted({_int(it['product_id']) for it in calc.values()})
-            stock_map = {inv.product_id: inv.stock for inv in
-                         Inventory.objects.select_for_update().filter(product_id__in=pids, warehouse=warehouse)
-                         .order_by('product_id')}
+            need, names = {}, {}
             for it in calc.values():
-                have = stock_map.get(_int(it['product_id']), 0) or 0
-                if have < it['quantity']:
-                    raise _Fail(_err(f"{it['name']} ka stock kam hai (bacha: {int(have)}). Cart theek karein.", 409,
-                                     code='out_of_stock', product_id=_int(it['product_id']), available=int(have)))
+                pid = _int(it['product_id'])
+                need[pid] = need.get(pid, 0) + it['quantity']
+                names.setdefault(pid, it.get('name') or f'#{pid}')
+            for pid in sorted(need):             # product_id ki tarteeb: do orders aapas mein deadlock na karein
+                stock_error = store_orders.check_and_lock_stock(
+                    {'line': {'product_id': pid, 'quantity': need[pid], 'name': names[pid]}}, warehouse)
+                if stock_error:
+                    m = re.search(r'Available:\s*(\d+)', stock_error)
+                    raise _Fail(_err(stock_error, 409, code='out_of_stock', product_id=pid,
+                                     available=int(m.group(1)) if m else 0))
 
             # 7) web wali 30 second ki hifazat (alag key se bhi ek hi waqt ka double order na bane)
             recent = SaleOrder.objects.filter(customer=customer, status='pending',
@@ -466,10 +494,8 @@ def api_place_order(request, profile):
                                  code='duplicate_recent', order=_order_json(recent)))
 
             # 8) order banao (web place_order jaisi fields)
-            fields = store_orders.store_order_fields(calc, c['data'], payment)
-            if res is not None and res.ok and res.free_delivery:
-                fields['delivery_fee'] = ZERO
-            paid_delivery = fields.get('delivery_fee', c['delivery'])
+            paid_delivery = c['delivery_fee_final']              # Pro ho to maaf (web: offers.prepare ka delivery)
+            fields = {**store_orders.store_order_fields(calc, c['data'], payment), 'delivery_fee': paid_delivery}
             eta = (c['data'].get('delivery_info') or {}).get('time_estimate') or ''
             note_addr = f"Address: {addr.full_name}, {addr.phone}, {_address_text(addr)}" if addr else 'Store pickup'
             order = SaleOrder.objects.create(
@@ -477,7 +503,9 @@ def api_place_order(request, profile):
                 notes=(f"📱 APP ORDER\nPayment: {payment}\nDelivery: {c['delivery_type']}\n"
                        f"Delivery Charge: Rs. {paid_delivery}\nTime: {eta}\n{note_addr}"
                        + (f"\nCoupon {res.coupon.code}: -Rs. {res.total_saving}" if res is not None and res.ok else '')),
-                discount_value=res.discount if (res is not None and res.ok) else ZERO,
+                discount_value=c['discount'],                    # deals + coupon (web order_fields jaisa)
+                pro_delivery_waived=c['pro_waived'],
+                delivery_address=(_address_text(addr) if addr else (customer.address or '').strip()),
                 advance_payment=paid_delivery,
                 created_by=locked_profile.user,
                 client_ip=get_client_ip(request) or None,
@@ -486,15 +514,19 @@ def api_place_order(request, profile):
                 SaleOrderItem.objects.create(order=order, product_id=_int(it['product_id']),
                                              qty=it['quantity'], price=Decimal(str(it['price'])))
 
-            # 9) coupon ka istemal (limit lock ke sath)
+            # 9) coupon ka istemal (limit lock ke sath), deals ka record, GST (web place_order jaisa)
             coupon_discount = ZERO
             if res is not None and res.ok:
-                applied, coupon_discount, paid_delivery = coupon_engine.apply_to_new_order(
+                applied, coupon_discount, _fee = coupon_engine.apply_to_new_order(
                     res, order, customer, c['delivery'])
                 if not applied:
-                    order.advance_payment = paid_delivery
-                    order.save(update_fields=['advance_payment'])
-            final_total = subtotal - coupon_discount + paid_delivery
+                    # web ki tarah: coupon ki hadd beech mein poori ho gayi -> order nahi, customer naya total dekhe
+                    raise _Fail(_err('Coupon: yeh coupon ki hadd poori ho gayi. Naya total dekh kar dobara order karein.',
+                                     409, code='coupon_invalid'))
+            if c['deals']:
+                deals_logic.record(order, {'deals': c['deals']})
+            tax_logic.stamp_order(order)
+            final_total = subtotal - c['deals_discount'] - coupon_discount + paid_delivery
 
             # 10) delivery address customer.address / default (web update_delivery_address jaisa)
             if addr is not None:

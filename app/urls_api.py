@@ -2,22 +2,14 @@
 
 Merged from Prfinal (B) in Step 6. Included from app/urls.py at the end, so no existing A route is touched.
 Paths: api/customer/..., api/vendor/..., api/rider/...  (119 routes)
-
-TEMPORARY GUARD (remove after the Coupon model decision):
-views_vendor_api and views_customer_checkout import coupon helpers (_throttled, MAX_VENDOR_COUPONS,
-_clean_vendor_coupon) that A's views_coupons.py does not have yet. Until the Coupon schema is decided
-(A vs B), these two modules are imported inside try/except ImportError; if the import fails, their routes
-are skipped and a loud error is logged, so the rest of the site still loads.
 """
-import importlib
-import logging
-
 from django.urls import path
 
 from .customer import (
     views_customer_account,
     views_customer_api,
     views_customer_cart,
+    views_customer_checkout,
     views_customer_coupons,
     views_customer_favorites,
     views_customer_home,
@@ -28,22 +20,8 @@ from .customer import (
     views_customer_stores,
     views_customer_track,
     views_rider_api,
+    views_vendor_api,
 )
-
-logger = logging.getLogger(__name__)
-
-
-def _optional(module_name):
-    """Import app.customer.<module_name>; on ImportError log it and return None (see TEMPORARY GUARD above)."""
-    try:
-        return importlib.import_module('app.customer.' + module_name)
-    except ImportError as exc:
-        logger.error('API routes of %s are DISABLED: %s', module_name, exc)
-        return None
-
-
-views_vendor_api = _optional('views_vendor_api')        # needs coupon decision
-views_customer_checkout = _optional('views_customer_checkout')  # needs coupon decision
 
 urlpatterns = []
 
@@ -115,14 +93,13 @@ urlpatterns += [
     path('api/customer/cart/preview/', views_customer_cart.api_cart_preview, name='customer_api_cart_preview'),
 ]
 
-# --- views_customer_checkout: 4 routes (guarded) ---
-if views_customer_checkout is not None:
-    urlpatterns += [
-        path('api/customer/checkout/', views_customer_checkout.api_checkout, name='customer_api_checkout'),
-        path('api/customer/coupon/apply/', views_customer_checkout.api_coupon_apply, name='customer_api_coupon_apply'),
-        path('api/customer/coupon/remove/', views_customer_checkout.api_coupon_remove, name='customer_api_coupon_remove'),
-        path('api/customer/orders/place/', views_customer_checkout.api_place_order, name='customer_api_order_place')
-    ]
+# --- views_customer_checkout: 4 routes  ---
+urlpatterns += [
+    path('api/customer/checkout/', views_customer_checkout.api_checkout, name='customer_api_checkout'),
+    path('api/customer/coupon/apply/', views_customer_checkout.api_coupon_apply, name='customer_api_coupon_apply'),
+    path('api/customer/coupon/remove/', views_customer_checkout.api_coupon_remove, name='customer_api_coupon_remove'),
+    path('api/customer/orders/place/', views_customer_checkout.api_place_order, name='customer_api_order_place'),
+]
 
 # --- views_customer_orders: 5 routes ---
 urlpatterns += [
@@ -179,51 +156,50 @@ urlpatterns += [
     path('api/customer/support/', views_customer_notifications.api_support, name='customer_api_support'),
 ]
 
-# --- views_vendor_api: 44 routes (guarded) ---
-if views_vendor_api is not None:
-    urlpatterns += [
-        path('api/vendor/login/', views_vendor_api.api_login, name='vendor_api_login'),
-        path('api/vendor/logout/', views_vendor_api.api_logout, name='vendor_api_logout'),
-        path('api/vendor/me/', views_vendor_api.api_me, name='vendor_api_me'),
-        path('api/vendor/push-token/', views_vendor_api.api_push_token, name='vendor_api_push_token'),
-        path('api/vendor/dashboard/', views_vendor_api.api_dashboard, name='vendor_api_dashboard'),
-        path('api/vendor/store/open/', views_vendor_api.api_store_open, name='vendor_api_store_open'),
-        path('api/vendor/orders/', views_vendor_api.api_orders, name='vendor_api_orders'),
-        path('api/vendor/orders/poll/', views_vendor_api.api_orders_poll, name='vendor_api_orders_poll'),
-        path('api/vendor/orders/<int:pk>/', views_vendor_api.api_order_detail, name='vendor_api_order_detail'),
-        path('api/vendor/orders/<int:pk>/track/', views_vendor_api.api_order_track, name='vendor_api_order_track'),
-        path('api/vendor/orders/<int:pk>/assign-rider/', views_vendor_api.api_assign_rider, name='vendor_api_assign_rider'),
-        path('api/vendor/orders/<int:pk>/<str:action>/', views_vendor_api.api_order_action, name='vendor_api_order_action'),
-        path('api/vendor/products/', views_vendor_api.api_products, name='vendor_api_products'),
-        path('api/vendor/products/quick-update/', views_vendor_api.api_products_quick_update, name='vendor_api_products_quick_update'),
-        path('api/vendor/products/<int:pk>/toggle/', views_vendor_api.api_product_toggle, name='vendor_api_product_toggle'),
-        path('api/vendor/products/form-data/', views_vendor_api.api_product_form_data, name='vendor_api_product_form_data'),
-        path('api/vendor/products/<int:pk>/', views_vendor_api.api_product_edit, name='vendor_api_product_edit'),
-        path('api/vendor/masters/<str:kind>/', views_vendor_api.api_create_master, name='vendor_api_create_master'),
-        path('api/vendor/stock/', views_vendor_api.api_stock, name='vendor_api_stock'),
-        path('api/vendor/stock/adjust/', views_vendor_api.api_stock_adjust, name='vendor_api_stock_adjust'),
-        path('api/vendor/stock/threshold/', views_vendor_api.api_stock_threshold, name='vendor_api_stock_threshold'),
-        path('api/vendor/stock/history/', views_vendor_api.api_stock_history, name='vendor_api_stock_history'),
-        path('api/vendor/sales/', views_vendor_api.api_sales, name='vendor_api_sales'),
-        path('api/vendor/sales/statement/', views_vendor_api.api_sales_statement, name='vendor_api_sales_statement'),
-        path('api/vendor/sales/orders/', views_vendor_api.api_sales_orders, name='vendor_api_sales_orders'),
-        path('api/vendor/sales/export/', views_vendor_api.api_sales_export, name='vendor_api_sales_export'),
-        path('api/vendor/rider-cash/', views_vendor_api.api_rider_cash, name='vendor_api_rider_cash'),
-        path('api/vendor/rider-cash/<int:pk>/<str:action>/', views_vendor_api.api_rider_cash_action, name='vendor_api_rider_cash_action'),
-        path('api/vendor/coupons/', views_vendor_api.api_coupons, name='vendor_api_coupons'),
-        path('api/vendor/coupons/<int:pk>/', views_vendor_api.api_coupon_edit, name='vendor_api_coupon_edit'),
-        path('api/vendor/coupons/<int:pk>/toggle/', views_vendor_api.api_coupon_toggle, name='vendor_api_coupon_toggle'),
-        path('api/vendor/coupons/<int:pk>/delete/', views_vendor_api.api_coupon_delete, name='vendor_api_coupon_delete'),
-        path('api/vendor/offers/', views_vendor_api.api_offers, name='vendor_api_offers'),
-        path('api/vendor/offers/products/', views_vendor_api.api_offer_products, name='vendor_api_offer_products'),
-        path('api/vendor/offers/<int:pk>/', views_vendor_api.api_offer_edit, name='vendor_api_offer_edit'),
-        path('api/vendor/offers/<int:pk>/toggle/', views_vendor_api.api_offer_toggle, name='vendor_api_offer_toggle'),
-        path('api/vendor/offers/<int:pk>/delete/', views_vendor_api.api_offer_delete, name='vendor_api_offer_delete'),
-        path('api/vendor/store/', views_vendor_api.api_store, name='vendor_api_store'),
-        path('api/vendor/store/location/', views_vendor_api.api_store_location, name='vendor_api_store_location'),
-        path('api/vendor/reviews/', views_vendor_api.api_reviews, name='vendor_api_reviews'),
-        path('api/vendor/reviews/<int:pk>/reply/', views_vendor_api.api_review_reply, name='vendor_api_review_reply'),
-        path('api/vendor/profile/', views_vendor_api.api_profile, name='vendor_api_profile'),
-        path('api/vendor/password/', views_vendor_api.api_password, name='vendor_api_password'),
-        path('api/vendor/account/delete/', views_vendor_api.api_account_delete, name='vendor_api_account_delete')
-    ]
+# --- views_vendor_api: 44 routes  ---
+urlpatterns += [
+    path('api/vendor/login/', views_vendor_api.api_login, name='vendor_api_login'),
+    path('api/vendor/logout/', views_vendor_api.api_logout, name='vendor_api_logout'),
+    path('api/vendor/me/', views_vendor_api.api_me, name='vendor_api_me'),
+    path('api/vendor/push-token/', views_vendor_api.api_push_token, name='vendor_api_push_token'),
+    path('api/vendor/dashboard/', views_vendor_api.api_dashboard, name='vendor_api_dashboard'),
+    path('api/vendor/store/open/', views_vendor_api.api_store_open, name='vendor_api_store_open'),
+    path('api/vendor/orders/', views_vendor_api.api_orders, name='vendor_api_orders'),
+    path('api/vendor/orders/poll/', views_vendor_api.api_orders_poll, name='vendor_api_orders_poll'),
+    path('api/vendor/orders/<int:pk>/', views_vendor_api.api_order_detail, name='vendor_api_order_detail'),
+    path('api/vendor/orders/<int:pk>/track/', views_vendor_api.api_order_track, name='vendor_api_order_track'),
+    path('api/vendor/orders/<int:pk>/assign-rider/', views_vendor_api.api_assign_rider, name='vendor_api_assign_rider'),
+    path('api/vendor/orders/<int:pk>/<str:action>/', views_vendor_api.api_order_action, name='vendor_api_order_action'),
+    path('api/vendor/products/', views_vendor_api.api_products, name='vendor_api_products'),
+    path('api/vendor/products/quick-update/', views_vendor_api.api_products_quick_update, name='vendor_api_products_quick_update'),
+    path('api/vendor/products/<int:pk>/toggle/', views_vendor_api.api_product_toggle, name='vendor_api_product_toggle'),
+    path('api/vendor/products/form-data/', views_vendor_api.api_product_form_data, name='vendor_api_product_form_data'),
+    path('api/vendor/products/<int:pk>/', views_vendor_api.api_product_edit, name='vendor_api_product_edit'),
+    path('api/vendor/masters/<str:kind>/', views_vendor_api.api_create_master, name='vendor_api_create_master'),
+    path('api/vendor/stock/', views_vendor_api.api_stock, name='vendor_api_stock'),
+    path('api/vendor/stock/adjust/', views_vendor_api.api_stock_adjust, name='vendor_api_stock_adjust'),
+    path('api/vendor/stock/threshold/', views_vendor_api.api_stock_threshold, name='vendor_api_stock_threshold'),
+    path('api/vendor/stock/history/', views_vendor_api.api_stock_history, name='vendor_api_stock_history'),
+    path('api/vendor/sales/', views_vendor_api.api_sales, name='vendor_api_sales'),
+    path('api/vendor/sales/statement/', views_vendor_api.api_sales_statement, name='vendor_api_sales_statement'),
+    path('api/vendor/sales/orders/', views_vendor_api.api_sales_orders, name='vendor_api_sales_orders'),
+    path('api/vendor/sales/export/', views_vendor_api.api_sales_export, name='vendor_api_sales_export'),
+    path('api/vendor/rider-cash/', views_vendor_api.api_rider_cash, name='vendor_api_rider_cash'),
+    path('api/vendor/rider-cash/<int:pk>/<str:action>/', views_vendor_api.api_rider_cash_action, name='vendor_api_rider_cash_action'),
+    path('api/vendor/coupons/', views_vendor_api.api_coupons, name='vendor_api_coupons'),
+    path('api/vendor/coupons/<int:pk>/', views_vendor_api.api_coupon_edit, name='vendor_api_coupon_edit'),
+    path('api/vendor/coupons/<int:pk>/toggle/', views_vendor_api.api_coupon_toggle, name='vendor_api_coupon_toggle'),
+    path('api/vendor/coupons/<int:pk>/delete/', views_vendor_api.api_coupon_delete, name='vendor_api_coupon_delete'),
+    path('api/vendor/offers/', views_vendor_api.api_offers, name='vendor_api_offers'),
+    path('api/vendor/offers/products/', views_vendor_api.api_offer_products, name='vendor_api_offer_products'),
+    path('api/vendor/offers/<int:pk>/', views_vendor_api.api_offer_edit, name='vendor_api_offer_edit'),
+    path('api/vendor/offers/<int:pk>/toggle/', views_vendor_api.api_offer_toggle, name='vendor_api_offer_toggle'),
+    path('api/vendor/offers/<int:pk>/delete/', views_vendor_api.api_offer_delete, name='vendor_api_offer_delete'),
+    path('api/vendor/store/', views_vendor_api.api_store, name='vendor_api_store'),
+    path('api/vendor/store/location/', views_vendor_api.api_store_location, name='vendor_api_store_location'),
+    path('api/vendor/reviews/', views_vendor_api.api_reviews, name='vendor_api_reviews'),
+    path('api/vendor/reviews/<int:pk>/reply/', views_vendor_api.api_review_reply, name='vendor_api_review_reply'),
+    path('api/vendor/profile/', views_vendor_api.api_profile, name='vendor_api_profile'),
+    path('api/vendor/password/', views_vendor_api.api_password, name='vendor_api_password'),
+    path('api/vendor/account/delete/', views_vendor_api.api_account_delete, name='vendor_api_account_delete')
+]

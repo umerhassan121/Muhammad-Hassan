@@ -4,11 +4,11 @@ Chalane ka tareeqa (test DB khud banti/hatti hai, live DB ko haath nahi lagta):
     python manage.py test app.tests_suite.tests_step11_smoke -v 2
 
 Kya jaanchta hai:
-  1. app.urls_api ke saare routes (119; coupon guard ki wajah se kam bhi ho sakte hain) bina login ke
+  1. app.urls_api ke saare routes (119; ab koi guard nahi, sab load hone chahiye) bina login ke
      GET aur POST par 500 / exception na dein (401/403/405/400/404 theek hain).
   2. 'login' wale web pages (admin, customer, vendor, rider) 500 na dein.
   3. Teeno API login (customer/vendor/rider) galat credentials par 4xx dein, 5xx nahi.
-  4. Coupon guard ne kitne routes band kiye (warning ke tor par print hota hai, fail nahi).
+  4. Saare 119 routes load hue hain (Step 5: TEMPORARY GUARD hat chuka, ab kami par test fail hota hai).
 """
 import re
 
@@ -30,7 +30,7 @@ class ApiRoutesSmoke(TestCase):
         client = Client(raise_request_exception=True)
         problems = []
         routes = [p for p in urls_api.urlpatterns if hasattr(p, 'pattern')]
-        self.assertGreater(len(routes), 60, 'API routes bohot kam load hue (guard?)')
+        self.assertGreater(len(routes), 60, 'API routes bohot kam load hue')
         for p in routes:
             url = _fill(p.pattern)
             for method in ('get', 'post'):
@@ -43,13 +43,10 @@ class ApiRoutesSmoke(TestCase):
                     problems.append(f'{method.upper()} {url} -> {resp.status_code}')
         self.assertEqual(problems, [], '\n' + '\n'.join(problems[:60]))
 
-    def test_guard_report(self):
+    def test_all_routes_loaded(self):
         expected = 119
         loaded = len([p for p in urls_api.urlpatterns if hasattr(p, 'pattern')])
-        if loaded < expected:
-            print(f'\n[STEP11] WARNING: {expected - loaded} API routes guard ki wajah se band hain '
-                  f'(coupon faisla pending).')
-        self.assertTrue(loaded > 0)
+        self.assertEqual(loaded, expected, f'{expected - loaded} API routes load nahi hue')
 
 
 class ApiLoginSmoke(TestCase):
@@ -59,7 +56,7 @@ class ApiLoginSmoke(TestCase):
             try:
                 url = reverse(name)
             except NoReverseMatch:
-                self.fail(f'{name} reverse nahi hua (route missing/guard)')
+                self.fail(f'{name} reverse nahi hua (route missing)')
             resp = client.post(url, data={'phone': '0000000000', 'username': 'nobody', 'password': 'wrong'},
                                content_type='application/json')
             self.assertLess(resp.status_code, 500, f'{name} -> {resp.status_code}')
