@@ -1,0 +1,86 @@
+{% extends 'salesman/base_sm.html' %}
+{% load humanize %}
+{% block title %}Aaj ka Route{% endblock %}
+{% block nav_route %}active{% endblock %}
+{% block content %}
+<h5 class="mb-1"><i class="bi bi-signpost-split"></i> Aaj ka Route</h5>
+<div class="text-muted small mb-3">{{ today|date:"l, d M Y" }}</div>
+
+{% if not route %}
+<div class="sm-card text-center py-4">
+    <div style="font-size:2.5rem;">🛣️</div>
+    <h6 class="mt-2 mb-1">Aaj koi route nahi</h6>
+    <p class="text-muted small mb-3">Aaj ke din ka koi route aap ko nahi diya gaya.</p>
+    <a href="{% url 'sm_shops' %}" class="btn btn-outline-success sm-btn">Meri sab dukanen</a>
+</div>
+{% else %}
+
+{% if routes|length > 1 %}
+<div class="d-flex gap-2 flex-wrap mb-3">
+    {% for r in routes %}
+    <a href="?route={{ r.pk }}" class="btn {% if r.pk == route.pk %}btn-success{% else %}btn-outline-success{% endif %} btn-sm">{{ r.name }}</a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="sm-card">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="fw-bold">{{ route.name }}</div>
+        <div class="fw-bold">{{ summary.done }}/{{ summary.total }} hui</div>
+    </div>
+    <div class="progress my-2" style="height:10px;">
+        <div class="progress-bar bg-success" style="width:{% if summary.total %}{% widthratio summary.done summary.total 100 %}{% else %}0{% endif %}%"></div>
+    </div>
+    <div class="row text-center g-2 small">
+        <div class="col-3"><div class="fw-bold fs-5">{{ summary.total }}</div>Kul dukanen</div>
+        <div class="col-3"><div class="fw-bold fs-5 text-success">{{ summary.ordered }}</div>Order wali</div>
+        <div class="col-3"><div class="fw-bold fs-5 text-secondary">{{ summary.no_order }}</div>Order nahi</div>
+        <div class="col-3"><div class="fw-bold fs-5 text-warning">{{ summary.pending }}</div>Baqi</div>
+    </div>
+    <div class="text-center small mt-2">Kul order raqam: <b>Rs {{ summary.order_total|floatformat:"-2"|intcomma }}</b></div>
+</div>
+
+{% for row in rows %}
+{% with s=row.shop %}
+<div class="sm-card {% if row.is_next %}sm-next{% endif %}">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+            <div class="fw-bold">{{ row.stop.sequence }}. {{ s.shop_name|default:s.name }}</div>
+            {% if s.shop_name %}<div class="small text-muted">{{ s.name }}</div>{% endif %}
+            {% if s.contact_number %}<a class="small" href="tel:{{ s.contact_number }}"><i class="bi bi-telephone"></i> {{ s.contact_number }}</a>{% endif %}
+        </div>
+        <div class="text-end">
+            {% if row.status == 'ordered' %}<span class="sm-badge sm-ok">Order bheja</span>
+            {% elif row.status == 'no_order' %}<span class="sm-badge sm-gray">Order nahi</span>
+            {% else %}<span class="sm-badge sm-pending">Baqi</span>{% endif %}
+            {% if row.is_next %}<div class="small fw-bold text-success mt-1">👉 Agli dukan</div>{% endif %}
+        </div>
+    </div>
+    <div class="small mt-2 d-flex flex-wrap gap-3">
+        <span>Limit: <b>{% if s.credit_limit > 0 %}Rs {{ s.credit_limit|floatformat:"-0"|intcomma }}{% else %}-{% endif %}</b></span>
+        <span>Bachi: <b>{% if s.credit_available is not None %}Rs {{ s.credit_available|floatformat:"-0"|intcomma }}{% else %}-{% endif %}</b></span>
+        <span>Outstanding: <b>Rs {{ s.credit_used|floatformat:"-0"|intcomma }}</b></span>
+    </div>
+    {% if row.visit.note %}<div class="small text-muted mt-1">Note: {{ row.visit.note }}</div>{% endif %}
+
+    {% if row.status == 'ordered' and row.visit.order_id %}
+    <a href="{% url 'sm_order_detail' row.visit.order_id %}" class="btn btn-outline-success sm-btn w-100 mt-2">Order #{{ row.visit.order.order_no }} dekhein</a>
+    {% elif row.status == 'pending' or row.status == 'no_order' %}
+    <div class="d-flex gap-2 mt-2">
+        <a href="{% url 'sm_new_order' s.pk %}" class="btn btn-success sm-btn flex-grow-1"><i class="bi bi-cart-plus"></i> Order likhein</a>
+    </div>
+    {% if row.status == 'pending' %}
+    <form method="post" action="{% url 'sm_no_order' s.pk %}" class="d-flex gap-2 mt-2">
+        {% csrf_token %}
+        <input type="text" name="note" maxlength="255" class="form-control" placeholder="Wajah (dukan band, maal hai...)">
+        <button type="submit" class="btn btn-outline-secondary sm-btn">Order nahi</button>
+    </form>
+    {% endif %}
+    {% endif %}
+</div>
+{% endwith %}
+{% empty %}
+<div class="sm-card text-center text-muted">Is route mein abhi koi dukan nahi.</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

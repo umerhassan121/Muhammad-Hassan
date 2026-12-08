@@ -145,7 +145,7 @@
 <div class="so-card no-print">
     <h6><i class="bi bi-lightning-charge-fill"></i> Actions</h6>
     <div class="so-actions">
-        {% if order.status == 'pending' and order.order_source == 'wholesale_portal' %}
+        {% if order.status == 'pending' and order.order_source == 'wholesale_portal' or order.status == 'pending' and order.order_source == 'salesman' %}
         <form method="post" action="{% url 'sale_order_approve' order.pk %}" style="display:inline;">
             {% csrf_token %}
             <button type="submit" class="so-btn primary"><i class="bi bi-check-circle-fill"></i> Approve</button>
@@ -211,6 +211,8 @@
         <div class="so-line"><span class="k">PO Number</span><span class="v">{{ order.customer_po_number|default:'N/A' }}</span></div>
         <div class="so-line"><span class="k">Delivery Date</span><span class="v">{{ order.delivery_date|date:"d M, Y"|default:'Not Set' }}</span></div>
         <div class="so-line"><span class="k">Source</span><span class="v">{{ order.get_order_source_display }}</span></div>
+        {% if order.salesman %}<div class="so-line"><span class="k">Salesman</span><span class="v">{{ order.salesman.get_full_name|default:order.salesman.username }}</span></div>{% endif %}
+        {% if order.route %}<div class="so-line"><span class="k">Route</span><span class="v">{{ order.route.name }}</span></div>{% endif %}
         {% if order.approved_by %}<div class="so-line"><span class="k">Approved By</span><span class="v">{{ order.approved_by.username }} ({{ order.approved_at|date:"d M, h:i A" }})</span></div>{% endif %}
         <div class="so-line"><span class="k">Created By</span><span class="v">{{ order.created_by.username|default:'Admin' }}</span></div>
     </div>
@@ -272,7 +274,7 @@
         <div class="so-line"><span class="k">Subtotal</span><span class="v">Rs. {{ subtotal_before_discount|floatformat:2|intcomma }}</span></div>
         <div class="so-line"><span class="k">Discount</span><span class="v amount-negative">- Rs. {{ order.discount_value|floatformat:2|intcomma }}</span></div>
         {% endif %}
-        <div class="so-line"><span class="k">Total Amount</span><span class="v">Rs. {{ order.total_amount|floatformat:2|intcomma }}</span></div>
+        <div class="so-line"><span class="k">Total Amount</span><span class="v">Rs. {{ order.total_after_discount|floatformat:2|intcomma }}</span></div>
         <div class="so-line"><span class="k">Advance Paid</span><span class="v amount-positive">Rs. {{ order.advance_payment|floatformat:2|intcomma }}</span></div>
         <div class="so-due {% if order.outstanding_advance > 0 %}bad{% else %}ok{% endif %}">
             <span>{% if order.outstanding_advance > 0 %}Outstanding{% else %}Fully Paid{% endif %}</span>

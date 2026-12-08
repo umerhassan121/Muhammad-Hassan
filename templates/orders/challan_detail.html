@@ -65,6 +65,9 @@
             <a href="{% url 'challan_list' %}" class="btn btn-light-glass"><i class="bi bi-arrow-left"></i> Back</a>
             <button type="button" class="btn btn-light-glass" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
             <a href="{% url 'challan_print' challan.pk %}" class="btn btn-light-glass" target="_blank"><i class="bi bi-file-earmark-text"></i> A4 Print</a>
+            {% if challan.dispatched_at %}
+            <a href="{% url 'challan_print' challan.pk %}?copies=2" class="btn btn-warning" target="_blank"><i class="bi bi-printer-fill"></i> Print Challan (maal ke sath)</a>
+            {% endif %}
             <a href="{% url 'generate_challan_pdf' challan.pk %}" class="btn btn-danger" target="_blank"><i class="bi bi-file-pdf"></i> PDF</a>
             {% if not challan.dispatched_at %}
             <form method="post" action="{% url 'challan_dispatch' challan.pk %}" class="d-inline"
@@ -139,6 +142,16 @@
                                     <i class="bi bi-cart"></i> {{ challan.order.order_no }}
                                 </a>
                             </div>
+                        </div>
+                        {% endif %}
+                        {% if challan.order.salesman %}
+                        <div class="col-md-6">
+                            <label class="ch-info-label">Salesman</label>
+                            <div class="fw-bold"><i class="bi bi-person-badge"></i> {{ challan.order.salesman.get_full_name|default:challan.order.salesman.username }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="ch-info-label">Route</label>
+                            <div class="fw-bold">{{ challan.order.route.name|default:"-" }}</div>
                         </div>
                         {% endif %}
                         {% if challan.vehicle_no %}

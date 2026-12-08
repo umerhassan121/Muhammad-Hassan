@@ -19,7 +19,7 @@
 {% block content %}
 <div class="container-fluid">
     <div class="filter-bar">
-        <form method="post">{% csrf_token %} method="GET" class="row g-3 align-items-end">
+        <form method="get" class="row g-3 align-items-end">
             <div class="col-md-4"><label class="form-label small">From Date</label><input type="date" name="from_date" class="form-control" value="{{ from_date }}"></div>
             <div class="col-md-4"><label class="form-label small">To Date</label><input type="date" name="to_date" class="form-control" value="{{ to_date }}"></div>
             <div class="col-md-4"><button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> Show Report</button></div>
@@ -40,6 +40,11 @@
                     <div class="col-6 text-end"><small class="text-muted">Achievement: {{ salesman.achievement|floatformat:1 }}%</small></div>
                 </div>
                 <div class="achievement-bar mt-1"><div class="achievement-fill {% if salesman.achievement >= 80 %}achievement-excellent{% elif salesman.achievement >= 50 %}achievement-good{% else %}achievement-poor{% endif %}" style="width: {{ salesman.achievement }}%"></div></div>
+                <div class="row g-2 mt-2 small">
+                    <div class="col-12 col-md-6">Orders: Pending <strong>{{ salesman.orders.pending }}</strong> &middot; Approved <strong>{{ salesman.orders.approved }}</strong> &middot; Rejected <strong>{{ salesman.orders.rejected }}</strong></div>
+                    <div class="col-12 col-md-6">Invoice wali dukanen: <strong>{{ salesman.shop_count }}</strong></div>
+                    <div class="col-12">Route: Kul dukanen <strong>{{ salesman.route_shops }}</strong> &middot; Visit hui <strong>{{ salesman.visited_shops }}</strong> &middot; Order wali <strong>{{ salesman.ordered_shops }}</strong> &middot; Visit <strong>{{ salesman.visit_percent|floatformat:0 }}%</strong></div>
+                </div>
                 <div class="mt-2"><small class="text-muted">Profit: PKR {{ salesman.total_profit|floatformat:0 }}</small></div>
             </div>
             {% empty %}<div class="text-center text-muted py-5">No salesman data available</div>{% endfor %}

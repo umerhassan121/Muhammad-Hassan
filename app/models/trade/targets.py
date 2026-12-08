@@ -54,11 +54,7 @@ class SalesTarget(models.Model):
             return (sales_this_month / self.target_amount) * 100 if self.target_amount > 0 else 0
             
         elif self.target_type == 'salesman' and self.salesman:
-            sales_by_salesman = Sale.objects.filter(
-                created_by=self.salesman,
-                sale_date__date__gte=self.start_date,
-                sale_date__date__lte=self.end_date
-            ).aggregate(total=Sum('saleitem__total_amt'))['total'] or 0
+            sales_by_salesman = self.achieved_amount()
             return (sales_by_salesman / self.target_amount) * 100 if self.target_amount > 0 else 0
             
         return 0
@@ -79,11 +75,9 @@ class SalesTarget(models.Model):
             ).aggregate(total=Sum('saleitem__total_amt'))['total'] or 0
             
         elif self.target_type == 'salesman' and self.salesman:
-            return Sale.objects.filter(
-                created_by=self.salesman,
-                sale_date__date__gte=self.start_date,
-                sale_date__date__lte=self.end_date
-            ).aggregate(total=Sum('saleitem__total_amt'))['total'] or 0
+            # Salesman Route Step 7: wohi hisaab jo salesman performance report mein hai
+            from ...utils.salesman_report import sales_total, salesman_sales
+            return sales_total(salesman_sales([self.salesman], self.start_date, self.end_date))
             
         return 0
     

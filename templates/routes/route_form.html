@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_new %}Naya Route{% else %}Route: {{ route.name }}{% endif %}{% endblock %}
+{% block page_title %}🗺️ {% if is_new %}Naya Route{% else %}{{ route.name }}{% endif %}{% endblock %}
+
+{% block content %}
+<a href="{% url 'route_list' %}" class="btn btn-sm btn-outline-secondary mb-3">← Saray Routes</a>
+
+{% if errors %}
+<div class="alert alert-danger">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <form method="post" class="card p-3" style="border-radius:16px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save">
+      <div class="mb-3">
+        <label class="form-label fw-bold">Route ka naam</label>
+        <input type="text" name="name" class="form-control" maxlength="80" value="{{ route.name }}" placeholder="jaise Saddar Route" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-bold">Salesman</label>
+        <select name="salesman" class="form-select">
+          <option value="">— koi nahi —</option>
+          {% for u in salesmen %}
+            <option value="{{ u.pk }}" {% if route.salesman_id == u.pk %}selected{% endif %}>{{ u.get_full_name|default:u.username }} ({{ u.username }})</option>
+          {% endfor %}
+        </select>
+        <div class="form-text">Sirf Salesman group ke active users.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-bold">Din</label>
+        <div class="d-flex flex-wrap gap-3">
+          {% for code, label in week_days %}
+            <label class="form-check-label"><input type="checkbox" class="form-check-input" name="days" value="{{ code }}" {% if code in selected_days %}checked{% endif %}> {{ label }}</label>
+          {% endfor %}
+        </div>
+      </div>
+      {% if not is_new %}
+      <div class="form-check mb-3">
+        <input type="checkbox" class="form-check-input" id="is_active" name="is_active" {% if route.is_active %}checked{% endif %}>
+        <label class="form-check-label" for="is_active">Route active hai</label>
+      </div>
+      {% endif %}
+      <button class="btn btn-primary">💾 Save</button>
+    </form>
+  </div>
+
+  <div class="col-lg-7">
+  {% if is_new %}
+    <div class="card p-3 text-muted" style="border-radius:16px;">Pehle route save karein, phir dukanen add ho sakengi.</div>
+  {% else %}
+    <div class="card p-3" style="border-radius:16px;">
+      <h6 class="fw-bold mb-3">Dukanen (tarteeb se)</h6>
+      {% for st in stops %}
+        <div class="d-flex align-items-center gap-2 border-bottom py-2 flex-wrap">
+          <span class="badge bg-dark">{{ forloop.counter }}</span>
+          <div class="flex-grow-1">
+            <strong>{{ st.customer.shop_name|default:st.customer.name }}</strong>
+            {% if st.customer.shop_name %}<small class="text-muted"> — {{ st.customer.name }}</small>{% endif %}
+          </div>
+          <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="stop" value="{{ st.pk }}">
+            <button name="action" value="move_up" class="btn btn-sm btn-outline-secondary" {% if forloop.first %}disabled{% endif %} title="Upar">▲</button>
+            <button name="action" value="move_down" class="btn btn-sm btn-outline-secondary" {% if forloop.last %}disabled{% endif %} title="Neeche">▼</button>
+            <button name="action" value="remove_stop" class="btn btn-sm btn-outline-danger" title="Hatao" onclick="return confirm('Ye dukan route se hata dein?')">✕</button>
+          </form>
+        </div>
+      {% empty %}
+        <p class="text-muted mb-0">Abhi koi dukan nahi.</p>
+      {% endfor %}
+
+      <form method="post" class="d-flex gap-2 mt-3 flex-wrap">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_stop">
+        <select name="customer" class="form-select" style="max-width:360px;" required>
+          <option value="">— wholesale dukan chunein —</option>
+          {% for c in shops %}<option value="{{ c.pk }}">{{ c.shop_name|default:c.name }}{% if c.shop_name %} ({{ c.name }}){% endif %}</option>{% endfor %}
+        </select>
+        <button class="btn btn-success">➕ Dukan add karein</button>
+      </form>
+      <div class="form-text">Sirf wohi wholesale dukanen aati hain jo kisi doosre active route mein nahi.</div>
+    </div>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

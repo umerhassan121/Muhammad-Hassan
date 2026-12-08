@@ -18,6 +18,7 @@ class SaleOrder(models.Model):
         ('staff', 'Staff'),
         ('retail_portal', 'Retail Portal'),
         ('wholesale_portal', 'Wholesale Portal'),
+        ('salesman', 'Salesman'),
     ]
     ORDER_STATUS = [
         ('pending', 'Pending'),
@@ -99,6 +100,10 @@ class SaleOrder(models.Model):
     order_source = models.CharField(max_length=20, choices=ORDER_SOURCES, default='staff', db_index=True)
     approved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     approved_at = models.DateTimeField(null=True, blank=True)
+
+    # ---- Salesman Route Step 1: kis salesman ne, kis route se order liya ----
+    salesman = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='salesman_orders')
+    route = models.ForeignKey('Route', null=True, blank=True, on_delete=models.SET_NULL, related_name='orders')
 
     # ✅ NEW field: Client IP (to detect duplicates)
     client_ip = models.GenericIPAddressField(
@@ -220,7 +225,8 @@ class SaleOrder(models.Model):
         if not self.created_by:
             self.created_by = kwargs.pop('user', None)
 
-        # Naye web / store order khud retail_portal mark ho jate hain (retail views ko chheray bina)
+        # Naye web / store order khud retail_portal mark ho jate hain (retail views ko chheray bina).
+        # Ye shart sirf 'staff' par chalti hai, is liye order_source='salesman' kabhi reset nahi hota.
         if self.pk is None and self.order_source == 'staff' and (
                 self.vendor_id or 'WEB ORDER' in (self.notes or '')):
             self.order_source = 'retail_portal'

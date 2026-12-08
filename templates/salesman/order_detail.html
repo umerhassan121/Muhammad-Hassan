@@ -1,0 +1,28 @@
+{% extends 'salesman/base_sm.html' %}
+{% load humanize %}
+{% block title %}Order #{{ order.order_no }}{% endblock %}
+{% block nav_orders %}active{% endblock %}
+{% block content %}
+<a href="{% url 'sm_my_orders' %}" class="small text-decoration-none">&laquo; Mere Orders</a>
+<div class="sm-card mt-2">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+            <h6 class="mb-0">Order #{{ order.order_no }}</h6>
+            <div class="small text-muted">{{ order.order_date|date:"d M Y, h:i A" }}</div>
+        </div>
+        <span class="sm-badge {{ badge_css }}">{{ badge_label }}</span>
+    </div>
+    <div class="mt-2"><b>{{ order.customer.shop_name|default:order.customer.name }}</b>{% if order.route %} <span class="text-muted small">({{ order.route.name }})</span>{% endif %}</div>
+    {% if order.status == 'cancelled' and order.reject_reason %}<div class="alert alert-danger py-2 mt-2 mb-0">Reject ki wajah: {{ order.reject_reason }}</div>{% endif %}
+    {% if order.status == 'pending' %}<div class="small text-muted mt-2">Admin ki manzoori ka intezar hai.</div>{% endif %}
+</div>
+<div class="sm-card">
+    {% for i in items %}
+    <div class="d-flex justify-content-between border-bottom py-2 small">
+        <div>{{ i.product.name }}<div class="text-muted">{{ i.qty|floatformat:"-3" }} x Rs {{ i.price|floatformat:"-2" }}</div></div>
+        <div class="fw-bold">Rs {{ i.total_amt|floatformat:"-2"|intcomma }}</div>
+    </div>
+    {% endfor %}
+    <div class="d-flex justify-content-between fw-bold fs-5 mt-2"><span>Kul</span><span>Rs {{ total|floatformat:"-2"|intcomma }}</span></div>
+</div>
+{% endblock %}

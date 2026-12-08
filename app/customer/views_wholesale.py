@@ -25,18 +25,18 @@ from django.views.decorators.http import require_POST
 from datetime import date as datetime_date, timedelta
 from django.urls import reverse
 
-from ..models import (CompanyInfo, Customer, Product, SaleOrder, SaleOrderItem, WholesalePrice)
+from ..models import (CompanyInfo, Customer, SaleOrder, SaleOrderItem, WholesalePrice)
 from ..security.decorators import customer_login_required
 from ..utils.credit import check_credit
 from ..utils.customer_statement import build_statement
 from ..utils.default_warehouse import get_default_warehouse
-from ..utils.wholesale_pricing import effective_tiers, get_wholesale_price
+from ..utils.wholesale_cart import MAX_QTY, orderable_products, parse_qty, price_lines
+from ..utils.wholesale_pricing import effective_tiers
 from . import store_orders
 
 logger = logging.getLogger(__name__)
 
 CART_KEY = 'wh_cart'
-MAX_QTY = 1000000
 ZERO = Decimal('0.00')
 
 
@@ -81,48 +81,9 @@ def _base_context(request, **extra):
     return ctx
 
 
-def _orderable_products(customer):
-    """Products jin par is customer ke liye koi wholesale rate maujood ho (shop ka apna maal)."""
-    tiers = WholesalePrice.objects.filter(is_active=True).filter(
-        Q(customer_group__isnull=True) | Q(customer_group_id=customer.group_id))
-    return Product.objects.filter(
-        is_active=True, approval_status='approved', vendor__isnull=True,
-        pk__in=tiers.values('product_id'))
-
-
-def _parse_qty(raw):
-    try:
-        qty = round(float(raw), 3)
-    except (TypeError, ValueError):
-        return None
-    if qty != qty or qty <= 0 or qty > MAX_QTY:      # NaN, zero, negative, bohat bara
-        return None
-    return qty
-
-
 def _cart_lines(request):
     """Cart ki lines + rate (server se). Return (lines, subtotal, has_problem)."""
-    customer = request.wh_customer
-    cart = _get_cart(request)
-    products = _orderable_products(customer).in_bulk([int(k) for k in cart if str(k).isdigit()])
-    lines, subtotal, problem = [], ZERO, False
-    for key, item in cart.items():
-        product = products.get(int(key)) if str(key).isdigit() else None
-        qty = item.get('quantity') or 0
-        price = get_wholesale_price(product, customer, qty) if product else None
-        line = {'product_id': int(key), 'name': item.get('name', ''), 'product': product,
-                'qty': qty, 'price': price, 'total': None, 'error': ''}
-        if product is None:
-            line['error'] = 'Ye product ab available nahi.'
-            problem = True
-        elif price is None:
-            line['error'] = f'Is qty par rate nahi mila (kam az kam {qty:g} se kam).'
-            problem = True
-        else:
-            line['total'] = (Decimal(str(qty)) * price).quantize(ZERO)
-            subtotal += line['total']
-        lines.append(line)
-    return lines, subtotal, problem
+    return price_lines(request.wh_customer, _get_cart(request))
 
 
 # ------------------------------------------------------------------ catalog
@@ -130,7 +91,7 @@ def _cart_lines(request):
 def catalog(request):
     customer = request.wh_customer
     q = (request.GET.get('q') or '').strip()[:60]
-    qs = _orderable_products(customer).select_related('unit').order_by('name')
+    qs = orderable_products(customer).select_related('unit').order_by('name')
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(serial_no__icontains=q) | Q(barcode__icontains=q))
     page = Paginator(qs, 24).get_page(request.GET.get('page', 1))
@@ -152,12 +113,12 @@ def catalog(request):
 @wholesale_required
 @require_POST
 def cart_add(request):
-    qty = _parse_qty(request.POST.get('qty'))
+    qty = parse_qty(request.POST.get('qty'))
     pid = request.POST.get('product_id', '')
     if qty is None or not pid.isdigit():
         messages.error(request, 'Sahi qty likhein.')
         return redirect('wh_catalog')
-    product = _orderable_products(request.wh_customer).filter(pk=int(pid)).first()
+    product = orderable_products(request.wh_customer).filter(pk=int(pid)).first()
     if product is None:
         messages.error(request, 'Ye product available nahi.')
         return redirect('wh_catalog')
@@ -190,7 +151,7 @@ def cart_update(request):
     pid = request.POST.get('product_id', '')
     cart = dict(_get_cart(request))
     if pid.isdigit() and pid in cart:
-        qty = _parse_qty(request.POST.get('qty'))
+        qty = parse_qty(request.POST.get('qty'))
         if qty is None:
             cart.pop(pid)                       # 0 / galat qty: line hata do
         else:

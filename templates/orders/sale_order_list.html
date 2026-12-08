@@ -209,8 +209,38 @@
         <div class="col-md-2">
             <button type="submit" class="btn-filter w-100"><i class="bi bi-funnel"></i> Filter</button>
         </div>
+        <div class="col-md-4">
+            <select name="source" class="form-select" aria-label="Source">
+                <option value="">All Sources</option>
+                {% for key, label in order_sources %}
+                <option value="{{ key }}" {% if selected_source == key %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <select name="salesman" class="form-select" aria-label="Salesman">
+                <option value="">All Salesmen</option>
+                {% for u in salesmen %}
+                <option value="{{ u.pk }}" {% if selected_salesman == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <select name="route" class="form-select" aria-label="Route">
+                <option value="">All Routes</option>
+                {% for r in routes %}
+                <option value="{{ r.pk }}" {% if selected_route == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
     </form>
 </div>
+
+{% if salesman_pending_count %}
+<div class="alert alert-warning py-2">
+    <a href="?source=salesman&amp;status=pending" class="alert-link">🧾 {{ salesman_pending_count }} salesman order manzoori ke intezar mein</a>
+</div>
+{% endif %}
 
 <!-- ========================================== -->
 <!-- TABLE                                       -->
@@ -246,6 +276,10 @@
                            onclick="event.stopPropagation();">
                             {{ order.order_no }}
                         </a>
+                        {% if order.order_source == 'salesman' %}
+                        <br><span class="status-badge {% if order.status == 'pending' %}status-pending{% else %}status-processing{% endif %}">Salesman</span>
+                        <br><small style="color:#8a8fa0;">{% if order.salesman %}{% firstof order.salesman.get_full_name order.salesman.username %}{% endif %}{% if order.route %} · {{ order.route.name }}{% endif %}</small>
+                        {% endif %}
                     </td>
                     
                     <!-- Date -->
@@ -338,8 +372,12 @@
     </a>
     {% endif %}
     
-    <!-- Confirm Order -->
-    {% if order.status == 'pending' %}
+    <!-- Confirm Order (salesman / wholesale order sirf Approve se) -->
+    {% if order.status == 'pending' and order.order_source == 'salesman' or order.status == 'pending' and order.order_source == 'wholesale_portal' %}
+    <a href="{% url 'sale_order_detail' order.pk %}" class="text-success">
+        <i class="bi bi-check-circle"></i> Approve / Reject
+    </a>
+    {% elif order.status == 'pending' %}
     <form method="post" action="{% url 'sale_order_quick_status' order.pk 'confirmed' %}" style="display:inline;margin:0">{% csrf_token %}<button type="submit" class="text-success" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">
         <i class="bi bi-check-circle"></i> ✅ Confirm Order
     </button></form>

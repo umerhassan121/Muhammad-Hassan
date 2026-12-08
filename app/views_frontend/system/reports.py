@@ -17,6 +17,8 @@ from datetime import date, timedelta, datetime
 from django.http import HttpResponse
 from io import BytesIO
 from ...models import CompanyInfo, Sale, Purchase, Expense, SalesTarget, Employee, SaleItem
+from django.contrib.auth.models import User
+from ...utils.salesman_report import order_counts, route_stats, sales_total, salesman_sales
 from django.db.models.functions import TruncMonth, TruncWeek, ExtractHour, ExtractWeekDay
 from openpyxl.styles import Font, Alignment, PatternFill
 from reportlab.lib.pagesizes import A4, landscape
@@ -1160,40 +1162,51 @@ def salesman_performance_report(request):
     from_date_obj = datetime.strptime(from_date, '%Y-%m-%d').date()
     to_date_obj = datetime.strptime(to_date, '%Y-%m-%d').date()
     
-    salesmen = Employee.objects.filter(department='sales', status='active')
+    # Salesman Route Step 7: sales employees + wo salesman users jin ke route / orders hain
+    rows, covered = [], set()
+    for emp in Employee.objects.filter(department='sales', status='active'):
+        users = list(User.objects.filter(email=emp.email)) if emp.email else []
+        covered.update(u.pk for u in users)
+        rows.append((emp.name, emp.employee_id, users))
+    employee_emails = Employee.objects.values_list('email', flat=True)
+    extra = (User.objects.filter(Q(salesman_routes__isnull=False) | Q(salesman_orders__isnull=False),
+                                 is_active=True)
+             .exclude(pk__in=covered)
+             .exclude(email__in=employee_emails)   # inactive employee dobara na aaye
+             .distinct())
+    for u in extra:
+        rows.append((u.get_full_name() or u.username, u.username, [u]))
+
     salesman_data = []
-    
-    for salesman in salesmen:
-        sales = Sale.objects.filter(
-            created_by__email=salesman.email,
-            sale_date__date__gte=from_date_obj,
-            sale_date__date__lte=to_date_obj
-        )
-        
-        total_sales = sum(s.total_amount() for s in sales)
+    for name, code, users in rows:
+        sales = list(salesman_sales(users, from_date_obj, to_date_obj))
+        total_sales = sales_total(sales)
         total_profit = sum(s.total_profit() for s in sales)
-        sale_count = sales.count()
-        
+
         target = SalesTarget.objects.filter(
-            salesman__email=salesman.email,
+            salesman__in=users,
             target_type='salesman',
             start_date__lte=to_date_obj,
             end_date__gte=from_date_obj
         ).first()
-        
+
         target_amount = target.target_amount if target else total_sales
         achievement = (total_sales / target_amount * 100) if target_amount > 0 else 0
-        
-        salesman_data.append({
-            'name': salesman.name,
-            'employee_id': salesman.employee_id,
+
+        row = {
+            'name': name,
+            'employee_id': code,
             'total_sales': total_sales,
             'total_profit': total_profit,
-            'sale_count': sale_count,
+            'sale_count': len(sales),
+            'shop_count': len({s.customer_id for s in sales}),
             'target': target_amount,
             'achievement': achievement,
-        })
-    
+            'orders': order_counts(users, from_date_obj, to_date_obj),
+        }
+        row.update(route_stats(users, from_date_obj, to_date_obj))
+        salesman_data.append(row)
+
     salesman_data.sort(key=lambda x: x['total_sales'], reverse=True)
     
     context = {

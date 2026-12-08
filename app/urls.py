@@ -8,6 +8,7 @@ from app.customer import views_account_deletion    # Step 6 (B): privacy policy 
 from app.customer import views_extras              # Step 6 (B): favorite stores, vendor review reply
 from app.customer import views_location            # Step 6 (B): customer location (nearest store)
 from .customer import views_wholesale
+from .customer import views_salesman              # Salesman Route Step 4
 from app.customer import views_customer_auth
 from app.customer import views_vendor_portal
 from app.customer import views_password_reset
@@ -74,6 +75,7 @@ from app.views_frontend.system.settings_center import settings_center
 from app.views_frontend.pos_sales import pos as pos_views
 from app.views_frontend.pos_sales import shift as shift_views
 from app.views_frontend.pos_sales import shop_tools
+from app.views_frontend.pos_sales import routes as route_views
 from app.licensing import views as license_views
 
 urlpatterns = [
@@ -283,6 +285,21 @@ urlpatterns = [
     path('wholesale/order-sent/<int:order_id>/', views_wholesale.order_sent, name='wh_order_sent'),
     path('wholesale/orders/', views_wholesale.my_orders, name='wh_my_orders'),
     path('wholesale/orders/<int:order_id>/', views_wholesale.order_detail, name='wh_order_detail'),
+    # ---- Salesman Route Step 4: salesman ke mobile pages ----
+    path('salesman/', views_salesman.route_today, name='sm_route_today'),
+    path('salesman/shops/', views_salesman.shops, name='sm_shops'),
+    path('salesman/shop/<int:customer_id>/order/', views_salesman.new_order, name='sm_new_order'),
+    path('salesman/shop/<int:customer_id>/cart/add/', views_salesman.cart_add, name='sm_cart_add'),
+    path('salesman/shop/<int:customer_id>/cart/update/', views_salesman.cart_update, name='sm_cart_update'),
+    path('salesman/shop/<int:customer_id>/cart/remove/<int:product_id>/', views_salesman.cart_remove, name='sm_cart_remove'),
+    path('salesman/shop/<int:customer_id>/place-order/', views_salesman.place_order, name='sm_place_order'),
+    path('salesman/shop/<int:customer_id>/no-order/', views_salesman.no_order, name='sm_no_order'),
+    path('salesman/order-sent/<int:order_id>/', views_salesman.order_sent, name='sm_order_sent'),
+    path('salesman/orders/', views_salesman.my_orders, name='sm_my_orders'),
+    path('salesman/orders/<int:order_id>/', views_salesman.order_detail, name='sm_order_detail'),
+    # ---- Salesman Route Step 6: meri deliveries + challan print ----
+    path('salesman/deliveries/', views_salesman.deliveries, name='sm_deliveries'),
+    path('salesman/challan/<int:challan_id>/print/', views_salesman.challan_print, name='sm_challan_print'),
     # Step 8: udhaar / khata
     path('wholesale/khata/', views_wholesale.my_khata, name='wh_khata'),
     path('wholesale/khata/statement/', views_wholesale.my_statement, name='wh_statement'),
@@ -1474,6 +1491,11 @@ urlpatterns = [
      path('sales/pos/bill/<int:pk>/', shop_tools.bill_detail, name='pos_bill'),
      path('sales/pos/void/', shop_tools.pos_void, name='pos_void'),
      path('inventory/stock-register/', shop_tools.stock_register, name='stock_register'),
+
+     # Salesman Route Step 1 - admin route pages
+     path('routes/', route_views.route_list, name='route_list'),
+     path('routes/new/', route_views.route_create, name='route_create'),
+     path('routes/<int:pk>/', route_views.route_edit, name='route_edit'),
 
      # Step 4 - customer / vendor statements and ageing from the general ledger
      path('customers/<int:pk>/statement/', views_frontend.customer_statement, name='customer_statement'),

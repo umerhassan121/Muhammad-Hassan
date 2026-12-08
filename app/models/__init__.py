@@ -35,6 +35,7 @@ _MODULES = [
     "trade.sale_returns",
     "trade.installments",
     "trade.targets",
+    "trade.routes",
     "people.hr",
     "inventory.production",
     "people.shareholders",

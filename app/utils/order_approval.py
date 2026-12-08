@@ -1,7 +1,7 @@
 """Wholesale Step 4: wholesale portal order ki manzoori (approve / reject).
 
-Retail (vendor wale) flow ko ye file nahi chheerti: dono function sirf order_source='wholesale_portal'
-aur status='pending' wale order par chalte hain.
+Retail (vendor wale) flow ko ye file nahi chheerti: dono function sirf APPROVAL_SOURCES
+(wholesale portal / salesman) aur status='pending' wale order par chalte hain.
 
   approve_order(order, user)           pending -> confirmed (stock + credit check ke baad)
   reject_order(order, user, reason)    pending -> cancelled (wajah save, reserved stock wapas)
@@ -15,6 +15,9 @@ logger = logging.getLogger(__name__)
 
 # Jin orders ka maal abhi invoice (stock kam) nahi hua (store_orders.OPEN_ORDER_STATUSES jaisa)
 OPEN_ORDER_STATUSES = ('pending', 'confirmed', 'processing', 'ready')
+
+# Jin orders ko admin ki manzoori chahiye
+APPROVAL_SOURCES = ('wholesale_portal', 'salesman')
 
 
 class ApprovalError(Exception):
@@ -71,8 +74,8 @@ def _check_stock(order):
 def _lock_pending_wholesale(order):
     from ..models import SaleOrder
     locked = SaleOrder.objects.select_for_update().get(pk=order.pk)
-    if locked.order_source != 'wholesale_portal':
-        raise ApprovalError('Ye wholesale portal ka order nahi hai.')
+    if locked.order_source not in APPROVAL_SOURCES:
+        raise ApprovalError('Is order ko manzoori nahi chahiye (sirf wholesale portal / salesman order).')
     if locked.status != 'pending':
         raise ApprovalError(f'Order ab "{locked.get_status_display()}" hai, sirf Pending order par ye kaam hota hai.')
     return locked
@@ -82,17 +85,35 @@ def _notify_customer(order, title, message, kind='info'):
     try:
         from django.urls import reverse
         from ..customer.store_orders import _customer_user, _notify
-        try:
-            link = reverse('wh_order_detail', args=[order.pk])
-        except Exception:
-            link = None
-        _notify(_customer_user(order), title, message, link=link, kind=kind, category='orders')
+        user = _customer_user(order)
+        if not user:                      # kai chhoti dukanon ka portal login nahi hota
+            return
+        link = None
+        if order.order_source == 'wholesale_portal':   # portal sirf apne orders ka page kholta hai
+            try:
+                link = reverse('wh_order_detail', args=[order.pk])
+            except Exception:
+                link = None
+        _notify(user, title, message, link=link, kind=kind, category='orders')
     except Exception:
         logger.exception('wholesale customer notification failed (order %s)', order.pk)
 
 
+def _notify_salesman(order, title, message, kind='info'):
+    if order.order_source != 'salesman' or not order.salesman_id:
+        return
+    try:
+        from django.urls import reverse
+        from ..customer.store_orders import _notify
+        shop = order.customer.shop_name or order.customer.name
+        _notify(order.salesman, title, f'{shop}: {message}',
+                link=reverse('sm_order_detail', args=[order.pk]), kind=kind, category='orders')
+    except Exception:
+        logger.exception('salesman approval notification failed (order %s)', order.pk)
+
+
 def approve_order(order, user):
-    """Pending wholesale order -> confirmed. Stock aur credit dobara check hota hai."""
+    """Pending wholesale / salesman order -> confirmed. Stock aur credit dobara check hota hai."""
     from django.db import transaction
     from django.utils.timezone import now
     from .credit import check_credit
@@ -115,11 +136,12 @@ def approve_order(order, user):
     order.refresh_from_db()
     _notify_customer(order, f'Order #{order.order_no} manzoor ho gaya',
                      'Aap ka order manzoor ho gaya hai. Jald maal bheja jayega.', 'success')
+    _notify_salesman(order, f'Order #{order.order_no} manzoor ho gaya', 'order manzoor ho gaya.', 'success')
     return order
 
 
 def reject_order(order, user, reason):
-    """Pending wholesale order -> cancelled, wajah save, reserved stock wapas."""
+    """Pending wholesale / salesman order -> cancelled, wajah save, reserved stock wapas."""
     from django.db import transaction
 
     reason = (reason or '').strip()
@@ -134,6 +156,7 @@ def reject_order(order, user, reason):
     order.refresh_from_db()
     _notify_customer(order, f'Order #{order.order_no} reject ho gaya',
                      f'Wajah: {reason[:200]}', 'warning')
+    _notify_salesman(order, f'Order #{order.order_no} reject ho gaya', f'Wajah: {reason[:200]}', 'warning')
     return order
 
 

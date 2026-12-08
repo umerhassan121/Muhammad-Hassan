@@ -7,6 +7,8 @@ from ...models import *
 from ...utils.phone_utils import find_by_phone, phone_changed
 from ...utils.account_log import log_action
 from ...utils.credit import check_credit
+from ...utils.order_approval import APPROVAL_SOURCES
+from ...models.trade.routes import Route
 from ...utils.wholesale_pricing import get_wholesale_price
 from ...utils import challan_rules
 from ...utils.order_invoicing import InvoiceError, convert_order, invoice_challan, order_invoices
@@ -984,7 +986,7 @@ def sale_order_list(request):
     """Sale Orders List with filters and stats"""
     
     orders = SaleOrder.objects.select_related(
-        'customer', 'warehouse', 'created_by'
+        'customer', 'warehouse', 'created_by', 'salesman', 'route'
     ).prefetch_related('items__product').order_by('-order_date')
     
     # Search
@@ -1005,6 +1007,17 @@ def sale_order_list(request):
     selected_warehouse = request.GET.get('warehouse', '')
     if selected_warehouse:
         orders = orders.filter(warehouse_id=selected_warehouse)
+
+    # Salesman Step 5: source / salesman / route filter
+    selected_source = request.GET.get('source', '')
+    if selected_source in dict(SaleOrder.ORDER_SOURCES):
+        orders = orders.filter(order_source=selected_source)
+    selected_salesman = request.GET.get('salesman', '')
+    if selected_salesman.isdecimal():
+        orders = orders.filter(salesman_id=selected_salesman)
+    selected_route = request.GET.get('route', '')
+    if selected_route.isdecimal():
+        orders = orders.filter(route_id=selected_route)
     
     # ✅ Calculate delivery percent for each order
     for order in orders:
@@ -1036,6 +1049,13 @@ def sale_order_list(request):
         'selected_status': selected_status,
         'selected_warehouse': selected_warehouse,
         'warehouses': Warehouse.objects.all(),
+        'selected_source': selected_source,
+        'selected_salesman': selected_salesman,
+        'selected_route': selected_route,
+        'order_sources': SaleOrder.ORDER_SOURCES,
+        'salesmen': User.objects.filter(salesman_orders__isnull=False).distinct().order_by('username'),
+        'routes': Route.objects.filter(orders__isnull=False).distinct().order_by('name'),
+        'salesman_pending_count': SaleOrder.objects.filter(status='pending', order_source='salesman').count(),
         'total_orders': total_orders,
         'pending_count': pending_count,
         'confirmed_count': confirmed_count,
@@ -1311,7 +1331,7 @@ def sale_order_create(request):
 def sale_order_detail(request, pk):
     """Sale Order Detail View"""
     order = get_object_or_404(
-        SaleOrder.objects.select_related('customer', 'warehouse')
+        SaleOrder.objects.select_related('customer', 'warehouse', 'salesman', 'route')
         .prefetch_related('items', 'items__product', 'challans'), 
         pk=pk
     )
@@ -1342,7 +1362,7 @@ def sale_order_detail(request, pk):
         'vehicles': Vehicle.objects.filter(is_active=True).order_by('name'),
         'invoices': list(order_invoices(order)),
         'uninvoiced_challans': sum(1 for c in order.challans.all() if not c.converted_to_sale),
-        'subtotal_before_discount': (order.total_amount or 0) + (order.discount_value or 0),
+        'subtotal_before_discount': order.total_amount(),   # items ka jama (discount se pehle)
     }
     return render(request, 'orders/sale_order_detail.html', context)
 
@@ -1386,33 +1406,40 @@ def sale_order_update(request, pk):
         pk=pk
     )
     
+    # Manzoori wala pending order edit se confirm na ho (stock + credit check Approve button par hai)
+    needs_approval = order.status == 'pending' and order.order_source in APPROVAL_SOURCES
+
     if request.method == 'POST':
+        if needs_approval and request.POST.get('status', 'pending') not in ('pending', 'cancelled'):
+            messages.error(request, '❌ Pehle Approve button se manzoor karein. Edit mein status Pending rakhein.')
+            return redirect('sale_order_update', pk=order.pk)
         try:
-            order.customer_id = request.POST.get('customer')
-            order.warehouse_id = request.POST.get('warehouse')
-            order.status = request.POST.get('status', 'pending')
-            order.delivery_date = request.POST.get('delivery_date') or None
-            order.customer_po_number = request.POST.get('customer_po', '')
-            order.notes = request.POST.get('notes', '')
-            order.advance_payment = Decimal(request.POST.get('advance', 0))
-            order.discount_value = Decimal(request.POST.get('discount', 0))
-            order.save()
+            with transaction.atomic():      # ghalat row par purane items na mitein
+                order.customer_id = request.POST.get('customer')
+                order.warehouse_id = request.POST.get('warehouse')
+                order.status = request.POST.get('status', 'pending')
+                order.delivery_date = request.POST.get('delivery_date') or None
+                order.customer_po_number = request.POST.get('customer_po', '')
+                order.notes = request.POST.get('notes', '')
+                order.advance_payment = Decimal(request.POST.get('advance', 0))
+                order.discount_value = Decimal(request.POST.get('discount', 0))
+                order.save()
             
-            # Delete old items and recreate
-            order.items.all().delete()
+                # Delete old items and recreate
+                order.items.all().delete()
             
-            product_ids = request.POST.getlist('product_id[]')
-            qtys = request.POST.getlist('qty[]')
-            prices = request.POST.getlist('price[]')
+                product_ids = request.POST.getlist('product_id[]')
+                qtys = request.POST.getlist('qty[]')
+                prices = request.POST.getlist('price[]')
             
-            for i in range(len(product_ids)):
-                if product_ids[i]:
-                    SaleOrderItem.objects.create(
-                        order=order,
-                        product_id=product_ids[i],
-                        qty=float(qtys[i]),
-                        price=Decimal(prices[i])
-                    )
+                for i in range(len(product_ids)):
+                    if product_ids[i]:
+                        SaleOrderItem.objects.create(
+                            order=order,
+                            product_id=product_ids[i],
+                            qty=float(qtys[i]),
+                            price=Decimal(prices[i])
+                        )
             
             messages.success(request, f'Order #{order.order_no} updated!')
             return redirect('sale_order_detail', pk=order.pk)
@@ -1425,7 +1452,10 @@ def sale_order_update(request, pk):
         'order': order,
         'customers': Customer.objects.all().order_by('customer_code'),
         'warehouses': Warehouse.objects.all(),
-        'products': Product.objects.all().order_by('name')[:50],
+        # Order ke apne products hamesha list mein (warna save par wo line gum ho jati)
+        'products': Product.objects.filter(
+            Q(pk__in=list(Product.objects.order_by('name').values_list('pk', flat=True)[:50])) |
+            Q(pk__in=order.items.values('product_id'))).order_by('name'),
     }
     return render(request, 'orders/sale_order_update.html', context)
 
@@ -1434,12 +1464,12 @@ def sale_order_update(request, pk):
 @perm_required('manage_orders')
 @require_POST
 def sale_order_approve(request, pk):
-    """Wholesale Step 4: wholesale portal ka pending order manzoor karo."""
+    """Wholesale / salesman ka pending order manzoor karo."""
     from ...utils.order_approval import approve_order, ApprovalError
     order = get_object_or_404(SaleOrder, pk=pk)
     try:
         approve_order(order, request.user)
-        messages.success(request, f'✅ Order #{order.order_no} manzoor ho gaya. Customer ko khabar de di gayi.')
+        messages.success(request, f'✅ Order #{order.order_no} manzoor ho gaya.')
     except ApprovalError as exc:
         messages.error(request, f'❌ {exc}')
     return redirect('sale_order_detail', pk=order.pk)
@@ -1449,12 +1479,12 @@ def sale_order_approve(request, pk):
 @perm_required('manage_orders')
 @require_POST
 def sale_order_reject(request, pk):
-    """Wholesale Step 4: wholesale portal ka pending order wajah ke saath reject karo."""
+    """Wholesale / salesman ka pending order wajah ke saath reject karo."""
     from ...utils.order_approval import reject_order, ApprovalError
     order = get_object_or_404(SaleOrder, pk=pk)
     try:
         reject_order(order, request.user, request.POST.get('reason', ''))
-        messages.success(request, f'Order #{order.order_no} reject ho gaya. Customer ko wajah bhej di gayi.')
+        messages.success(request, f'Order #{order.order_no} reject ho gaya.')
     except ApprovalError as exc:
         messages.error(request, f'❌ {exc}')
     return redirect('sale_order_detail', pk=order.pk)
@@ -1472,9 +1502,9 @@ def sale_order_quick_status(request, pk, status):
     if status in valid_statuses:
         new_label = dict(SaleOrder.ORDER_STATUS).get(status, status)
         problem = quick_change_error(order.status, status, order.get_status_display(), new_label)
-        if (not problem and order.order_source == 'wholesale_portal'
+        if (not problem and order.order_source in APPROVAL_SOURCES
                 and order.status == 'pending' and status == 'confirmed'):
-            problem = 'Wholesale portal order ko Approve button se manzoor karein (stock aur credit check ke saath).'
+            problem = 'Is order ko Approve button se manzoor karein (stock aur credit check ke saath).'
         if problem:
             messages.error(request, f'❌ {problem}')
         else:
@@ -1572,20 +1602,60 @@ def challan_receive(request, pk):
     return redirect('challan_detail', pk=challan.pk)
 
 
-@login_required
-@perm_required('view_sales', 'manage_orders')
-def challan_print(request, pk):
-    """Challan ka A4 print page: company, customer, items, gari no, driver, receiver ke dastkhat."""
-    challan = get_object_or_404(
-        DeliveryChallan.objects.select_related('customer', 'warehouse', 'order', 'vehicle', 'created_by')
-        .prefetch_related('items__product'), pk=pk)
+def challan_salesman_info(challan):
+    """Salesman Route Step 6: challan ke order se (salesman ka naam, route ka naam). Salesman na ho to (None, None)."""
+    order = challan.order
+    if not order or not order.salesman_id:
+        return None, None
+    sm = order.salesman
+    name = (sm.get_full_name() or sm.get_username()) if sm else None
+    route = order.route.name if order.route_id else None
+    return name, route
+
+
+COPY_LABELS = ['Dukan ki copy', 'Gari / Driver ki copy']
+
+
+def challan_print_context(challan, back_url, back_label='Wapas', copies=1, print_url=None):
+    """Challan print page ka context (admin aur salesman dono ka challan_print.html yahi lete hain).
+
+    copies=2 par ek hi challan do page par: 'Dukan ki copy' aur 'Gari/Driver ki copy'.
+    """
     items = list(challan.items.all())
-    return render(request, 'orders/challan_print.html', {
+    sm_name, route_name = challan_salesman_info(challan)
+    copies = 2 if copies == 2 else 1
+    return {
         'company': CompanyInfo.objects.first(),
         'challan': challan,
         'items': items,
         'total_qty': sum(i.qty for i in items),
-    })
+        'salesman_name': sm_name,
+        'route_name': route_name,
+        'copy_labels': COPY_LABELS if copies == 2 else [''],
+        'copies': copies,
+        'back_url': back_url,
+        'back_label': back_label,
+        'print_url': print_url,
+    }
+
+
+def parse_copies(request):
+    """?copies=2 -> 2, baqi sab 1 (purana print jaisa hi)."""
+    return 2 if request.GET.get('copies') == '2' else 1
+
+
+@login_required
+@perm_required('view_sales', 'manage_orders')
+def challan_print(request, pk):
+    """Challan ka A4 print page: company, customer, items, gari no, driver, salesman/route, receiver ke dastkhat."""
+    challan = get_object_or_404(
+        DeliveryChallan.objects.select_related(
+            'customer', 'warehouse', 'order', 'order__salesman', 'order__route', 'vehicle', 'created_by')
+        .prefetch_related('items__product'), pk=pk)
+    from django.urls import reverse
+    return render(request, 'orders/challan_print.html', challan_print_context(
+        challan, reverse('challan_detail', args=[challan.pk]), copies=parse_copies(request),
+        print_url=reverse('challan_print', args=[challan.pk])))
 
 
 @login_required
@@ -1797,7 +1867,7 @@ def challan_pdf(request, pk):
     """Generate Delivery Challan PDF"""
     challan = get_object_or_404(
         DeliveryChallan.objects.select_related(
-            'customer', 'warehouse', 'order', 'created_by'
+            'customer', 'warehouse', 'order', 'order__salesman', 'order__route', 'created_by'
         ).prefetch_related('items__product', 'items__product__unit'),
         pk=pk
     )
@@ -1853,6 +1923,11 @@ def challan_pdf(request, pk):
     
     if challan.vehicle_no:
         info_data.append(['Vehicle No:', challan.vehicle_no, 'Driver:', challan.driver_name or '-'])
+
+    # Salesman Route Step 6: salesman ka order ho to salesman aur route ka naam
+    sm_name, route_name = challan_salesman_info(challan)
+    if sm_name:
+        info_data.append(['Salesman:', sm_name, 'Route:', route_name or '-'])
     
     info_table = Table(info_data, colWidths=[1*inch, 2.5*inch, 1*inch, 2.5*inch])
     info_table.setStyle(TableStyle([

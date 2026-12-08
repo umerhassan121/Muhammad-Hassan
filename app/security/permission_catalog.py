@@ -31,6 +31,8 @@ MATRIX_MODULES = [
         _p('delete_sales', 'Delete Sales', 'bi-trash', 'Delete sales records'),
         _p('manage_orders', 'Manage Orders', 'bi-cart', 'Manage sale orders & challans'),
         _p('manage_targets', 'Manage Sales Targets', 'bi-bullseye', 'Set and view sales targets'),
+        _p('take_salesman_orders', 'Take Salesman Orders', 'bi-phone', 'Take orders from shops on own route'),
+        _p('manage_salesman_routes', 'Manage Salesman Routes', 'bi-signpost-split', 'Create routes and add shops'),
     ]},
     {'key': 'pos', 'name': '🧾 POS & Shifts', 'permissions': [
         _p('use_pos', 'Use POS', 'bi-upc-scan', 'Open POS and sell at the counter'),
@@ -161,7 +163,8 @@ def _view_keys():
 
 _ALL_NON_ADMIN = [k for k in ALL_KEYS if k not in (
     'manage_system', 'manage_roles', 'delete_users', 'create_users', 'manage_users', 'manage_company',
-    'edit_settings', 'manage_closing')]
+    'edit_settings', 'manage_closing',
+    'manage_salesman_routes')]
 
 # Default (full, partial) permissions per role, used until someone saves the matrix.
 # "partial" is display-only in the UI (limited access): it is NOT enforced as granted.
@@ -175,7 +178,7 @@ ROLE_DEFAULTS = {
         ['view_dashboard', 'view_sales', 'create_sales', 'edit_sales', 'manage_orders', 'use_pos',
          'manage_shifts', 'view_customers', 'create_customers', 'edit_customers', 'view_products',
          'view_inventory', 'view_returns', 'create_returns', 'view_installments', 'manage_installments',
-         'view_services', 'manage_services', 'manage_targets', 'view_documents'],
+         'view_services', 'manage_services', 'manage_targets', 'view_documents', 'take_salesman_orders'],
         ['delete_sales', 'approve_returns'],
     ),
     'accountant': (

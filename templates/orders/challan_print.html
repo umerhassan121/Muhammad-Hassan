@@ -28,16 +28,25 @@
     .sign { margin-top: 60px; display: flex; gap: 40px; }
     .sign > div { flex: 1; }
     .sign .line { border-top: 1px solid #111; margin-top: 46px; padding-top: 4px; }
+    .copy-tag { float: right; border: 2px solid #111; padding: 2px 10px; font-weight: bold; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+    .sheet + .sheet { margin-top: 12px; }
+    .bar .on { background: #222; color: #fff; border-color: #222; }
     .foot { margin-top: 22px; font-size: 10px; color: #555; text-align: center; }
-    @media print { body { background: #fff; } .bar { display: none; } .sheet { width: auto; min-height: 0; margin: 0; padding: 0; } }
+    @media print { body { background: #fff; } .bar { display: none; } .sheet { width: auto; min-height: 0; margin: 0; padding: 0; } .sheet + .sheet { margin-top: 0; } .sheet.has-next { page-break-after: always; break-after: page; } }
 </style>
 </head>
 <body>
 <div class="bar">
-    <button type="button" onclick="window.print()">Print</button>
-    <a href="{% url 'challan_detail' challan.pk %}">Wapas</a>
+    <button type="button" onclick="window.print()">Print{% if copies == 2 %} (2 copy){% endif %}</button>
+    {% if print_url %}
+    <a href="{{ print_url }}" class="{% if copies == 1 %}on{% endif %}">1 copy</a>
+    <a href="{{ print_url }}?copies=2" class="{% if copies == 2 %}on{% endif %}">2 copy (Dukan + Gari)</a>
+    {% endif %}
+    <a href="{{ back_url }}">{{ back_label|default:"Wapas" }}</a>
 </div>
-<div class="sheet">
+{% for copy_label in copy_labels %}
+<div class="sheet{% if not forloop.last %} has-next{% endif %}">
+    {% if copy_label %}<div class="copy-tag">{{ copy_label }}</div>{% endif %}
     <div class="head">
         <h1>{{ company.name|default:"Delivery Challan" }}</h1>
         {% if company.address or company.contact_number %}
@@ -63,6 +72,12 @@
             <td class="k">Gari No</td><td><b>{{ challan.vehicle_no|default:"-" }}</b>{% if challan.vehicle %}<br>{{ challan.vehicle.name }}{% endif %}</td>
             <td class="k">Driver</td><td>{{ challan.driver_name|default:"-" }}{% if challan.driver_contact %}<br>Ph: {{ challan.driver_contact }}{% endif %}</td>
         </tr>
+        {% if salesman_name %}
+        <tr>
+            <td class="k">Salesman</td><td>{{ salesman_name }}</td>
+            <td class="k">Route</td><td>{{ route_name|default:"-" }}</td>
+        </tr>
+        {% endif %}
     </table>
 
     <table class="items">
@@ -95,5 +110,6 @@
     </div>
     <div class="foot">Maal wasool karte waqt qty check kar lein. Computer generated challan.</div>
 </div>
+{% endfor %}
 </body>
 </html>
