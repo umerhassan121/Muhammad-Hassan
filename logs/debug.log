@@ -29361,3 +29361,21 @@ INFO 2026-12-08 08:26:06,907 apps AXES: BEGIN version 8.3.1, blocking by combina
 INFO 2026-12-08 08:26:14,400 signals ✅ All signals loaded successfully
 INFO 2026-12-08 08:26:14,673 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
 INFO 2026-12-08 08:26:14,744 autoreload Watching for file changes with StatReloader
+INFO 2026-12-08 08:35:35,222 signals ✅ All signals loaded successfully
+INFO 2026-12-08 08:35:35,506 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
+INFO 2026-12-08 08:35:44,015 signals ✅ All signals loaded successfully
+INFO 2026-12-08 08:35:44,263 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
+INFO 2026-12-08 08:35:44,365 autoreload Watching for file changes with StatReloader
+INFO 2026-12-08 08:39:32,508 autoreload /storage/emulated/0/MH/app/customer/views_coupons.py changed, reloading.
+INFO 2026-12-08 08:39:48,493 signals ✅ All signals loaded successfully
+INFO 2026-12-08 08:39:48,871 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
+INFO 2026-12-08 08:39:49,062 autoreload Watching for file changes with StatReloader
+ERROR 2026-12-08 08:39:54,970 urls_api API routes of views_vendor_api are DISABLED: cannot import name 'MAX_VENDOR_COUPONS' from 'app.customer.views_coupons' (/storage/emulated/0/MH/app/customer/views_coupons.py)
+INFO 2026-12-08 08:42:57,067 autoreload /storage/emulated/0/MH/app/models/__init__.py changed, reloading.
+INFO 2026-12-08 08:43:10,711 signals ✅ All signals loaded successfully
+INFO 2026-12-08 08:43:10,980 apps AXES: BEGIN version 8.3.1, blocking by combination of ip_address and username
+INFO 2026-12-08 08:43:11,098 autoreload Watching for file changes with StatReloader
+ERROR 2026-12-08 08:43:14,862 urls_api API routes of views_vendor_api are DISABLED: cannot import name 'MAX_VENDOR_COUPONS' from 'app.customer.views_coupons' (/storage/emulated/0/MH/app/customer/views_coupons.py)
+WARNING 2026-12-08 08:44:03,657 log Not Found: /pwa/icon/shop/192.png
+WARNING 2026-12-08 08:44:03,856 log Not Found: /pwa/manifest/shop.json
+WARNING 2026-12-08 08:44:04,949 log Not Found: /pwa/manifest/shop.json

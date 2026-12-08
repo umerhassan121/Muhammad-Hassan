@@ -7,7 +7,7 @@ Customer ke liye naye kaam:
 - wishlist_toggle  : product ko Favorites mein daalo / nikalo (heart button)
 - wishlist_view    : Favorites ki list, cart mein ek click par add
 
-Purane views nahi badle. Sirf naya table ShopWishlist (migration 0055).
+Purane views nahi badle. Wishlist A ka WishlistItem table use karti hai (merge ke baad ShopWishlist hata diya gaya).
 """
 import logging
 
@@ -19,7 +19,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ..decorators import customer_login_required
-from ..models import CompanyInfo, Inventory, Product, SaleOrder, ShopWishlist
+from ..models import CompanyInfo, Inventory, Product, SaleOrder, WishlistItem
 from . import store_orders
 from .views_customer_portal import get_product_final_price, store_closed_message
 
@@ -98,20 +98,20 @@ def wishlist_toggle(request, product_id):
         return JsonResponse({'success': False, 'message': 'Sirf customers ke liye'}, status=403)
 
     product = get_object_or_404(Product, id=product_id, is_active=True)
-    existing = ShopWishlist.objects.filter(customer=customer, product=product)
+    existing = WishlistItem.objects.filter(customer=customer, product=product)
     if existing.exists():
         existing.delete()
         saved = False
     else:
-        if ShopWishlist.objects.filter(customer=customer).count() >= MAX_WISHLIST:
+        if WishlistItem.objects.filter(customer=customer).count() >= MAX_WISHLIST:
             return JsonResponse({'success': False,
                                  'message': f'Favorites mein {MAX_WISHLIST} se zyada products nahi ho sakte'})
-        ShopWishlist.objects.get_or_create(customer=customer, product=product)
+        WishlistItem.objects.get_or_create(customer=customer, product=product)
         saved = True
 
     return JsonResponse({
         'success': True, 'saved': saved,
-        'count': ShopWishlist.objects.filter(customer=customer).count(),
+        'count': WishlistItem.objects.filter(customer=customer).count(),
         'message': 'Favorites mein shamil' if saved else 'Favorites se hata diya',
     })
 
@@ -123,7 +123,7 @@ def wishlist_view(request):
         messages.error(request, 'Yeh page sirf customers ke liye hai')
         return redirect('shop_home')
 
-    rows = list(ShopWishlist.objects.filter(customer=customer, product__is_active=True)
+    rows = list(WishlistItem.objects.filter(customer=customer, product__is_active=True)
                 .select_related('product', 'product__unit')[:MAX_WISHLIST])
     stock = _stock_map([r.product_id for r in rows])
     products = []
@@ -155,4 +155,4 @@ def wishlist_ids(request):
     customer = _customer(request)
     if not customer:
         return set()
-    return set(ShopWishlist.objects.filter(customer=customer).values_list('product_id', flat=True))
+    return set(WishlistItem.objects.filter(customer=customer).values_list('product_id', flat=True))

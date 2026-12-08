@@ -8,7 +8,7 @@ Endpoints (sab `api/customer/...`, login zaroori; guest ko 401 `code=auth`, app 
     POST favorites/stores/    {store_id, saved?}      store ka dil: wahi usool
 
 Logic naya nahi likha, web ka hi reuse hai:
-    ShopWishlist / FavoriteStore       : wahi tables (migration 0055 / 0056), web ke wishlist se sync
+    WishlistItem / FavoriteStore       : A ke tables (migration 0056), web ke wishlist se sync
     views_customer_tools.MAX_WISHLIST  : 200 (web jitni hadd)
     views_extras.MAX_FAVORITE_STORES   : 100 (web jitni hadd)
     views_customer_products._card      : product card (qeemat + offer, stock, `can_add`)
@@ -30,7 +30,7 @@ import logging
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 
-from ..models import Customer, FavoriteStore, ShopWishlist, VendorProfile
+from ..models import Customer, FavoriteStore, WishlistItem, VendorProfile
 from . import product_offers as vendor_offers
 from .geo import attach_distances
 from .views_customer_api import _data, _err, customer_api
@@ -81,7 +81,7 @@ def _lock_customer(profile):
 
 def _live_wishlist_rows(customer):
     """(rows, products_by_id): sirf wo rows jin ka product abhi live ho, naye pehle."""
-    rows = list(ShopWishlist.objects.filter(customer=customer).order_by('-created_at', '-id')[:MAX_WISHLIST])
+    rows = list(WishlistItem.objects.filter(customer=customer).order_by('-created_at', '-id')[:MAX_WISHLIST])
     ids = [r.product_id for r in rows]
     if not ids:
         return [], {}
@@ -110,7 +110,7 @@ def api_wishlist(request, profile):
         ids = [r.product_id for r in rows]
         if _flag(request, 'ids_only'):
             return JsonResponse({'ok': True, 'ids': ids, 'count': len(ids)})
-        hidden = ShopWishlist.objects.filter(customer=customer).count() - len(rows)
+        hidden = WishlistItem.objects.filter(customer=customer).count() - len(rows)
         return JsonResponse({
             'ok': True,
             'items': [_item_json(r, by_id[r.product_id]) for r in rows],
@@ -128,23 +128,23 @@ def api_wishlist(request, profile):
 
     with transaction.atomic():
         _lock_customer(profile)
-        existing = ShopWishlist.objects.filter(customer=customer, product_id=pid)
+        existing = WishlistItem.objects.filter(customer=customer, product_id=pid)
         has = existing.exists()
         target = (not has) if want is None else want
         if target and not has:
             product = _live_catalog().filter(pk=pid).first()
             if product is None:
                 return _err('Yeh product nahi mila.', 404, code='not_found')
-            if ShopWishlist.objects.filter(customer=customer).count() >= MAX_WISHLIST:
+            if WishlistItem.objects.filter(customer=customer).count() >= MAX_WISHLIST:
                 return _err(f'Pasandida mein {MAX_WISHLIST} se zyada products nahi ho sakte.', 409, code='limit')
             try:
                 with transaction.atomic():
-                    ShopWishlist.objects.create(customer=customer, product=product)
+                    WishlistItem.objects.create(customer=customer, product=product)
             except IntegrityError:
                 pass                                        # kisi aur ne abhi bana diya: wahi natija
         elif not target and has:
             existing.delete()
-        count = ShopWishlist.objects.filter(customer=customer).count()
+        count = WishlistItem.objects.filter(customer=customer).count()
     return JsonResponse({
         'ok': True,
         'product_id': pid,

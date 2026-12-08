@@ -9,7 +9,7 @@ from unittest import mock
 
 from django.urls import reverse
 
-from app.models import FavoriteStore, Inventory, Product, ShopWishlist, Warehouse
+from app.models import FavoriteStore, Inventory, Product, WishlistItem, Warehouse
 from app.tests_suite.tests_customer_home import HomeBase, make_store
 
 WISH = 'customer_api_wishlist'
@@ -63,20 +63,20 @@ class WishlistTests(FavBase):
         d = r.json()
         self.assertTrue(d['saved'])
         self.assertEqual(d['count'], 1)
-        self.assertTrue(ShopWishlist.objects.filter(customer=self.a.customer, product=self.p).exists())
+        self.assertTrue(WishlistItem.objects.filter(customer=self.a.customer, product=self.p).exists())
 
         r = self.heart(self.p.pk, self.t)
         self.assertFalse(r.json()['saved'])
         self.assertEqual(r.json()['count'], 0)
-        self.assertFalse(ShopWishlist.objects.exists())
+        self.assertFalse(WishlistItem.objects.exists())
 
     def test_explicit_saved_is_idempotent(self):
         for _ in range(3):
             self.assertTrue(self.heart(self.p.pk, self.t, saved=True).json()['saved'])
-        self.assertEqual(ShopWishlist.objects.count(), 1)
+        self.assertEqual(WishlistItem.objects.count(), 1)
         for _ in range(2):
             self.assertFalse(self.heart(self.p.pk, self.t, saved=False).json()['saved'])
-        self.assertEqual(ShopWishlist.objects.count(), 0)
+        self.assertEqual(WishlistItem.objects.count(), 0)
 
     def test_list_shape_and_ids(self):
         self.heart(self.p.pk, self.t)
@@ -113,7 +113,7 @@ class WishlistTests(FavBase):
             r = self.heart(pid, self.t)
             self.assertEqual(r.status_code, 404, pid)
             self.assertEqual(r.json()['code'], 'not_found')
-        self.assertFalse(ShopWishlist.objects.exists())
+        self.assertFalse(WishlistItem.objects.exists())
 
     def test_cannot_add_product_of_unapproved_store(self):
         _vp, p = make_store('Hidden', approved=False)
@@ -135,7 +135,7 @@ class WishlistTests(FavBase):
         # dil khali karna hamesha chalta hai
         r = self.heart(self.p.pk, self.t, saved=False)
         self.assertEqual(r.status_code, 200)
-        self.assertFalse(ShopWishlist.objects.exists())
+        self.assertFalse(WishlistItem.objects.exists())
 
     def test_comes_back_when_live_again(self):
         self.heart(self.p.pk, self.t)
@@ -168,10 +168,10 @@ class WishlistTests(FavBase):
         self.assertEqual((d['items'], d['ids'], d['count']), ([], [], 0))
         # B ka dil khali karna A ka record nahi hilata
         self.assertFalse(self.heart(self.p.pk, tb, saved=False).json()['saved'])
-        self.assertEqual(ShopWishlist.objects.filter(customer=self.a.customer).count(), 1)
+        self.assertEqual(WishlistItem.objects.filter(customer=self.a.customer).count(), 1)
         # dono ke alag record
         self.heart(self.p.pk, tb)
-        self.assertEqual(ShopWishlist.objects.count(), 2)
+        self.assertEqual(WishlistItem.objects.count(), 2)
 
     def test_limit(self):
         with mock.patch('app.customer.views_customer_favorites.MAX_WISHLIST', 1):
@@ -185,8 +185,8 @@ class WishlistTests(FavBase):
             self.assertFalse(self.heart(self.p.pk, self.t).json()['saved'])
 
     def test_synced_with_web_table(self):
-        """Web ka ShopWishlist wahi table hai: web se bana dil app mein dikhe."""
-        ShopWishlist.objects.create(customer=self.a.customer, product=self.p)
+        """Web ka WishlistItem wahi table hai: web se bana dil app mein dikhe."""
+        WishlistItem.objects.create(customer=self.a.customer, product=self.p)
         self.assertEqual(self.get(WISH, token=self.t).json()['ids'], [self.p.pk])
 
 

@@ -756,15 +756,3 @@ class ProductScheduleAdmin(admin.ModelAdmin):
     search_fields = ('product__name',)
     autocomplete_fields = ()
     raw_id_fields = ('product',)
-
-
-@admin.register(ShopWishlist, site=admin.site)
-class ShopWishlistAdmin(admin.ModelAdmin):
-    """Customers ke Favorites (sirf dekhne ke liye): kaun sa product kitne logon ne save kiya."""
-    list_display = ('product', 'customer', 'created_at')
-    search_fields = ('product__name', 'customer__name')
-    date_hierarchy = 'created_at'
-    readonly_fields = ('customer', 'product', 'created_at')
-
-    def has_add_permission(self, request):
-        return False

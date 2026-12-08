@@ -78,7 +78,6 @@ _MODULES = [
     "trade.customer_order_key",
     "trade.vendor_stock",
     "trade.vendor_offer",
-    "trade.shop_wishlist",
     "trade.shop_traffic",
 ]
 

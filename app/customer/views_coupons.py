@@ -58,3 +58,26 @@ def remove_coupon(request):
         return JsonResponse({'success': True})
     messages.info(request, 'Coupon removed.')
     return _back(request)
+
+
+# ---------------------------------------------------------------------------
+# Merge (Prfinal B -> A): API checkout ke liye rate limit.
+# B ke asal `_throttled` ka source is zip mein nahi tha; yeh test (tests_customer_checkout.test_throttle:
+# 10 galat koshishon ke baad 11vin par 429) ke mutabiq likha gaya hai. Coupon faisle ke waqt B se milayein.
+# ---------------------------------------------------------------------------
+COUPON_TRY_LIMIT = 10          # itni koshishon tak ijazat
+COUPON_TRY_WINDOW = 10 * 60    # seconds
+
+
+def _throttled(user_id):
+    """True agar is user ne pichhle 10 minute mein coupon lagane ki 10 se zyada koshishein kar li hon."""
+    from django.core.cache import cache
+    key = f'coupon_try:{user_id}'
+    if cache.add(key, 1, COUPON_TRY_WINDOW):
+        return False
+    try:
+        n = cache.incr(key)
+    except ValueError:             # key abhi expire ho gayi
+        cache.set(key, 1, COUPON_TRY_WINDOW)
+        return False
+    return n > COUPON_TRY_LIMIT

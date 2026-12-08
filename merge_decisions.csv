@@ -1,0 +1,238 @@
+file,decision,reason
+app/__init__.py,A rakhi,Code same (sirf comment/format/line-ending ka farq)
+app/admin/budgeting.py,A rakhi,A superset (A-only admin classes); B mein koi naya admin class nahi jo naye models ke liye zaroori ho
+app/admin/catalog.py,A rakhi,A superset (A-only admin classes); B mein koi naya admin class nahi jo naye models ke liye zaroori ho
+app/admin/helpers.py,A rakhi,A superset (A-only admin classes); B mein koi naya admin class nahi jo naye models ke liye zaroori ho
+app/admin/legacy.py,A rakhi,A superset (A-only admin classes); B mein koi naya admin class nahi jo naye models ke liye zaroori ho
+app/admin/registrations.py,mix,"A rakha; B se: MasterCategoryAdmin, CategoryAdmin (shop order, AI master, 3 actions)"
+app/admin/sales.py,A rakhi,A superset (A-only admin classes); B mein koi naya admin class nahi jo naye models ke liye zaroori ho
+app/admin/site.py,A rakhi,A superset (A-only admin classes); B mein koi naya admin class nahi jo naye models ke liye zaroori ho
+app/admin/vendor_portal.py,mix,"A rakha (186 A-only admin classes); B se: ShopWishlistAdmin, VendorProfileAdmin mein location_verified column/filter + ""remove_location_verification"" action. CouponAdmin/CouponRedemptionAdmin B ke coupon schema par hain - coupon faisle tak PENDING"
+app/ai/ai_board_room.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/ai/ai_cash_engine.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/ai/ai_cso_tech.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/ai/ai_engine.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/ai/ai_operations_engine.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/ai/ai_purchase_planner.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/ai/chatbot_engine.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/apps.py,mix,"Step 5: A ka ready() rakha; B ke 5 signal imports (order_status_emails, rider/vendor/customer push, category_signals) add"
+app/config/context_processors.py,A rakhi,"A newer (SHOP flags, SHOP_APK_URL, WhatsApp url, address). B ka module_roles.apply_roles A ke security/module_gate se alag nizam hai; module_roles.py copy nahi hui (Step 5 report)"
+app/customer/coupons.py,PENDING,"A aur B ke Coupon MODEL alag (A: trade/coupon.py, store FK, starts_on/ends_on, CouponRedemption.order; B: trade/coupons.py, vendor FK, valid_from/until, free_delivery, funded_by, sale_order). Dono ek hi naam ""Coupon"" -> ek hi rakha ja sakta hai. Aap ka faisla chahiye"
+app/customer/offers.py,A rakhi,"Different module: A = wallet/loyalty/referral, B = vendor product offers. B copy saved as app/customer/product_offers.py; B-ported files repointed"
+app/customer/store_orders.py,mix,"A kept; added B notify_admins, notify_vendor_user, vendor_email_for, email_new_order, admin helpers; vendor_push.notify_new_order hook in notify_vendor_new_order. 14 other changed functions: A kept"
+app/customer/views_coupons.py,PENDING,"Wahi coupon faisla; views_customer_checkout (_throttled) aur views_vendor_api (MAX_VENDOR_COUPONS, _clean_vendor_coupon) isi par ruke hain"
+app/customer/views_customer_auth.py,mix,A kept; added shop_traffic.log_order after vendor notify
+app/customer/views_customer_portal.py,mix,"A kept; added B helpers (_home_tiles, _alias_product_ids, _price_products, _in_wishlist, order_live_location...) and hooks: shop_traffic log (product view, cart add, buy now, order), vendor push on cancel. B offer-price overlay NOT wired into A cart/price code - open question"
+app/customer/views_delivery.py,A rakhi,A has platform-rider fee/time settings; B has none of its own additions
+app/customer/views_order_tracking.py,A rakhi,A superset (flag_required + live_token); B adds nothing
+app/customer/views_password_reset.py,A rakhi,"A newer (English, can_deliver check). URL names differ: A forgot_password/reset_password vs B customer_forgot_password/customer_reset_password (apps use API, so no impact)"
+app/customer/views_reviews.py,mix,A kept; added B notify_review() (vendor app push + inbox) and web rate_order now calls it
+app/customer/views_rider_password_reset.py,A rakhi,"A newer (flag_required, English)"
+app/customer/views_rider_portal.py,mix,"A kept; added TRACK_STATUSES, _fnum, save_rider_location, rider_update_location, cash-handover confirm/reject in rider_detail"
+app/customer/views_stores.py,A rakhi,"A superset (cuisines, mart, deals, favourites, delivery_pricing). B's 'nearest' sort via geo.py NOT ported - open question"
+app/customer/views_vendor_portal.py,mix,"A kept; added vendor_location_verify, _apply_product_edit, create_master_entry, vendor_rider_cash(+action), rider_cash_pending on dashboard. Step 7: _clean_product_form(post, files, require_image) aur _save_new_product(user, force_pending) ke B wale naye parameters add (vendor app API inhein bulati hai; web ka default behaviour wahi)"
+app/customer/views_vendor_tools.py,mix,A kept; added B analytics/quick-update functions (names do not clash). DONE_STATUSES differs: A's kept
+app/i18n/i18n_default.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/i18n/i18n_lang.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/i18n/i18n_service.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/ledger/posting.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/ledger/posting_core.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/ledger/signals_gl.py,A rakhi,Code same (sirf comment/format/line-ending ka farq)
+app/licensing/core.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/management/commands/lite_edition.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/management/commands/safemigrate.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/management/commands/shop_edition.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/management/commands/translate_missing.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/middleware/frame_embed.py,A rakhi,"A: FRAME_ANCESTORS settings se embed har path par. B: sirf EMBED_PREFIXES paths par (zyada sakht). Flutter apps WebView/iframe nahi, isliye zaroori nahi; chaho to B ka prefix filter baad mein"
+app/middleware/middleware.py,mix,A rakha (shareholder open_prefixes A ke zyada: PWA/push); B ki ShopTrafficMiddleware class add (Traffic Analytics). settings.MIDDLEWARE mein dalna aap ka kaam (settings.py yahan nahi)
+app/middleware/module_access.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/middleware/security_2fa.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/models/__init__.py,mix,Step 3: A rakha; B ke naye models register
+app/models/ai_bi/operations.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/finance/accounting.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/finance/budgeting.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/inventory/catalog.py,mix,Step 3: A rakha; B ke MasterCategory + Category.master/master_source/shop_sort add
+app/models/people/dividends.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/people/loans.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/people/shareholders.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/people/shares.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/system/audit_qa.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/system/core.py,A rakhi,"A superset: Notification mein priority/pin/archive/snooze/group, dedupe, push_kind. B ki 6 categories A ki 12 mein shamil. Ported code ke category/notification_type values A mein maujood"
+app/models/system/documents.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/system/translation.py,A rakhi,A ne arabic hata diya (migration 0069 remove_translation_arabic); B ka ar/ar_status wapas nahi
+app/models/trade/customer_portal.py,mix,Step 3: A rakha; B ke naye fields add
+app/models/trade/customers.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/trade/delivery.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/trade/monthly_plans.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/trade/sale_orders.py,mix,Step 3: A rakha; B ke naye fields add
+app/models/trade/sales.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/trade/services.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/trade/supply_chain.py,A rakhi,A superset (A-only fields/classes); B ka koi naya field nahi (Step 3 mein B ke naye fields pehle hi add)
+app/models/trade/vendor_portal.py,mix,Step 3: A rakha; B ke location-verify/push fields add (lat/lng Float vs Decimal sawal Step 4 par)
+app/module_config/module_catalog.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/module_config/settings_catalog.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/pwa_icons.py,A rakhi,A dynamic icons (logo se); B ka ICONS (base64) sirf B ki pwa_views.py use karti hai jo guide ke mutabiq copy nahi hui
+app/security/admin_reset.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/security/decorators.py,A rakhi,"A superset (vendor_login_required, customer suspend check)"
+app/security/permission_catalog.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/security/security_2fa.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/security/views_admin_reset.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/security/views_security.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/signals.py,A rakhi,"Line-endings (CRLF) ki wajah se har line alag dikhti hai; asal farq 3 functions: A newer (dedupe, normalize_link, _skip_notify, quoted SQL). B ka PRAGMA wala purana cleanup nahi"
+app/store/__init__.py,A rakhi,Code same (sirf comment/format/line-ending ka farq)
+app/store/store_access.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/store/store_accounting.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/store/store_issue_service.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/store/store_ops_service.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/store/store_receive.py,A rakhi,Code same (sirf comment/format/line-ending ka farq)
+app/store/store_transfer_service.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/templates/app/base.html,A rakhi,A newer
+app/urls.py,mix,"A ka urls.py base (A ke koi route nahi chhede, sirf import me include add). B se 24 web routes + 119 API routes (app/urls_api.py, include). Chhode: wishlist x2 (A=favourites), forgot/reset password x2, remove_from_cart(int), product_delete, 4 coupon web routes (coupon faisle tak), 6 same-path routes jahan A ka view rakha"
+app/utils/barcode_utils.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/utils/brevo_backend.py,A rakhi,"A ka alag, naya Brevo backend (_send, _addr alag); B ka build_payload use karne wala koi code/test nahi mila"
+app/utils/certificate_utils.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/utils/email_helper.py,mix,"A rakha; B se: _order_items_table, send_vendor_order_notification (vendor ko naye order ki mail) + send_admin_order_notification / send_order_status_update_email ke naye parameters (store_name, items, address, note). Inke baghair B ki store_orders / order_status_emails chupchap fail hoti (TypeError, try/except mein dab jata)"
+app/utils/password_policy.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/utils/password_reset.py,A rakhi,"A newer (English msgs, PER_PHONE_VERIFY, fp_ver_ip clear); B ka _plain_user sirf chhota helper; function signatures B-ported views ke saath match"
+app/utils/security.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/utils/whatsapp_otp.py,A rakhi,Code same (sirf comment/format/line-ending ka farq)
+app/utils/whatsapp_utils.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views.py,A rakhi,B mein pos_quick_add/pos_complete_sale/pos_hold_sale @csrf_exempt hain; A ne security ke liye jaan boojh kar hata diye (POS ab views_frontend/pos_sales/pos.py). Wapas nahi
+app/views_frontend/__init__.py,mix,"A ki list rakhi; B ka ""system.traffic_analytics"" module add"
+app/views_frontend/ai/ai_insights.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/ai/cash_ai.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/ai/operations.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/finance/accounting.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/finance/budgets.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/finance/expenses.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/finance/loans.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/finance/self_expenses.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/inventory/products.py,A rakhi,"B ka product_delete (history ho to Inactive) A mein nahi. Admin feature, apps ko zaroorat nahi; urls/templates mein products/list.html ka delete button bhi isi ka. Baad mein chaho to port ho sakta hai"
+app/views_frontend/people/users.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/pos_sales/pos.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/pos_sales/sales.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/pos_sales/shop_tools.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/purchase/monthly_plans.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/purchase/purchases.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/purchase/vendor_approvals.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/purchase/vendor_reports.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/purchase/vendors.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/shareholder/cash_balances.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/shareholder/cash_reports.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/shareholder/dividends.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/shareholder/registration_requests.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/shareholder/shareholder_portal.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/shareholder/shareholders.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/system/notifications.py,A rakhi,"A superset (priority, pin/archive/snooze, bulk). Bell API ke keys (notifications, unread_count, time_ago) wahi; B ka _shop_bell.html isi par chalta hai"
+app/views_frontend/system/reports.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/system/settings_center.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_frontend/system/translations.py,A rakhi,A newer; B mein A ke muqable koi naya function/class/field nahi. B-ported code ke imports aur function signatures A ke against check kiye (sab theek)
+app/views_modules/views_admin_otp.py,A rakhi,A ki file chhoti shim hai jo app/customer/ ki asal copy se import karti hai; B ki yahan puri purani monolith copy (duplicate). Asal B code app/customer/ mein Step 5/7 mein aa chuka
+app/views_modules/views_bi.py,A rakhi,A ki file chhoti shim hai jo app/customer/ ki asal copy se import karti hai; B ki yahan puri purani monolith copy (duplicate). Asal B code app/customer/ mein Step 5/7 mein aa chuka
+app/views_modules/views_customer_auth.py,A rakhi,A ki file chhoti shim hai jo app/customer/ ki asal copy se import karti hai; B ki yahan puri purani monolith copy (duplicate). Asal B code app/customer/ mein Step 5/7 mein aa chuka
+app/views_modules/views_customer_portal.py,A rakhi,A ki file chhoti shim hai jo app/customer/ ki asal copy se import karti hai; B ki yahan puri purani monolith copy (duplicate). Asal B code app/customer/ mein Step 5/7 mein aa chuka
+app/views_modules/views_delivery.py,A rakhi,A ki file chhoti shim hai jo app/customer/ ki asal copy se import karti hai; B ki yahan puri purani monolith copy (duplicate). Asal B code app/customer/ mein Step 5/7 mein aa chuka
+app/views_modules/views_document.py,A rakhi,A ki file chhoti shim hai jo app/customer/ ki asal copy se import karti hai; B ki yahan puri purani monolith copy (duplicate). Asal B code app/customer/ mein Step 5/7 mein aa chuka
+app/views_modules/views_loan.py,A rakhi,A ki file chhoti shim hai jo app/customer/ ki asal copy se import karti hai; B ki yahan puri purani monolith copy (duplicate). Asal B code app/customer/ mein Step 5/7 mein aa chuka
+app/views_modules/views_order_tracking.py,A rakhi,A ki file chhoti shim hai jo app/customer/ ki asal copy se import karti hai; B ki yahan puri purani monolith copy (duplicate). Asal B code app/customer/ mein Step 5/7 mein aa chuka
+app/views_modules/views_security.py,A rakhi,A ki file chhoti shim hai jo app/customer/ ki asal copy se import karti hai; B ki yahan puri purani monolith copy (duplicate). Asal B code app/customer/ mein Step 5/7 mein aa chuka
+app/views_modules/views_subscription.py,A rakhi,A ki file chhoti shim hai jo app/customer/ ki asal copy se import karti hai; B ki yahan puri purani monolith copy (duplicate). Asal B code app/customer/ mein Step 5/7 mein aa chuka
+app/views_modules/views_testing.py,A rakhi,A ki file chhoti shim hai jo app/customer/ ki asal copy se import karti hai; B ki yahan puri purani monolith copy (duplicate). Asal B code app/customer/ mein Step 5/7 mein aa chuka
+static/serviceworker.js,A rakhi,"A 27KB (push, badge, offline, tesseract). B 4KB mein koi aisi cheez nahi jo A mein na ho"
+templates/auth/forgot_password.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/auth/login.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/auth/reset_password.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/base.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/base_clean.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/components/i18n.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/components/navbar.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/components/sidebar.html,mix,A rakha; Traffic Analytics link add ({% url ... as %} guard ke saath: URL Step 6 se pehle bhi page nahi tootega)
+templates/components/sidebar_lite_menu.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/customer_portal/_delete_account_box.html,B li (naya),"B se, magar ""What gets deleted?"" link {% url ... as %} guard ke saath"
+templates/customer_portal/_shop_bell.html,B li (naya),Step 8 ka hissa pehle laya gaya (base_shop ka bell isi par): /api/notifications/ use karta hai
+templates/customer_portal/_store_tile.html,mix,A ki apni file (B mein nahi); store naam ke baad verified tick add (B ka location verify)
+templates/customer_portal/_verified_tick.html,B li (naya),"Blue tick partial (vendor dashboard, store card, store detail)"
+templates/customer_portal/_wa_support.html,B li (naya),WhatsApp support button; templatetags/whatsapp_tags.py pehle se ported
+templates/customer_portal/account/dashboard.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/auth/forgot_password.html,A rakhi,"A ke naye auth pages (OTP, English, shop_login.css). B ka _password_toggle/_auth_style cosmetic; B ka privacy link: A mein shop_privacy already hai"
+templates/customer_portal/auth/login.html,A rakhi,"A ke naye auth pages (OTP, English, shop_login.css). B ka _password_toggle/_auth_style cosmetic; B ka privacy link: A mein shop_privacy already hai"
+templates/customer_portal/auth/pending_otps.html,A rakhi,"A ke naye auth pages (OTP, English, shop_login.css). B ka _password_toggle/_auth_style cosmetic; B ka privacy link: A mein shop_privacy already hai"
+templates/customer_portal/auth/register.html,A rakhi,"A ke naye auth pages (OTP, English, shop_login.css). B ka _password_toggle/_auth_style cosmetic; B ka privacy link: A mein shop_privacy already hai"
+templates/customer_portal/auth/reset_password.html,A rakhi,"A ke naye auth pages (OTP, English, shop_login.css). B ka _password_toggle/_auth_style cosmetic; B ka privacy link: A mein shop_privacy already hai"
+templates/customer_portal/auth/verify_login_otp.html,A rakhi,"A ke naye auth pages (OTP, English, shop_login.css). B ka _password_toggle/_auth_style cosmetic; B ka privacy link: A mein shop_privacy already hai"
+templates/customer_portal/auth/verify_otp_later.html,A rakhi,"A ke naye auth pages (OTP, English, shop_login.css). B ka _password_toggle/_auth_style cosmetic; B ka privacy link: A mein shop_privacy already hai"
+templates/customer_portal/base_shop.html,mix,A ka naya theme rakha (B ka purana inline-CSS 4462 line). B se: notification bell include (/api/notifications/ A mein pehle se hai). B ke CDN/manifest/icon lines nahi liye (A ke apne hain)
+templates/customer_portal/cart.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/chat_widget.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/checkout.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/my_orders.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/order_detail.html,mix,A rakha; WhatsApp support button (_wa_support) add. order_live_location/reorder A ke apne hain
+templates/customer_portal/order_success.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/order_success_auto.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/order_tracking.html,mix,A rakha; WhatsApp support button add
+templates/customer_portal/place_order.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/product_detail.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/rider/base.html,A rakhi,"A ka naya rider UI (rider/base.html + portal); B ka purana. B ki rider app JSON API use karti hai, is page ko nahi"
+templates/customer_portal/rider/detail.html,A rakhi,"A ka naya rider UI (rider/base.html + portal); B ka purana. B ki rider app JSON API use karti hai, is page ko nahi"
+templates/customer_portal/rider/earnings.html,mix,A rakha; B ka delete-account box add (Play Store zaroorat; guarded)
+templates/customer_portal/rider/forgot_password.html,A rakhi,"A ka naya rider UI (rider/base.html + portal); B ka purana. B ki rider app JSON API use karti hai, is page ko nahi"
+templates/customer_portal/rider/history.html,A rakhi,"A ka naya rider UI (rider/base.html + portal); B ka purana. B ki rider app JSON API use karti hai, is page ko nahi"
+templates/customer_portal/rider/home.html,A rakhi,"A ka naya rider UI (rider/base.html + portal); B ka purana. B ki rider app JSON API use karti hai, is page ko nahi"
+templates/customer_portal/rider/login.html,A rakhi,"A ka naya rider UI (rider/base.html + portal); B ka purana. B ki rider app JSON API use karti hai, is page ko nahi"
+templates/customer_portal/rider/manage.html,A rakhi,"A ka naya rider UI (rider/base.html + portal); B ka purana. B ki rider app JSON API use karti hai, is page ko nahi"
+templates/customer_portal/rider/reset_password.html,A rakhi,"A ka naya rider UI (rider/base.html + portal); B ka purana. B ki rider app JSON API use karti hai, is page ko nahi"
+templates/customer_portal/shop.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/store_detail.html,mix,A rakha; store naam ke baad verified tick (location_verified). B ka _location_prompt/coupon/wishlist hooks nahi liye (neeche wajah)
+templates/customer_portal/stores.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/track_order.html,A rakhi,"A ka naya theme; B ka purana inline-CSS version. B ke hooks jo zaroori the (bell, tick, WhatsApp, delete) alag files mein add; wishlist = A ka favorites_page; coupon/nearest/location-prompt A ke views mein nahi (Open Q)"
+templates/customer_portal/track_order_public.html,mix,A rakha; WhatsApp support button add
+templates/customer_portal/vendor/_product_row.html,A rakhi,"A ka naya vendor UI (A ke zyada features: branches, staff, options, deals); B ke naye features (analytics, quick-update, rider-cash, coupons) dashboard ke links se jude (upar)"
+templates/customer_portal/vendor/dashboard.html,mix,"A rakha; B se: blue tick, Verify-location banner, Rider-cash / Analytics / Quick Update / Verify Location links, delete-account box (sab {% url ... as %} guard ke saath)"
+templates/customer_portal/vendor/login.html,A rakhi,"A ka naya vendor UI (A ke zyada features: branches, staff, options, deals); B ke naye features (analytics, quick-update, rider-cash, coupons) dashboard ke links se jude (upar)"
+templates/customer_portal/vendor/orders.html,A rakhi,"A ka naya vendor UI (A ke zyada features: branches, staff, options, deals); B ke naye features (analytics, quick-update, rider-cash, coupons) dashboard ke links se jude (upar)"
+templates/customer_portal/vendor/product_bulk_form.html,A rakhi,"A ka naya vendor UI (A ke zyada features: branches, staff, options, deals); B ke naye features (analytics, quick-update, rider-cash, coupons) dashboard ke links se jude (upar)"
+templates/customer_portal/vendor/product_form.html,A rakhi,"A ka naya vendor UI (A ke zyada features: branches, staff, options, deals); B ke naye features (analytics, quick-update, rider-cash, coupons) dashboard ke links se jude (upar)"
+templates/customer_portal/vendor/register.html,A rakhi,"A ka naya vendor UI (A ke zyada features: branches, staff, options, deals); B ke naye features (analytics, quick-update, rider-cash, coupons) dashboard ke links se jude (upar)"
+templates/customer_portal/vendor/reviews.html,A rakhi,"A ka naya vendor UI (A ke zyada features: branches, staff, options, deals); B ke naye features (analytics, quick-update, rider-cash, coupons) dashboard ke links se jude (upar)"
+templates/customer_portal/vendor/store_settings.html,A rakhi,"A ka naya vendor UI (A ke zyada features: branches, staff, options, deals); B ke naye features (analytics, quick-update, rider-cash, coupons) dashboard ke links se jude (upar)"
+templates/customers/create.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/customers/list.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/customers/update.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/index.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/notifications/list.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/orders/challan_detail.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/orders/challan_list.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/orders/sale_order_create.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/orders/sale_order_detail.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/orders/sale_order_list.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/orders/sale_order_update.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/products/create.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/products/list.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/purchases/create.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/sales/pos.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/security/change_password.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/security/login_otp.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/settings/_edition.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/settings/_modules_matrix.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/settings/_shareholders_panel.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/settings/delivery_settings.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/settings/translations.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/shareholders/portal/base.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/shareholders/portal/profile.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+templates/vendors/approvals.html,A rakhi,A newer (zyada features / same content); B mein koi naya URL name ya include nahi jo apps/API ko chahiye
+tests/test_batch_sale_report_pure.py,A rakhi,A ke tests newer (A ke apne code ko test karte hain); B wale tests Step 10 mein
+tests/test_fifo.py,A rakhi,A ke tests newer (A ke apne code ko test karte hain); B wale tests Step 10 mein
+tests/test_lite_edition_pure.py,A rakhi,A ke tests newer (A ke apne code ko test karte hain); B wale tests Step 10 mein
+tests/test_margin_policy_pure.py,A rakhi,A ke tests newer (A ke apne code ko test karte hain); B wale tests Step 10 mein
+tests/test_module_gate_pure.py,A rakhi,A ke tests newer (A ke apne code ko test karte hain); B wale tests Step 10 mein
+templates/store_issue/* (26 files),B li,"A ke views_frontend/inventory/store_issue|store_ops|store_transfer.py B ke bilkul same hain aur render() inhi templates ko bulate hain, magar A ki zip mein templates the hi nahi. NOTE: in views ke URL routes dono projects mein nahi (neeche report dekho)"
+templates/legal/* (3),B li,"views_account_deletion (privacy_policy, delete_account_info) in ko render karta hai; Play Store ke liye zaroori"
+templates/system/traffic_analytics.html,B li,views_frontend/system/traffic_analytics.py is ko render karta hai
+"templates/customer_portal/{favorite_stores,vendor/analytics,vendor/quick_update,vendor/rider_cash,vendor/location_verify}.html",B li,Step 6 ke routes in ko render karte hain
+"templates/customer_portal/{wishlist,coupons,vendor/coupons,_location_prompt}.html",chhoda,wishlist = A ka favourites; coupons = coupon faisla baqi; _location_prompt = nearest-store sawal baqi
+"templates/customer_portal/auth/{forgot_verify,_auth_style,_auth_messages}.html + _password_toggle.html",chhoda,"A ke auth templates inhein include nahi karte, route A mein forgot_password/reset_password"
+templates/components (1)/*,chhoda,"B ka duplicate folder (copy ka naam), A ke components/ maujood"
+static/icons/*.png (11),B li,A ka app/templates/app/manifest.json /static/icons/icon-*.png maangta hai jo A ki zip mein nahi thin
+"scripts/ci/{db_restore,db_snapshot,serve_until}.sh",B li,CI helper scripts
+scripts/utilities/apply_raw_storage.py,chhoda,Ye script models.FileField badalti hai (A ke models). Step 4 ke saath aap ka faisla
+static/serviceworker.js,A rakhi,"A (27 KB) superset hai; B ka sirf navigation-retry (3 baar) A mein nahi, zaroori nahi"
