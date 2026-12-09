@@ -76,6 +76,9 @@ jobs:
       RCLONE_CONFIG_DATA: ${{ secrets.RCLONE_CONFIG_DATA }}
       # Set repo Variable to true ONLY when you really want a migration that drops tables/columns to run
       ALLOW_DESTRUCTIVE_MIGRATIONS: ${{ vars.ALLOW_DESTRUCTIVE_MIGRATIONS }}
+      # Khali DB se shuru hone ki ijazat: sirf PEHLI BAAR (jab koi snapshot hai hi nahi) repo Variable ALLOW_FRESH_DB=true lagao,
+      # ek run karo, phir Variable DELETE kar do. Warna snapshot na mile to workflow ruk jata hai (khali DB backups overwrite na kare).
+      ALLOW_FRESH_DB: ${{ vars.ALLOW_FRESH_DB }}
       DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
       DJANGO_SALT_KEY: ${{ secrets.DJANGO_SALT_KEY }}
       SUPERUSER_NAME: ${{ secrets.SUPERUSER_NAME }}
@@ -486,7 +489,10 @@ jobs:
           $MYSQL -e "CREATE DATABASE IF NOT EXISTS local_django_db CHARACTER SET utf8mb4;"
 
           if [ -z "$FILE" ]; then
-            echo "No snapshot found -> FIRST RUN, starting with a fresh empty database."
+            if [ "${ALLOW_FRESH_DB:-}" != "true" ]; then
+              restore_fail "no snapshot" "Cache/Drive mein koi snapshot nahi mila. Khali DB se shuru NAHI kiya (woh backups overwrite kar deta). Pehli baar ho to repo Variable ALLOW_FRESH_DB=true lagao, ek run karo, phir Variable delete karo. Warna purana db-export file wapas load karo."
+            fi
+            echo "No snapshot found -> FIRST RUN (ALLOW_FRESH_DB=true), starting with a fresh empty database."
             echo "0" > "$HELPER_DIR/restored_size"
             echo "none (first run)" > "$HELPER_DIR/restored_name"
             : > "$HELPER_DIR/rows_restored.tsv"
@@ -610,6 +616,7 @@ jobs:
             echo "MIGRATE FAILED - server NOT started, nothing was faked."
             bash "$HELPER_DIR/notify.sh" "migrate FAILED - nothing was faked or dropped" "no_entry,database" "urgent" \
               "Fix the migration, push again. Older snapshots are still in the cache (latest 3 kept)."
+            echo "MIGRATE_FAILED=true" >> "$GITHUB_ENV"
             exit 1
           fi
 
@@ -858,7 +865,7 @@ jobs:
           done || true
 
       - name: Final Snapshot (stop server first)
-        if: ${{ always() && env.DB_READY == 'true' && env.STOP_AFTER_MIGRATE != 'true' }}
+        if: ${{ always() && env.DB_READY == 'true' && env.STOP_AFTER_MIGRATE != 'true' && env.MIGRATE_FAILED != 'true' }}
         run: |
           # Stop writers first so nothing is written after the snapshot
           pkill -f "server_watchdog.sh" || true               # must stop first, else it would restart the server
