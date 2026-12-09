@@ -11,3 +11,4 @@ __pycache__/
 django_cache/
 logs/
 license.key
+*.sqlite3
