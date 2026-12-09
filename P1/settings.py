@@ -36,7 +36,6 @@ else:
     SALT_KEY = SALT_KEY or 'dev-only-salt-key'
 
 # Software license (see app/licensing). The PUBLIC key is not a secret, but keep it here in the code,
-# not in .env, so that deleting a .env line cannot switch licensing off. Empty = licensing off (development).
 # Paste the key printed by:  python make_license.py keygen
 LICENSE_PUBLIC_KEY = '642aed2cdc7df044a4658c69d67c2c09067f60d82c0a65dfdd852bded199fed5'
 
