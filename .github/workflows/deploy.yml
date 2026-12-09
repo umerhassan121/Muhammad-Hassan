@@ -522,7 +522,14 @@ jobs:
 
       - name: Apply Migrations & Ensure Superuser
         run: |
-          python manage.py makemigrations --noinput || true
+          # NOTE: makemigrations ab deploy par NAHI chalta (yeh runner par naye migration files bana kar DB ko
+          # badal deta tha). Migrations apne PC par banao aur commit karo. Yahan sirf check hota hai (kuch likhta nahi).
+          if ! python manage.py makemigrations --check --dry-run > "$HELPER_DIR/mm_check.txt" 2>&1; then
+            echo "WARNING: models aur migration files match nahi karte (commit karne wali migration missing ho sakti hai):"
+            head -n 40 "$HELPER_DIR/mm_check.txt" || true
+            bash "$HELPER_DIR/notify.sh" "Models/migrations mismatch (nothing changed)" "warning,database" "high" \
+              "$(head -n 15 "$HELPER_DIR/mm_check.txt")" || true
+          fi
 
           # ---- MIGRATION GUARD: block pending migrations that would drop tables/columns (checked BEFORE migrate) ----
           cat > "$HELPER_DIR/migration_guard.py" <<'PYEOF'
@@ -595,11 +602,15 @@ jobs:
               "Could not check pending migrations. Continuing with migrate WITHOUT the drop-check. Check the run log."
           fi
 
+          # --fake fallback HATA diya: woh migration chalaye bina unhein "applied" mark kar deta tha, jis se tables/columns
+          # missing reh jate the aur galat state snapshot mein save ho kar har restart par error dohrata tha.
           if python manage.py migrate --noinput; then
             echo "Migrations applied."
           else
-            echo "Migration conflict. Forcing state sync with --fake..."
-            python manage.py migrate --fake --noinput
+            echo "MIGRATE FAILED - server NOT started, nothing was faked."
+            bash "$HELPER_DIR/notify.sh" "migrate FAILED - nothing was faked or dropped" "no_entry,database" "urgent" \
+              "Fix the migration, push again. Older snapshots are still in the cache (latest 3 kept)."
+            exit 1
           fi
 
           python manage.py shell -c "
