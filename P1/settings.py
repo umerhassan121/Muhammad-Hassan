@@ -6,7 +6,6 @@ import sys
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # ✅ .env FILE LOAD
-# ============================================
 from dotenv import load_dotenv
 load_dotenv(BASE_DIR / '.env')
 
