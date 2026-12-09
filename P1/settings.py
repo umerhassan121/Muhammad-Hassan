@@ -15,8 +15,6 @@ from django.core.exceptions import ImproperlyConfigured
 def _env_bool(name, default=False):
     return os.environ.get(name, str(default)).strip().lower() in ('true', '1', 'yes', 't')
 
-
-# Production-safe defaults: with no .env a fresh install is DEBUG=False and refuses to start without
 # real secrets. For development put DEBUG=True (and RUNNING_IN_TERMUX=true on Termux) in your .env.
 DEBUG = _env_bool('DEBUG', False)
 IS_TERMUX = _env_bool('RUNNING_IN_TERMUX', False)
