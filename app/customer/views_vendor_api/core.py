@@ -1,0 +1,160 @@
+"""core - part of views_vendor_api (split from the old single file; logic unchanged)."""
+
+import json
+import logging
+
+from functools import wraps
+from django.core import signing
+from django.conf import settings
+from django.core.cache import cache
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.gzip import gzip_page
+from django.views.decorators.http import require_http_methods
+from ...models import SaleOrder, VendorProfile
+from ...vendor_commission import commission_percent
+from ..views_reviews import vendor_rating
+
+logger = logging.getLogger('app.customer.views_vendor_api')
+
+
+TOKEN_SALT = 'vendor-api-v1'
+
+TOKEN_MAX_AGE = 30 * 24 * 3600
+
+PENDING_MSG = 'Aap ke account ki approval baqi hai. Admin approve kar de to dobara try karein.'
+
+
+
+
+def _data(request):
+    """JSON body ya form dono chalte hain."""
+    ctype = request.META.get('CONTENT_TYPE', '')
+    if 'application/json' in ctype:
+        try:
+            d = json.loads(request.body.decode('utf-8') or '{}')
+            return d if isinstance(d, dict) else {}
+        except (ValueError, UnicodeDecodeError):
+            return {}
+    return request.POST
+
+
+def _err(msg, status=400, code='error'):
+    return JsonResponse({'ok': False, 'error': msg, 'message': msg, 'code': code}, status=status)
+
+
+def _make_token(profile):
+    return signing.dumps({'vid': profile.pk, 'pv': (profile.user.password or '')[-12:]}, salt=TOKEN_SALT)
+
+
+def _profile_from_request(request):
+    """Bearer token se VendorProfile; ghalat/expire/purana token ya staff user ho to None."""
+    auth = request.META.get('HTTP_AUTHORIZATION', '')
+    if not auth.lower().startswith('bearer '):
+        return None
+    try:
+        payload = signing.loads(auth[7:].strip(), salt=TOKEN_SALT, max_age=TOKEN_MAX_AGE)
+    except signing.BadSignature:
+        return None
+    profile = (VendorProfile.objects.select_related('user', 'vendor')
+               .filter(pk=payload.get('vid')).first())
+    if not profile or not profile.user or not profile.user.is_active:
+        return None
+    if profile.user.is_staff or profile.user.is_superuser:
+        return None
+    if (profile.user.password or '')[-12:] != payload.get('pv'):
+        return None          # password badal gaya -> purane token band
+    return profile
+
+
+def _rate_hit(key, limit, window):
+    """Fixed-window counter (cache). True = hadd paar ho gayi. limit 0/None = band. Cache kharab ho to rokte nahi (API chalti rahe)."""
+    if not limit:
+        return False
+    try:
+        cache.add(key, 0, window)
+        try:
+            n = cache.incr(key)
+        except ValueError:
+            cache.set(key, 1, window)
+            n = 1
+        return n > limit
+    except Exception:
+        logger.warning('vendor api rate limit cache error', exc_info=True)
+        return False
+
+
+def _secure(resp):
+    """Har API jawab: cache na ho (token wala data), browser type guess na kare."""
+    resp['Cache-Control'] = 'no-store'
+    resp['X-Content-Type-Options'] = 'nosniff'
+    return resp
+
+
+def vendor_api(methods, approval_required=True):
+    """csrf_exempt + method check + token check (+ approval check) + rate limit + gzip (Phase V17).
+
+    View ko (request, profile, ...) milta hai; vendor = profile.vendor.
+    approval_required=False sirf login ke baad 'status dekhne' wali API (me, logout) ke liye.
+    Rate limit: ek vendor ke liye `VENDOR_API_RATE_LIMIT` requests / `VENDOR_API_RATE_WINDOW` second (429 + `Retry-After`).
+    """
+    def deco(view):
+        @csrf_exempt
+        @require_http_methods(methods)
+        @gzip_page
+        @wraps(view)
+        def wrapper(request, *args, **kwargs):
+            profile = _profile_from_request(request)
+            if profile is None:
+                return _secure(_err('Dobara login karein', 401, code='auth'))
+            window = int(getattr(settings, 'VENDOR_API_RATE_WINDOW', 60) or 60)
+            if _rate_hit(f'vendor_api_rl:{profile.pk}', getattr(settings, 'VENDOR_API_RATE_LIMIT', 0), window):
+                resp = _err('Bohat zyada requests. Thori der ruk kar dobara try karein.', 429, code='rate_limited')
+                resp['Retry-After'] = str(window)
+                return _secure(resp)
+            if approval_required and not profile.is_approved:
+                return _secure(_err(PENDING_MSG, 403, code='pending'))
+            return _secure(view(request, profile, *args, **kwargs))
+        return wrapper
+    return deco
+
+
+def owned_order_or_404(profile, pk):
+    """Sirf is vendor ka order; doosre vendor ka order -> Http404 (aglay phases yehi use karein)."""
+    return get_object_or_404(SaleOrder, pk=pk, vendor=profile.vendor)
+
+
+def _media_url(f):
+    try:
+        return f.url if f else None
+    except ValueError:
+        return None
+
+
+def _vendor_json(profile):
+    v = profile.vendor
+    rating = vendor_rating(v)
+    return {
+        'id': v.pk,
+        'name': profile.business_name,
+        'phone': v.contact_number or '',
+        'city': profile.city or '',
+        'approved': bool(profile.is_approved),
+        'commission_percent': float(commission_percent(profile)),
+        'rating': rating['avg'],
+        'rating_count': rating['count'],
+        'store_status': profile.store_status,
+        'is_open': bool(profile.is_open_now),
+        'location_verified': bool(profile.location_verified),
+        'logo': _media_url(profile.logo),
+    }
+
+
+
+
+def _no_store(view):
+    @wraps(view)
+    def wrapper(*a, **kw):
+        return _secure(view(*a, **kw))
+    return wrapper

@@ -41,10 +41,13 @@ class OrderAddressModelTests(SimpleTestCase):
 
 class OrderAddressWiringTests(SimpleTestCase):
     def _read(self, rel):
-        return (ROOT / rel).read_text(encoding='utf-8')
+        p = ROOT / rel
+        if p.is_dir():   # split package: all its files as one text
+            return '\n'.join(f.read_text(encoding='utf-8') for f in sorted(p.glob('*.py')))
+        return p.read_text(encoding='utf-8')
 
     def test_place_order_saves_address_on_order(self):
-        self.assertIn('delivery_address=', self._read('app/customer/views_customer_portal.py'))
+        self.assertIn('delivery_address=', self._read('app/customer/views_customer_portal'))
 
     def test_change_view_url_exists(self):
         self.assertIn('change_order_address', _urls_text())
@@ -95,7 +98,7 @@ class AddressChangeFeeTests(SimpleTestCase):
 
     def test_view_and_vendor_page_wired(self):
         root = Path(__file__).resolve().parents[2]
-        self.assertIn('address_change.fee_for_change', (root / 'app/customer/views_customer_portal.py').read_text(encoding='utf-8'))
+        self.assertIn('address_change.fee_for_change', self._read('app/customer/views_customer_portal'))
         self.assertIn('ADDRESS CHANGED', (root / 'templates/customer_portal/vendor/orders.html').read_text(encoding='utf-8'))
 
 
@@ -104,7 +107,7 @@ class AddressChangePinTests(SimpleTestCase):
         return (Path(__file__).resolve().parents[2] / rel).read_text(encoding='utf-8')
 
     def test_view_reads_pin_and_uses_distance_plan(self):
-        t = self._read('app/customer/views_customer_portal.py')
+        t = self._read('app/customer/views_customer_portal')
         self.assertIn('address_change.distance_plan', t)
         self.assertIn("parse_coords(request.POST.get('lat')", t)
 

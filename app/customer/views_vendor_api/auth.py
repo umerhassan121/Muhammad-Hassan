@@ -1,0 +1,98 @@
+"""auth - part of views_vendor_api (split from the old single file; logic unchanged)."""
+
+from django.contrib.auth import authenticate
+from django.conf import settings
+from django.core.cache import cache
+from django.db import transaction
+from django.http import JsonResponse
+from django.utils.timezone import now
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
+from ...models import VendorProfile, VendorPushToken
+from ..views_customer_auth import get_client_ip, normalize_phone
+from ..views_vendor_portal import LOGIN_LOCK_SECONDS, LOGIN_MAX_ATTEMPTS, _login_key
+
+from .core import PENDING_MSG, _data, _err, _make_token, _no_store, _rate_hit, _vendor_json, vendor_api
+
+
+@csrf_exempt
+@require_http_methods(['POST'])
+@_no_store
+def api_login(request):
+    d = _data(request)
+    phone_raw = str(d.get('phone') or '').strip()[:20]
+    password = d.get('password') or ''
+    if not phone_raw or not password or not isinstance(password, str):
+        return _err('Phone aur password dono likhein')
+
+    ip = get_client_ip(request) or ''
+    if _rate_hit(f'vendor_login_ip:{ip}', getattr(settings, 'VENDOR_LOGIN_IP_LIMIT', 0),
+                 int(getattr(settings, 'VENDOR_LOGIN_IP_WINDOW', 300) or 300)):
+        return _err('Bohat zyada koshishen. Thori der baad dobara try karein.', 429, code='locked')
+    phone = normalize_phone(phone_raw)
+    key = _login_key(phone, ip)      # web login wala hi lockout
+    if cache.get(key, 0) >= LOGIN_MAX_ATTEMPTS:
+        return _err('Bohat zyada koshishen. 10 minute baad dobara try karein.', 429, code='locked')
+
+    profile = (VendorProfile.objects.select_related('user', 'vendor')
+               .filter(vendor__contact_number=phone).first())
+    user = None
+    if profile and profile.user and not (profile.user.is_staff or profile.user.is_superuser):
+        user = authenticate(request, username=profile.user.username, password=password)
+    if not user:
+        cache.set(key, cache.get(key, 0) + 1, LOGIN_LOCK_SECONDS)
+        return _err('Phone ya password ghalat hai', 401, code='bad_login')
+
+    cache.delete(key)
+    profile.last_login_at = now()
+    profile.save(update_fields=['last_login_at'])
+    out = {'ok': True, 'token': _make_token(profile), 'vendor': _vendor_json(profile)}
+    if not profile.is_approved:
+        out['message'] = PENDING_MSG          # token milta hai taake app 'approval baqi' screen dikha sake
+    return JsonResponse(out)
+
+
+@vendor_api(['POST'], approval_required=False)
+def api_logout(request, profile):
+    """Token stateless hai (app apna token mita deti hai). Is phone ka push token server se bhi hat jata hai,
+    taake logout ke baad is phone par vendor ke alert na aayein."""
+    d = _data(request)
+    tok = str(d.get('push_token') or d.get('token') or '').strip()
+    if tok:
+        VendorPushToken.objects.filter(profile=profile, token=tok).delete()
+    return JsonResponse({'ok': True})
+
+
+MAX_PUSH_TOKENS = 5     # ek vendor ke zyada se zyada itne phone
+
+
+@vendor_api(['POST'])
+def api_push_token(request, profile):
+    """App apna FCM token yahan register karti hai (login ke baad aur token badalne par).
+
+    Body: {token, platform?, device?}. Token ek hi vendor ka hota hai: kisi aur vendor ne isi phone par
+    login kiya to token naye vendor ka ho jata hai (purane vendor ko is phone par alert nahi jayega).
+    """
+    d = _data(request)
+    token = str(d.get('token') or '').strip()
+    if not (20 <= len(token) <= 255) or any(c.isspace() for c in token):
+        return _err('Push token ghalat hai.')
+    platform = (str(d.get('platform') or 'android').strip() or 'android')[:20]
+    defaults = {'profile': profile, 'platform': platform}
+    device = str(d.get('device') or '').strip()[:100]
+    if device:
+        defaults['device'] = device
+    with transaction.atomic():
+        VendorPushToken.objects.update_or_create(token=token, defaults=defaults)
+        keep = list(VendorPushToken.objects.filter(profile=profile).order_by('-updated_at', '-pk')
+                    .values_list('pk', flat=True)[:MAX_PUSH_TOKENS])
+        VendorPushToken.objects.filter(profile=profile).exclude(pk__in=keep).delete()
+    return JsonResponse({'ok': True})
+
+
+@vendor_api(['GET'], approval_required=False)
+def api_me(request, profile):
+    out = {'ok': True, 'vendor': _vendor_json(profile)}
+    if not profile.is_approved:
+        out['message'] = PENDING_MSG
+    return JsonResponse(out)

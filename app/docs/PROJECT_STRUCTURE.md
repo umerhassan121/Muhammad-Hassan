@@ -25,3 +25,15 @@ Kept at the root (Django needs them there): `apps.py, urls.py, views.py, forms.p
 - `app.security_2fa.TwoFactorMiddleware` -> `app.middleware.security_2fa.TwoFactorMiddleware`
 - `app.context_processors.X` -> `app.config.context_processors.X`
 - `app.custom_storage.X` -> `app.config.custom_storage.X`
+
+## Split big view files (packages)
+`views_vendor_api.py` (3,428 lines) and `views_customer_portal.py` (3,303 lines) are now packages with the same name,
+so `from app.customer import views_vendor_api` / `views_customer_portal` and every old name still work
+(`__init__.py` re-exports them). Logic is unchanged; only moved.
+
+- `app/customer/views_vendor_api/`: core (token/helpers/decorator), auth, dashboard, orders, order_detail, products,
+  stock, sales, rider_cash, coupons, offers, reviews, store, profile
+- `app/customer/views_customer_portal/`: delivery, search, helpers, home, product, cart, checkout, api, orders, chat, tracking
+
+New code: import from the sub-module (e.g. `from .views_vendor_api.stock import api_stock`). Lazy imports inside functions
+use one more dot than before (`from ..offers import x`).

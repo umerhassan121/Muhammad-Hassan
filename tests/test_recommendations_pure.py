@@ -7,7 +7,10 @@ _ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 def _read(*parts):
-    return pathlib.Path(_ROOT, *parts).read_text()
+    p = pathlib.Path(_ROOT, *parts)
+    if p.is_dir():   # split package (e.g. views_customer_portal/): all its files as one text
+        return '\n'.join(f.read_text() for f in sorted(p.glob('*.py')))
+    return p.read_text()
 
 
 def test_flag_and_settings():
@@ -40,9 +43,9 @@ def test_personal_rows_use_own_orders_only():
 
 
 def test_home_wiring_and_template():
-    view = _read('app', 'customer', 'views_customer_portal.py')
+    view = _read('app', 'customer', 'views_customer_portal')
     assert "'reco': _home_reco(request, search, category_id, brand_id)" in view
-    assert "from .recommendations import home_rows" in view
+    assert "from ..recommendations import home_rows" in view
     tpl = _read('templates', 'customer_portal', 'shop.html')
     assert "{% url 'reorder' o.order_id %}" in tpl
     assert 'reco.favourites' in tpl and 'reco.trending' in tpl and 'reorder_widget' in tpl
@@ -52,7 +55,7 @@ def test_home_wiring_and_template():
 def test_errors_never_break_home():
     src = _read('app', 'customer', 'recommendations.py')
     assert 'logger.exception' in src and 'return empty' in src
-    assert 'except Exception' in _read('app', 'customer', 'views_customer_portal.py')
+    assert 'except Exception' in _read('app', 'customer', 'views_customer_portal')
 
 
 def test_template_tags_balanced():
@@ -64,7 +67,7 @@ def test_template_tags_balanced():
 def test_home_reorder_widget_wiring():
     rec = _read('app', 'customer', 'recommendations.py')
     assert 'def home_reorder(request)' in rec and "'thumbs'" in rec and "'count'" in rec
-    view = _read('app', 'customer', 'views_customer_portal.py')
+    view = _read('app', 'customer', 'views_customer_portal')
     assert "'reorder_widget': _home_reorder(" in view
     tpl = _read('templates', 'customer_portal', 'shop.html')
     assert '{% if reorder_widget %}' in tpl and "{% url 'reorder' o.order_id %}" in tpl

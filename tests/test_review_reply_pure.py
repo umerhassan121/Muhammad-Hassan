@@ -19,7 +19,10 @@ _TPL = _ROOT / 'templates' / 'customer_portal'
 
 
 def _read(*parts):
-    return pathlib.Path(_ROOT, *parts).read_text()
+    p = pathlib.Path(_ROOT, *parts)
+    if p.is_dir():   # split package (e.g. views_customer_portal/): all its files as one text
+        return '\n'.join(f.read_text() for f in sorted(p.glob('*.py')))
+    return p.read_text()
 
 
 def test_flag_and_catalog():
@@ -60,7 +63,7 @@ def test_reply_shown_publicly():
 
 def test_public_score_on_home_cards():
     assert 'st.rating_avg' in _read('templates', 'customer_portal', 'shop.html')
-    assert 'store_rating_map' in _read('app', 'customer', 'views_customer_portal.py')
+    assert 'store_rating_map' in _read('app', 'customer', 'views_customer_portal')
 
 
 def test_template_tags_balanced():

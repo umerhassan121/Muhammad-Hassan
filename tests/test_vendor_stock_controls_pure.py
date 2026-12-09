@@ -6,7 +6,10 @@ _ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 def _read(*parts):
-    return pathlib.Path(_ROOT, *parts).read_text()
+    p = pathlib.Path(_ROOT, *parts)
+    if p.is_dir():   # split package (e.g. views_customer_portal/): all its files as one text
+        return '\n'.join(f.read_text() for f in sorted(p.glob('*.py')))
+    return p.read_text()
 
 
 def test_effective_level_prefers_vendor_value():
@@ -32,7 +35,7 @@ def test_hide_sold_out_only_for_opted_in_vendors_and_zero_stock():
 
 def test_applied_on_store_page_and_home():
     assert 'hide_sold_out(base)' in _read('app', 'customer', 'views_stores.py')
-    home = _read('app', 'customer', 'views_customer_portal.py')
+    home = _read('app', 'customer', 'views_customer_portal')
     assert 'products = hide_sold_out(products)' in home
 
 
