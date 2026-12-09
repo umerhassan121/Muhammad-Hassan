@@ -638,6 +638,81 @@ jobs:
               print('Skipping superuser (credentials not set).')
           "
 
+      - name: Repair missing tables/columns (additive only - never drops or changes data)
+        if: ${{ env.MIGRATE_FAILED != 'true' }}
+        run: |
+          # Snapshot ki django_migrations table kuch migrations ko "applied" dikhati hai jinke tables/columns DB me nahi hain
+          # (purane --fake fallback ki wajah se). Yeh step sirf woh missing tables/columns banata hai. Kuch drop/delete nahi karta.
+          cat > "$HELPER_DIR/repair_schema.py" <<'PYEOF'
+          from django.apps import apps
+          from django.db import connection
+
+          made, added, errors = [], [], []
+
+          def live_tables():
+              return set(connection.introspection.table_names())
+
+          # ---- 1) missing TABLES (also auto many-to-many tables) ----
+          existing = live_tables()
+          todo = []
+          for model in apps.get_models():
+              meta = model._meta
+              if (not meta.managed) or meta.proxy or meta.swapped:
+                  continue
+              if meta.db_table not in existing:
+                  todo.append(model)          # create_model() also creates its auto M2M tables
+                  continue
+              for f in meta.local_many_to_many:
+                  through = f.remote_field.through
+                  if through._meta.auto_created and through._meta.db_table not in existing:
+                      todo.append(through)
+
+          if todo:
+              try:
+                  with connection.schema_editor() as editor:
+                      for m in todo:
+                          try:
+                              editor.create_model(m)
+                              made.append(m._meta.db_table)
+                          except Exception as e:
+                              errors.append("create table %s: %s" % (m._meta.db_table, e))
+              except Exception as e:
+                  errors.append("create tables (foreign keys): %s" % e)
+
+          # ---- 2) missing COLUMNS ----
+          existing = live_tables()
+          with connection.cursor() as cur:
+              for model in apps.get_models():
+                  meta = model._meta
+                  if (not meta.managed) or meta.proxy or meta.swapped:
+                      continue
+                  if meta.db_table not in existing:
+                      continue
+                  cols = {c.name.lower() for c in connection.introspection.get_table_description(cur, meta.db_table)}
+                  for f in meta.local_concrete_fields:
+                      if f.column.lower() in cols:
+                          continue
+                      try:
+                          with connection.schema_editor() as editor:
+                              editor.add_field(model, f)
+                          added.append("%s.%s" % (meta.db_table, f.column))
+                      except Exception as e:
+                          errors.append("add column %s.%s: %s" % (meta.db_table, f.column, e))
+
+          print("REPAIR_SUMMARY tables_created=%d columns_added=%d errors=%d" % (len(made), len(added), len(errors)))
+          for t in made:
+              print("  + table " + t)
+          for c in added:
+              print("  + column " + c)
+          for e in errors:
+              print("  ! " + e)
+          PYEOF
+          python manage.py shell < "$HELPER_DIR/repair_schema.py" 2>&1 | tee "$HELPER_DIR/repair_out.txt" || true
+          if grep -q "^  ! " "$HELPER_DIR/repair_out.txt" 2>/dev/null; then
+            bash "$HELPER_DIR/notify.sh" "Schema repair had errors" "warning,database" "high" \
+              "$(grep -E '^(REPAIR_SUMMARY|  [!+])' "$HELPER_DIR/repair_out.txt" | head -n 20)"
+          fi
+
       - name: Expire finished vendor launch offers
         run: python manage.py expire_commission_promos || true
 
