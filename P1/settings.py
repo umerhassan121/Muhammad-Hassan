@@ -242,6 +242,21 @@ DATABASES = {
     }
 }
 
+# GitHub Actions (deploy.yml DB_HOST set karta hai) -> runner-local MySQL. Termux/PC par DB_HOST na ho to SQLite hi rahega.
+# Pehle yahan hamesha SQLite tha, is liye har naye run par DB khali hoti thi aur migrations 0001 se dobara lagti thin.
+if os.environ.get('DB_HOST'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': os.environ.get('DB_NAME', 'local_django_db'),
+            'USER': os.environ.get('DB_USER', 'root'),
+            'PASSWORD': os.environ.get('DB_PASS', ''),
+            'HOST': os.environ['DB_HOST'],
+            'PORT': os.environ.get('DB_PORT', '3306'),
+            'OPTIONS': {'charset': 'utf8mb4'},
+        }
+    }
+
 if not IS_TERMUX:
     # WAL lets readers and one writer work at the same time (several cashiers). Not used on Termux/shared
     # storage where WAL files are not supported. The backup system uses SQLite's own backup API, so it is safe with WAL.
