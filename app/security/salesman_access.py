@@ -39,7 +39,7 @@ def salesman_required(view):
         if not request.user.is_authenticated:
             return redirect_to_login(request.get_full_path())
         if not can_take_orders(request.user):
-            raise PermissionDenied('Ye page sirf salesman ke liye hai.')
+            raise PermissionDenied('This page is for salesmen only.')
         return view(request, *args, **kwargs)
     return wrapper
 

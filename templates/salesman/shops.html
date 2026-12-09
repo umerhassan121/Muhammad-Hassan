@@ -1,11 +1,11 @@
 {% extends 'salesman/base_sm.html' %}
-{% load humanize %}
-{% block title %}Meri Dukanen{% endblock %}
+{% load humanize portal_i18n %}
+{% block title %}{% t "My Shops" %}{% endblock %}
 {% block nav_shops %}active{% endblock %}
 {% block content %}
-<h5 class="mb-3"><i class="bi bi-shop"></i> Meri Dukanen</h5>
+<h5 class="mb-3"><i class="bi bi-shop"></i> {% t "My Shops" %}</h5>
 <form method="get" class="d-flex gap-2 mb-3">
-    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Dukan, naam ya mobile dhundein...">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="{% t "Search shop, name or mobile..." %}">
     <button class="btn btn-success sm-btn" type="submit"><i class="bi bi-search"></i></button>
 </form>
 {% for s in page_obj %}
@@ -19,20 +19,21 @@
         {% if s.stop_route_name %}<span class="sm-badge sm-gray">{{ s.stop_route_name }} #{{ s.stop_sequence }}</span>{% endif %}
     </div>
     <div class="small mt-2 d-flex flex-wrap gap-3">
-        <span>Limit: <b>{% if s.credit.limit %}Rs {{ s.credit.limit|floatformat:"-0"|intcomma }}{% else %}-{% endif %}</b></span>
-        <span>Bachi: <b>{% if s.credit.available is not None %}Rs {{ s.credit.available|floatformat:"-0"|intcomma }}{% else %}-{% endif %}</b></span>
-        <span>Outstanding: <b>Rs {{ s.credit.used|floatformat:"-0"|intcomma }}</b></span>
+        <span>{% t "Limit:" %} <b>{% if s.credit.limit %}Rs {{ s.credit.limit|floatformat:"-0"|intcomma }}{% else %}-{% endif %}</b></span>
+        <span>{% t "Available:" %} <b>{% if s.credit.available is not None %}Rs {{ s.credit.available|floatformat:"-0"|intcomma }}{% else %}-{% endif %}</b></span>
+        <span>{% t "Outstanding:" %} <b>Rs {{ s.credit.used|floatformat:"-0"|intcomma }}</b></span>
     </div>
-    <a href="{% url 'sm_new_order' s.pk %}" class="btn btn-success sm-btn w-100 mt-2"><i class="bi bi-cart-plus"></i> Order likhein</a>
+    <a href="{% url 'sm_new_order' s.pk %}" class="btn btn-success sm-btn w-100 mt-2"><i class="bi bi-cart-plus"></i> {% t "Write order" %}</a>
+    <a href="{% url 'sm_collect' s.pk %}" class="btn btn-outline-primary sm-btn w-100 mt-2"><i class="bi bi-cash-coin"></i> {% t "Collect" %}</a>
 </div>
 {% empty %}
-<div class="sm-card text-center text-muted">Koi dukan nahi mili.</div>
+<div class="sm-card text-center text-muted">{% t "No shops found." %}</div>
 {% endfor %}
 {% if page_obj.has_other_pages %}
 <div class="d-flex justify-content-center gap-2 my-3">
-    {% if page_obj.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ q|urlencode }}&page={{ page_obj.previous_page_number }}">&laquo; Pichla</a>{% endif %}
-    <span class="align-self-center small">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-    {% if page_obj.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ q|urlencode }}&page={{ page_obj.next_page_number }}">Agla &raquo;</a>{% endif %}
+    {% if page_obj.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ q|urlencode }}&page={{ page_obj.previous_page_number }}">&laquo; {% t "Previous" %}</a>{% endif %}
+    <span class="align-self-center small">{% t "Page {} / {}" page_obj.number page_obj.paginator.num_pages %}</span>
+    {% if page_obj.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ q|urlencode }}&page={{ page_obj.next_page_number }}">{% t "Next" %} &raquo;</a>{% endif %}
 </div>
 {% endif %}
 {% endblock %}

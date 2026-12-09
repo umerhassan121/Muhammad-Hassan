@@ -14,19 +14,28 @@ Rules:
 """
 import json
 import logging
+import uuid
 from decimal import Decimal
 
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from ..i18n.server_t import tr
+from .geo import parse_coords
 from ..models import CompanyInfo, DeliveryChallan, SaleOrder, WholesalePrice
-from ..models.trade.routes import RouteStop, RouteVisit
+from ..models.trade.routes import RouteStop, RouteVisit, SalesmanCollection
 from ..security.salesman_access import (
     get_my_shop_or_404, my_shops, salesman_required, today, todays_routes)
+from ..utils.salesman_collections import (
+    CollectionError, METHOD_CHOICES, create_collection, day_summary)
+from ..utils.order_approval import ApprovalError
+from ..utils.salesman_checkin import check_in as do_check_in, radius_m
 from ..utils.salesman_orders import SalesmanOrderError, create_salesman_order, mark_no_order
 from ..utils.wholesale_cart import MAX_QTY, orderable_products, parse_qty, price_lines
 from ..utils.wholesale_pricing import effective_tiers
@@ -56,7 +65,7 @@ def _save_cart(request, shop, cart):
 
 def _ctx(request, **extra):
     company = CompanyInfo.objects.first()
-    ctx = {'company_name': company.name if company else 'Salesman',
+    ctx = {'company_name': company.name if company else tr(request, 'Salesman'),
            'salesman_name': request.user.get_full_name() or request.user.get_username()}
     ctx.update(extra)
     return ctx
@@ -137,8 +146,10 @@ def route_today(request):
     rows, summary = ([], None)
     if route:
         rows, summary = _route_board(route)
+    _items, coll = day_summary(request.user, today())
     return render(request, 'salesman/route_today.html', _ctx(
-        request, routes=routes, route=route, rows=rows, summary=summary, today=today()))
+        request, routes=routes, route=route, rows=rows, summary=summary, today=today(),
+        collected=coll['all']))
 
 
 @salesman_required
@@ -175,6 +186,9 @@ def new_order(request, customer_id):
         p.tiers_json = json.dumps([[float(t['min_qty']), float(t['price'])] for t in p.tiers])
 
     lines, subtotal, problem = price_lines(shop, cart)
+    for ln in lines:
+        if ln['error']:
+            ln['error'] = tr(request, ln['error'])
     return render(request, 'salesman/new_order.html', _ctx(
         request, shop=shop, page_obj=page, q=q, lines=lines, subtotal=subtotal, problem=problem,
         credit=_credit_info(shop, subtotal), cart_count=len(cart)))
@@ -187,18 +201,18 @@ def cart_add(request, customer_id):
     qty = parse_qty(request.POST.get('qty'))
     pid = request.POST.get('product_id', '')
     if qty is None or not pid.isdigit():
-        messages.error(request, 'Sahi qty likhein.')
+        messages.error(request, tr(request, 'Enter a valid quantity.'))
         return redirect('sm_new_order', customer_id=shop.pk)
     product = orderable_products(shop).filter(pk=int(pid)).first()
     if product is None:
-        messages.error(request, 'Ye product available nahi.')
+        messages.error(request, tr(request, 'This product is not available.'))
         return redirect('sm_new_order', customer_id=shop.pk)
     cart = dict(_get_cart(request, shop))
     line = cart.get(str(product.pk)) or {'product_id': product.pk, 'name': product.name, 'quantity': 0}
     line['quantity'] = min(round(line['quantity'] + qty, 3), MAX_QTY)
     cart[str(product.pk)] = line
     _save_cart(request, shop, cart)
-    messages.success(request, '%s cart mein jod diya.' % product.name)
+    messages.success(request, tr(request, '{} added to the cart.'.format(product.name)))
     return redirect('sm_new_order', customer_id=shop.pk)
 
 
@@ -234,7 +248,7 @@ def place_order(request, customer_id):
     shop = get_my_shop_or_404(request.user, customer_id)
     cart = _get_cart(request, shop)
     if not cart:
-        messages.error(request, 'Cart khali hai.')
+        messages.error(request, tr(request, 'The cart is empty.'))
         return redirect('sm_new_order', customer_id=shop.pk)
     lines = [(item.get('product_id'), item.get('quantity')) for item in cart.values()]
     try:
@@ -242,15 +256,15 @@ def place_order(request, customer_id):
             request.user, shop, lines,
             po_number=request.POST.get('po_number', ''), note=request.POST.get('note', ''))
     except SalesmanOrderError as exc:
-        messages.error(request, str(exc))
+        messages.error(request, tr(request, str(exc)))
         return redirect('sm_new_order', customer_id=shop.pk)
     except Exception:
         logger.exception('salesman place_order failed (salesman %s, shop %s)', request.user.pk, shop.pk)
-        messages.error(request, 'Order nahi ban saka. Dobara koshish karein.')
+        messages.error(request, tr(request, 'The order could not be placed. Please try again.'))
         return redirect('sm_new_order', customer_id=shop.pk)
     _save_cart(request, shop, {})
     if getattr(order, 'is_duplicate', False):
-        messages.warning(request, 'Ye order abhi bheja ja chuka hai (#%s).' % order.order_no)
+        messages.warning(request, tr(request, 'This order was just sent (#{}).'.format(order.order_no)))
     return redirect('sm_order_sent', order_id=order.pk)
 
 
@@ -260,10 +274,38 @@ def no_order(request, customer_id):
     shop = get_my_shop_or_404(request.user, customer_id)
     try:
         mark_no_order(request.user, shop, request.POST.get('note', ''))
-        messages.success(request, '%s: Order nahi mila, mark ho gaya.' % (shop.shop_name or shop.name))
+        messages.success(request, tr(request, '{}: Marked as no order.'.format(shop.shop_name or shop.name)))
     except SalesmanOrderError as exc:
-        messages.error(request, str(exc))
+        messages.error(request, tr(request, str(exc)))
     return redirect('sm_route_today')
+
+
+# ------------------------------------------------------------------ GPS check-in (item 8)
+@salesman_required
+@require_POST
+def check_in(request, customer_id):
+    """Dukan par check-in (POST: lat, lng, accuracy). Location sirf isi waqt li jati hai. Order nahi rukta."""
+    shop = get_my_shop_or_404(request.user, customer_id)
+    lat, lng, acc, err = parse_coords(request)
+    if err:
+        return JsonResponse({'ok': False, 'error': tr(request, 'The location data is not valid.')}, status=400)
+    try:
+        visit = do_check_in(request.user, shop, lat, lng, acc)
+    except SalesmanOrderError as exc:
+        return JsonResponse({'ok': False, 'error': tr(request, str(exc))}, status=400)
+    status = visit.check_status
+    if getattr(visit, 'already_checked_in', False):
+        text = tr(request, 'You are already checked in at this shop today.')
+    elif status == 'verified':
+        text = tr(request, 'Checked in. You are at the shop.')
+    elif status == 'far':
+        text = tr(request, 'You seem to be far from the shop ({} m). The admin can see this in the report.'.format(
+            visit.check_distance_m))
+    elif status == 'weak_gps':
+        text = tr(request, 'The GPS signal is weak. Move to an open spot and try again.')
+    else:
+        text = tr(request, 'Checked in. This shop has no saved location yet, so the distance could not be checked.')
+    return JsonResponse({'ok': True, 'status': status, 'distance': visit.check_distance_m, 'message': text})
 
 
 # ------------------------------------------------------------------ orders
@@ -324,5 +366,109 @@ def challan_print(request, challan_id):
     challan = get_object_or_404(
         _my_challans(request.user).prefetch_related('items__product'), pk=challan_id)
     return render(request, 'orders/challan_print.html', challan_print_context(
-        challan, reverse('sm_deliveries'), back_label='Meri Deliveries',
+        challan, reverse('sm_deliveries'), back_label=tr(request, 'My Deliveries'),
         copies=parse_copies(request), print_url=reverse('sm_challan_print', args=[challan.pk])))
+
+
+# ------------------------------------------------------------------ Item 3: dukan par wasooli + rasid
+@salesman_required
+def collect_payment(request, customer_id):
+    """GET: wasooli ka form. POST: wasooli darj (pending). Khata Admin ke verify par badalta hai."""
+    shop = get_my_shop_or_404(request.user, customer_id)
+    if request.method == 'POST':
+        try:
+            collection = create_collection(request.user, shop, request.POST.get('amount', ''),
+                                           request.POST.get('method', ''), request.POST.get('note', ''))
+        except CollectionError as exc:
+            messages.error(request, tr(request, str(exc)))
+        else:
+            messages.success(request, tr(request, 'Collection of Rs {} recorded. The admin will verify it.'.format(f'{collection.amount:,.0f}')))
+            return redirect('sm_collection_receipt', collection_id=collection.pk)
+    recent = (SalesmanCollection.objects.filter(salesman=request.user, customer=shop)
+              .order_by('-created_at', '-id')[:5])
+    return render(request, 'salesman/collect.html', _ctx(
+        request, shop=shop, outstanding=shop.credit_used(), methods=list(METHOD_CHOICES.items()),
+        recent=recent, form=request.POST if request.method == 'POST' else {}))
+
+
+def _own_collection(request, collection_id):
+    return get_object_or_404(SalesmanCollection.objects.select_related('customer', 'salesman', 'route'),
+                             pk=collection_id, salesman=request.user)
+
+
+@salesman_required
+def collection_receipt(request, collection_id):
+    """Rasid (print ke liye)."""
+    collection = _own_collection(request, collection_id)
+    company = CompanyInfo.objects.first()
+    return render(request, 'salesman/collection_receipt.html', {
+        'c': collection, 'company': company, 'company_name': company.name if company else '',
+        'back_url': reverse('sm_collections')})
+
+
+@salesman_required
+def my_collections(request):
+    """Mera aaj ka din ka hisaab + purani wasooliyan."""
+    items, totals = day_summary(request.user, today())
+    qs = (SalesmanCollection.objects.filter(salesman=request.user)
+          .select_related('customer').order_by('-created_at', '-id'))
+    page = Paginator(qs, 20).get_page(request.GET.get('page', 1))
+    return render(request, 'salesman/collections.html', _ctx(
+        request, today=today(), day_items=items, totals=totals, page_obj=page))
+
+
+# ------------------------------------------------------------------ Offline mode (item 6)
+@salesman_required
+def offline_page(request):
+    return render(request, 'salesman/offline.html', _ctx(request))
+
+
+@salesman_required
+def offline_data(request):
+    """Aaj ke route ki dukanen aur un ke group ke products (phone mein save hota hai)."""
+    ids = set(RouteStop.objects.filter(route__in=todays_routes(request.user))
+              .values_list('customer_id', flat=True))
+    shops_out, catalog = [], {}
+    for shop in my_shops(request.user).filter(pk__in=ids):
+        key = str(shop.group_id or 0)
+        available = shop.credit_available()
+        shops_out.append({'id': shop.pk, 'name': shop.shop_name or shop.name, 'group': key,
+                          'available': None if available is None else float(available)})
+        if key in catalog:
+            continue
+        products = list(orderable_products(shop).order_by('name'))
+        by_product = {}
+        for t in WholesalePrice.objects.filter(is_active=True, product__in=products).filter(
+                Q(customer_group__isnull=True) | Q(customer_group_id=shop.group_id)):
+            by_product.setdefault(t.product_id, []).append(t)
+        catalog[key] = [{'id': p.pk, 'name': p.name, 'tiers': [
+            [float(t['min_qty']), float(t['price'])]
+            for t in effective_tiers(by_product.get(p.pk, []), shop.group_id)]} for p in products]
+    return JsonResponse({'shops': shops_out, 'catalog': catalog})
+
+
+@salesman_required
+def offline_sync(request):
+    """GET: taaza CSRF token + user id. POST (JSON): queue ka ek order."""
+    if request.method != 'POST':
+        return JsonResponse({'token': get_token(request), 'uid': request.user.pk})
+    try:
+        data = json.loads(request.body)
+        uid = uuid.UUID(str(data['uuid']))
+        customer_id = int(data['customer'])
+        lines = [(pid, qty) for pid, qty in data['lines']]
+        shop = my_shops(request.user).filter(pk=customer_id).first()
+        if shop is None:
+            raise SalesmanOrderError('This shop is not on your route.')
+        order = create_salesman_order(
+            request.user, shop, lines, po_number=str(data.get('po') or ''),
+            note=str(data.get('note') or ''), client_uuid=uid)
+    except ApprovalError as exc:
+        return JsonResponse({'ok': False, 'error': tr(request, str(exc))}, status=400)
+    except (ValueError, KeyError, TypeError):
+        return JsonResponse({'ok': False, 'error': tr(request, 'This order could not be sent.')}, status=400)
+    # wahi cart session mein pari ho to saaf, taake dobara na bheji jaye
+    cart = _get_cart(request, shop)
+    if sorted((str(k), float(v['quantity'])) for k, v in cart.items()) == sorted((str(p), float(q)) for p, q in lines):
+        _save_cart(request, shop, {})
+    return JsonResponse({'ok': True, 'url': reverse('sm_order_sent', args=[order.pk])})

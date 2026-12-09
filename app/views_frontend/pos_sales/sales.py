@@ -625,12 +625,26 @@ def _read_wholesale_fields(request, current=None):
         raise ValueError('Credit Days poora number hona chahiye (jaise 15).')
     if limit < 0 or days < 0:
         raise ValueError('Credit Limit aur Credit Days minus nahi ho sakte.')
-    return {
+    out = {
         'customer_type': 'wholesale',
         'shop_name': (request.POST.get('shop_name') or '').strip()[:100],
         'credit_limit': limit,
         'credit_days': days,
     }
+    # Dukan ki location (GPS check-in ke liye): dono khaali = location hata di, dono bharein = save
+    raw_lat = (request.POST.get('shop_lat') or '').strip()
+    raw_lng = (request.POST.get('shop_lng') or '').strip()
+    if 'shop_lat' in request.POST or 'shop_lng' in request.POST:
+        if not raw_lat and not raw_lng:
+            out.update({'shop_lat': None, 'shop_lng': None, 'shop_location_at': None})
+        else:
+            from ...utils.checkin_rules import valid_point
+            point = valid_point(raw_lat, raw_lng)
+            if point is None:
+                raise ValueError('Dukan ki location (latitude / longitude) sahi likhein, jaise 30.2978 aur 71.9351.')
+            if current is None or (current.shop_lat, current.shop_lng) != point:
+                out.update({'shop_lat': point[0], 'shop_lng': point[1], 'shop_location_at': now()})
+    return out
 
 
 @login_required
@@ -1461,32 +1475,34 @@ def sale_order_update(request, pk):
 
 
 @login_required
-@perm_required('manage_orders')
+@perm_required('approve_salesman_orders')
 @require_POST
 def sale_order_approve(request, pk):
     """Wholesale / salesman ka pending order manzoor karo."""
+    from ...i18n.server_t import tr
     from ...utils.order_approval import approve_order, ApprovalError
     order = get_object_or_404(SaleOrder, pk=pk)
     try:
         approve_order(order, request.user)
-        messages.success(request, f'✅ Order #{order.order_no} manzoor ho gaya.')
+        messages.success(request, tr(request, f'✅ Order #{order.order_no} approved.'))
     except ApprovalError as exc:
-        messages.error(request, f'❌ {exc}')
+        messages.error(request, tr(request, f'❌ {exc}'))
     return redirect('sale_order_detail', pk=order.pk)
 
 
 @login_required
-@perm_required('manage_orders')
+@perm_required('approve_salesman_orders')
 @require_POST
 def sale_order_reject(request, pk):
     """Wholesale / salesman ka pending order wajah ke saath reject karo."""
+    from ...i18n.server_t import tr
     from ...utils.order_approval import reject_order, ApprovalError
     order = get_object_or_404(SaleOrder, pk=pk)
     try:
         reject_order(order, request.user, request.POST.get('reason', ''))
-        messages.success(request, f'Order #{order.order_no} reject ho gaya.')
+        messages.success(request, tr(request, f'Order #{order.order_no} rejected.'))
     except ApprovalError as exc:
-        messages.error(request, f'❌ {exc}')
+        messages.error(request, tr(request, f'❌ {exc}'))
     return redirect('sale_order_detail', pk=order.pk)
 
 

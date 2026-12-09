@@ -7,6 +7,16 @@ import os
 import unittest
 from decimal import Decimal as D
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _spec = importlib.util.spec_from_file_location('pricing', os.path.join(ROOT, 'app/utils/pricing.py'))
 pr = importlib.util.module_from_spec(_spec)
@@ -91,7 +101,7 @@ class WiredUp(unittest.TestCase):
 
     def test_wiring(self):
         views = open(os.path.join(ROOT, 'app/views_frontend/inventory/products.py'), encoding='utf-8').read()
-        urls = open(os.path.join(ROOT, 'app/urls.py'), encoding='utf-8').read()
+        urls = _urls_text()
         tpl = open(os.path.join(ROOT, 'templates/inventory/batches.html'), encoding='utf-8').read()
         self.assertIn('def bulk_update_batch_selling_price', views)
         self.assertIn('pricing_rules.check_selling_price', views)

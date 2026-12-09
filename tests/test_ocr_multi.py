@@ -10,6 +10,16 @@ import subprocess
 import tempfile
 import unittest
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -114,7 +124,7 @@ class WiringTests(unittest.TestCase):
 
     def test_view_url_and_page(self):
         self.assertIn('def ocr_multi(request):', self.read('app/views_frontend/pos_sales/ocr.py'))
-        self.assertIn("views_frontend.ocr_multi", self.read('app/urls.py'))
+        self.assertIn("views_frontend.ocr_multi", _urls_text())
         page = self.read('templates/sales/pos.html')
         for needle in ("ocr/ocr_multi.js", "/ajax/ocr-multi/", "id=\"ocrMulti\"", "function ocrMatchMulti"):
             self.assertIn(needle, page, needle)

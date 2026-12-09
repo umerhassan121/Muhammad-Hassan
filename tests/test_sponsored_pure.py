@@ -2,6 +2,16 @@
 import ast
 import pathlib
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 _ROOT = pathlib.Path(__file__).resolve().parents[1]
 _APP = _ROOT / 'app'
 _TPL = _ROOT / 'templates' / 'customer_portal'
@@ -33,7 +43,7 @@ def test_settings_keys_match_helper():
 
 
 def test_route_view_and_templates():
-    assert "name='vendor_promote'" in (_APP / 'urls.py').read_text()
+    assert "name='vendor_promote'" in _urls_text()
     assert 'def vendor_promote' in (_APP / 'customer' / 'views_vendor_tools.py').read_text()
     assert (_TPL / 'vendor' / 'promote.html').exists()
     assert 'st.sponsored' in (_TPL / 'shop.html').read_text()

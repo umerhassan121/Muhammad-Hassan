@@ -120,9 +120,9 @@ class RouteStop(models.Model):
 
 class RouteVisit(models.Model):
     STATUS = [
-        ('pending', 'Baqi'),
-        ('ordered', 'Order bheja'),
-        ('no_order', 'Order nahi mila'),
+        ('pending', 'Pending'),
+        ('ordered', 'Ordered'),
+        ('no_order', 'No order'),
     ]
     visit_date = models.DateField(db_index=True)
     route = models.ForeignKey(Route, on_delete=models.CASCADE, related_name='visits')
@@ -135,6 +135,20 @@ class RouteVisit(models.Model):
     note = models.CharField(max_length=255, blank=True, default='')
     updated_at = models.DateTimeField(auto_now=True)
 
+    # GPS check-in (item 8). Location sirf "Check in" dabane ke waqt li jati hai.
+    CHECK_STATUS = [
+        ('verified', 'At the shop'),
+        ('far', 'Far from the shop'),
+        ('weak_gps', 'Weak GPS'),
+        ('no_shop_location', 'Shop location not saved'),
+    ]
+    check_lat = models.FloatField(null=True, blank=True)
+    check_lng = models.FloatField(null=True, blank=True)
+    check_at = models.DateTimeField(null=True, blank=True)
+    check_accuracy_m = models.FloatField(null=True, blank=True)
+    check_distance_m = models.PositiveIntegerField(null=True, blank=True)
+    check_status = models.CharField(max_length=16, blank=True, default='', choices=CHECK_STATUS)
+
     class Meta:
         ordering = ['-visit_date', 'route', 'id']
         constraints = [
@@ -146,3 +160,66 @@ class RouteVisit(models.Model):
 
     def __str__(self):
         return '%s %s %s' % (self.visit_date, self.customer_id, self.status)
+
+
+class SalesmanCollection(models.Model):
+    """Dukan par salesman ki wasooli. Salesman seedha khata nahi badalta:
+
+    pending -> Admin verify kare -> CustomerPayment banti hai (khata / cash update) -> verified
+    pending -> Admin reject kare -> khata nahi badalta -> rejected
+    Hisaab utils/salesman_collections.py mein hai; model par seedha status na badlein.
+    """
+    METHODS = [('cash', 'Cash'), ('cheque', 'Cheque'), ('bank', 'Bank')]
+    STATUS = [('pending', 'Pending verification'), ('verified', 'Verified'), ('rejected', 'Rejected')]
+
+    salesman = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='salesman_collections')
+    customer = models.ForeignKey('Customer', on_delete=models.CASCADE, related_name='salesman_collections')
+    route = models.ForeignKey(
+        Route, null=True, blank=True, on_delete=models.SET_NULL, related_name='collections')
+    amount = models.DecimalField(max_digits=15, decimal_places=2)
+    method = models.CharField(max_length=10, choices=METHODS, default='cash')
+    note = models.CharField(max_length=255, blank=True, default='')
+    status = models.CharField(max_length=10, choices=STATUS, default='pending', db_index=True)
+    created_at = models.DateTimeField(default=now)
+    verified_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='verified_collections')
+    verified_at = models.DateTimeField(null=True, blank=True)
+    reject_reason = models.CharField(max_length=200, blank=True, default='')
+    payment = models.ForeignKey(
+        'CustomerPayment', null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='salesman_collections')
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        verbose_name = 'Salesman Collection'
+        verbose_name_plural = 'Salesman Collections'
+
+    def __str__(self):
+        return 'SMC-%s %s %s' % (self.pk, self.amount, self.status)
+
+    @property
+    def receipt_no(self):
+        return 'SMC-%05d' % (self.pk or 0)
+
+
+class SalesmanCommissionRule(models.Model):
+    """Commission ka rate. salesman khaali = sab ke liye; salesman wala rule aam rule se upar."""
+    APPLIES = [('payment', 'On payment collected'), ('invoice', 'On invoice')]
+
+    salesman = models.ForeignKey(User, null=True, blank=True, on_delete=models.CASCADE,
+                                 related_name='commission_rules', help_text='Blank = all salesmen')
+    percent = models.DecimalField(max_digits=5, decimal_places=2)
+    applies_on = models.CharField(max_length=10, choices=APPLIES, default='payment')
+    from_date = models.DateField(default=now)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['-from_date', '-id']
+
+    def __str__(self):
+        return '%s: %s%% (%s)' % (self.salesman or 'All', self.percent, self.applies_on)
+
+    def clean(self):
+        if self.percent is not None and not 0 <= self.percent <= 100:
+            raise ValidationError({'percent': 'Percent must be between 0 and 100.'})

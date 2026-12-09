@@ -11,6 +11,16 @@ import uuid
 from decimal import Decimal as D
 from types import SimpleNamespace
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -146,7 +156,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('inventory.price_log', _read('app/models/__init__.py'))
         self.assertIn('inventory.price_history', _read('app/views_frontend/__init__.py'))
         self.assertIn('"price_log"', _read('app/admin/__init__.py'))
-        self.assertIn('views_frontend.price_history_list', _read('app/urls.py'))
+        self.assertIn('views_frontend.price_history_list', _urls_text())
         self.assertIn("'view_price_history'", _read('app/security/permission_catalog.py'))
 
 

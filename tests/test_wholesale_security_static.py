@@ -14,6 +14,16 @@ import os
 import re
 import unittest
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -136,7 +146,7 @@ class Csrf(unittest.TestCase):
 
 class Urls(unittest.TestCase):
     def test_all_wholesale_routes_present(self):
-        urls = _read('app/urls.py')
+        urls = _urls_text()
         for name in ('wh_catalog', 'wh_cart', 'wh_cart_add', 'wh_cart_update', 'wh_cart_remove', 'wh_place_order',
                      'wh_order_sent', 'wh_my_orders', 'wh_order_detail', 'wh_khata', 'wh_statement',
                      'overdue_invoices_report', 'customer_statement_print', 'sale_order_approve',
@@ -145,7 +155,7 @@ class Urls(unittest.TestCase):
             self.assertIn(f"name='{name}'", urls, name)
 
     def test_no_duplicate_route_names_added_by_wholesale(self):
-        urls = _read('app/urls.py')
+        urls = _urls_text()
         for name in ('wh_khata', 'wh_statement', 'overdue_invoices_report', 'customer_statement_print'):
             self.assertEqual(urls.count(f"name='{name}'"), 1, name)
 

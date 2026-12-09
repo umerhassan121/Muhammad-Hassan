@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% load humanize portal_i18n %}
+{% block title %}{% t "Salesman Collections" %}{% endblock %}
+{% block page_title %}💵 {% t "Salesman Collections" %}{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex gap-2 flex-wrap mb-3">
+        <a href="?status=pending" class="btn btn-sm {% if status == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %}">{% t "Pending ({})" counts.pending %}</a>
+        <a href="?status=verified" class="btn btn-sm {% if status == 'verified' %}btn-success{% else %}btn-outline-success{% endif %}">{% t "Verified ({})" counts.verified %}</a>
+        <a href="?status=rejected" class="btn btn-sm {% if status == 'rejected' %}btn-danger{% else %}btn-outline-danger{% endif %}">{% t "Rejected ({})" counts.rejected %}</a>
+        <a href="?status=all" class="btn btn-sm {% if status == 'all' %}btn-dark{% else %}btn-outline-dark{% endif %}">{% t "All" %}</a>
+    </div>
+    <div class="card"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>{% t "Receipt" %}</th><th>{% t "Date" %}</th><th>{% t "Salesman" %}</th><th>{% t "Shop" %}</th><th class="text-end">{% t "Amount" %}</th><th>{% t "Method" %}</th><th>{% t "Note" %}</th><th>{% t "Status" %}</th><th></th></tr></thead>
+        <tbody>
+        {% for c in page_obj %}
+        <tr>
+            <td><a href="{% url 'sm_collection_admin_receipt' c.pk %}" target="_blank">{{ c.receipt_no }}</a></td>
+            <td>{{ c.created_at|date:"d M Y H:i" }}</td>
+            <td>{% if c.salesman %}{{ c.salesman.get_full_name|default:c.salesman.get_username }}{% else %}-{% endif %}</td>
+            <td>{{ c.customer.shop_name|default:c.customer.name }}<br><small class="text-muted">{% t "Outstanding: Rs {}" c.customer.credit_used|floatformat:"-0"|intcomma %}</small></td>
+            <td class="text-end fw-bold">Rs {{ c.amount|floatformat:"-2"|intcomma }}</td>
+            <td>{% t c.get_method_display %}</td>
+            <td>{{ c.note }}</td>
+            <td>{% t c.get_status_display %}{% if c.status == 'rejected' and c.reject_reason %}<br><small class="text-danger">{{ c.reject_reason }}</small>{% endif %}</td>
+            <td style="min-width:260px;">
+                {% if c.status == 'pending' %}
+                <form method="post" action="{% url 'sm_collection_verify' c.pk %}" class="d-inline">{% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('{% t "Verify this collection and update the ledger?" %}');">{% t "Verify" %}</button></form>
+                <form method="post" action="{% url 'sm_collection_reject' c.pk %}" class="d-inline-flex gap-1">{% csrf_token %}
+                    <input type="text" name="reason" required maxlength="200" class="form-control form-control-sm" placeholder="{% t "Reason" %}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">{% t "Reject" %}</button></form>
+                {% elif c.verified_by %}<small class="text-muted">{{ c.verified_by.get_username }} &middot; {{ c.verified_at|date:"d M H:i" }}</small>{% endif %}
+            </td>
+        </tr>
+        {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">{% t "No collections." %}</td></tr>{% endfor %}
+        </tbody>
+    </table></div></div>
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-between mt-3">
+        {% if page_obj.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?status={{ status }}&page={{ page_obj.previous_page_number }}">&laquo; {% t "Previous" %}</a>{% else %}<span></span>{% endif %}
+        {% if page_obj.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?status={{ status }}&page={{ page_obj.next_page_number }}">{% t "Next" %} &raquo;</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

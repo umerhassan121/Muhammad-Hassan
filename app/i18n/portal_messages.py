@@ -437,3 +437,9 @@ BIG_VEHICLE_CATALOG = [
     ('Could not save your response. Please try again.', 'آپ کا جواب محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔'),
 ]
 CATALOG = CATALOG + BIG_VEHICLE_CATALOG
+
+
+# Salesman Step 4: salesman pages, errors and approval / collection messages
+from .salesman_step4 import SALESMAN_CATALOG, SALESMAN_TAG  # noqa: E402
+TAG_ONLY = TAG_ONLY + SALESMAN_TAG
+CATALOG = CATALOG + SALESMAN_CATALOG

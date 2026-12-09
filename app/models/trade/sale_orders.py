@@ -33,6 +33,8 @@ class SaleOrder(models.Model):
     
     order_no = models.CharField(max_length=20, unique=True, verbose_name="Order Number")
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='orders')
+    # Offline order: phone ka diya hua id, taake dobara sync par do order na banein
+    client_uuid = models.UUIDField(null=True, blank=True, unique=True, editable=False)
     warehouse = models.ForeignKey(Warehouse, on_delete=models.CASCADE, related_name='orders')
     order_date = models.DateTimeField(default=now, verbose_name="Order Date")
     delivery_date = models.DateField(null=True, blank=True, verbose_name="Expected Delivery Date")

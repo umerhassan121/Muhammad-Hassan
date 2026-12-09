@@ -18,7 +18,8 @@ from django.http import HttpResponse
 from io import BytesIO
 from ...models import CompanyInfo, Sale, Purchase, Expense, SalesTarget, Employee, SaleItem
 from django.contrib.auth.models import User
-from ...utils.salesman_report import order_counts, route_stats, sales_total, salesman_sales
+from ...utils.salesman_report import (collection_stats, compute_commission, order_counts, route_stats, sales_total,
+                                      salesman_sales)
 from django.db.models.functions import TruncMonth, TruncWeek, ExtractHour, ExtractWeekDay
 from openpyxl.styles import Font, Alignment, PatternFill
 from reportlab.lib.pagesizes import A4, landscape
@@ -1205,6 +1206,8 @@ def salesman_performance_report(request):
             'orders': order_counts(users, from_date_obj, to_date_obj),
         }
         row.update(route_stats(users, from_date_obj, to_date_obj))
+        row.update(collection_stats(users, from_date_obj, to_date_obj))
+        row.update(compute_commission(users, from_date_obj, to_date_obj))
         salesman_data.append(row)
 
     salesman_data.sort(key=lambda x: x['total_sales'], reverse=True)

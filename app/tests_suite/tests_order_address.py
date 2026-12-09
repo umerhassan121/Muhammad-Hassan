@@ -6,6 +6,16 @@ from django.test import SimpleTestCase
 
 from app.models import SaleOrder
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -37,7 +47,7 @@ class OrderAddressWiringTests(SimpleTestCase):
         self.assertIn('delivery_address=', self._read('app/customer/views_customer_portal.py'))
 
     def test_change_view_url_exists(self):
-        self.assertIn('change_order_address', self._read('app/urls.py'))
+        self.assertIn('change_order_address', _urls_text())
 
     def test_rider_vendor_and_pos_use_order_address(self):
         for rel in ('app/customer/views_rider_portal.py', 'app/customer/batch_nav.py', 'app/customer/pos_api.py'):

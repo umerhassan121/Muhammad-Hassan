@@ -3,6 +3,16 @@ import ast
 import pathlib
 from decimal import Decimal, InvalidOperation
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 _ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
@@ -57,7 +67,7 @@ def test_wiring():
     assert "'shop_gift_cards_enabled'" in flags
     for name in ('shop_gift_cards_enabled', 'wallet_topup_min', 'wallet_topup_max', 'gift_card_valid_days'):
         assert f"'name': '{name}'" in cat, name
-    urls = _read('app', 'urls.py')
+    urls = _urls_text()
     for name in ('wallet_topup_request', 'gift_card_buy', 'gift_card_redeem'):
         assert f"name='{name}'" in urls, name
     mig = _read('app', 'migrations', '0083_wallet_funds.py')

@@ -44,7 +44,10 @@
                     <div class="col-12 col-md-6">Orders: Pending <strong>{{ salesman.orders.pending }}</strong> &middot; Approved <strong>{{ salesman.orders.approved }}</strong> &middot; Rejected <strong>{{ salesman.orders.rejected }}</strong></div>
                     <div class="col-12 col-md-6">Invoice wali dukanen: <strong>{{ salesman.shop_count }}</strong></div>
                     <div class="col-12">Route: Kul dukanen <strong>{{ salesman.route_shops }}</strong> &middot; Visit hui <strong>{{ salesman.visited_shops }}</strong> &middot; Order wali <strong>{{ salesman.ordered_shops }}</strong> &middot; Visit <strong>{{ salesman.visit_percent|floatformat:0 }}%</strong></div>
+                    <div class="col-12">GPS verified visit: <strong>{{ salesman.gps_verified_shops }}</strong> / {{ salesman.gps_checked_shops }} check-in{% if salesman.gps_far_shops %} &middot; <span class="text-danger">Door se check-in (flag): <strong>{{ salesman.gps_far_shops }}</strong></span>{% endif %}</div>
                 </div>
+                <div class="mt-2"><small>Kul wasooli: <strong>PKR {{ salesman.collected_total|floatformat:0 }}</strong> (Verify {{ salesman.collected_verified|floatformat:0 }} &middot; Baqi {{ salesman.collected_pending|floatformat:0 }})</small></div>
+                <div class="mt-2"><small>Commission: <strong>PKR {{ salesman.commission|floatformat:2 }}</strong>{% for month, value in salesman.commission_months %} &middot; {{ month }}: {{ value|floatformat:2 }}{% endfor %}</small></div>
                 <div class="mt-2"><small class="text-muted">Profit: PKR {{ salesman.total_profit|floatformat:0 }}</small></div>
             </div>
             {% empty %}<div class="text-center text-muted py-5">No salesman data available</div>{% endfor %}

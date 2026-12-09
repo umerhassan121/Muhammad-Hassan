@@ -8,7 +8,7 @@ from django.contrib.auth.models import Group, User
 from django.urls import reverse
 
 from app.models import Inventory, Notification, SaleOrder
-from app.utils.order_approval import approve_order, reject_order
+from app.utils.order_approval import ApprovalError, approve_order, reject_order
 
 from .tests_order_approval import OrderApprovalTests
 
@@ -47,6 +47,29 @@ class SalesmanApprovalTests(OrderApprovalTests):
         r = self.client.post(reverse('sale_order_approve', args=[order.pk]))
         self.assertIn(r.status_code, (302, 403))
         self.assertEqual(SaleOrder.objects.get(pk=order.pk).status, 'pending')
+
+    def test_service_blocks_salesman_approving_or_rejecting_own_order(self):
+        # Salesman ke paas permission ho tab bhi apna order khud manzoor / reject nahi ho sakta
+        order = self.sm_order()
+        with self.assertRaises(ApprovalError):
+            approve_order(order, self.sm)
+        with self.assertRaises(ApprovalError):
+            reject_order(order, self.sm, 'khud reject')
+        self.assertEqual(SaleOrder.objects.get(pk=order.pk).status, 'pending')
+
+    def test_manager_can_approve_salesman_order(self):
+        order = self.sm_order()
+        approve_order(order, self.admin)
+        self.assertEqual(SaleOrder.objects.get(pk=order.pk).status, 'confirmed')
+
+    def test_salesman_default_role_has_no_approval_permissions(self):
+        from app.security.permission_catalog import ROLE_DEFAULTS
+        full = ROLE_DEFAULTS['salesman'][0]
+        self.assertNotIn('manage_orders', full)
+        self.assertNotIn('approve_salesman_orders', full)
+        self.assertIn('take_salesman_orders', full)
+        self.assertIn('approve_salesman_orders', ROLE_DEFAULTS['owner'][0])
+        self.assertIn('approve_salesman_orders', ROLE_DEFAULTS['manager'][0])
 
     def test_quick_confirm_and_edit_cannot_skip_approval(self):
         order = self.sm_order()

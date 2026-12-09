@@ -26,7 +26,7 @@ class FindShortage(unittest.TestCase):
         self.assertIn('#9', oa.find_shortage({9: 1}, {}))
 
     def test_negative_available_shown_as_zero(self):
-        self.assertIn('maujood 0', oa.find_shortage({1: 2}, {1: -4}))
+        self.assertIn('available 0', oa.find_shortage({1: 2}, {1: -4}))
 
     def test_exact_qty_ok(self):
         self.assertIsNone(oa.find_shortage({1: 2.5}, {1: 2.5}))

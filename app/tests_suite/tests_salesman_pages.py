@@ -63,7 +63,7 @@ class SalesmanPagesTests(TestCase):
     def test_no_route_today_message(self):
         Route.objects.filter(pk=self.route.pk).update(days='')
         r = self.client.get(reverse('sm_route_today'))
-        self.assertContains(r, 'Aaj koi route nahi')
+        self.assertContains(r, 'No route today')
 
     def test_login_required(self):
         self.client.logout()
@@ -98,7 +98,7 @@ class SalesmanPagesTests(TestCase):
         Customer.objects.filter(pk=self.s1.pk).update(credit_limit=D('500'))
         self.add(self.s1, 10)                                      # 900 > 500
         r = self.client.get(reverse('sm_new_order', args=[self.s1.pk]))
-        self.assertContains(r, 'Credit limit paar ho jayegi')
+        self.assertContains(r, 'The credit limit will be exceeded')
 
     # ---- order bhejna
     def test_place_order_pending_and_visit_ordered(self):
@@ -117,7 +117,7 @@ class SalesmanPagesTests(TestCase):
         order = SaleOrder.objects.get()
         r = self.client.get(reverse('sm_order_sent', args=[order.pk]))
         self.assertEqual(r.context['next_shop'], self.s2)
-        self.assertContains(r, 'manzoori ke liye bheja gaya')
+        self.assertContains(r, 'Order sent to the admin for approval')
 
     def test_over_stock_order_fails_visit_unchanged(self):
         r = self.send(self.s1, qty=101)

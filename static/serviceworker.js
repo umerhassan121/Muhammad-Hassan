@@ -11,7 +11,7 @@
 // - Prefetch: user jis link par hath/touch rakhe uska page pehle se 60 sec ke liye save (sirf shop browse pages).
 // - Push: notification (vibration, action buttons, urgent order alerts) + icon par badge; click par sahi app window khulti hai.
 // - Storage hisaab: purani cache entries khud delete; jagah kam ho to media/pages kam kar deta hai.
-var VERSION = 'v18';   // har release par badlein (cache refresh)
+var VERSION = 'v19';   // har release par badlein (cache refresh)
 var SHELL = 'bms-shell-' + VERSION;
 var STATIC = 'bms-static-' + VERSION;
 var SHOP = 'bms-shop-' + VERSION;
@@ -23,8 +23,9 @@ var PREFETCH = 'bms-prefetch-' + VERSION;
 var PREFETCH_TTL = 60 * 1000;
 var CDN_HOSTS = ['cdn.jsdelivr.net', 'code.jquery.com', 'unpkg.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 var TESS_CACHE = 'tesseract-v1';
+var SM = 'bms-sm-' + VERSION;   // salesman pages + route data
 var OFFLINE_URL = '/offline/';
-var KEEP = [SHELL, STATIC, SHOP, RIDER, MEDIA, POS, CDN, PREFETCH];
+var KEEP = [SHELL, STATIC, SHOP, RIDER, MEDIA, POS, CDN, PREFETCH, SM];
 
 // Sirf yehi pages offline save hotay hain (exact patterns).
 var SHOP_PAGES = /^\/shop\/(?:|stores\/|stores\/\d+\/|product\/\d+\/|faq\/|help\/|about\/|terms\/|privacy\/|returns\/)$/;
@@ -62,11 +63,11 @@ self.addEventListener('activate', function (event) {
 });
 
 function clearPages() {
-  return Promise.all([caches.delete(SHOP), caches.delete(RIDER), caches.delete(POS), caches.delete(PREFETCH)]);
+  return Promise.all([caches.delete(SHOP), caches.delete(RIDER), caches.delete(POS), caches.delete(PREFETCH), caches.delete(SM)]);
 }
 
 function clearAll() {   // "Cache saaf karein" - offline page (SHELL) rehta hai
-  return Promise.all([caches.delete(SHOP), caches.delete(RIDER), caches.delete(POS), caches.delete(PREFETCH),
+  return Promise.all([caches.delete(SHOP), caches.delete(RIDER), caches.delete(POS), caches.delete(PREFETCH), caches.delete(SM),
                       caches.delete(MEDIA), caches.delete(STATIC), caches.delete(CDN)]);
 }
 
@@ -309,6 +310,21 @@ self.addEventListener('fetch', function (event) {
           return res;
         }).catch(function () { return hit; });
         return hit || net;
+      });
+    }));
+    return;
+  }
+
+  // Salesman: network-first, offline mein saved copy (sync URL kabhi cache nahi)
+  if (path.indexOf('/salesman/') === 0 && path !== '/salesman/offline/sync/') {
+    event.respondWith(caches.open(SM).then(function (c) {
+      return fetch(req).then(function (res) {
+        if (res.ok && !res.redirected) c.put(req, res.clone());
+        return res;
+      }).catch(function () {
+        return c.match(req).then(function (hit) {
+          return hit || (req.mode === 'navigate' ? c.match('/salesman/offline/', {ignoreSearch: true}) : null);
+        }).then(function (hit) { return hit || caches.match(OFFLINE_URL); });
       });
     }));
     return;

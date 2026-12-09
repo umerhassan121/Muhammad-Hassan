@@ -1,6 +1,6 @@
 # app/ structure
 
-> **Root `app/` mein sirf Django ki zaroori files hain:** `__init__.py, apps.py, urls.py, views.py, forms.py, signals.py, tests.py`.
+> **Root `app/` mein sirf Django ki zaroori files hain:** `__init__.py, apps.py, urls/ (package, pehle urls.py), views.py, forms.py, signals.py, tests.py`.
 > Baqi sab kuch folders mein hai. Purane import naam (`app.posting_core`, `app.store_access` ...) `_legacy_aliases.py`
 > ki wajah se ab bhi chalte hain (wohi module, copy nahi). Naya code naye path se import karein.
 

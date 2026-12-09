@@ -655,7 +655,7 @@ class CustomerAdmin(admin.ModelAdmin):
                        ('ref_name_2', 'ref_contact_number_2'))
         }),
         ('Wholesale / Credit', {
-            'fields': ('customer_type', 'shop_name', 'credit_limit', 'credit_days',
+            'fields': ('customer_type', 'shop_name', 'credit_limit', 'credit_days', 'shop_lat', 'shop_lng',
                        'credit_used_display', 'credit_available_display'),
             'description': 'Chhoti dukan (wholesale) ke liye. Credit limit 0 = koi hadd nahi.',
         }),

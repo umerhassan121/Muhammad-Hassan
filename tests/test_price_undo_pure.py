@@ -9,6 +9,16 @@ import re
 import unittest
 from decimal import Decimal as D
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -123,7 +133,7 @@ class Wiring(unittest.TestCase):
             ast.parse(_read(rel))
 
     def test_urls_registered(self):
-        urls = _read('app/urls.py')
+        urls = _urls_text()
         self.assertRegex(urls, r"price-history/undo/run/<uuid:run_id>/.*views_frontend\.price_undo.*name='price_undo_run'")
         self.assertRegex(urls, r"price-history/undo/change/<int:log_id>/.*views_frontend\.price_undo.*name='price_undo_change'")
 

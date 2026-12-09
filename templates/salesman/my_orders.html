@@ -1,9 +1,9 @@
 {% extends 'salesman/base_sm.html' %}
-{% load humanize %}
-{% block title %}Mere Orders{% endblock %}
+{% load humanize portal_i18n %}
+{% block title %}{% t "My Orders" %}{% endblock %}
 {% block nav_orders %}active{% endblock %}
 {% block content %}
-<h5 class="mb-3"><i class="bi bi-receipt"></i> Mere Orders</h5>
+<h5 class="mb-3"><i class="bi bi-receipt"></i> {% t "My Orders" %}</h5>
 {% for o in page_obj %}
 <a href="{% url 'sm_order_detail' o.pk %}" class="text-decoration-none text-dark">
 <div class="sm-card">
@@ -12,20 +12,20 @@
             <div class="fw-bold">{{ o.customer.shop_name|default:o.customer.name }}</div>
             <div class="small text-muted">#{{ o.order_no }} | {{ o.order_date|date:"d M, h:i A" }}{% if o.route %} | {{ o.route.name }}{% endif %}</div>
         </div>
-        <span class="sm-badge {{ o.badge_css }}">{{ o.badge_label }}</span>
+        <span class="sm-badge {{ o.badge_css }}">{% t o.badge_label %}</span>
     </div>
     <div class="fw-bold mt-1">Rs {{ o.total|floatformat:"-2"|intcomma }}</div>
-    {% if o.status == 'cancelled' and o.reject_reason %}<div class="small text-danger mt-1">Wajah: {{ o.reject_reason }}</div>{% endif %}
+    {% if o.status == 'cancelled' and o.reject_reason %}<div class="small text-danger mt-1">{% t "Reason: {}" o.reject_reason %}</div>{% endif %}
 </div>
 </a>
 {% empty %}
-<div class="sm-card text-center text-muted">Abhi koi order nahi.</div>
+<div class="sm-card text-center text-muted">{% t "No orders yet." %}</div>
 {% endfor %}
 {% if page_obj.has_other_pages %}
 <div class="d-flex justify-content-center gap-2 my-3">
-    {% if page_obj.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}">&laquo; Pichla</a>{% endif %}
-    <span class="align-self-center small">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-    {% if page_obj.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.next_page_number }}">Agla &raquo;</a>{% endif %}
+    {% if page_obj.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}">&laquo; {% t "Previous" %}</a>{% endif %}
+    <span class="align-self-center small">{% t "Page {} / {}" page_obj.number page_obj.paginator.num_pages %}</span>
+    {% if page_obj.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.next_page_number }}">{% t "Next" %} &raquo;</a>{% endif %}
 </div>
 {% endif %}
 {% endblock %}

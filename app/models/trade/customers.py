@@ -73,6 +73,11 @@ class Customer(models.Model):
     credit_days = models.PositiveIntegerField(
         default=0, verbose_name="Credit Days",
         help_text="Invoice ki payment ki muddat (din). 0 = foran")
+    # Dukan ki asal jagah (admin save karta hai). Customer ki apni portal location (latitude/longitude) se alag,
+    # kyunke wo har baar customer ke phone ki maujooda jagah se badal jati hai. Salesman GPS check-in isi se naapta hai.
+    shop_lat = models.FloatField(null=True, blank=True, verbose_name="Shop latitude")
+    shop_lng = models.FloatField(null=True, blank=True, verbose_name="Shop longitude")
+    shop_location_at = models.DateTimeField(null=True, blank=True)
 
     # Ye orders abhi invoice nahi hue, is liye unki raqam bhi customer ki credit mein ginti hai
     OPEN_ORDER_STATUSES = ('pending', 'confirmed', 'processing', 'ready', 'partially_delivered', 'delivered')
@@ -109,6 +114,10 @@ class Customer(models.Model):
     @property
     def is_wholesale(self):
         return self.customer_type == 'wholesale'
+
+    @property
+    def has_shop_location(self):
+        return self.shop_lat is not None and self.shop_lng is not None
 
     def _invoice_outstanding(self):
         """Invoices (Sale) ka baqi udhaar: items - discount - paid - returns.

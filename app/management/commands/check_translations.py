@@ -17,6 +17,9 @@ ROMAN = re.compile(r'\b(aap|apna|apni|apne|nahi|karein|karen|chunein|abhi|dobara
                    r'dein|lein|hai|ho|gaya|gayi|zyada|kam az kam|raabta|rabta|tayyar|maal|masla|jawab)\b', re.I)
 
 
+_IGNORE = re.compile(r'^(active|[+x= ]*Rs)$')
+
+
 class _P(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -48,6 +51,8 @@ def _strings(path):
         for part in chunk.split('|'):
             c = svc.clean_source(part)
             if len(c) >= 3 and re.search(r'[A-Za-z]{2}', c) and not re.search(r'[\u0600-\u06FF]', c):
+                if _IGNORE.match(c):                      # css class words (block nav_x) and bare currency
+                    continue
                 yield c
 
 
@@ -57,17 +62,20 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('--roman', action='store_true', help='show only Roman-Urdu looking text')
         parser.add_argument('--strict', action='store_true', help='exit with code 1 if anything is missing')
-        parser.add_argument('--portal', choices=['customer', 'vendor', 'rider', 'all'], default='all')
+        parser.add_argument('--portal', choices=['customer', 'vendor', 'rider', 'salesman', 'all'], default='all')
 
     def handle(self, *args, **o):
         from app.models import Translation
         svc.ensure_seeded()
         have = set(Translation.objects.exclude(ur='').values_list('key', flat=True))
-        base = os.path.join(settings.BASE_DIR, 'templates', 'customer_portal')
+        # (folder, fixed portal name). Salesman pages use the {% t %} tag, so any text still listed here is untranslated.
+        bases = [(os.path.join(settings.BASE_DIR, 'templates', 'customer_portal'), None),
+                 (os.path.join(settings.BASE_DIR, 'templates', 'salesman'), 'salesman')]
         total_missing = 0
-        for root, _d, files in os.walk(base):
+        walks = [(base, fixed, root, files) for base, fixed in bases for root, _d, files in os.walk(base)]
+        for base, fixed, root, files in walks:
             rel = os.path.relpath(root, base)
-            portal = 'vendor' if rel.startswith('vendor') else 'rider' if rel.startswith('rider') else 'customer'
+            portal = fixed or ('vendor' if rel.startswith('vendor') else 'rider' if rel.startswith('rider') else 'customer')
             if o['portal'] not in ('all', portal):
                 continue
             for f in sorted(x for x in files if x.endswith('.html')):

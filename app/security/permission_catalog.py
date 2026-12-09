@@ -32,6 +32,8 @@ MATRIX_MODULES = [
         _p('manage_orders', 'Manage Orders', 'bi-cart', 'Manage sale orders & challans'),
         _p('manage_targets', 'Manage Sales Targets', 'bi-bullseye', 'Set and view sales targets'),
         _p('take_salesman_orders', 'Take Salesman Orders', 'bi-phone', 'Take orders from shops on own route'),
+        _p('approve_salesman_orders', 'Approve Salesman / Wholesale Orders', 'bi-check2-circle', 'Approve or reject pending salesman and wholesale portal orders'),
+        _p('verify_salesman_collections', 'Verify Salesman Collections', 'bi-cash-coin', 'Verify or reject payments collected by salesmen at shops'),
         _p('manage_salesman_routes', 'Manage Salesman Routes', 'bi-signpost-split', 'Create routes and add shops'),
     ]},
     {'key': 'pos', 'name': '🧾 POS & Shifts', 'permissions': [
@@ -175,7 +177,7 @@ ROLE_DEFAULTS = {
         ['manage_users', 'manage_payroll'],
     ),
     'salesman': (
-        ['view_dashboard', 'view_sales', 'create_sales', 'edit_sales', 'manage_orders', 'use_pos',
+        ['view_dashboard', 'view_sales', 'create_sales', 'edit_sales', 'use_pos',
          'manage_shifts', 'view_customers', 'create_customers', 'edit_customers', 'view_products',
          'view_inventory', 'view_returns', 'create_returns', 'view_installments', 'manage_installments',
          'view_services', 'manage_services', 'manage_targets', 'view_documents', 'take_salesman_orders'],

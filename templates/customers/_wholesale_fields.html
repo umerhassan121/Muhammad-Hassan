@@ -33,9 +33,38 @@
             </div>
         </div>
     </div>
+    <div class="row">
+        <div class="col-6">
+            <div class="form-group">
+                <label class="form-label"><i class="bi bi-geo-alt"></i> Dukan ki Latitude</label>
+                <input type="text" inputmode="decimal" name="shop_lat" id="shopLat" class="form-control"
+                       value="{{ customer.shop_lat|default_if_none:'' }}" placeholder="30.297800">
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="form-group">
+                <label class="form-label"><i class="bi bi-geo-alt"></i> Dukan ki Longitude</label>
+                <input type="text" inputmode="decimal" name="shop_lng" id="shopLng" class="form-control"
+                       value="{{ customer.shop_lng|default_if_none:'' }}" placeholder="71.935100">
+            </div>
+        </div>
+        <div class="col-12">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="useMyLocationForShop()">
+                <i class="bi bi-crosshair"></i> Meri maujooda location lein (dukan par khade ho kar)</button>
+            <div class="form-text">Salesman GPS check-in isi location se dukan ka faasla naapta hai. Khaali chhorein to check-in par faasla nahi nikalta.</div>
+        </div>
+    </div>
 </div>
 
 <script>
+function useMyLocationForShop() {
+    if (!navigator.geolocation) { alert('Is browser mein location nahi milti.'); return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+        document.getElementById('shopLat').value = p.coords.latitude.toFixed(6);
+        document.getElementById('shopLng').value = p.coords.longitude.toFixed(6);
+    }, function () { alert('Location nahi mili. Browser mein location ki ijazat dein (site HTTPS par ho).'); },
+    { enableHighAccuracy: true, timeout: 15000 });
+}
 function toggleWholesaleBox() {
     var sel = document.getElementById('custTypeSel');
     var box = document.getElementById('wholesaleBox');

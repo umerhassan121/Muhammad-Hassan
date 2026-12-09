@@ -10,6 +10,16 @@ import re
 import time
 import unittest
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -223,7 +233,7 @@ class WiringTests(unittest.TestCase):
         self.assertIn("name='OcrAliasSuggestion'", src)
 
     def test_urls_and_page_use_the_feedback_endpoint(self):
-        self.assertIn('views_frontend.ocr_feedback', self.read('app/urls.py'))
+        self.assertIn('views_frontend.ocr_feedback', _urls_text())
         page = self.read('templates/sales/pos.html')
         self.assertIn('/ajax/ocr-feedback/', page)
         # Urdu is still supported: English loads first (fast), the Urdu+English reader follows in the background
@@ -682,7 +692,7 @@ class WiringCTests(unittest.TestCase):
         return read_source(rel)
 
     def test_urls_and_views_exist(self):
-        urls, view = self.read('app/urls.py'), self.read('app/views_frontend/pos_sales/ocr.py')
+        urls, view = _urls_text(), self.read('app/views_frontend/pos_sales/ocr.py')
         for name in ('ocr_catalog', 'ocr_details', 'ocr_dashboard', 'ocr_alias_action'):
             self.assertIn('views_frontend.%s' % name, urls)
             self.assertIn('def %s(' % name, view)

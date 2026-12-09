@@ -1,0 +1,52 @@
+{% load humanize portal_i18n %}<!DOCTYPE html>
+<html lang="{{ LANG_CODE|default:'en' }}" dir="{{ LANG_DIR|default:'ltr' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% t "Receipt {}" c.receipt_no %}</title>
+<style>
+    html[dir=rtl] body { font-family: 'Jameel Noori Nastaleeq','Noto Naskh Arabic',Arial,sans-serif; }
+    body { font-family: Arial, sans-serif; background:#f3f5fa; margin:0; padding:16px; }
+    .rc { max-width:420px; margin:0 auto; background:#fff; border:1px solid #ccd; border-radius:12px; padding:20px; }
+    h2, h3 { text-align:center; margin:4px 0; }
+    .sub { text-align:center; color:#666; font-size:.85rem; margin-bottom:12px; }
+    table { width:100%; border-collapse:collapse; margin:12px 0; }
+    td { padding:7px 0; border-bottom:1px dashed #ccd; font-size:.95rem; }
+    td:last-child { text-align:right; font-weight:700; }
+    .amt { text-align:center; font-size:1.8rem; font-weight:800; margin:10px 0; }
+    .st { text-align:center; font-size:.85rem; padding:4px; border-radius:8px; }
+    .st.pending { background:#fff3cd; color:#8a6d00; }
+    .st.verified { background:#d1f2dc; color:#176b34; }
+    .st.rejected { background:#f8d7da; color:#a02834; }
+    .sign { display:flex; justify-content:space-between; margin-top:36px; font-size:.8rem; color:#555; }
+    .sign div { border-top:1px solid #999; padding-top:4px; width:42%; text-align:center; }
+    .actions { max-width:420px; margin:12px auto; display:flex; gap:8px; }
+    .actions a, .actions button { flex:1; padding:12px; border-radius:10px; border:1px solid #14532d; background:#14532d; color:#fff;
+        text-align:center; text-decoration:none; font-weight:700; font-size:1rem; cursor:pointer; }
+    .actions a { background:#fff; color:#14532d; }
+    @media print { body { background:#fff; padding:0; } .actions { display:none; } .rc { border:none; } }
+</style>
+</head>
+<body>
+<div class="rc">
+    <h2>{% if company_name %}{{ company_name }}{% else %}{% t "Receipt" %}{% endif %}</h2>
+    <div class="sub">{% t "Collection receipt" %}</div>
+    <h3>{{ c.receipt_no }}</h3>
+    <div class="amt">Rs {{ c.amount|floatformat:"-2"|intcomma }}</div>
+    <div class="st {{ c.status }}">{% t c.get_status_display %}</div>
+    <table>
+        <tr><td>{% t "Shop" %}</td><td>{{ c.customer.shop_name|default:c.customer.name }}</td></tr>
+        <tr><td>{% t "Date" %}</td><td>{{ c.created_at|date:"d M Y, H:i" }}</td></tr>
+        <tr><td>{% t "Method" %}</td><td>{% t c.get_method_display %}</td></tr>
+        <tr><td>{% t "Salesman" %}</td><td>{% if c.salesman %}{{ c.salesman.get_full_name|default:c.salesman.get_username }}{% else %}-{% endif %}</td></tr>
+        {% if c.note %}<tr><td>{% t "Note" %}</td><td>{{ c.note }}</td></tr>{% endif %}
+        {% if c.status == 'rejected' and c.reject_reason %}<tr><td>{% t "Rejection reason" %}</td><td>{{ c.reject_reason }}</td></tr>{% endif %}
+    </table>
+    <div class="sign"><div>{% t "Shopkeeper" %}</div><div>{% t "Salesman" %}</div></div>
+</div>
+<div class="actions">
+    <a href="{{ back_url }}">{% t "Back" %}</a>
+    <button type="button" onclick="window.print()">{% t "Print" %}</button>
+</div>
+</body>
+</html>

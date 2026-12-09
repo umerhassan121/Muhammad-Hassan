@@ -1,17 +1,17 @@
 {% extends 'salesman/base_sm.html' %}
-{% load humanize %}
-{% block title %}Aaj ka Route{% endblock %}
+{% load humanize portal_i18n %}
+{% block title %}{% t "Today's Route" %}{% endblock %}
 {% block nav_route %}active{% endblock %}
 {% block content %}
-<h5 class="mb-1"><i class="bi bi-signpost-split"></i> Aaj ka Route</h5>
+<h5 class="mb-1"><i class="bi bi-signpost-split"></i> {% t "Today's Route" %}</h5>
 <div class="text-muted small mb-3">{{ today|date:"l, d M Y" }}</div>
 
 {% if not route %}
 <div class="sm-card text-center py-4">
     <div style="font-size:2.5rem;">🛣️</div>
-    <h6 class="mt-2 mb-1">Aaj koi route nahi</h6>
-    <p class="text-muted small mb-3">Aaj ke din ka koi route aap ko nahi diya gaya.</p>
-    <a href="{% url 'sm_shops' %}" class="btn btn-outline-success sm-btn">Meri sab dukanen</a>
+    <h6 class="mt-2 mb-1">{% t "No route today" %}</h6>
+    <p class="text-muted small mb-3">{% t "No route has been given to you for today." %}</p>
+    <a href="{% url 'sm_shops' %}" class="btn btn-outline-success sm-btn">{% t "All my shops" %}</a>
 </div>
 {% else %}
 
@@ -26,18 +26,26 @@
 <div class="sm-card">
     <div class="d-flex justify-content-between align-items-center">
         <div class="fw-bold">{{ route.name }}</div>
-        <div class="fw-bold">{{ summary.done }}/{{ summary.total }} hui</div>
+        <div class="fw-bold">{% t "{}/{} done" summary.done summary.total %}</div>
     </div>
     <div class="progress my-2" style="height:10px;">
         <div class="progress-bar bg-success" style="width:{% if summary.total %}{% widthratio summary.done summary.total 100 %}{% else %}0{% endif %}%"></div>
     </div>
     <div class="row text-center g-2 small">
-        <div class="col-3"><div class="fw-bold fs-5">{{ summary.total }}</div>Kul dukanen</div>
-        <div class="col-3"><div class="fw-bold fs-5 text-success">{{ summary.ordered }}</div>Order wali</div>
-        <div class="col-3"><div class="fw-bold fs-5 text-secondary">{{ summary.no_order }}</div>Order nahi</div>
-        <div class="col-3"><div class="fw-bold fs-5 text-warning">{{ summary.pending }}</div>Baqi</div>
+        <div class="col-3"><div class="fw-bold fs-5">{{ summary.total }}</div>{% t "Total shops" %}</div>
+        <div class="col-3"><div class="fw-bold fs-5 text-success">{{ summary.ordered }}</div>{% t "With order" %}</div>
+        <div class="col-3"><div class="fw-bold fs-5 text-secondary">{{ summary.no_order }}</div>{% t "No order" %}</div>
+        <div class="col-3"><div class="fw-bold fs-5 text-warning">{{ summary.pending }}</div>{% t "Remaining" %}</div>
     </div>
-    <div class="text-center small mt-2">Kul order raqam: <b>Rs {{ summary.order_total|floatformat:"-2"|intcomma }}</b></div>
+    <div class="text-center small mt-2">{% t "Total order amount:" %} <b>Rs {{ summary.order_total|floatformat:"-2"|intcomma }}</b></div>
+    <div class="text-center small mt-1">{% t "Today's collection:" %} <b>Rs {{ collected|floatformat:"-0"|intcomma }}</b> &middot; <a href="{% url 'sm_collections' %}">{% t "Details" %}</a></div>
+</div>
+
+<div id="smCheckin" class="small text-muted mb-2" data-csrf="{{ csrf_token }}"
+     data-wait="{% t "Getting your location..." %}" data-no-geo="{% t "This phone or browser cannot give a location." %}"
+     data-denied="{% t "Location permission is off. Allow location for this site and try again." %}"
+     data-fail="{% t "Could not check in. Check your signal and try again." %}">
+    <i class="bi bi-info-circle"></i> {% t "Your location is taken only when you tap Check in." %}
 </div>
 
 {% for row in rows %}
@@ -50,37 +58,52 @@
             {% if s.contact_number %}<a class="small" href="tel:{{ s.contact_number }}"><i class="bi bi-telephone"></i> {{ s.contact_number }}</a>{% endif %}
         </div>
         <div class="text-end">
-            {% if row.status == 'ordered' %}<span class="sm-badge sm-ok">Order bheja</span>
-            {% elif row.status == 'no_order' %}<span class="sm-badge sm-gray">Order nahi</span>
-            {% else %}<span class="sm-badge sm-pending">Baqi</span>{% endif %}
-            {% if row.is_next %}<div class="small fw-bold text-success mt-1">👉 Agli dukan</div>{% endif %}
+            {% if row.status == 'ordered' %}<span class="sm-badge sm-ok">{% t "Order sent" %}</span>
+            {% elif row.status == 'no_order' %}<span class="sm-badge sm-gray">{% t "No order" %}</span>
+            {% else %}<span class="sm-badge sm-pending">{% t "Remaining" %}</span>{% endif %}
+            {% if row.is_next %}<div class="small fw-bold text-success mt-1">👉 {% t "Next shop" %}</div>{% endif %}
         </div>
     </div>
     <div class="small mt-2 d-flex flex-wrap gap-3">
-        <span>Limit: <b>{% if s.credit_limit > 0 %}Rs {{ s.credit_limit|floatformat:"-0"|intcomma }}{% else %}-{% endif %}</b></span>
-        <span>Bachi: <b>{% if s.credit_available is not None %}Rs {{ s.credit_available|floatformat:"-0"|intcomma }}{% else %}-{% endif %}</b></span>
-        <span>Outstanding: <b>Rs {{ s.credit_used|floatformat:"-0"|intcomma }}</b></span>
+        <span>{% t "Limit:" %} <b>{% if s.credit_limit > 0 %}Rs {{ s.credit_limit|floatformat:"-0"|intcomma }}{% else %}-{% endif %}</b></span>
+        <span>{% t "Available:" %} <b>{% if s.credit_available is not None %}Rs {{ s.credit_available|floatformat:"-0"|intcomma }}{% else %}-{% endif %}</b></span>
+        <span>{% t "Outstanding:" %} <b>Rs {{ s.credit_used|floatformat:"-0"|intcomma }}</b></span>
     </div>
-    {% if row.visit.note %}<div class="small text-muted mt-1">Note: {{ row.visit.note }}</div>{% endif %}
+    {% if row.visit.note %}<div class="small text-muted mt-1">{% t "Note:" %} {{ row.visit.note }}</div>{% endif %}
 
+    {% with cs=row.visit.check_status %}
+    <div class="mt-2 d-flex align-items-center gap-2 flex-wrap">
+        {% if cs == 'verified' %}<span class="sm-badge sm-ok"><i class="bi bi-geo-alt-fill"></i> {% t "At the shop" %}</span>
+        {% else %}
+        <button type="button" class="btn btn-outline-dark btn-sm js-checkin" data-url="{% url 'sm_check_in' s.pk %}"><i class="bi bi-geo-alt"></i> {% t "Check in" %}</button>
+        {% if cs == 'far' %}<span class="sm-badge sm-bad">{% t "Far from the shop" %} ({{ row.visit.check_distance_m }} m)</span>
+        {% elif cs == 'weak_gps' %}<span class="sm-badge sm-pending">{% t "Weak GPS" %}</span>
+        {% elif cs == 'no_shop_location' %}<span class="sm-badge sm-gray">{% t "Shop location not saved" %}</span>{% endif %}
+        {% endif %}
+    </div>
+    <div class="small mt-1 js-checkin-msg"></div>
+    {% endwith %}
+
+    <a href="{% url 'sm_collect' s.pk %}" class="btn btn-outline-primary sm-btn w-100 mt-2"><i class="bi bi-cash-coin"></i> {% t "Collect" %}</a>
     {% if row.status == 'ordered' and row.visit.order_id %}
-    <a href="{% url 'sm_order_detail' row.visit.order_id %}" class="btn btn-outline-success sm-btn w-100 mt-2">Order #{{ row.visit.order.order_no }} dekhein</a>
+    <a href="{% url 'sm_order_detail' row.visit.order_id %}" class="btn btn-outline-success sm-btn w-100 mt-2">{% t "View order #{}" row.visit.order.order_no %}</a>
     {% elif row.status == 'pending' or row.status == 'no_order' %}
     <div class="d-flex gap-2 mt-2">
-        <a href="{% url 'sm_new_order' s.pk %}" class="btn btn-success sm-btn flex-grow-1"><i class="bi bi-cart-plus"></i> Order likhein</a>
+        <a href="{% url 'sm_new_order' s.pk %}" class="btn btn-success sm-btn flex-grow-1"><i class="bi bi-cart-plus"></i> {% t "Write order" %}</a>
     </div>
     {% if row.status == 'pending' %}
     <form method="post" action="{% url 'sm_no_order' s.pk %}" class="d-flex gap-2 mt-2">
         {% csrf_token %}
-        <input type="text" name="note" maxlength="255" class="form-control" placeholder="Wajah (dukan band, maal hai...)">
-        <button type="submit" class="btn btn-outline-secondary sm-btn">Order nahi</button>
+        <input type="text" name="note" maxlength="255" class="form-control" placeholder="{% t "Reason (shop closed, stock available...)" %}">
+        <button type="submit" class="btn btn-outline-secondary sm-btn">{% t "No order" %}</button>
     </form>
     {% endif %}
     {% endif %}
 </div>
 {% endwith %}
 {% empty %}
-<div class="sm-card text-center text-muted">Is route mein abhi koi dukan nahi.</div>
+<div class="sm-card text-center text-muted">{% t "There are no shops in this route yet." %}</div>
 {% endfor %}
 {% endif %}
 {% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'js/salesman_checkin.js' %}"></script>{% endblock %}

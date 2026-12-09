@@ -6,6 +6,16 @@ import sys
 import types
 from decimal import Decimal
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 _ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
@@ -119,7 +129,7 @@ def test_flag_catalog_urls_migration():
             flags = ast.literal_eval(n.value)
     assert flags['vendor_deals_enabled'][0] is True
     assert "'name': 'vendor_deals_enabled'" in _read('app', 'module_config', 'settings_catalog.py')
-    urls = _read('app', 'urls.py')
+    urls = _urls_text()
     assert "name='vendor_deals'" in urls and "name='vendor_deal_end'" in urls
     mig = _read('app', 'migrations', '0076_store_deals.py')
     assert "'0075_orderreview_vendor_reply'" in mig

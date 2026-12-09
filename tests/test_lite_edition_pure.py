@@ -8,6 +8,16 @@ import os
 import re
 import unittest
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -73,7 +83,7 @@ class LitePlan(unittest.TestCase):
 class LiteTemplates(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        urls = _read('app/urls.py')
+        urls = _urls_text()
         cls.url_names = set(re.findall(r"name\s*=\s*['\"]([\w\-]+)['\"]", urls))
 
     def test_every_url_name_used_by_lite_templates_exists(self):
@@ -159,7 +169,7 @@ class LiteWiring(unittest.TestCase):
         # Module Settings was merged into the Settings Center (Modules tab)
         self.assertFalse(os.path.exists(os.path.join(ROOT, 'templates/admin/module_settings.html')))
         self.assertNotIn('def module_settings(', _read('app/views_frontend/system/dashboard.py'))
-        self.assertNotIn("name='module_settings'", _read('app/urls.py'))
+        self.assertNotIn("name='module_settings'", _urls_text())
         self.assertIn("'key': 'modules'", _read('app/module_config/settings_catalog.py'))  # lives inside the Settings Center
 
 class NoFactoryMode(unittest.TestCase):

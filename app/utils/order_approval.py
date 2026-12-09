@@ -30,7 +30,7 @@ def find_shortage(need, available, names=None):
     for pid in sorted(need):
         have = available.get(pid, 0)
         if need[pid] > have:
-            return f'Stock kam hai: {names.get(pid, "#%s" % pid)} (chahiye {need[pid]:g}, maujood {max(0, have):g})'
+            return f'Stock is short: {names.get(pid, "#%s" % pid)} (need {need[pid]:g}, available {max(0, have):g})'
     return None
 
 
@@ -75,10 +75,16 @@ def _lock_pending_wholesale(order):
     from ..models import SaleOrder
     locked = SaleOrder.objects.select_for_update().get(pk=order.pk)
     if locked.order_source not in APPROVAL_SOURCES:
-        raise ApprovalError('Is order ko manzoori nahi chahiye (sirf wholesale portal / salesman order).')
+        raise ApprovalError('This order does not need approval (only wholesale portal / salesman orders).')
     if locked.status != 'pending':
-        raise ApprovalError(f'Order ab "{locked.get_status_display()}" hai, sirf Pending order par ye kaam hota hai.')
+        raise ApprovalError(f'The order is now {locked.get_status_display()}; this action works only on Pending orders.')
     return locked
+
+
+def _forbid_self_approval(locked, user):
+    """Salesman apna hi order manzoor / reject nahi kar sakta."""
+    if locked.salesman_id and user is not None and locked.salesman_id == getattr(user, 'pk', None):
+        raise ApprovalError('You cannot approve or reject your own order.')
 
 
 def _notify_customer(order, title, message, kind='info'):
@@ -112,16 +118,28 @@ def _notify_salesman(order, title, message, kind='info'):
         logger.exception('salesman approval notification failed (order %s)', order.pk)
 
 
-def approve_order(order, user):
-    """Pending wholesale / salesman order -> confirmed. Stock aur credit dobara check hota hai."""
+AUTO_NOTE = 'AUTO APPROVED'
+
+
+def approve_order(order, user, auto=False, limit=None):
+    """Pending wholesale / salesman order -> confirmed. Stock aur credit dobara check hota hai.
+
+    auto=True (sirf salesman order, Step 5): system khud manzoor karta hai, user None hota hai, approved_by khaali
+    rehta hai, approved_at set hota hai, notes mein AUTO APPROVED likha jata hai aur admin ko notification milti hai.
+    """
     from django.db import transaction
     from django.utils.timezone import now
     from .credit import check_credit
 
     with transaction.atomic():
         locked = _lock_pending_wholesale(order)
+        if auto:
+            if locked.order_source != 'salesman':
+                raise ApprovalError('This order does not need approval (only wholesale portal / salesman orders).')
+        else:
+            _forbid_self_approval(locked, user)
         if not locked.items.exists():
-            raise ApprovalError('Order mein koi item nahi.')
+            raise ApprovalError('The order has no items.')
         problem = _check_stock(locked)
         if problem:
             raise ApprovalError(problem)
@@ -130,13 +148,17 @@ def approve_order(order, user):
         if not ok:
             raise ApprovalError(msg)
         locked.status = 'confirmed'
-        locked.approved_by = user
+        locked.approved_by = None if auto else user
         locked.approved_at = now()
+        if auto:
+            locked.notes = ((locked.notes or '') + '\n' + AUTO_NOTE).strip()
         locked.save()
     order.refresh_from_db()
-    _notify_customer(order, f'Order #{order.order_no} manzoor ho gaya',
-                     'Aap ka order manzoor ho gaya hai. Jald maal bheja jayega.', 'success')
-    _notify_salesman(order, f'Order #{order.order_no} manzoor ho gaya', 'order manzoor ho gaya.', 'success')
+    if auto:
+        _notify_admins_auto(order, limit)
+    _notify_customer(order, f'Order #{order.order_no} approved',
+                     'Your order has been approved. The goods will be sent soon.', 'success')
+    _notify_salesman(order, f'Order #{order.order_no} approved', 'The order has been approved.', 'success')
     return order
 
 
@@ -146,18 +168,37 @@ def reject_order(order, user, reason):
 
     reason = (reason or '').strip()
     if not reason:
-        raise ApprovalError('Reject ki wajah likhna zaroori hai.')
+        raise ApprovalError('A reason for rejecting is required.')
     with transaction.atomic():
         locked = _lock_pending_wholesale(order)
+        _forbid_self_approval(locked, user)
         locked.status = 'cancelled'
         locked.reject_reason = reason[:200]
         locked.save()                       # cancelled par SaleOrder.save() reservations khud wapas karta hai
         locked.release_reservations()       # idempotent: dobara chalne par double kam nahi hota
     order.refresh_from_db()
-    _notify_customer(order, f'Order #{order.order_no} reject ho gaya',
-                     f'Wajah: {reason[:200]}', 'warning')
-    _notify_salesman(order, f'Order #{order.order_no} reject ho gaya', f'Wajah: {reason[:200]}', 'warning')
+    _notify_customer(order, f'Order #{order.order_no} rejected',
+                     f'Reason: {reason[:200]}', 'warning')
+    _notify_salesman(order, f'Order #{order.order_no} rejected', f'Reason: {reason[:200]}', 'warning')
     return order
+
+
+def _notify_admins_auto(order, limit=None):
+    """Admin ko batao ke ye order khud manzoor hua (manzoori ka intezar nahi)."""
+    try:
+        from django.urls import reverse
+        from .admin_alerts import alert_admins
+        shop = order.customer.shop_name or order.customer.name
+        alert_admins(f'Order #{order.order_no} auto-approved',
+                     f'{shop}: Rs {order.total_after_discount():,.0f}. Approved automatically '
+                     f'(within the Rs {_d_fmt(limit)} limit).',
+                     link=reverse('sale_order_detail', args=[order.pk]), kind='info', category='orders')
+    except Exception:
+        logger.exception('auto-approve admin notification failed (order %s)', order.pk)
+
+
+def _d_fmt(value):
+    return f'{Decimal(str(value or 0)):,.0f}'
 
 
 def notify_new_wholesale_order(order):
@@ -166,8 +207,8 @@ def notify_new_wholesale_order(order):
         from django.urls import reverse
         from .admin_alerts import alert_admins
         shop = getattr(order.customer, 'shop_name', '') or order.customer.name
-        alert_admins(f'🏪 Naya wholesale order #{order.order_no}',
-                     f'{shop}: Rs {order.total_after_discount():,.0f}. Manzoori ka intezar hai.',
+        alert_admins(f'🏪 New wholesale order #{order.order_no}',
+                     f'{shop}: Rs {order.total_after_discount():,.0f}. Waiting for approval.',
                      link=reverse('sale_order_detail', args=[order.pk]), kind='info', category='orders')
     except Exception:
         logger.exception('wholesale admin notification failed (order %s)', order.pk)

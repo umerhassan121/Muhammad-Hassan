@@ -27,8 +27,8 @@ def evaluate_credit(limit, used, new_amount):
         return True, ''
     over = used + new_amount - limit
     return False, (
-        f'Credit limit paar ho gayi: limit {_fmt(limit)}, ab tak use {_fmt(used)}, '
-        f'is order ki raqam {_fmt(new_amount)}. {_fmt(over)} zyada hai.'
+        f'Credit limit exceeded: limit {_fmt(limit)}, used so far {_fmt(used)}, '
+        f'this order amount {_fmt(new_amount)}. {_fmt(over)} over the limit.'
     )
 
 

@@ -42,10 +42,10 @@ def price_lines(customer, cart):
         line = {'product_id': int(key), 'name': item.get('name', ''), 'product': product,
                 'qty': qty, 'price': price, 'total': None, 'error': ''}
         if product is None:
-            line['error'] = 'Ye product ab available nahi.'
+            line['error'] = 'This product is no longer available.'
             problem = True
         elif price is None:
-            line['error'] = f'Is qty par rate nahi mila (kam az kam {qty:g} se kam).'
+            line['error'] = f'No rate found for this quantity ({qty:g}).'
             problem = True
         else:
             line['total'] = (Decimal(str(qty)) * price).quantize(ZERO)

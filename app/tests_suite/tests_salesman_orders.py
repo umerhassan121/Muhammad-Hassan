@@ -47,6 +47,13 @@ class SalesmanOrderTests(TestCase):
         visit = RouteVisit.objects.get()
         self.assertEqual((visit.status, visit.order), ('ordered', o))
 
+    def test_same_uuid_makes_one_order(self):
+        import uuid
+        key = uuid.uuid4()
+        first = create_salesman_order(self.sm, self.shop, [(self.p.pk, 10)], client_uuid=key)
+        again = create_salesman_order(self.sm, self.shop, [(self.p.pk, 10)], client_uuid=key)
+        self.assertEqual((first.pk, again.is_duplicate, SaleOrder.objects.count()), (again.pk, True, 1))
+
     def test_over_credit(self):
         Customer.objects.filter(pk=self.shop.pk).update(credit_limit=D('500'))
         self.assert_refused()

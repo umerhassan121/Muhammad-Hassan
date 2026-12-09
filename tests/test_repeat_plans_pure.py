@@ -4,6 +4,16 @@ import importlib.util
 import pathlib
 from datetime import datetime, time
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 _ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
@@ -39,7 +49,7 @@ def test_weekly_lands_on_chosen_weekday():
 def test_wiring():
     models_init = _read('app', 'models', '__init__.py')
     assert '"trade.repeat_plans"' in models_init
-    urls = _read('app', 'urls.py')
+    urls = _urls_text()
     for name in ('repeat_plans', 'repeat_plan_create', 'repeat_plan_toggle', 'repeat_plan_delete', 'repeat_plan_run'):
         assert f"name='{name}'" in urls, name
     views = _read('app', 'customer', 'views_repeat.py')

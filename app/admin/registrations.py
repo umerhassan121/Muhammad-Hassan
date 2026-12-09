@@ -161,3 +161,13 @@ admin.site.register(TrainingTopic, TrainingTopicAdmin)
 
 
 admin.site.register(SaleRangeReport, SaleRangeReportAdmin)
+
+
+# Salesman commission ke rules
+from ..models.trade.routes import SalesmanCommissionRule  # noqa: E402
+
+
+@admin.register(SalesmanCommissionRule)
+class SalesmanCommissionRuleAdmin(admin.ModelAdmin):
+    list_display = ('salesman', 'percent', 'applies_on', 'from_date', 'is_active')
+    list_filter = ('applies_on', 'is_active')

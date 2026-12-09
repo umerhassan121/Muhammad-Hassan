@@ -1,0 +1,54 @@
+{% extends 'salesman/base_sm.html' %}
+{% load portal_i18n %}
+{% block title %}{% t "Offline order" %}{% endblock %}
+{% block content %}
+<h5>{% t "Offline order" %}</h5>
+<div class="alert alert-info py-2">{% t "The server will confirm the rate." %}</div>
+<form id="off" class="sm-card" data-url="{% url 'sm_offline_data' %}" data-empty="{% t "Enter a quantity first." %}">
+    <select id="off-shop" class="form-select mb-2"></select>
+    <input id="off-q" class="form-control mb-2" placeholder="{% t "Search product..." %}">
+    <div id="off-list"></div>
+    <input name="note" maxlength="250" class="form-control my-2" placeholder="{% t "Note (optional)" %}">
+    <button class="btn btn-success sm-btn w-100">{% t "Save order" %}</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var f = document.getElementById('off'), sel = document.getElementById('off-shop'),
+        list = document.getElementById('off-list'), data, qty = {};
+    function shop() { return data.shops.filter(function (s) { return s.id === +sel.value; })[0]; }
+    function draw() {
+        var q = document.getElementById('off-q').value.toLowerCase();
+        list.innerHTML = '';
+        if (!shop()) return;
+        data.catalog[shop().group].filter(function (p) { return p.name.toLowerCase().indexOf(q) > -1; }).forEach(function (p) {
+            var row = document.createElement('label'), i = document.createElement('input');
+            row.className = 'd-flex gap-2 align-items-center border-bottom py-1';
+            row.textContent = p.name + ' (' + p.tiers.map(function (t) { return t[0] + '+ Rs ' + t[1]; }).join(', ') + ')';
+            i.type = 'number'; i.min = 0; i.step = 'any'; i.value = qty[p.id] || '';
+            i.className = 'form-control ms-auto'; i.style.maxWidth = '90px';
+            i.oninput = function () { qty[p.id] = i.value; };
+            row.appendChild(i); list.appendChild(row);
+        });
+    }
+    fetch(f.dataset.url).then(function (r) { return r.json(); }).then(function (d) {
+        data = d;
+        d.shops.forEach(function (s) { sel.add(new Option(s.name, s.id)); });
+        var want = new URLSearchParams(location.search).get('shop');
+        if (want) sel.value = want;
+        draw();
+    });
+    sel.onchange = function () { qty = {}; draw(); };
+    document.getElementById('off-q').oninput = draw;
+    f.onsubmit = function (e) {
+        e.preventDefault();
+        var lines = Object.keys(qty).filter(function (k) { return qty[k] > 0; }).map(function (k) { return [+k, qty[k]]; });
+        if (!lines.length) { alert(f.dataset.empty); return; }
+        smQueue({customer: +sel.value, shop: shop().name, note: f.note.value, lines: lines}).then(function () {
+            qty = {}; f.note.value = ''; draw();
+        });
+    };
+})();
+</script>
+{% endblock %}

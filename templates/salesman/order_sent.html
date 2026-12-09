@@ -1,17 +1,17 @@
 {% extends 'salesman/base_sm.html' %}
-{% load humanize %}
-{% block title %}Order bhej diya{% endblock %}
+{% load humanize portal_i18n %}
+{% block title %}{% t "Order sent" %}{% endblock %}
 {% block nav_route %}active{% endblock %}
 {% block content %}
 <div class="sm-card text-center py-4">
     <div style="font-size:3rem;">✅</div>
-    <h5 class="mt-2">Order admin ki manzoori ke liye bheja gaya</h5>
+    <h5 class="mt-2">{% if order.status == 'pending' %}{% t "Order sent to the admin for approval" %}{% else %}{% t "Order approved automatically." %}{% endif %}</h5>
     <p class="text-muted mb-1">{{ order.customer.shop_name|default:order.customer.name }}</p>
-    <p class="text-muted">Order #{{ order.order_no }} | Rs {{ total|floatformat:"-2"|intcomma }}</p>
+    <p class="text-muted">{% t "Order #{} | Rs {}" order.order_no total|floatformat:"-2"|intcomma %}</p>
     {% if next_shop %}
-    <a href="{% url 'sm_new_order' next_shop.pk %}" class="btn btn-success sm-btn w-100 mb-2">Agli dukan: {{ next_shop.shop_name|default:next_shop.name }} &raquo;</a>
+    <a href="{% url 'sm_new_order' next_shop.pk %}" class="btn btn-success sm-btn w-100 mb-2">{% t "Next shop: {}" next_shop.shop_name|default:next_shop.name %} &raquo;</a>
     {% endif %}
-    <a href="{% url 'sm_route_today' %}" class="btn btn-outline-success sm-btn w-100 mb-2">{% if next_shop %}Aaj ka Route{% else %}Aaj ka Route (saari dukanen ho gayin){% endif %}</a>
-    <a href="{% url 'sm_order_detail' order.pk %}" class="btn btn-outline-secondary sm-btn w-100">Order dekhein</a>
+    <a href="{% url 'sm_route_today' %}" class="btn btn-outline-success sm-btn w-100 mb-2">{% if next_shop %}{% t "Today's Route" %}{% else %}{% t "Today's Route (all shops done)" %}{% endif %}</a>
+    <a href="{% url 'sm_order_detail' order.pk %}" class="btn btn-outline-secondary sm-btn w-100">{% t "View order" %}</a>
 </div>
 {% endblock %}

@@ -131,6 +131,22 @@ TABS = [
                      'A category can override this in Admin > Product Category > Minimum margin %.'},
         ],
     },
+    # ----------------------------------------------------------------- Salesman
+    {
+        'key': 'salesman', 'label': 'Salesman', 'icon': 'bi-signpost-split',
+        'desc': 'Rules for orders taken by salesmen on their routes',
+        'access': 'owner', 'store': 'system',
+        'fields': [
+            {'name': 'salesman_auto_approve', 'label': 'Auto-approve small salesman orders', 'type': 'bool',
+             'default': False, 'group': 'Auto-approval',
+             'help': 'OFF = every salesman order waits for an admin (recommended at the start). ON = an order up to the amount '
+                     'below is approved the moment it is sent, but only if stock and the shop credit limit are still fine. '
+                     'Bigger orders, and orders that fail the stock or credit check, stay Pending.'},
+            {'name': 'salesman_auto_approve_max', 'label': 'Auto-approve orders up to', 'type': 'decimal',
+             'default': '0', 'min': 0, 'prefix': 'Rs.', 'group': 'Auto-approval',
+             'help': 'The order total (after discount) must be this amount or less. 0 = nothing is auto-approved, even when the switch is ON.'},
+        ],
+    },
     # ----------------------------------------------------------------- Security
     {
         'key': 'security', 'label': 'Security', 'icon': 'bi-shield-lock',

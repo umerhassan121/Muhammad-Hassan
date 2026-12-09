@@ -3,6 +3,16 @@ import ast
 import pathlib
 import re
 
+
+def _urls_text():
+    """app/urls/ package ki sab files ek text mein (pehle app/urls.py thi)."""
+    import glob as _glob
+    import os as _os
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    return '\n'.join(open(p, encoding='utf-8').read()
+                     for p in sorted(_glob.glob(_os.path.join(root, 'app', 'urls', '*.py'))))
+
+
 _ROOT = pathlib.Path(__file__).resolve().parents[1]
 _APP = _ROOT / 'app'
 _TPL = _ROOT / 'templates' / 'customer_portal'
@@ -33,7 +43,7 @@ def test_model_fields_and_migration():
 
 
 def test_routes_and_views():
-    urls = _read('app', 'urls.py')
+    urls = _urls_text()
     assert "name='vendor_reviews'" in urls and "name='vendor_reply_review'" in urls
     views = _read('app', 'customer', 'views_reviews.py')
     assert 'def vendor_reviews' in views and 'def vendor_reply_review' in views

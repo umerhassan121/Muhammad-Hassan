@@ -79,3 +79,10 @@ class SalesmanReportTests(TestCase):
         r = self.client.get(reverse('salesman_performance_report'))
         self.assertEqual(r.status_code, 200)
         self.assertIn('sm', [row['employee_id'] for row in r.context['salesman_data']])
+
+    def test_commission_on_invoice(self):
+        from app.models.trade.routes import SalesmanCommissionRule
+        from app.utils.salesman_report import compute_commission
+        SalesmanCommissionRule.objects.create(percent=D('2'), applies_on='invoice', from_date=self.day)
+        self._invoice(self.boss)
+        self.assertEqual(compute_commission(self.sm, self.day, self.day)['commission'], D('25.50'))
