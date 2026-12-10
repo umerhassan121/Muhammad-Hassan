@@ -4,8 +4,6 @@ Pehle ye app/urls.py ka hissa tha; routes ki tarteeb bilkul wahi hai (app/urls/_
 """
 from django.urls import path
 from app import views_frontend
-from app.views_frontend.inventory.price_check import price_check
-from app.views_frontend.inventory.order_list_simple import what_to_order
 
 urlpatterns = [
     
@@ -21,8 +19,6 @@ urlpatterns = [
     # ============================================
     # PRODUCTS
     # ============================================
-    path('what-to-order/', what_to_order, name='what_to_order'),
-    path('price-check/', price_check, name='price_check'),
     path('products/', views_frontend.product_list, name='product_list'),
     path('products/create/', views_frontend.product_create, name='product_create'),
     path('products/<int:pk>/update/', views_frontend.product_update, name='product_update'),

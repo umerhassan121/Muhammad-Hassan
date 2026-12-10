@@ -24,11 +24,6 @@ def _whatsapp_url(number):
     return "https://wa.me/%s" % digits if len(digits) >= 10 else ""
 
 
-def _shop_whatsapp_number():
-    from app.models import SystemSetting
-    return (SystemSetting.get_value("shop_whatsapp_number", "") or "").strip()
-
-
 def _company_branding():
     """Company name and logo (for the sidebar etc.)."""
     company = CompanyInfo.objects.only("name", "logo", "tagline", "contact_number", "email", "website", "address").first()
@@ -48,7 +43,7 @@ def _company_branding():
         "company_website": company.website if company and company.website else "",
         "company_address": company.address if company and company.address else "",
         # WhatsApp: phone number se wa.me link (0300... -> 92300...)
-        "company_whatsapp_url": _whatsapp_url(_shop_whatsapp_number() or (company.contact_number if company else "")),
+        "company_whatsapp_url": _whatsapp_url(company.contact_number if company else ""),
     }
 
 

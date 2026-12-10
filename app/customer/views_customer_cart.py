@@ -33,13 +33,14 @@ Rules:
   (do phone / do tap ek doosre ka kaam na mitayein).
 - Migration 0066: sirf nayi table CustomerCart (additive).
 """
-from app.shop_flags import shop_flag
 import logging
 from decimal import Decimal
 
 from django.db import transaction
 from django.http import JsonResponse
 
+from ..models.trade.product_options import resolve_selection
+from . import cart_options
 from ..models import CustomerCart
 from . import product_offers as vendor_offers
 from . import store_orders
@@ -160,7 +161,7 @@ def build_cart(items, customer=None):
         pid = _int(it.get('product_id'))
         qty = min(_int(it.get('quantity'), 1), MAX_QTY)
         p = products.get(pid)
-        stored_price = _money(it.get('price') or 0)
+        stored_price = _money(it.get('price') or 0) - _money(it.get('options_extra') or 0)
         count += qty
 
         if p is None:
@@ -188,6 +189,10 @@ def build_cart(items, customer=None):
         if abs(final - stored_price) >= CENT and stored_price > 0:
             ni['price_was'] = float(stored_price)       # qeemat abhi badli: alert
             was = ni['price_was']
+        chosen, extra, opt_error = resolve_selection(p, ni.get('option_ids') or [])
+        final += extra          # price_was ki tulna upar base price par hoti hai
+        text = cart_options.options_text(chosen)
+        ni.update({'price': float(final), 'options_text': text, 'options_extra': float(extra)})
         new_items[key] = ni
 
         issue = ''
@@ -197,14 +202,16 @@ def build_cart(items, customer=None):
         elif stock <= 0:
             issue, issue_msg = 'out_of_stock', ISSUE_TEXT['out_of_stock']
         elif qty > stock:
-            issue, issue_msg = 'low_stock', (f'Sirf {stock} bache hain. Quantity kam karein.' if shop_flag('shop_show_stock_count') else 'Itni quantity available nahi. Quantity kam karein.')
+            issue, issue_msg = 'low_stock', f'Sirf {stock} bache hain. Quantity kam karein.'
+        if opt_error and not issue:
+            issue, issue_msg = 'options', f'{opt_error}. Item hata kar dobara chunein.'
         if issue:
             has_issues = True
         changed = bool(was)
         price_changed = price_changed or changed
 
         lines.append({
-            'product_id': p.pk, 'name': p.name, 'image': card['image'], 'unit': card['unit'],
+            'product_id': p.pk, 'name': f'{p.name} ({text})' if text else p.name, 'image': card['image'], 'unit': card['unit'],
             'price': _f(final), 'old_price': card['old_price'], 'discount_percent': card['discount_percent'],
             'quantity': qty, 'line_total': _f(final * qty), 'stock': stock, 'max_qty': min(stock, MAX_QTY),
             'store_id': vp.pk, 'store_name': vp.business_name,
@@ -401,13 +408,17 @@ def api_cart_add(request, profile):
             left = max(stock - existing, 0)
             msg = (f'Sirf {stock} units available hain.' if not existing else
                    f'Sirf {stock} units available hain (cart mein {existing} hain).')
-            if not shop_flag('shop_show_stock_count'):
-                msg = 'Itni quantity available nahi.'
             return _err(msg, 409, code='stock', max_qty=stock, in_cart=existing, can_add_more=left)
         if key not in items and len(items) >= MAX_LINES:
             return _err('Cart mein is se zyada alag items nahi aa sakte.', 400, code='cart_full')
 
-        items[key] = _item_for(product, new_qty)
+        ids = cart_options.parse_option_ids(body.get('options'))
+        if not ids and key in items:
+            ids = items[key].get('option_ids') or []
+        chosen, _extra, opt_error = resolve_selection(product, ids)
+        if opt_error:
+            return _err(opt_error, 400, code='needs_options')
+        items[key] = {**_item_for(product, new_qty), 'option_ids': [o.id for o in chosen]}
         payload = _save(cart, items, profile.customer)
     return _reply(payload, f'{product.name} cart mein add ho gaya.', added={'product_id': pid, 'quantity': qty})
 
@@ -442,9 +453,9 @@ def api_cart_update(request, profile):
                 return _err('Yeh product ab available nahi. Hata dein.', 409, code='unavailable')
             stock = _stock_of(product)
             if qty > stock:
-                return _err(f'Sirf {stock} units available hain.' if shop_flag('shop_show_stock_count') else 'Itni quantity available nahi.', 409, code='stock', max_qty=stock, in_cart=current)
+                return _err(f'Sirf {stock} units available hain.', 409, code='stock', max_qty=stock, in_cart=current)
         if product is not None:
-            items[key] = _item_for(product, qty)        # taza qeemat, price_was saaf
+            items[key] = {**_item_for(product, qty), 'option_ids': items[key].get('option_ids') or []}  # taza qeemat, price_was saaf
         else:
             items[key]['quantity'] = qty
             items[key].pop('price_was', None)

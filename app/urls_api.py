@@ -11,14 +11,18 @@ from .customer import (
     views_customer_cart,
     views_customer_checkout,
     views_customer_coupons,
+    views_customer_extras_api,
     views_customer_favorites,
     views_customer_home,
     views_customer_notifications,
+    views_customer_options_api,
     views_customer_orders,
     views_customer_products,
+    views_customer_repeat_api,
     views_customer_reviews,
     views_customer_stores,
     views_customer_track,
+    views_customer_wallet_api,
     views_rider_api,
     views_vendor_api,
 )
@@ -77,6 +81,7 @@ urlpatterns += [
 urlpatterns += [
     path('api/customer/products/', views_customer_products.api_products, name='customer_api_products'),
     path('api/customer/products/<int:pk>/', views_customer_products.api_product_detail, name='customer_api_product_detail'),
+    path('api/customer/products/<int:pk>/options/', views_customer_options_api.api_product_options, name='customer_api_product_options'),
     path('api/customer/search/suggest/', views_customer_products.api_suggest, name='customer_api_suggest'),
 ]
 
@@ -105,6 +110,7 @@ urlpatterns += [
 urlpatterns += [
     path('api/customer/orders/', views_customer_orders.api_orders, name='customer_api_orders'),
     path('api/customer/orders/<int:pk>/', views_customer_orders.api_order_detail, name='customer_api_order_detail'),
+    path('api/customer/orders/<int:pk>/extras/', views_customer_extras_api.api_order_extras, name='customer_api_order_extras'),
     path('api/customer/orders/<int:pk>/cancel/', views_customer_orders.api_order_cancel, name='customer_api_order_cancel'),
     path('api/customer/orders/<int:pk>/reorder/', views_customer_orders.api_order_reorder, name='customer_api_order_reorder'),
     path('api/customer/orders/<int:pk>/address/', views_customer_orders.api_order_address, name='customer_api_order_address'),
@@ -138,6 +144,8 @@ urlpatterns += [
 
 # --- views_customer_account: 6 routes ---
 urlpatterns += [
+    path('api/customer/wallet/', views_customer_wallet_api.api_wallet, name='customer_api_wallet'),
+    path('api/customer/repeat/', views_customer_repeat_api.api_repeat, name='customer_api_repeat'),
     path('api/customer/profile/', views_customer_account.api_profile, name='customer_api_profile'),
     path('api/customer/addresses/', views_customer_account.api_addresses, name='customer_api_addresses'),
     path('api/customer/addresses/<int:pk>/', views_customer_account.api_address_detail, name='customer_api_address_detail'),

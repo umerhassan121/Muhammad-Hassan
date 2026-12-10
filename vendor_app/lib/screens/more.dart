@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/vendor.dart';
+import '../services/api.dart';
 import '../services/app_state.dart';
 import '../services/push.dart';
 import '../theme.dart';
@@ -41,6 +42,16 @@ class MoreScreen extends StatelessWidget {
     if (ok == true) onLogout();
   }
 
+  /// onTap null = abhi nahi bana.
+  Widget _tile(IconData icon, String title, VoidCallback? onTap) => ListTile(
+        onTap: onTap,
+        enabled: onTap != null,
+        leading: Icon(icon, color: onTap != null ? kPrimary : kMuted),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: onTap == null ? const Text('Jald aa raha hai') : null,
+        trailing: onTap == null ? null : const Icon(Icons.chevron_right),
+      );
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -56,124 +67,73 @@ class MoreScreen extends StatelessWidget {
           if (v != null) _StoreCard(v: v),
           const SectionTitle('Alerts'),
           Card(
-            child: Column(
-              children: [
-                const _AlertsTile(),
-                const Divider(height: 1),
-                ListTile(
-                  onTap: () => openAlertSettingsScreen(context),
-                  leading: const Icon(Icons.tune_outlined, color: kTeal),
-                  title: const Text('Alert settings', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('Banner, awaaz, vibration (app khuli ho tab)',
-                      style: TextStyle(color: Colors.black54, fontSize: 12.5)),
-                  trailing: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
+            child: Column(children: [
+              const _AlertsTile(),
+              _tile(Icons.tune_outlined, 'Alert settings', () => openAlertSettingsScreen(context)),
+            ]),
           ),
-          const SectionTitle('Paisa'),
-          Card(
-            child: ListTile(
-              onTap: () => openRiderCashScreen(context),
-              leading: Badge(
-                isLabelVisible: cashPending > 0,
-                label: Text('$cashPending'),
-                child: const Icon(Icons.payments_outlined, color: kTeal),
-              ),
-              title: const Text('Rider se cash', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(
-                cashPending > 0
-                    ? 'Confirm karna baqi: ${rs(state.dashboard?.riderCash.amount ?? 0)}'
-                    : 'Rider ka COD cash confirm / reject, history',
-                style: TextStyle(
-                    color: cashPending > 0 ? Colors.amber.shade900 : Colors.black54,
-                    fontSize: 12.5,
-                    fontWeight: cashPending > 0 ? FontWeight.w700 : FontWeight.w400),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ),
-          const SectionTitle('Promotion'),
-          Card(
-            child: ListTile(
-              onTap: () => openCouponsScreen(context),
-              leading: const Icon(Icons.local_offer_outlined, color: kTeal),
-              title: const Text('Coupons', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Customers ke liye coupon banayein, chalu / band karein, share karein',
-                  style: TextStyle(color: Colors.black54, fontSize: 12.5)),
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ),
-          Card(
-            child: ListTile(
-              onTap: () => openOffersScreen(context),
-              leading: const Icon(Icons.bolt_outlined, color: kTeal),
-              title: const Text('Offers', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Product par kuch din ka discount (start - end tareekh)',
-                  style: TextStyle(color: Colors.black54, fontSize: 12.5)),
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ),
-          const SectionTitle('Customers'),
-          Card(
-            child: ListTile(
-              onTap: () => openReviewsScreen(context),
-              leading: const Icon(Icons.star_outline_rounded, color: kTeal),
-              title: const Text('Reviews', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(
-                (v != null && ratingCount > 0)
-                    ? 'Rating ${v.rating.toStringAsFixed(1)} ($ratingCount reviews) - dekhein aur jawab dein'
-                    : 'Customers ki rating dekhein aur jawab dein',
-                style: const TextStyle(color: Colors.black54, fontSize: 12.5),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ),
-          const SectionTitle('Store'),
-          Card(
-            child: ListTile(
-              onTap: () => openStoreSettingsScreen(context),
-              leading: v?.locationVerified == true
-                  ? Icon(Icons.verified, color: Colors.blue.shade600)
-                  : const Icon(Icons.storefront_outlined, color: kTeal),
-              title: const Text('Store settings', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Timing, delivery, areas, logo / banner, location verify',
-                  style: TextStyle(color: Colors.black54, fontSize: 12.5)),
-              trailing: const Icon(Icons.chevron_right),
-            ),
+          FutureBuilder<Set<String>>(
+            future: Api.hiddenMenu(),
+            builder: (context, snap) {
+              // jawab aane tak flag wale items chhupe rahein
+              final hidden = snap.data ?? const {'vendor_coupons', 'vendor_deals', 'vendor_promote'};
+              Widget group(String title, List<(String, IconData, String, VoidCallback?)> items) {
+                final shown = items.where((i) => !hidden.contains(i.$1)).toList();
+                if (shown.isEmpty) return const SizedBox.shrink();
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  SectionTitle(title),
+                  Card(child: Column(children: [for (final i in shown) _tile(i.$2, i.$3, i.$4)])),
+                ]);
+              }
+
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                group('Orders', [('vendor_disputes', Icons.report_problem_outlined, 'Disputes', null)]),
+                group('Menu', [
+                  ('vendor_item_schedule', Icons.schedule, 'Item schedule', null),
+                  ('vendor_menu_quality', Icons.fact_check_outlined, 'Menu quality', null),
+                ]),
+                group('Marketing', [
+                  ('vendor_offers', Icons.bolt_outlined, 'Offers', () => openOffersScreen(context)),
+                  ('vendor_coupons', Icons.local_offer_outlined, 'Coupons', () => openCouponsScreen(context)),
+                  ('vendor_deals', Icons.card_giftcard, 'Deals', null),
+                  ('vendor_promote', Icons.campaign_outlined, 'Promote', null),
+                ]),
+                group('Money', [
+                  (
+                    'vendor_rider_cash',
+                    Icons.payments_outlined,
+                    cashPending > 0 ? 'Rider se cash ($cashPending baqi)' : 'Rider se cash',
+                    () => openRiderCashScreen(context)
+                  ),
+                  ('vendor_performance', Icons.insights, 'Performance', null),
+                  ('vendor_payouts', Icons.account_balance_outlined, 'Payouts', null),
+                  ('vendor_statements', Icons.picture_as_pdf_outlined, 'Statements', null),
+                ]),
+                group('Store', [
+                  ('vendor_settings', Icons.storefront_outlined, 'Store settings', () => openStoreSettingsScreen(context)),
+                  (
+                    'vendor_reviews',
+                    Icons.star_outline_rounded,
+                    ratingCount > 0 ? 'Reviews ($ratingCount)' : 'Reviews',
+                    () => openReviewsScreen(context)
+                  ),
+                  ('vendor_branches', Icons.store_mall_directory_outlined, 'Branches', null),
+                  ('vendor_staff', Icons.group_outlined, 'Staff', null),
+                  ('vendor_documents', Icons.folder_outlined, 'Documents', null),
+                ]),
+                group('Help', [
+                  ('help', Icons.support_agent_outlined, 'Madad & support', () => openHelpScreen(context)),
+                  ('vendor_support', Icons.confirmation_number_outlined, 'Support tickets', null),
+                ]),
+              ]);
+            },
           ),
           const SectionTitle('Account'),
           Card(
-            child: Column(
-              children: [
-                ListTile(
-                  onTap: () => openProfileScreen(context),
-                  leading: const Icon(Icons.person_outline, color: kTeal),
-                  title: const Text('Profile', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('Naam, email, city, address',
-                      style: TextStyle(color: Colors.black54, fontSize: 12.5)),
-                  trailing: const Icon(Icons.chevron_right),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  onTap: () => openChangePasswordScreen(context),
-                  leading: const Icon(Icons.lock_outline, color: kTeal),
-                  title: const Text('Password badlein', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('Doosre phones par dobara login karna hoga',
-                      style: TextStyle(color: Colors.black54, fontSize: 12.5)),
-                  trailing: const Icon(Icons.chevron_right),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  onTap: () => openHelpScreen(context),
-                  leading: const Icon(Icons.support_agent_outlined, color: kTeal),
-                  title: const Text('Madad & support', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('WhatsApp, call, privacy policy',
-                      style: TextStyle(color: Colors.black54, fontSize: 12.5)),
-                  trailing: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
+            child: Column(children: [
+              _tile(Icons.person_outline, 'Profile', () => openProfileScreen(context)),
+              _tile(Icons.lock_outline, 'Password badlein', () => openChangePasswordScreen(context)),
+            ]),
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(

@@ -26,7 +26,7 @@ Farq sirf itna (app ke paas session nahi):
   `update_delivery_address` jaisa) aur order ke notes mein bhi.
 - Hisaab web jaisa (offers.prepare): vendor ki deals pehle, coupon deals ke baad bache subtotal par, Pro member ki
   delivery maaf. Stock check web jaisa (store_orders.check_and_lock_stock: reserved + khule orders gin kar).
-  Order par GST ka nishan (tax.stamp_order) aur deals ka record (OrderDeal) web jaisa. Wallet app mein abhi nahi.
+  Order par GST ka nishan (tax.stamp_order) aur deals ka record (OrderDeal) web jaisa. Wallet: place par `use_wallet`.
 
 Rules:
 - Sab kuch sirf profile.customer ka (cart, address, key). Doosre ka address -> 404.
@@ -46,12 +46,15 @@ from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.utils.timezone import now
 
-from ..models import CompanyInfo, CustomerAddress, CustomerOrderKey, CustomerProfile, SaleOrder, SaleOrderItem
+from ..models import (CompanyInfo, Customer, CustomerAddress, CustomerOrderKey, CustomerProfile, SaleOrder,
+                      SaleOrderItem, WalletTransaction)
 from ..utils.default_warehouse import get_default_warehouse
+from . import cart_options
 from . import coupons as coupon_engine
 from . import deals as deals_logic
 from . import offers
 from . import store_orders
+from . import substitution
 from . import tax as tax_logic
 from .payment_options import get_payment_options
 from .views_coupons import _throttled
@@ -141,7 +144,8 @@ def _live_calc_cart(new_items, payload):
         if pid in bad:
             continue
         calc[key] = {'product_id': pid, 'name': it.get('name'), 'price': it.get('price'),
-                     'quantity': min(_int(it.get('quantity'), 1), MAX_QTY), 'vendor_id': it.get('vendor_id') or 0}
+                     'quantity': min(_int(it.get('quantity'), 1), MAX_QTY), 'vendor_id': it.get('vendor_id') or 0,
+                     **{f: it.get(f) for f in ('option_ids', 'options_text', 'options_extra')}}
     return calc
 
 
@@ -253,6 +257,7 @@ def _summary(profile, c, addr, addresses):
     methods = _payment_methods()
     return {
         'cart': c['payload'],
+        'is_mart': substitution.cart_is_mart(c['calc']),
         'can_place': ok,
         'message': message,
         'addresses': [_address_json(a) for a in addresses],
@@ -457,7 +462,11 @@ def api_place_order(request, profile):
                                  cart=payload))
             calc = c['calc']
             subtotal = c['subtotal']
-            store_error = store_orders.validate_cart_for_order(calc, subtotal)
+            try:
+                when = store_orders.parse_schedule(_s(d, 'scheduled_for', 40))
+            except (ValueError, TypeError):
+                raise _Fail(_err('Schedule ka waqt sahi nahi', code='bad_schedule'))
+            store_error = store_orders.validate_cart_for_order(calc, subtotal, when)
             if store_error:
                 raise _Fail(_err(store_error, 409, code='cart_invalid', cart=payload))
 
@@ -496,11 +505,20 @@ def api_place_order(request, profile):
             # 8) order banao (web place_order jaisi fields)
             paid_delivery = c['delivery_fee_final']              # Pro ho to maaf (web: offers.prepare ka delivery)
             fields = {**store_orders.store_order_fields(calc, c['data'], payment), 'delivery_fee': paid_delivery}
+            if when:
+                fields['scheduled_for'] = when
+            # wallet: raqam server nikalta hai; customer row lock ke andar taake do dafa kharch na ho
+            wallet_used = ZERO
+            if str(d.get('use_wallet', '')).lower() in ('1', 'true') and offers.wallet_enabled():
+                Customer.objects.select_for_update().get(pk=customer.pk)
+                wallet_used = max(min(offers.wallet_balance(customer), c['total']), ZERO).quantize(Decimal('0.01'))
+                fields['wallet_paid'] = wallet_used
             eta = (c['data'].get('delivery_info') or {}).get('time_estimate') or ''
             note_addr = f"Address: {addr.full_name}, {addr.phone}, {_address_text(addr)}" if addr else 'Store pickup'
             order = SaleOrder.objects.create(
                 **fields, customer=customer, warehouse=warehouse, order_date=now(), status='pending',
-                notes=(f"📱 APP ORDER\nPayment: {payment}\nDelivery: {c['delivery_type']}\n"
+                notes=(substitution.note_line({substitution.SESSION_KEY: _s(d, 'substitution', 10)}, calc).strip() + '\n'
+                       f"📱 APP ORDER\nPayment: {payment}\nDelivery: {c['delivery_type']}\n"
                        f"Delivery Charge: Rs. {paid_delivery}\nTime: {eta}\n{note_addr}"
                        + (f"\nCoupon {res.coupon.code}: -Rs. {res.total_saving}" if res is not None and res.ok else '')),
                 discount_value=c['discount'],                    # deals + coupon (web order_fields jaisa)
@@ -512,7 +530,14 @@ def api_place_order(request, profile):
             )
             for it in calc.values():
                 SaleOrderItem.objects.create(order=order, product_id=_int(it['product_id']),
-                                             qty=it['quantity'], price=Decimal(str(it['price'])))
+                                             qty=it['quantity'], price=Decimal(str(it['price'])),
+                                             options_text=it.get('options_text') or '',
+                                             options_key=cart_options.order_line_key(it.get('option_ids')),
+                                             options_extra=Decimal(str(it.get('options_extra') or 0)))
+
+            if wallet_used > 0:
+                WalletTransaction.objects.create(customer=customer, amount=-wallet_used, kind='spend',
+                                                 order=order, note=f'Order #{order.order_no}')
 
             # 9) coupon ka istemal (limit lock ke sath), deals ka record, GST (web place_order jaisa)
             coupon_discount = ZERO

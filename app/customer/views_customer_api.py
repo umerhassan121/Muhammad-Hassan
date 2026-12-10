@@ -42,6 +42,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.gzip import gzip_page
 from django.views.decorators.http import require_http_methods
 
+from . import referrals
 from ..models import (Customer, CustomerAddress, CustomerOTP, CustomerProfile, CustomerPushToken,
                       SaleOrder)
 from ..utils import password_reset as pr
@@ -347,6 +348,7 @@ def api_register(request):
                 address=f'{address}, {city}', customer_code=f'CUS-{user.id:05d}')
             profile = CustomerProfile.objects.create(
                 customer=customer, user=user, phone_verified=False, email_verified=True, last_login_at=now())
+            referrals.create_pending(customer, str(d.get('referral_code') or '')[:20], request)
             CustomerAddress.objects.create(
                 customer=customer, address_type='home', full_name=full_name, phone=phone,
                 address_line_1=address, city=city, is_default=True)

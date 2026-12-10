@@ -9,6 +9,9 @@ from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from ...models import VendorProfile, VendorPushToken
+from ...shop_flags import shop_flag
+from ..vendor_access import role_can_open, vendor_role
+from ..vendor_nav import NAV_GROUPS
 from ..views_customer_auth import get_client_ip, normalize_phone
 from ..views_vendor_portal import LOGIN_LOCK_SECONDS, LOGIN_MAX_ATTEMPTS, _login_key
 
@@ -92,7 +95,10 @@ def api_push_token(request, profile):
 
 @vendor_api(['GET'], approval_required=False)
 def api_me(request, profile):
-    out = {'ok': True, 'vendor': _vendor_json(profile)}
+    role = vendor_role(profile.user) or 'owner'
+    hidden = [i['url_name'] for g in NAV_GROUPS for i in g['items']
+              if (i.get('flag') and not shop_flag(i['flag'])) or not role_can_open(role, i['url_name'])]
+    out = {'ok': True, 'vendor': _vendor_json(profile), 'role': role, 'hidden': hidden}
     if not profile.is_approved:
         out['message'] = PENDING_MSG
     return JsonResponse(out)

@@ -127,6 +127,12 @@ class Api {
   /// Cloudflare / gateway ke 52x aur 502-504: server tak raasta nahi bana (VPN ke baghair aksar 522).
   static bool _gateway(int s) => s == 502 || s == 503 || s == 504 || (s >= 520 && s <= 524);
 
+  /// Web menu ke wo items jo flag / role ki wajah se chhupane hain.
+  static Future<Set<String>> hiddenMenu() async {
+    final d = await _req('GET', '/api/vendor/me/');
+    return {for (final h in (d['hidden'] as List? ?? const [])) '$h'};
+  }
+
   static Future<Map<String, dynamic>> _req(String method, String path,
       {Map<String, dynamic>? body}) async {
     final headers = <String, String>{
