@@ -62,6 +62,16 @@ class _VendorAppState extends State<VendorApp> {
     });
   }
 
+  Future<void> _switched() async {
+    await Push.stop(); // naya shell push token nayi store par register karega
+    if (mounted) {
+      setState(() {
+        _fresh = null;
+        _session++;
+      });
+    }
+  }
+
   Future<void> _logout() async {
     // Is phone ka push band + token server se hatao: logout ke baad is phone par alert nahi aayega
     final pushToken = Push.token;
@@ -78,6 +88,7 @@ class _VendorAppState extends State<VendorApp> {
 
   @override
   Widget build(BuildContext context) {
+    Api.onStoreSwitched = _switched;
     Widget body;
     if (!_ready) {
       body = const _Splash();

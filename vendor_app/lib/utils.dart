@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:url_launcher/url_launcher.dart';
 
 /// App ke andar dikhne wala naam (phone ke icon ka naam workflow ke APP_NAME se aata hai).
@@ -107,4 +109,11 @@ Future<bool> openUrl(String url) async {
   } catch (_) {
     return false;
   }
+}
+
+/// Double-tap / retry se bachne ke liye ek anokhi key (paise wale kaam: payout, deal, promote).
+String newRequestKey() {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  final r = math.Random.secure();
+  return List.generate(20, (_) => chars[r.nextInt(chars.length)]).join();
 }

@@ -52,7 +52,8 @@ NAV_GROUPS = [
             {'url_name': 'vendor_my_performance', 'label': 'Performance', 'icon': 'bi-speedometer2'},
             {'url_name': 'vendor_statements', 'label': 'Statements', 'icon': 'bi-receipt',
              'also': {'vendor_statement', 'vendor_statement_pdf'}},
-            {'url_name': 'vendor_payouts', 'label': 'Payouts', 'icon': 'bi-wallet2', 'also': {'vendor_payout_cancel'}},
+            {'url_name': 'vendor_payouts', 'label': 'Payouts', 'icon': 'bi-wallet2', 'flag': 'vendor_payout_request_enabled',
+             'also': {'vendor_payout_cancel'}},
         ],
     },
     {

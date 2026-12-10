@@ -58,13 +58,18 @@ def _vendor_id(vendor):
     return getattr(vendor, 'pk', vendor)
 
 
-def tokens_for(vendor):
+def tokens_for(vendor, staff_ok=False):
     """Is vendor ke sab phones ke FCM tokens."""
     from app.models import VendorPushToken
     vid = _vendor_id(vendor)
     if not vid:
         return []
-    return list(VendorPushToken.objects.filter(profile__vendor_id=vid).values_list('token', flat=True))
+    qs = VendorPushToken.objects.filter(profile__vendor_id=vid)
+    # staff ko sirf order wale alert; band staff ko kuch nahi
+    owner = qs.filter(staff__isnull=True)
+    if staff_ok:
+        owner = owner | qs.filter(staff__is_active=True)
+    return list(owner.values_list('token', flat=True))
 
 
 # ---------------------------------------------------------------- sending
@@ -105,7 +110,7 @@ def notify_vendor(vendor, title, body, data=None, *, channel=UPDATES_CHANNEL, ta
     try:
         if not is_configured():
             return 0
-        tokens = tokens_for(vendor)
+        tokens = tokens_for(vendor, staff_ok=(data or {}).get('type') in ('new_order', 'order_cancelled'))
         if not tokens:
             return 0
         push_async(tokens, title, body, data=data, tag=tag, channel_id=channel,

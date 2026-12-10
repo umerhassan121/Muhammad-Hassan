@@ -10,15 +10,24 @@ import '../widgets/section_title.dart';
 import 'alert_settings.dart';
 import 'busy_mode.dart';
 import 'coupons.dart';
+import 'deals.dart';
 import 'disputes.dart';
 import 'help.dart';
 import 'item_schedule.dart';
 import 'menu_quality.dart';
 import 'offers.dart';
+import 'branches.dart';
+import 'documents.dart';
+import 'payouts.dart';
+import 'staff.dart';
+import 'support_tickets.dart';
+import 'performance.dart';
 import 'permissions_help.dart';
 import 'profile.dart';
+import 'promote.dart';
 import 'reviews.dart';
 import 'rider_cash.dart';
+import 'statements.dart';
 import 'store_settings.dart';
 
 /// More tab: store ka chhota card, Rider cash (Phase V12), Coupons + Offers (Phase V13), Reviews (Phase V14), Store settings (Phase V15),
@@ -80,7 +89,7 @@ class MoreScreen extends StatelessWidget {
             future: Api.hiddenMenu(),
             builder: (context, snap) {
               // jawab aane tak flag wale items chhupe rahein
-              final hidden = snap.data ?? const {'vendor_coupons', 'vendor_deals', 'vendor_promote'};
+              final hidden = snap.data ?? const {'vendor_coupons', 'vendor_deals', 'vendor_promote', 'vendor_payouts'};
               Widget group(String title, List<(String, IconData, String, VoidCallback?)> items) {
                 final shown = items.where((i) => !hidden.contains(i.$1)).toList();
                 if (shown.isEmpty) return const SizedBox.shrink();
@@ -102,8 +111,8 @@ class MoreScreen extends StatelessWidget {
                 group('Marketing', [
                   ('vendor_offers', Icons.bolt_outlined, 'Offers', () => openOffersScreen(context)),
                   ('vendor_coupons', Icons.local_offer_outlined, 'Coupons', () => openCouponsScreen(context)),
-                  ('vendor_deals', Icons.card_giftcard, 'Deals', null),
-                  ('vendor_promote', Icons.campaign_outlined, 'Promote', null),
+                  ('vendor_deals', Icons.card_giftcard, 'Deals', () => openDealsScreen(context)),
+                  ('vendor_promote', Icons.campaign_outlined, 'Promote', () => openPromoteScreen(context)),
                 ]),
                 group('Money', [
                   (
@@ -112,9 +121,9 @@ class MoreScreen extends StatelessWidget {
                     cashPending > 0 ? 'Rider se cash ($cashPending baqi)' : 'Rider se cash',
                     () => openRiderCashScreen(context)
                   ),
-                  ('vendor_performance', Icons.insights, 'Performance', null),
-                  ('vendor_payouts', Icons.account_balance_outlined, 'Payouts', null),
-                  ('vendor_statements', Icons.picture_as_pdf_outlined, 'Statements', null),
+                  ('vendor_my_performance', Icons.insights, 'Performance', () => openPerformanceScreen(context)),
+                  ('vendor_payouts', Icons.account_balance_outlined, 'Payouts', () => openPayoutsScreen(context)),
+                  ('vendor_statements', Icons.picture_as_pdf_outlined, 'Statements', () => openStatementsScreen(context)),
                 ]),
                 group('Store', [
                   ('vendor_settings', Icons.storefront_outlined, 'Store settings', () => openStoreSettingsScreen(context)),
@@ -124,13 +133,13 @@ class MoreScreen extends StatelessWidget {
                     ratingCount > 0 ? 'Reviews ($ratingCount)' : 'Reviews',
                     () => openReviewsScreen(context)
                   ),
-                  ('vendor_branches', Icons.store_mall_directory_outlined, 'Branches', null),
-                  ('vendor_staff', Icons.group_outlined, 'Staff', null),
-                  ('vendor_documents', Icons.folder_outlined, 'Documents', null),
+                  ('vendor_branches', Icons.store_mall_directory_outlined, 'Branches', () => openBranchesScreen(context)),
+                  ('vendor_staff', Icons.group_outlined, 'Staff', () => openStaffScreen(context)),
+                  ('vendor_documents', Icons.folder_outlined, 'Documents', () => openDocumentsScreen(context)),
                 ]),
                 group('Help', [
                   ('help', Icons.support_agent_outlined, 'Madad & support', () => openHelpScreen(context)),
-                  ('vendor_support', Icons.confirmation_number_outlined, 'Support tickets', null),
+                  ('vendor_support', Icons.confirmation_number_outlined, 'Support tickets', () => openSupportScreen(context)),
                 ]),
               ]);
             },

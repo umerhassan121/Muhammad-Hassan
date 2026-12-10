@@ -39,6 +39,7 @@ class VendorShell extends StatefulWidget {
 }
 
 class _VendorShellState extends State<VendorShell> with WidgetsBindingObserver {
+  bool _ordersOnly = false;
   late final AppState _state;
   StreamSubscription<AppEvent>? _sub;
   PushTarget? _pendingOpen; // tap hua par vendor abhi load nahi hua
@@ -49,6 +50,9 @@ class _VendorShellState extends State<VendorShell> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    Api.role().then((r) {
+      if (mounted) setState(() => _ordersOnly = r == 'orders');
+    }).catchError((_) {}); // net na ho to bhi server role ki jaanch karta hai
     _state = AppState(onLogout: widget.onLogout);
     final r = widget.initial;
     if (r != null) _state.seed(r);
@@ -239,8 +243,8 @@ class _VendorShellState extends State<VendorShell> with WidgetsBindingObserver {
                     children: [
                       const DashboardScreen(),
                       const OrdersScreen(),
-                      const ProductsScreen(),
-                      const SalesScreen(),
+                      _ordersOnly ? const Center(child: Text('Aap ke role ko is ki ijazat nahi.')) : const ProductsScreen(),
+                      _ordersOnly ? const Center(child: Text('Aap ke role ko is ki ijazat nahi.')) : const SalesScreen(),
                       MoreScreen(onLogout: widget.onLogout),
                     ],
                   ),

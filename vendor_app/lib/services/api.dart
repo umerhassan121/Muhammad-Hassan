@@ -277,6 +277,19 @@ class Api {
     return LoginResult(Vendor.fromJson(asMap(d['vendor'])), msg.isEmpty ? null : msg);
   }
 
+  static void Function()? onStoreSwitched;
+  static Future<Map<String, dynamic>> branches() => _req('GET', '/api/vendor/branches/');
+  static Future<Map<String, dynamic>> branchAction(Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/branches/', body: body);
+
+  /// Naye store ka token lo aur purane store ka saara cache saaf karo.
+  static Future<void> switchStore(int id) async {
+    final d = await branchAction({'action': 'switch', 'id': id});
+    token = d['token'] as String?;
+    await _save();
+    await _clearDashCache();
+  }
+
   static Future<void> logout({String? pushToken}) async {
     try {
       await _req('POST', '/api/vendor/logout/',
@@ -860,6 +873,94 @@ class Api {
   /// Busy mode: minutes 15 / 30 / 60 / 120, ya 0 = band.
   static Future<Map<String, dynamic>> setPause(int minutes) =>
       _req('POST', '/api/vendor/pause/', body: {'minutes': minutes});
+
+  // ------------------------------------------------------------------
+  // Phase V-C (web parity Step 8): Marketing + Money
+  // ------------------------------------------------------------------
+
+  static Future<Map<String, dynamic>> deals() => _req('GET', '/api/vendor/deals/');
+
+  /// Nayi deal. [body]: kind, product_ids, duration, percent, title, combo_price, qtys, request_key.
+  static Future<Map<String, dynamic>> createDeal(Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/deals/', body: body);
+
+  static Future<Map<String, dynamic>> endDeal(int id) => _req('POST', '/api/vendor/deals/$id/end/');
+
+  static Future<Map<String, dynamic>> promote({int days = 30}) => _req('GET', '/api/vendor/promote/?days=$days');
+
+  /// action: request | budget.
+  static Future<Map<String, dynamic>> promoteAction(Map<String, dynamic> body, {int days = 30}) =>
+      _req('POST', '/api/vendor/promote/?days=$days', body: body);
+
+  /// range: today | 7d | 30d | month | custom (custom ke saath from / to 'YYYY-MM-DD').
+  static Future<Map<String, dynamic>> performance(String range, {String from = '', String to = ''}) =>
+      _req('GET', '/api/vendor/performance/?${_q({'range': range, if (from.isNotEmpty) 'from': from, if (to.isNotEmpty) 'to': to})}');
+
+  static Future<Map<String, dynamic>> supportTickets() => _req('GET', '/api/vendor/support/');
+  static Future<Map<String, dynamic>> supportCreate(Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/support/', body: body);
+  static Future<Map<String, dynamic>> supportTicket(int id) => _req('GET', '/api/vendor/support/$id/');
+  static Future<Map<String, dynamic>> supportAction(int id, Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/support/$id/', body: body);
+
+  static Future<Map<String, dynamic>> documents() => _req('GET', '/api/vendor/documents/');
+  static Future<Map<String, dynamic>> documentUpload(Map<String, dynamic> fields, File file) =>
+      _multipart('/api/vendor/documents/', fields: fields, file: file);
+
+  static Future<ExportFile> documentFile(int id) async {
+    http.Response resp;
+    try {
+      resp = await http.get(_u('/api/vendor/documents/$id/file/'),
+          headers: {if (token != null) 'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 60));
+    } catch (_) {
+      throw ApiException('Internet ya server se rabta nahi ho raha', 0, code: 'network');
+    }
+    if (resp.statusCode >= 400) {
+      _decode(resp);
+      throw ApiException('File nahi khul saki.', resp.statusCode);
+    }
+    final mime = resp.headers['content-type'] ?? 'application/octet-stream';
+    return ExportFile(resp.bodyBytes, mime.contains('pdf') ? 'document.pdf' : 'document.jpg', mime);
+  }
+
+  static Future<Map<String, dynamic>> staff() => _req('GET', '/api/vendor/staff/');
+  static Future<Map<String, dynamic>> staffAction(Map<String, dynamic> body) => _req('POST', '/api/vendor/staff/', body: body);
+  static Future<String> role() async => '${(await _req('GET', '/api/vendor/me/'))['role'] ?? 'owner'}';
+
+  static Future<Map<String, dynamic>> payouts() => _req('GET', '/api/vendor/payouts/');
+
+  /// action: save_account | request | cancel.
+  static Future<Map<String, dynamic>> payoutAction(Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/payouts/', body: body);
+
+  static Future<Map<String, dynamic>> statementMonths() => _req('GET', '/api/vendor/statements/');
+
+  /// [params]: {month: 'YYYY-MM'} ya {from:, to:}.
+  static Future<Map<String, dynamic>> statement(Map<String, String> params) =>
+      _req('GET', '/api/vendor/statements/?${_q(params)}');
+
+  /// Statement ki PDF (share ke liye).
+  static Future<ExportFile> statementPdf(Map<String, String> params) async {
+    final headers = <String, String>{
+      'Accept': '*/*',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+    http.Response resp;
+    try {
+      resp = await http.get(_u('/api/vendor/statements/pdf/?${_q(params)}'), headers: headers)
+          .timeout(const Duration(seconds: 60));
+    } catch (_) {
+      throw ApiException('Internet ya server se rabta nahi ho raha', 0, code: 'network');
+    }
+    if (resp.statusCode >= 400) {
+      _decode(resp);
+      throw ApiException('Statement nahi ban saka (${resp.statusCode}). Dobara koshish karein.', resp.statusCode);
+    }
+    var name = 'statement.pdf';
+    final m = RegExp(r'filename="?([^";]+)"?').firstMatch(resp.headers['content-disposition'] ?? '');
+    if (m != null && m.group(1)!.trim().isNotEmpty) name = m.group(1)!.trim();
+    return ExportFile(resp.bodyBytes, name, 'application/pdf');
+  }
 
   static Future<void> registerPushToken(String pushToken) async {
     await _req('POST', '/api/vendor/push-token/', body: {'token': pushToken, 'platform': 'android'});

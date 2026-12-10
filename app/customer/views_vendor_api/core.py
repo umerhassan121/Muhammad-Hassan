@@ -12,9 +12,10 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.gzip import gzip_page
 from django.views.decorators.http import require_http_methods
-from ...models import SaleOrder, VendorProfile
+from ...models import SaleOrder, VendorProfile, VendorStaff
 from ...vendor_commission import commission_percent
 from ..views_reviews import vendor_rating
+from .roles import MAIN_ONLY, api_allowed
 
 logger = logging.getLogger('app.customer.views_vendor_api')
 
@@ -48,6 +49,14 @@ def _make_token(profile):
     return signing.dumps({'vid': profile.pk, 'pv': (profile.user.password or '')[-12:]}, salt=TOKEN_SALT)
 
 
+def _make_staff_token(rec):
+    return signing.dumps({'vid': rec.store_id, 'sid': rec.pk, 'pv': (rec.user.password or '')[-12:]}, salt=TOKEN_SALT)
+
+
+def _store_token(store, who, extra):
+    return signing.dumps({'vid': store.pk, 'pv': (who.password or '')[-12:], **extra}, salt=TOKEN_SALT)
+
+
 def _profile_from_request(request):
     """Bearer token se VendorProfile; ghalat/expire/purana token ya staff user ho to None."""
     auth = request.META.get('HTTP_AUTHORIZATION', '')
@@ -63,7 +72,25 @@ def _profile_from_request(request):
         return None
     if profile.user.is_staff or profile.user.is_superuser:
         return None
-    if (profile.user.password or '')[-12:] != payload.get('pv'):
+    request.vendor_role = 'owner'
+    request.vendor_staff = None
+    secret_user = profile.user
+    if payload.get('sid'):
+        # staff: har request par record dobara dekho (band / delete / password badalne par token foran band)
+        rec = VendorStaff.objects.select_related('user').filter(pk=payload['sid'], is_active=True).first()
+        if rec is None or (rec.store_id != profile.pk and not rec.extra_stores.filter(pk=profile.pk).exists()):
+            return None
+        if not rec.user.is_active or rec.user.is_staff or rec.user.is_superuser:
+            return None
+        request.vendor_role = rec.role
+        request.vendor_staff = rec
+        secret_user = rec.user
+    elif payload.get('own'):
+        # owner branch par: branch ab bhi usi ki ho, aur password owner ka dekha jata hai
+        if profile.parent_id != payload['own'] or not profile.parent.user.is_active:
+            return None
+        secret_user = profile.parent.user
+    if (secret_user.password or '')[-12:] != payload.get('pv'):
         return None          # password badal gaya -> purane token band
     return profile
 
@@ -115,6 +142,10 @@ def vendor_api(methods, approval_required=True):
                 return _secure(resp)
             if approval_required and not profile.is_approved:
                 return _secure(_err(PENDING_MSG, 403, code='pending'))
+            if not api_allowed(request.vendor_role, view.__name__):
+                return _secure(_err('Aap ke role ko is ki ijazat nahi.', 403, code='role'))
+            if profile.parent_id and request.vendor_staff is None and view.__name__ in MAIN_ONLY:
+                return _secure(_err('Ye kaam main store par switch karke karein.', 403, code='role'))
             return _secure(view(request, profile, *args, **kwargs))
         return wrapper
     return deco

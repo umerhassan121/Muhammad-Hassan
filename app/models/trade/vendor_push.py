@@ -9,6 +9,8 @@ from django.db import models
 
 class VendorPushToken(models.Model):
     profile = models.ForeignKey('VendorProfile', on_delete=models.CASCADE, related_name='push_tokens')
+    staff = models.ForeignKey('app.VendorStaff', null=True, blank=True, on_delete=models.CASCADE,
+                              related_name='push_tokens')
     token = models.CharField(max_length=255, unique=True)
     device = models.CharField(max_length=100, blank=True, default='',
                               help_text="Phone ka naam/model (optional, sirf pehchan ke liye)")
