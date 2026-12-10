@@ -10,6 +10,7 @@ import '../services/api.dart';
 import '../services/app_state.dart';
 import '../theme.dart';
 import '../utils.dart';
+import '../widgets/order_extras_card.dart';
 import '../widgets/busy_button.dart';
 import '../widgets/content_width.dart';
 import '../widgets/empty_state.dart';
@@ -339,6 +340,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             const SizedBox(height: 12),
             if (d.canRate || d.rated) ...[_rateCard(d), const SizedBox(height: 12)],
             if (d.rejected || d.stage == OrderStage.cancelled) ...[_endNotice(d), const SizedBox(height: 12)],
+            OrderExtrasCard(orderId: widget.orderId, stage: d.stage, onChanged: () => _load(silent: true)),
             _timelineCard(d),
             if (d.rider != null) ...[const SizedBox(height: 12), _riderCard(d.rider!)],
             const SizedBox(height: 12),

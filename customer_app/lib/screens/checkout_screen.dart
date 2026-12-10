@@ -40,6 +40,44 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   int? _addressId;
   String _delivery = 'standard';
+  DateTime? _when;
+  bool _useWallet = false;
+  String _sub = 'best';
+  late final Future<Map<String, dynamic>> _wallet = Api.wallet();
+
+  Widget _walletTile(CheckoutData d) => FutureBuilder<Map<String, dynamic>>(
+        future: _wallet,
+        builder: (context, s) {
+          final w = s.data;
+          final balance = (w?['balance'] as num?)?.toDouble() ?? 0;
+          if (w?['wallet_on'] != true || balance <= 0) return const SizedBox.shrink();
+          final used = balance < d.bill.total ? balance : d.bill.total;
+          return SwitchListTile(
+            title: Text('Wallet use karein (balance Rs. ${balance.toStringAsFixed(0)})'),
+            subtitle: _useWallet
+                ? Text('Wallet se Rs. ${used.toStringAsFixed(0)}, baqi Rs. ${(d.bill.total - used).toStringAsFixed(0)}')
+                : null,
+            value: _useWallet,
+            onChanged: (v) => setState(() {
+              _useWallet = v;
+              _key = null;
+            }),
+          );
+        },
+      );
+
+  Future<void> _pickWhen() async {
+    final now = DateTime.now();
+    final day = await showDatePicker(
+        context: context, initialDate: now, firstDate: now, lastDate: now.add(const Duration(days: 7)));
+    if (day == null || !mounted) return;
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))));
+    if (t == null || !mounted) return;
+    setState(() {
+      _when = DateTime(day.year, day.month, day.day, t.hour, t.minute);
+      _key = null;
+    });
+  }
   String _payment = 'cod';
   String _couponCode = '';
 
@@ -268,6 +306,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         deliveryType: _delivery,
         paymentMethod: _payment,
         coupon: _couponCode,
+        scheduledFor: _when,
+        useWallet: _useWallet,
+        substitution: _sub,
         expectedTotal: cur.bill.total,
       );
       _key = null;
@@ -415,9 +456,41 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       case 0:
         return _AddressStep(data: d, selectedId: _addressId, onPick: _pickAddress, onManage: _manageAddresses);
       case 1:
-        return _DeliveryStep(data: d, selected: _delivery, onPick: _pickDelivery);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _DeliveryStep(data: d, selected: _delivery, onPick: _pickDelivery),
+          ListTile(
+            leading: const Icon(Icons.schedule),
+            title: Text(_when == null
+                ? 'Jaldi se jaldi'
+                : 'Schedule: ${_when!.day}/${_when!.month} ${TimeOfDay.fromDateTime(_when!).format(context)}'),
+            subtitle: const Text('Waqt chunne ke liye dabayein'),
+            onTap: _pickWhen,
+            trailing: _when == null
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(() {
+                          _when = null;
+                          _key = null;
+                        })),
+          ),
+        ]);
       case 2:
-        return _PaymentStep(data: d, selected: _payment, onPick: _pickPayment, onCopy: _copyNumber);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _walletTile(d),
+          if (Api.isMart)
+            DropdownButton<String>(
+              isExpanded: true,
+              value: _sub,
+              items: const [
+                DropdownMenuItem(value: 'best', child: Text('Item na ho: milta julta bhej dein')),
+                DropdownMenuItem(value: 'call', child: Text('Item na ho: pehle call karein')),
+                DropdownMenuItem(value: 'remove', child: Text('Item na ho: nikal dein')),
+              ],
+              onChanged: (v) => setState(() => _sub = v!),
+            ),
+          _PaymentStep(data: d, selected: _payment, onPick: _pickPayment, onCopy: _copyNumber),
+        ]);
       default:
         return _ReviewStep(
           data: d,

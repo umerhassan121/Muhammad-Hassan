@@ -13,6 +13,8 @@ import '../widgets/live_map.dart';
 import '../widgets/notice_card.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_stepper.dart';
+import 'big_vehicle.dart';
+import 'order_items.dart';
 import 'orders.dart';
 
 /// Orders list se kisi order par tap: poora detail screen kholo.
@@ -169,6 +171,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
     }
   }
 
+  Future<void> _openItems() async {
+    final d = _d;
+    if (d == null) return;
+    final changed = await openOrderItemsScreen(context, _id, d.order.orderNo);
+    if (changed && !_disposed) await _load(silent: true);
+  }
+
+  Future<void> _openBigVehicle() async {
+    final d = _d;
+    if (d == null) return;
+    final changed = await openBigVehicleScreen(context, _id, d.order.orderNo);
+    if (changed && !_disposed) await _load(silent: true);
+  }
+
   Future<void> _pickRider() async {
     final st = AppScope.read(context);
     final d = _d;
@@ -250,6 +266,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
             ..._mapSection(d),
             const SizedBox(height: 10),
             if (d.order.status != 'cancelled') ...[_riderCard(d), const SizedBox(height: 10)],
+            if (d.canOpenBigVehicle && d.order.status != 'cancelled') ...[_bigVehicleCard(d), const SizedBox(height: 10)],
             _customerCard(d),
             const SizedBox(height: 10),
             _itemsCard(d),
@@ -557,10 +574,40 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
     );
   }
 
+  Widget _bigVehicleCard(OrderDetail d) {
+    final st = d.bigVehicleState;
+    final text = switch (st) {
+      'proposed' => 'Kiraya bheja: ${d.bigVehicleType} - ${rs(d.bigVehicleFee)}. Customer ki manzoori ka intezar.',
+      'approved' => 'Customer ne manzoor kiya: ${d.bigVehicleType} - ${rs(d.bigVehicleFee)}.',
+      'declined' => 'Customer ne kiraya radd kar diya.',
+      _ => 'Bhaari order ho to bari gari ka kiraya customer ko bhej sakte hain.',
+    };
+    return _card(
+      'Bari gari',
+      icon: Icons.local_shipping_outlined,
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(text, style: const TextStyle(color: Colors.black54)),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _openBigVehicle,
+          icon: const Icon(Icons.edit_road_outlined),
+          label: Text(st.isEmpty ? 'Kiraya / gari set karein' : 'Gari ka intezam'),
+        ),
+      ]),
+    );
+  }
+
   Widget _itemsCard(OrderDetail d) {
     return _card(
       'Items (${d.items.length})',
       icon: Icons.shopping_basket_outlined,
+      trailing: d.canChangeItems
+          ? TextButton.icon(
+              onPressed: _openItems,
+              icon: const Icon(Icons.swap_horiz, size: 18),
+              label: const Text('Badlein / hatayein'),
+            )
+          : null,
       d.items.isEmpty
           ? const Text('Items nahi', style: TextStyle(color: Colors.black54))
           : Column(

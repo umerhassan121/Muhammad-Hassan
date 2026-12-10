@@ -19,6 +19,8 @@ import 'offers_screen.dart';
 import 'otp.dart';
 import 'profile_screen.dart';
 import 'register.dart';
+import 'wallet_screen.dart';
+import 'repeat_screen.dart';
 import 'settings_screen.dart';
 
 /// Account tab: guest ko Login / Register, login ho to profile card + menu + logout.
@@ -270,6 +272,20 @@ class _LoggedIn extends StatelessWidget {
                 .push<void>(MaterialPageRoute<void>(builder: (_) => const OffersScreen())),
           ),
           const _InboxTile(),
+          ListTile(
+            leading: const Icon(Icons.repeat),
+            title: const Text('Repeat orders'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context)
+                .push<void>(MaterialPageRoute<void>(builder: (_) => const RepeatScreen())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.account_balance_wallet_outlined),
+            title: const Text('Wallet aur Pro'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context)
+                .push<void>(MaterialPageRoute<void>(builder: (_) => const WalletScreen())),
+          ),
           ListTile(
             leading: const Icon(Icons.settings_outlined, color: kOrange),
             title: const Text('Settings'),

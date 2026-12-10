@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+
+import '../services/api.dart';
+
+class WalletScreen extends StatefulWidget {
+  const WalletScreen({super.key});
+  @override
+  State<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends State<WalletScreen> {
+  Map<String, dynamic>? _w;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _send();
+  }
+
+  Future<void> _send([Map<String, dynamic>? action]) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final w = await Api.wallet(action == null
+          ? null
+          : {...action, 'key': DateTime.now().microsecondsSinceEpoch.toString()});
+      if (mounted) setState(() => _w = w);
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// fields: {server key: label}. Khali fields = sirf confirm.
+  Future<void> _ask(String title, String action, [Map<String, String> fields = const {}]) async {
+    final ctl = {for (final k in fields.keys) k: TextEditingController()};
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (action == 'topup' || action == 'gift') Text('Pehle payment bhejein:\n${_w?['payment']}'),
+            for (final f in fields.entries)
+              TextField(controller: ctl[f.key], decoration: InputDecoration(labelText: f.value)),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Nahi')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Theek hai')),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      await _send({'action': action, for (final e in ctl.entries) e.key: e.value.text.trim()});
+    }
+  }
+
+  Widget _button(String label, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: FilledButton(onPressed: _busy ? null : onTap, child: Text(label)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final w = _w;
+    const pay = {'amount': 'Raqam', 'method': 'jazzcash ya easypaisa', 'reference': 'Transaction ID'};
+    return Scaffold(
+      appBar: AppBar(title: const Text('Wallet aur Pro')),
+      body: RefreshIndicator(
+        onRefresh: _send,
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          if (_busy) const LinearProgressIndicator(),
+          if (_error != null) ...[Text(_error!, style: const TextStyle(color: Colors.red)), _button('Dobara', _send)],
+          if (w != null) ...[
+            if (w['wallet_on'] == true)
+              Text('Balance: Rs. ${w['balance']}', style: Theme.of(context).textTheme.headlineSmall),
+            if ('${w['referral']}'.isNotEmpty)
+              SelectableText('Aap ka referral code: ${w['referral']} (dost ko bhejein)'),
+            if (w['funds_on'] == true) ...[
+              _button('Top-up request', () => _ask('Top-up', 'topup', pay)),
+              _button('Gift card kharidein',
+                  () => _ask('Gift card', 'gift', {...pay, 'recipient_name': 'Kis ke liye'})),
+              _button('Gift card redeem', () => _ask('Redeem', 'redeem', {'code': 'Code'})),
+            ],
+            if (w['points'] != null)
+              _button('${w['points']} points wallet mein badlein', () => _ask('Sab points badlein?', 'points')),
+            if (w['pro_on'] == true) ...[
+              const Divider(height: 32),
+              Text(w['pro_active'] == true
+                  ? 'Pro active hai'
+                  : 'Pro: Rs. ${w['pro_price']} / ${w['pro_days']} din'),
+              if (w['pro_active'] != true) ...[
+                _button('Wallet se Pro lein', () => _ask('Wallet se paisa katega. Theek?', 'pro_buy')),
+                if (w['pro_pending'] == true)
+                  const Text('Pro request bheji hui hai.')
+                else
+                  _button('Pro request bhejein', () => _ask('Request bhejein?', 'pro_request')),
+              ],
+            ],
+            const Divider(height: 32),
+            for (final r in [...(w['requests'] as List), ...(w['cards'] as List)]) SelectableText('$r'),
+            for (final t in (w['history'] as List))
+              ListTile(dense: true, title: Text('${t['text']}'), trailing: Text('${t['amount']}')),
+          ],
+        ]),
+      ),
+    );
+  }
+}

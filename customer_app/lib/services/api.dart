@@ -256,6 +256,8 @@ class Api {
     return _authResult(d);
   }
 
+  static String referralCode = '';
+
   static Future<AuthResult> register({
     required String fullName,
     required String phone,
@@ -266,6 +268,7 @@ class Api {
     required String confirmPassword,
   }) async {
     final d = await _req('POST', '/api/customer/register/', body: {
+      if (referralCode.isNotEmpty) 'referral_code': referralCode,
       'full_name': fullName,
       'phone': phone,
       'email': email,
@@ -541,10 +544,18 @@ class Api {
       CartResult.fromJson(await _req('POST', '/api/customer/cart/preview/', body: {'items': items}));
 
   /// Cart mein dalo. Doosre store ka maal ho to ApiException (code `cart_conflict`); `replace` se purana cart saaf.
+  static final Map<int, List<int>> chosenOptions = {};
+
+  static Future<List<Map<String, dynamic>>> productOptions(int id) async {
+    final d = await _req('GET', '/api/customer/products/$id/options/');
+    return [for (final g in (d['groups'] as List? ?? const [])) asMap(g)];
+  }
+
   static Future<CartResult> cartAdd(int productId, int quantity, {bool replace = false}) async =>
       CartResult.fromJson(await _req('POST', '/api/customer/cart/add/', body: {
         'product_id': productId,
         'quantity': quantity,
+        if (chosenOptions[productId] != null) 'options': chosenOptions[productId],
         if (areaChosen) 'area': area,
         if (replace) 'replace_cart': true,
       }));
@@ -577,6 +588,13 @@ class Api {
   }
 
   /// Checkout ka poora hisaab: addresses, delivery, payment, coupon, bill. Kuch save nahi hota.
+  static bool isMart = false;
+
+  static Future<List<Map<String, dynamic>>> repeatPlans([Map<String, dynamic>? action]) async {
+    final d = await _req(action == null ? 'GET' : 'POST', '/api/customer/repeat/', body: action);
+    return [for (final p in (d['plans'] as List? ?? const [])) asMap(p)];
+  }
+
   static Future<CheckoutData> checkout({String? deliveryType, String? coupon, int? addressId}) async {
     final d = await _req(
         'GET',
@@ -585,6 +603,7 @@ class Api {
           'coupon': coupon,
           'address_id': addressId?.toString(),
         })}');
+    isMart = asMap(d['checkout'])['is_mart'] == true;
     return CheckoutData.fromJson(asMap(d['checkout']));
   }
 
@@ -611,11 +630,17 @@ class Api {
     required String paymentMethod,
     String? coupon,
     double? expectedTotal,
+    DateTime? scheduledFor,
+    bool useWallet = false,
+    String substitution = 'best',
   }) async =>
       PlaceResult.fromJson(await _req('POST', '/api/customer/orders/place/', body: {
         'idempotency_key': idempotencyKey,
         if (addressId != null) 'address_id': addressId,
         'delivery_type': deliveryType,
+        if (useWallet) 'use_wallet': true,
+        'substitution': substitution,
+        if (scheduledFor != null) 'scheduled_for': scheduledFor.toIso8601String(),
         'payment_method': paymentMethod,
         if (coupon != null && coupon.isNotEmpty) 'coupon': coupon,
         if (expectedTotal != null) 'expected_total': expectedTotal,
@@ -649,6 +674,17 @@ class Api {
     } catch (_) {
       return null;
     }
+  }
+
+  static Future<Map<String, dynamic>> orderExtras(int id, {String? action, int? amount, Map<String, String>? more}) async {
+    final d = await _req(action == null ? 'GET' : 'POST', '/api/customer/orders/$id/extras/',
+        body: action == null ? null : {'action': action, if (amount != null) 'amount': '$amount', ...?more});
+    return asMap(d['extras']);
+  }
+
+  static Future<Map<String, dynamic>> wallet([Map<String, dynamic>? action]) async {
+    final d = await _req(action == null ? 'GET' : 'POST', '/api/customer/wallet/', body: action);
+    return asMap(d['wallet']);
   }
 
   static Future<OrderDetail> orderDetail(int id) async {

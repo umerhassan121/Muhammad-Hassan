@@ -8,8 +8,12 @@ import '../theme.dart';
 import '../utils.dart';
 import '../widgets/section_title.dart';
 import 'alert_settings.dart';
+import 'busy_mode.dart';
 import 'coupons.dart';
+import 'disputes.dart';
 import 'help.dart';
+import 'item_schedule.dart';
+import 'menu_quality.dart';
 import 'offers.dart';
 import 'permissions_help.dart';
 import 'profile.dart';
@@ -87,10 +91,13 @@ class MoreScreen extends StatelessWidget {
               }
 
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                group('Orders', [('vendor_disputes', Icons.report_problem_outlined, 'Disputes', null)]),
+                group('Orders', [
+                  ('vendor_pause', Icons.pause_circle_outline, 'Busy mode', () => showBusyModeSheet(context)),
+                  ('vendor_disputes', Icons.report_problem_outlined, 'Disputes', () => openDisputesScreen(context)),
+                ]),
                 group('Menu', [
-                  ('vendor_item_schedule', Icons.schedule, 'Item schedule', null),
-                  ('vendor_menu_quality', Icons.fact_check_outlined, 'Menu quality', null),
+                  ('vendor_item_schedule', Icons.schedule, 'Item schedule', () => openItemScheduleScreen(context)),
+                  ('vendor_menu_quality', Icons.fact_check_outlined, 'Menu quality', () => openMenuQualityScreen(context)),
                 ]),
                 group('Marketing', [
                   ('vendor_offers', Icons.bolt_outlined, 'Offers', () => openOffersScreen(context)),

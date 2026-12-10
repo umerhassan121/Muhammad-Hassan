@@ -156,6 +156,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  decoration: const InputDecoration(labelText: 'Dost ka referral code (agar ho)'),
+                  onChanged: (v) => Api.referralCode = v.trim(),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
                   controller: _pass,
                   obscureText: _hide,
                   textInputAction: TextInputAction.next,

@@ -797,6 +797,70 @@ class Api {
   }
 
   /// Push notification token (FCM) server par register karo (app side Phase V7 mein use hoga).
+  // ------------------------------------------------------------------
+  // Phase V-B (web parity Step 7): menu + orders ke extras
+  // ------------------------------------------------------------------
+
+  /// Item schedule: approved items + unka schedule.
+  static Future<Map<String, dynamic>> itemSchedule() => _req('GET', '/api/vendor/schedule/');
+
+  /// Ek item ka schedule save (days: 0=Mon..6=Sun) ya [clear] se hatao. Waqt "HH:MM".
+  static Future<Map<String, dynamic>> saveItemSchedule(int productId,
+          {String from = '', String to = '', List<int> days = const [], bool clear = false}) =>
+      _req('POST', '/api/vendor/schedule/', body: {
+        'product_id': productId,
+        'avail_from': from,
+        'avail_to': to,
+        'days': days,
+        'clear': clear,
+      });
+
+  /// Menu quality: score + kamzor items.
+  static Future<Map<String, dynamic>> menuQuality() => _req('GET', '/api/vendor/menu-quality/');
+
+  /// Product ke option groups.
+  static Future<Map<String, dynamic>> productOptions(int productId) =>
+      _req('GET', '/api/vendor/products/$productId/options/');
+
+  /// Option groups par action: add_group | delete_group | add_option | delete_option | toggle_option.
+  static Future<Map<String, dynamic>> productOptionsAction(int productId, Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/products/$productId/options/', body: body);
+
+  /// Disputes ki list. [tab]: open | closed.
+  static Future<Map<String, dynamic>> disputes(String tab) =>
+      _req('GET', '/api/vendor/disputes/?tab=$tab');
+
+  static Future<Map<String, dynamic>> disputeDetail(int id) => _req('GET', '/api/vendor/disputes/$id/');
+
+  /// Dispute par vendor ka jawab (photo optional).
+  static Future<Map<String, dynamic>> replyDispute(int id, String text, {File? photo}) {
+    if (photo == null) return _req('POST', '/api/vendor/disputes/$id/', body: {'response': text});
+    return _multipartFiles('/api/vendor/disputes/$id/', fields: {'response': text}, files: {'photo': photo});
+  }
+
+  /// Order ke items + replace ke mashware.
+  static Future<Map<String, dynamic>> orderItems(int orderId) => _req('GET', '/api/vendor/orders/$orderId/items/');
+
+  /// Item badlo (change: replace + productId) ya hatao (change: remove).
+  static Future<Map<String, dynamic>> changeOrderItem(int orderId, int itemId, String change, {int? productId}) =>
+      _req('POST', '/api/vendor/orders/$orderId/items/',
+          body: {'item_id': itemId, 'change': change, if (productId != null) 'product_id': productId});
+
+  /// Bari gari ki halat + gariyon ki list.
+  static Future<Map<String, dynamic>> bigVehicle(int orderId) =>
+      _req('GET', '/api/vendor/orders/$orderId/big-vehicle/');
+
+  /// Bari gari par action: propose | rider | driver | details.
+  static Future<Map<String, dynamic>> bigVehicleAction(int orderId, Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/orders/$orderId/big-vehicle/', body: body);
+
+  /// Busy mode ki halat.
+  static Future<Map<String, dynamic>> pauseState() => _req('GET', '/api/vendor/pause/');
+
+  /// Busy mode: minutes 15 / 30 / 60 / 120, ya 0 = band.
+  static Future<Map<String, dynamic>> setPause(int minutes) =>
+      _req('POST', '/api/vendor/pause/', body: {'minutes': minutes});
+
   static Future<void> registerPushToken(String pushToken) async {
     await _req('POST', '/api/vendor/push-token/', body: {'token': pushToken, 'platform': 'android'});
   }

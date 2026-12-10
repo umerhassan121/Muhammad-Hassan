@@ -1,7 +1,7 @@
 """JSON API routes for the Flutter apps (customer_app, vendor_app, rider_app).
 
 Merged from Prfinal (B) in Step 6. Included from app/urls.py at the end, so no existing A route is touched.
-Paths: api/customer/..., api/vendor/..., api/rider/...  (119 routes)
+Paths: api/customer/..., api/vendor/..., api/rider/...  (127 routes)
 """
 from django.urls import path
 
@@ -164,7 +164,7 @@ urlpatterns += [
     path('api/customer/support/', views_customer_notifications.api_support, name='customer_api_support'),
 ]
 
-# --- views_vendor_api: 44 routes  ---
+# --- views_vendor_api: 52 routes  ---
 urlpatterns += [
     path('api/vendor/login/', views_vendor_api.api_login, name='vendor_api_login'),
     path('api/vendor/logout/', views_vendor_api.api_logout, name='vendor_api_logout'),
@@ -177,6 +177,14 @@ urlpatterns += [
     path('api/vendor/orders/<int:pk>/', views_vendor_api.api_order_detail, name='vendor_api_order_detail'),
     path('api/vendor/orders/<int:pk>/track/', views_vendor_api.api_order_track, name='vendor_api_order_track'),
     path('api/vendor/orders/<int:pk>/assign-rider/', views_vendor_api.api_assign_rider, name='vendor_api_assign_rider'),
+    path('api/vendor/schedule/', views_vendor_api.api_item_schedule, name='vendor_api_item_schedule'),
+    path('api/vendor/menu-quality/', views_vendor_api.api_menu_quality, name='vendor_api_menu_quality'),
+    path('api/vendor/products/<int:pk>/options/', views_vendor_api.api_product_options, name='vendor_api_product_options'),
+    path('api/vendor/disputes/', views_vendor_api.api_disputes, name='vendor_api_disputes'),
+    path('api/vendor/disputes/<int:pk>/', views_vendor_api.api_dispute_detail, name='vendor_api_dispute_detail'),
+    path('api/vendor/orders/<int:pk>/items/', views_vendor_api.api_order_items, name='vendor_api_order_items'),
+    path('api/vendor/orders/<int:pk>/big-vehicle/', views_vendor_api.api_big_vehicle, name='vendor_api_big_vehicle'),
+    path('api/vendor/pause/', views_vendor_api.api_pause, name='vendor_api_pause'),
     path('api/vendor/orders/<int:pk>/<str:action>/', views_vendor_api.api_order_action, name='vendor_api_order_action'),
     path('api/vendor/products/', views_vendor_api.api_products, name='vendor_api_products'),
     path('api/vendor/products/quick-update/', views_vendor_api.api_products_quick_update, name='vendor_api_products_quick_update'),

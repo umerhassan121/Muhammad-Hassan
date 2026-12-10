@@ -92,7 +92,7 @@ def _detail_json(profile, order):
     """Poora order: list wale sab keys + full items, steps, timeline, rider, commission, coordinates."""
     out = _order_json(order)
     items = list(order.items.all())
-    out['items'] = [{'product_id': i.product_id, 'name': (i.product.name if i.product_id else ''),
+    out['items'] = [{'id': i.pk, 'product_id': i.product_id, 'name': (i.product.name if i.product_id else ''),
                      'qty': _qty(i.qty), 'price': _money(i.price), 'total': _money(i.total_amt),
                      'image': _media_url(i.product.image) if i.product_id else None} for i in items]
     di = _delivery_of(order)
@@ -120,6 +120,14 @@ def _detail_json(profile, order):
     out['store_point'] = ([profile.latitude, profile.longitude]
                           if profile.latitude is not None and profile.longitude is not None else None)
     out['whatsapp_url'] = _wa_url(order)
+    # Phase V-B (web parity): item badalna + bari gari ki halat (poori tafseel alag API se)
+    out['can_change_items'] = bool(order.status in ('pending', 'confirmed', 'processing') and len(items) > 0)
+    out['big_vehicle'] = {
+        'state': getattr(order, 'big_vehicle_state', '') or '',
+        'type': order.big_vehicle_type or '', 'fee': _money(order.big_vehicle_fee),
+        'vehicle_no': order.vehicle_no or '',
+        'can_open': order.status in ('confirmed', 'processing', 'ready'),
+    }
     return out
 
 

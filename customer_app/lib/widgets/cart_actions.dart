@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'options_sheet.dart';
 import '../models/home.dart';
 import '../services/app_state.dart';
 import '../theme.dart';
@@ -19,6 +20,7 @@ Future<bool> addProductToCart(
   final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.of(context);
   HapticFeedback.lightImpact();
+  if (!await chooseOptions(context, card.id) || !context.mounted) return false;
 
   var out = await state.cart.add(
     productId: card.id,

@@ -13,6 +13,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/notice_card.dart';
 import '../widgets/skeleton.dart';
 import 'product_form.dart';
+import 'product_options.dart';
 import 'stock.dart';
 
 /// Products tab: search + filter chips (Sab / Approved / Pending / Rejected / Kam stock / Khatam), list ya grid,
@@ -700,6 +701,17 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
   }
 
   /// Quick sheet band karke poora edit form kholo (navigator + state pehle se pakad lete hain).
+  void _openOptions() {
+    final nav = Navigator.of(context);
+    final st = AppScope.read(context);
+    final p = widget.product;
+    if (p == null) return;
+    nav.pop();
+    nav.push(MaterialPageRoute<void>(
+      builder: (_) => AppScope(state: st, child: ProductOptionsScreen(productId: p.id, name: p.name)),
+    ));
+  }
+
   void _openFullEdit() {
     final nav = Navigator.of(context);
     final st = AppScope.read(context);
@@ -858,6 +870,14 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                 onPressed: _saving ? null : _openFullEdit,
                 icon: const Icon(Icons.edit_note),
                 label: const Text('Poora edit (naam, category, tafseel...)'),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _saving ? null : _openOptions,
+                icon: const Icon(Icons.tune),
+                label: const Text('Options (Size, Extras...)'),
               ),
             ),
             const SizedBox(height: 8),

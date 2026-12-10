@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/notifications.dart';
 import '../services/api.dart';
@@ -103,6 +104,13 @@ class _HelpScreenState extends State<HelpScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        for (final p in const {'About': 'about', 'Returns policy': 'returns', 'Terms': 'terms'}.entries)
+          ListTile(
+            title: Text(p.key),
+            trailing: const Icon(Icons.open_in_new),
+            onTap: () => launchUrl(Uri.parse('${kDefaultServer}/shop/${p.value}/'),
+                mode: LaunchMode.externalApplication),
+          ),
         ContentWidth(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

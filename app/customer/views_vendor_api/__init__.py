@@ -118,3 +118,7 @@ from .profile import (  # noqa: F401
     PROFILE_EMAIL_MAX, _open_orders_count, _owner_name, _profile_full_json, _profile_response,
     _support_json, api_account_delete, api_password, api_profile,
 )
+from .extras import (  # noqa: F401
+    api_big_vehicle, api_dispute_detail, api_disputes, api_item_schedule, api_menu_quality,
+    api_order_items, api_pause, api_product_options,
+)

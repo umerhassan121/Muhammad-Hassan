@@ -98,6 +98,13 @@ class OrderDetail {
   final GeoPoint? storePoint;
   final String whatsappUrl;
 
+  /// Phase V-B (web parity): item badalna / hatana mumkin hai? aur bari gari ki halat ('' | proposed | approved | declined).
+  final bool canChangeItems;
+  final String bigVehicleState;
+  final String bigVehicleType;
+  final double bigVehicleFee;
+  final bool canOpenBigVehicle;
+
   const OrderDetail({
     required this.order,
     required this.items,
@@ -112,6 +119,11 @@ class OrderDetail {
     required this.customerPoint,
     required this.storePoint,
     required this.whatsappUrl,
+    this.canChangeItems = false,
+    this.bigVehicleState = '',
+    this.bigVehicleType = '',
+    this.bigVehicleFee = 0,
+    this.canOpenBigVehicle = false,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> m) {
@@ -133,6 +145,11 @@ class OrderDetail {
       customerPoint: GeoPoint.from([la, ln]),
       storePoint: GeoPoint.from(m['store_point']),
       whatsappUrl: s(m['whatsapp_url']),
+      canChangeItems: m['can_change_items'] == true,
+      bigVehicleState: s(asMap(m['big_vehicle'])['state']),
+      bigVehicleType: s(asMap(m['big_vehicle'])['type']),
+      bigVehicleFee: toD(asMap(m['big_vehicle'])['fee']),
+      canOpenBigVehicle: asMap(m['big_vehicle'])['can_open'] == true,
     );
   }
 }
