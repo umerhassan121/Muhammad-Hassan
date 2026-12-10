@@ -1,5 +1,6 @@
 """cart - part of views_customer_portal (split from the old single file; logic unchanged)."""
 
+from app.shop_flags import shop_flag
 import json
 import logging
 
@@ -170,7 +171,7 @@ def add_to_cart(request):
         if already + quantity > total_stock:
             return JsonResponse({
                 'success': False,
-                'message': f'Only {int(total_stock)} units are available'
+                'message': f'Only {int(total_stock)} units are available' if shop_flag('shop_show_stock_count') else 'This quantity is not available'
             })
 
         if product_key in cart:
@@ -319,7 +320,7 @@ def update_cart(request):
                 if quantity + others > total_stock:
                     return JsonResponse({
                         'success': False,
-                        'message': f'Only {int(total_stock)} units are available'
+                        'message': f'Only {int(total_stock)} units are available' if shop_flag('shop_show_stock_count') else 'This quantity is not available'
                     })
         
         if product_key in cart:

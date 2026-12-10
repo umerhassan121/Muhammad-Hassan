@@ -206,7 +206,7 @@ class _CartTabState extends State<CartTab> {
                           onPlus: () {
                             final limit = l.maxQty > 0 ? l.maxQty : 1000;
                             if (l.quantity >= limit) {
-                              _toast(l.maxQty > 0 ? 'Itna hi stock hai (${l.maxQty}).' : 'Ab aur nahi barh sakta.');
+                              _toast(l.maxQty > 0 ? 'Itni quantity available nahi.' : 'Ab aur nahi barh sakta.');
                             } else {
                               _setQty(l, l.quantity + 1);
                             }

@@ -237,7 +237,7 @@ class CartController extends ChangeNotifier {
       return const CartAddOutcome(ok: false, message: 'Itna zyada ek dafa mein nahi mangwa sakte.');
     }
     if (maxQty > 0 && want > maxQty) {
-      return CartAddOutcome(ok: false, message: 'Sirf $maxQty units available hain.');
+      return CartAddOutcome(ok: false, message: 'Itni quantity available nahi.');
     }
     if (idx >= 0) {
       lines[idx] = lines[idx].withQty(want);

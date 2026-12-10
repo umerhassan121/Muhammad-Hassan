@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rate aur stock</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#16231c}
+main{max-width:560px;margin:auto;padding:0 14px 24px}
+form{position:sticky;top:0;background:#fff;display:flex;gap:8px;padding:12px 0}
+input{flex:1;min-width:0;font-size:18px;padding:12px;border:2px solid #1d6b45;border-radius:10px}
+button{font-size:16px;padding:0 16px;border:0;border-radius:10px;background:#1d6b45;color:#fff}
+.row{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #dde5e0}
+.name{font-size:17px}
+.price{font-size:22px;font-weight:700;white-space:nowrap}
+.ok{color:#1d6b45}.low{color:#a35a00}.out{color:#b3261e}
+nav{display:flex;justify-content:space-between;padding-top:16px}
+</style>
+</head>
+<body>
+<main>
+<form method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Naam ya barcode" autofocus>
+  <button>Dhoondein</button>
+</form>
+{% for p in page %}
+  <div class="row">
+    <div>
+      <div class="name">{{ p.name }}</div>
+      {% if p.total_stock <= 0 %}<div class="out">Khatam</div>
+      {% elif p.total_stock <= p.low_stock_threshold %}<div class="low">Sirf {{ p.total_stock|floatformat:"-2" }} {{ p.unit|default_if_none:"" }} baqi</div>
+      {% else %}<div class="ok">{{ p.total_stock|floatformat:"-2" }} {{ p.unit|default_if_none:"" }} mojood</div>{% endif %}
+    </div>
+    <div class="price">Rs {{ p.price|floatformat:"-2" }}</div>
+  </div>
+{% empty %}
+  <p>Koi maal nahi mila. Doosra naam ya barcode likhein.</p>
+{% endfor %}
+<nav>
+  <span>{% if page.has_previous %}<a href="?q={{ q|urlencode }}&page={{ page.previous_page_number }}">Pichla</a>{% endif %}</span>
+  <span>{% if page.has_next %}<a href="?q={{ q|urlencode }}&page={{ page.next_page_number }}">Agla</a>{% endif %}</span>
+</nav>
+</main>
+</body>
+</html>

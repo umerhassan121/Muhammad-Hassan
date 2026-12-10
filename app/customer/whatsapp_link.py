@@ -6,7 +6,9 @@ from urllib.parse import quote
 def whatsapp_number(company):
     """Company ke contact number ko international digits mein badalta hai (Pakistan: 03xx -> 923xx).
     Number na ho ya ghalat ho to '' return karta hai."""
-    raw = (getattr(company, 'contact_number', '') or '').strip()
+    from app.models import SystemSetting
+    custom = (SystemSetting.get_value('shop_whatsapp_number', '') or '').strip()
+    raw = custom or (getattr(company, 'contact_number', '') or '').strip()
     digits = re.sub(r'\D', '', raw)
     if not digits:
         return ''

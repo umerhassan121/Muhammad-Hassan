@@ -33,6 +33,7 @@ Rules:
   (do phone / do tap ek doosre ka kaam na mitayein).
 - Migration 0066: sirf nayi table CustomerCart (additive).
 """
+from app.shop_flags import shop_flag
 import logging
 from decimal import Decimal
 
@@ -196,7 +197,7 @@ def build_cart(items, customer=None):
         elif stock <= 0:
             issue, issue_msg = 'out_of_stock', ISSUE_TEXT['out_of_stock']
         elif qty > stock:
-            issue, issue_msg = 'low_stock', f'Sirf {stock} bache hain. Quantity kam karein.'
+            issue, issue_msg = 'low_stock', (f'Sirf {stock} bache hain. Quantity kam karein.' if shop_flag('shop_show_stock_count') else 'Itni quantity available nahi. Quantity kam karein.')
         if issue:
             has_issues = True
         changed = bool(was)
@@ -400,6 +401,8 @@ def api_cart_add(request, profile):
             left = max(stock - existing, 0)
             msg = (f'Sirf {stock} units available hain.' if not existing else
                    f'Sirf {stock} units available hain (cart mein {existing} hain).')
+            if not shop_flag('shop_show_stock_count'):
+                msg = 'Itni quantity available nahi.'
             return _err(msg, 409, code='stock', max_qty=stock, in_cart=existing, can_add_more=left)
         if key not in items and len(items) >= MAX_LINES:
             return _err('Cart mein is se zyada alag items nahi aa sakte.', 400, code='cart_full')
@@ -439,7 +442,7 @@ def api_cart_update(request, profile):
                 return _err('Yeh product ab available nahi. Hata dein.', 409, code='unavailable')
             stock = _stock_of(product)
             if qty > stock:
-                return _err(f'Sirf {stock} units available hain.', 409, code='stock', max_qty=stock, in_cart=current)
+                return _err(f'Sirf {stock} units available hain.' if shop_flag('shop_show_stock_count') else 'Itni quantity available nahi.', 409, code='stock', max_qty=stock, in_cart=current)
         if product is not None:
             items[key] = _item_for(product, qty)        # taza qeemat, price_was saaf
         else:

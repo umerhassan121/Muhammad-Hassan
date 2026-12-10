@@ -507,7 +507,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               setState(() => _qty++);
                             } else {
                               _say(d.maxQty > 0 && d.maxQty < _kMaxQty
-                                  ? 'Itna hi stock hai (${d.maxQty}).'
+                                  ? 'Itni quantity available nahi.'
                                   : 'Ek dafa mein itna hi mangwa sakte hain.');
                             }
                           },

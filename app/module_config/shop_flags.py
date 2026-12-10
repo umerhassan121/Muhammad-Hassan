@@ -23,6 +23,7 @@ FLAGS = {
     'vendor_can_manage_orders':      (True,  'Vendor order management is currently disabled.'),
     'vendor_support_enabled':        (True,  'Vendor support tickets are currently disabled. Please contact the admin directly.'),
     'vendor_payout_request_enabled': (True,  'Payout requests are currently disabled. Please contact the admin.'),
+    'shop_show_stock_count':         (False, ''),
     'customer_register_enabled':     (True,  'New customer registration is currently closed.'),
     'customer_login_enabled':        (True,  'Customer login is currently disabled.'),
     'shop_ordering_enabled':         (True,  'Online ordering is paused right now. Please try again later.'),

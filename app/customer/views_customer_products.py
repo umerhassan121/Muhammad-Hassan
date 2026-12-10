@@ -26,6 +26,7 @@ Rules:
 - Privacy: store ki coordinates kabhi wapas nahi aati. Stock ki asli tadaad sirf kam hone par (low_stock) dikhti hai.
 - Koi migration nahi.
 """
+from app.shop_flags import shop_flag
 import logging
 from decimal import Decimal
 
@@ -429,7 +430,7 @@ def api_product_detail(request, profile, pk):
         'can_add': bool(j['store_open'] and stock > 0 and serves),
         'max_qty': stock if stock > 0 else 0,
         'low_stock': low,
-        'stock_text': ('Sirf %d bache hain' % stock) if low else ('Stock mein hai' if stock > 0 else 'Abhi available nahi'),
+        'stock_text': ('Sirf %d bache hain' % stock) if (low and shop_flag('shop_show_stock_count')) else ('Stock mein hai' if stock > 0 else 'Abhi available nahi'),
         'has_offer': bool(offer_pct),
         'offer_percent': _f(offer_pct, 0) if offer_pct else None,
         'offer_ends_at': _iso(offer_ends),

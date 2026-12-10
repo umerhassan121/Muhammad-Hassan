@@ -41,7 +41,7 @@
                 <div class="product-image-section">
                     
                     {% if product.available_stock > 0 %}
-                        {% if product.available_stock < 10 %}
+                        {% if SHOP.shop_show_stock_count and product.available_stock < 10 %}
                             <span class="stock-badge low-stock">
                                 <i class="bi bi-exclamation-triangle-fill"></i> {% t "Low Stock ({})" product.available_stock|floatformat:0 %}
                             </span>
@@ -148,6 +148,7 @@
                     </div>
                     {% endif %}
                     
+                    {% if SHOP.shop_show_stock_count %}
                     <div class="mb-3">
                         <small class="text-muted">
                             <i class="bi bi-box-seam"></i>
@@ -156,6 +157,7 @@
                             </strong>
                         </small>
                     </div>
+                    {% endif %}
                     
                     {% if product.available_stock > 0 and option_groups %}
                     <div class="po-box" id="poBox">

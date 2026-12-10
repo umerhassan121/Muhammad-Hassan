@@ -19,6 +19,7 @@ Order ka status purane SaleOrder statuses se hi chalta hai (admin ka kaam waise 
     delivered -> Deliver ho gaya (vendor khud mark karta hai; cash mil gaya)
     cancelled -> Rejected (reject_reason ke saath)
 """
+from app.shop_flags import shop_flag
 import logging
 from datetime import timedelta
 from decimal import Decimal
@@ -315,7 +316,7 @@ def check_and_lock_stock(cart, warehouse):
         ).aggregate(t=Sum('qty'))['t'] or 0
         available = stock - reserved - committed
         if need[pid] > available:
-            return f'Not enough stock for {names[pid]}. Available: {max(0, int(available))}'
+            return (f'Not enough stock for {names[pid]}. Available: {max(0, int(available))}' if shop_flag('shop_show_stock_count') else f'Not enough stock for {names[pid]}.')
     return None
 
 
