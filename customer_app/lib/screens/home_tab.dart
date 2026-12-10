@@ -12,6 +12,7 @@ import '../widgets/cart_actions.dart';
 import '../widgets/content_width.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/favorite_stores_strip.dart';
+import '../widgets/home_order_block.dart';
 import '../widgets/product_mini.dart';
 import '../widgets/product_tiny_card.dart';
 import '../widgets/section_header.dart';
@@ -24,6 +25,8 @@ import 'product_detail.dart';
 import 'search_screen.dart';
 import 'store_detail.dart';
 
+/// Phase 2 (web parity): sections ki tarteeb web Home jaisi: header, search, dobara order + chal raha order, dukan ki qism,
+/// banners, categories, free-delivery patti, nazdeek stores, pasandida, offers, coupons, haal hi mein dekhe, products.
 /// Home tab (Phase C4): area, search, offers carousel, store types, categories, coupons, offers, stores, recently viewed.
 /// Phase C5: store card / banner / dukan ki qism / category ab Store page ya Stores tab (filter ke saath) kholte hain.
 /// Phase C6: search bar ab Search screen kholti hai; product dabane par Product page.
@@ -243,16 +246,7 @@ class _HomeTabState extends State<HomeTab> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                 child: _SearchBar(onTap: () => openSearch(context)),
               ),
-              if (d.delivery.freeEnabled && d.delivery.freeThreshold > 0)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: _FreeDeliveryStrip(threshold: d.delivery.freeThreshold),
-                ),
-              if (d.banners.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: BannerCarousel(banners: d.banners, onTap: _openBanner),
-                ),
+              HomeOrderBlock(refreshToken: identityHashCode(d)),
               if (d.storeTypes.isNotEmpty) ...[
                 const SectionHeader(title: 'Dukan ki qism'),
                 SizedBox(
@@ -260,10 +254,19 @@ class _HomeTabState extends State<HomeTab> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: d.storeTypes.length,
+                    itemCount: d.storeTypes.length + 1,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (_, i) {
-                      final t = d.storeTypes[i];
+                      if (i == 0) {
+                        return ActionChip(
+                          label: const Text('\u{1F3EC} Sab stores'),
+                          backgroundColor: Colors.white,
+                          side: const BorderSide(color: kBorder),
+                          labelStyle: const TextStyle(fontWeight: FontWeight.w700, color: kInk),
+                          onPressed: () => state.openStores(),
+                        );
+                      }
+                      final t = d.storeTypes[i - 1];
                       return ActionChip(
                         label: Text('${t.icon} ${t.name}'.trim()),
                         backgroundColor: Colors.white,
@@ -275,6 +278,11 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ),
               ],
+              if (d.banners.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: BannerCarousel(banners: d.banners, onTap: _openBanner),
+                ),
               if (d.categories.isNotEmpty) ...[
                 if (d.selectedMaster != null)
                   Padding(
@@ -314,6 +322,38 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ),
               ],
+              if (d.delivery.freeEnabled && d.delivery.freeThreshold > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: _FreeDeliveryStrip(threshold: d.delivery.freeThreshold),
+                ),
+              SectionHeader(
+                title: d.hasLocation ? 'Aap ke nazdeek stores' : 'Stores',
+                action: d.stores.isEmpty ? null : 'Sab dekhein',
+                onAction: () => state.openStores(),
+              ),
+              if (d.stores.isEmpty)
+                _NoStores(data: d, onChangeArea: () => showAreaPicker(context))
+              else
+                StoreRows(stores: d.stores, onTap: (st) => openStore(context, st.id, preview: st)),
+              if (d.stores.isNotEmpty && d.storesOutsideCount > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                  child: Text(
+                    '${d.storesOutsideCount} aur stores doosre areas mein hain.',
+                    style: const TextStyle(color: kMuted, fontSize: 13),
+                  ),
+                ),
+              FavoriteStoresStrip(refreshToken: identityHashCode(d)),
+              if (d.offers.isNotEmpty) ...[
+                SectionHeader(
+                  title: 'Aaj ke offers',
+                  action: 'Sab dekhein',
+                  onAction: () => Navigator.of(context)
+                      .push<void>(MaterialPageRoute<void>(builder: (_) => const OffersScreen())),
+                ),
+                _ProductRow(items: d.offers, onTap: _openProduct),
+              ],
               if (d.coupons.isNotEmpty) ...[
                 SectionHeader(
                   title: 'Aap ke liye coupons',
@@ -332,33 +372,6 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ),
               ],
-              FavoriteStoresStrip(refreshToken: identityHashCode(d)),
-              if (d.offers.isNotEmpty) ...[
-                SectionHeader(
-                  title: 'Aaj ke offers',
-                  action: 'Sab dekhein',
-                  onAction: () => Navigator.of(context)
-                      .push<void>(MaterialPageRoute<void>(builder: (_) => const OffersScreen())),
-                ),
-                _ProductRow(items: d.offers, onTap: _openProduct),
-              ],
-              SectionHeader(
-                title: d.hasLocation ? 'Aap ke nazdeek stores' : 'Stores',
-                action: d.stores.isEmpty ? null : 'Sab dekhein',
-                onAction: () => state.openStores(),
-              ),
-              if (d.stores.isEmpty)
-                _NoStores(data: d, onChangeArea: () => showAreaPicker(context))
-              else
-                StoreRows(stores: d.stores, onTap: (st) => openStore(context, st.id, preview: st)),
-              if (d.stores.isNotEmpty && d.storesOutsideCount > 0)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                  child: Text(
-                    '${d.storesOutsideCount} aur stores doosre areas mein hain.',
-                    style: const TextStyle(color: kMuted, fontSize: 13),
-                  ),
-                ),
               if (d.recentlyViewed.isNotEmpty) ...[
                 const SectionHeader(title: 'Haal hi mein dekhe'),
                 _ProductRow(items: d.recentlyViewed, onTap: _openProduct),
@@ -586,8 +599,8 @@ class _CategoryTileView extends StatelessWidget {
   const _CategoryTileView({required this.tile, required this.onTap});
 
   static const _tones = [
-    Color(0xFFFFF1E8),
-    Color(0xFFE8F7EE),
+    kOrangeSoft,
+    kGreenSoft,
     Color(0xFFEAF2FF),
     Color(0xFFFFF4D6),
     Color(0xFFFCE8F1),

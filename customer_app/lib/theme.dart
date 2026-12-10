@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
 
-/// Customer app ke rang: garam narangi (asli action) + hara (faida / free delivery / kamyabi).
+/// Customer app ke rang: web shop theme (static/css/shop_theme.css, "maximal") se liye gaye.
 /// Poore app mein yahi rang use hote hain - screens mein koi alag hex na likhein.
-const Color kOrange = Color(0xFFE8590C);
-const Color kOrangeDark = Color(0xFFC2410C);
-const Color kOrangeSoft = Color(0xFFFFF1E8);
-const Color kGreen = Color(0xFF16A34A);
-const Color kGreenSoft = Color(0xFFE8F7EE);
-const Color kInk = Color(0xFF1F2937);
-const Color kMuted = Color(0xFF6B7280);
-const Color kBg = Color(0xFFFAF7F4);
-const Color kBorder = Color(0xFFEBE3DC);
+/// Web: --t-brand #d9480f, --t-brand-d #9a3412, --t-amber #f59e0b, --t-leaf #2f7d4f,
+///      --t-bg #fbf7f0, --t-ink #1c1917, --t-mut #78716c, --t-line #e9e1d4, --t-soft #fff1e6.
+const Color kOrange = Color(0xFFD9480F);
+const Color kOrangeDark = Color(0xFF9A3412);
+const Color kOrangeSoft = Color(0xFFFFF1E6);
+const Color kAmber = Color(0xFFF59E0B);
+const Color kGreen = Color(0xFF2F7D4F);
+const Color kGreenSoft = Color(0xFFE6F3EC);
+const Color kInk = Color(0xFF1C1917);
+const Color kMuted = Color(0xFF78716C);
+const Color kBg = Color(0xFFFBF7F0);
+const Color kBorder = Color(0xFFE9E1D4);
 
-/// Card ka halka saya (zyada gehra nahi, taake kam RAM wale phone par bhi smooth rahe).
-const List<BoxShadow> kSoftShadow = [
-  BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 4)),
+/// Web ka "hard shadow" (3px 3px 0 ink): bina blur ke, is liye kam RAM wale phone par bhi halka.
+const List<BoxShadow> kHardShadow = [
+  BoxShadow(color: kInk, blurRadius: 0, offset: Offset(3, 3)),
 ];
+
+/// Pehle ke naam se bhi chalta hai (purani screens badli nahi gayin); ab web jaisa hard shadow.
+const List<BoxShadow> kSoftShadow = kHardShadow;
 
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(seedColor: kOrange, brightness: Brightness.light).copyWith(
@@ -52,6 +58,7 @@ ThemeData buildTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: kOrange,
         foregroundColor: Colors.white,
+        side: const BorderSide(color: kInk, width: 1.5),
         minimumSize: const Size(64, 52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 /// Phase V17: koi widget build mein toot jaye to red/kali screen ke bajaye saaf, chhota message
 /// (release mein Flutter ka default kharab dikhta hai). Poori app tab bhi chalti rehti hai.
@@ -9,7 +10,7 @@ class CrashView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       alignment: Alignment.center,
-      color: const Color(0xFFF4F7F6),
+      color: kBg,
       padding: const EdgeInsets.all(20),
       child: const Column(
         mainAxisSize: MainAxisSize.min,

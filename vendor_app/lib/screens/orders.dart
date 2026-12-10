@@ -325,7 +325,7 @@ Color statusColor(String status) {
     case 'ready':
       return Colors.indigo.shade600;
     case 'partially_delivered':
-      return Colors.teal.shade700;
+      return kPrimaryDark;
     case 'delivered':
     case 'invoiced':
       return kTeal;

@@ -1,13 +1,34 @@
 import 'package:flutter/material.dart';
 
-/// Vendor app ka rang (teal) - poore app mein yahi use hota hai.
-const Color kTeal = Color(0xFF0F766E);
-const Color kTealDark = Color(0xFF0B4F4A);
-const Color kBg = Color(0xFFF4F7F6);
-const Color kBorder = Color(0xFFE2E8E6);
+/// Vendor app ka rang: web vendor portal (static/css/vendor.css, --v-*) ke mutabiq.
+/// Poore app mein yahi use hota hai - screens mein koi alag hex na likhein.
+const Color kPrimary = Color(0xFF2563EB);
+const Color kPrimaryDark = Color(0xFF1D4ED8);
+const Color kAccent = Color(0xFF7C3AED);
+const Color kOk = Color(0xFF15803D);
+const Color kOkBg = Color(0xFFECFDF5);
+const Color kWarn = Color(0xFF92400E);
+const Color kWarnBg = Color(0xFFFFF3CD);
+const Color kBad = Color(0xFFB91C1C);
+const Color kBadBg = Color(0xFFFEE2E2);
+const Color kInfo = Color(0xFF0C5460);
+const Color kInfoBg = Color(0xFFD1ECF1);
+const Color kInk = Color(0xFF111827);
+const Color kMuted = Color(0xFF6B7280);
+const Color kBg = Color(0xFFF3F4F6);
+const Color kBorder = Color(0xFFE5E7EB);
+
+/// Purane naam (115 jagah istemal): ab neela primary. Naye code mein kPrimary / kPrimaryDark likhein.
+const Color kTeal = kPrimary;
+const Color kTealDark = kPrimaryDark;
+
+/// Web ka card saya: 0 6px 20px rgba(0,0,0,.06)
+const List<BoxShadow> kCardShadow = [
+  BoxShadow(color: Color(0x0F000000), blurRadius: 20, offset: Offset(0, 6)),
+];
 
 ThemeData buildTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: kTeal, brightness: Brightness.light);
+  final scheme = ColorScheme.fromSeed(seedColor: kPrimary, brightness: Brightness.light);
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -25,14 +46,14 @@ ThemeData buildTheme() {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         side: const BorderSide(color: kBorder),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 50),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
@@ -49,7 +70,7 @@ ThemeData buildTheme() {
     navigationBarTheme: NavigationBarThemeData(
       height: 68,
       backgroundColor: Colors.white,
-      indicatorColor: kTeal.withValues(alpha: 0.15),
+      indicatorColor: kPrimary.withValues(alpha: 0.15),
       labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
             fontSize: 12,
             fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w500,

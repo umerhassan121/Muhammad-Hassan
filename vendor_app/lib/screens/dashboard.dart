@@ -133,7 +133,7 @@ class DashboardScreen extends StatelessWidget {
               label: 'Hafta (7 din)',
               value: rs(d.week.sales),
               hint: '${numText(d.week.orders)} orders',
-              color: Colors.teal,
+              color: kPrimary,
             ),
           ),
           const SizedBox(width: 10),
