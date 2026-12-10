@@ -25,6 +25,7 @@ Usool:
 """
 import json
 import logging
+import time
 from functools import wraps
 
 from django.conf import settings
@@ -121,11 +122,14 @@ def _rate_hit(key, limit, window):
     if not limit:
         return False
     try:
-        cache.add(key, 0, window)
+        # Har window ki apni key (file/DB cache ka incr() expiry reset kar deta hai).
+        window = max(int(window or 60), 1)
+        bucket = f'{key}:{int(time.time() // window)}'
+        cache.add(bucket, 0, window * 2)
         try:
-            n = cache.incr(key)
+            n = cache.incr(bucket)
         except ValueError:
-            cache.set(key, 1, window)
+            cache.set(bucket, 1, window * 2)
             n = 1
         return n > limit
     except Exception:
