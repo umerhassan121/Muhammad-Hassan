@@ -58,6 +58,7 @@ class _VendorShellState extends State<VendorShell> with WidgetsBindingObserver {
     if (r != null) _state.seed(r);
     _sub = _state.events.listen(_toast);
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(Push.clearDelivered())); // cold start par bhi tray saaf
     // Push: app khuli ho to banner, notification par tap to sahi screen (teeno haalat: band / background / khuli)
     Push.onMessage = _onPushMessage;
     Push.onOpen = _openTarget;
@@ -83,6 +84,7 @@ class _VendorShellState extends State<VendorShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
+      unawaited(Push.clearDelivered()); // app khuli: tray ki purani notifications hata do
       _state.refreshAll();
       _state.startPolling(); // naye orders ka poll sirf app khuli ho tab
     } else if (s == AppLifecycleState.paused) {

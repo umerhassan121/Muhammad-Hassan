@@ -28,6 +28,21 @@ def _company_name():
     return c.name if c else 'Shop'
 
 
+def _help_wa_url(phone=''):
+    """wa.me link to the shop's WhatsApp, with a ready message asking for a manual password reset.
+    '' if the shop has no valid phone number (the help box is then hidden)."""
+    from urllib.parse import quote
+    from ..utils import whatsapp_otp
+    c = CompanyInfo.objects.first()
+    to = whatsapp_otp.to_international(getattr(c, 'contact_number', '') if c else '')
+    if len(to) < 11:
+        return ''
+    text = 'Hello! I forgot my password. Please reset it for me.'
+    if phone:
+        text += f' My phone number: {phone}'
+    return f'https://wa.me/{to}?text={quote(text)}'
+
+
 @require_http_methods(['GET', 'POST'])
 def forgot_password(request):
     if request.method == 'POST':
@@ -52,7 +67,7 @@ def forgot_password(request):
         return redirect('reset_password')
 
     return render(request, 'customer_portal/auth/forgot_password.html', {
-        'page_title': 'Forgot password', 'company_name': _company_name(),
+        'page_title': 'Forgot password', 'company_name': _company_name(), 'help_wa_url': _help_wa_url(),
     })
 
 
@@ -89,4 +104,5 @@ def reset_password(request):
     masked = phone[:5] + '*****' + phone[-2:]
     return render(request, 'customer_portal/auth/reset_password.html', {
         'page_title': 'Reset password', 'company_name': _company_name(), 'masked_phone': masked,
+        'help_wa_url': _help_wa_url(phone),
     })

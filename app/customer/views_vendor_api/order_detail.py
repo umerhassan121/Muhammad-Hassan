@@ -97,10 +97,13 @@ def _detail_json(profile, order):
                      'image': _media_url(i.product.image) if i.product_id else None} for i in items]
     di = _delivery_of(order)
     cust = order.customer
-    portal = getattr(cust, 'portal_profile', None) if cust else None
-    lat = getattr(portal, 'latitude', None)
-    lng = getattr(portal, 'longitude', None)
-    out['customer'] = dict(out['customer'], lat=lat, lng=lng)
+    # Map pin = the delivery pin the customer dropped for THIS order (not the profile's last-seen location).
+    # No pin -> lat/lng stay None and the app falls back to the written address.
+    lat = order.delivery_lat
+    lng = order.delivery_lng
+    out['customer'] = dict(out['customer'],
+                           lat=float(lat) if lat is not None else None,
+                           lng=float(lng) if lng is not None else None)
     out['coupon'] = {'code': order.coupon_code or '', 'discount': _money(order.discount_value)}
     out['commission'] = _commission_json(profile, order)
     out['steps'] = _order_steps(order, di)
@@ -173,14 +176,13 @@ def api_order_track(request, profile, pk):
     rider = di.rider
     loc = getattr(rider, 'live_location', None)
     cust = order.customer
-    portal = getattr(cust, 'portal_profile', None) if cust else None
     out = {
         'ok': True, 'active': True, 'status': di.status,
         'rider': {'name': rider.name, 'phone': rider.phone},
         'store': ([profile.latitude, profile.longitude]
                   if profile.latitude is not None and profile.longitude is not None else None),
-        'dest': ([portal.latitude, portal.longitude]
-                 if portal and portal.latitude is not None and portal.longitude is not None else None),
+        'dest': ([float(order.delivery_lat), float(order.delivery_lng)]
+                 if order.delivery_lat is not None and order.delivery_lng is not None else None),
         'pos': None, 'age_sec': None, 'stale': True, 'heading': None,
         'updated_at': now().isoformat(),
     }

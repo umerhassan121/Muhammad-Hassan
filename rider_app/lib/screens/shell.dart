@@ -33,6 +33,7 @@ class _RiderShellState extends State<RiderShell> with WidgetsBindingObserver {
     _state = AppState(onLogout: widget.onLogout);
     _sub = _state.events.listen(_toast);
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(Push.clearDelivered())); // cold start par bhi tray saaf
     _state.start();
     // Push: notification aane par orders refresh, tap par Orders > Naye tab
     Push.onMessage = () => _state.refresh();
@@ -53,7 +54,10 @@ class _RiderShellState extends State<RiderShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _state.refresh();
+    if (state == AppLifecycleState.resumed) {
+      unawaited(Push.clearDelivered()); // app khuli: tray ki purani notifications hata do
+      _state.refresh();
+    }
   }
 
   void _toast(AppEvent e) {

@@ -928,6 +928,8 @@ class Api {
   static Future<Map<String, dynamic>> createCustomer(Map<String, dynamic> body) => _req('POST', '/api/vendor/customers/create/', body: body);
   static Future<Map<String, dynamic>> resendCustomerLink(String phone) =>
       _req('POST', '/api/vendor/customers/resend-link/', body: {'phone': phone});
+  static Future<Map<String, dynamic>> resetCustomerPassword(String phone) =>
+      _req('POST', '/api/vendor/customers/reset-password/', body: {'phone': phone});
   static Future<String> role() async => '${(await _req('GET', '/api/vendor/me/'))['role'] ?? 'owner'}';
 
   static Future<Map<String, dynamic>> payouts() => _req('GET', '/api/vendor/payouts/');

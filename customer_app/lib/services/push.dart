@@ -210,6 +210,16 @@ class Push {
     return v;
   }
 
+  /// App khulte hi (ya wapas aate hi) tray ki purani push notifications hata do, jaise professional apps karti hain.
+  /// Android par yeh is app ki FCM notifications bhi hata deta hai. Kuch na ho to chupchap guzar jata hai.
+  static Future<void> clearDelivered() async {
+    try {
+      await FlutterLocalNotificationsPlugin().cancelAll();
+    } catch (e) {
+      debugPrint('Could not clear notifications: $e');
+    }
+  }
+
   /// Logout / session khatam par: is phone ko push band. Server se token `Api.logout(pushToken:)` hata deta hai;
   /// yahan FCM ka token bhi mita dete hain, taake purana token kabhi kaam na kare.
   static Future<void> stop() async {

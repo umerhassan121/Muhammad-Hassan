@@ -44,6 +44,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(Push.clearDelivered())); // cold start par bhi tray saaf
     // Push: app khuli ho to banner, notification par tap to sahi screen (teeno haalat: band / background / khuli)
     Push.onMessage = _onPushMessage;
     Push.onOpen = _openTarget;
@@ -76,6 +77,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   void didChangeAppLifecycleState(AppLifecycleState s) {
     // App wapas khuli: order screens taza + push token server tak (net band tha to ab pahunch jaye)
     if (s == AppLifecycleState.resumed && mounted) {
+      unawaited(Push.clearDelivered()); // app khuli: tray ki purani notifications hata do
       final st = AppScope.read(context);
       if (st.loggedIn) {
         st.ordersChanged();

@@ -65,26 +65,78 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
   /// customer has never logged in to).
   Future<void> _offerResend() async {
     final phone = _phone.text;
-    final go = await showDialog<bool>(
+    final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Already registered'),
-        content: const Text('This phone number already has an account. Send the customer a new login link?'),
+        content: const Text('This phone number already has an account.\n\n'
+            '• New link: for a customer who has not logged in yet.\n'
+            '• Reset password: customer forgot the password (only for a customer who ordered from your shop).'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send new link')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          OutlinedButton(onPressed: () => Navigator.pop(ctx, 'link'), child: const Text('New link')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, 'reset'), child: const Text('Reset password')),
         ],
       ),
     );
-    if (go != true || !mounted) return;
+    if (choice == null || !mounted) return;
     final st = AppScope.read(context);
     try {
-      final d = await Api.resendCustomerLink(phone);
-      if (!mounted) return;
-      await _showLinkResult(d);
+      if (choice == 'reset') {
+        final d = await Api.resetCustomerPassword(phone);
+        if (!mounted) return;
+        await _showResetResult(d);
+      } else {
+        final d = await Api.resendCustomerLink(phone);
+        if (!mounted) return;
+        await _showLinkResult(d);
+      }
     } on ApiException catch (e) {
       if (!await st.handleApiError(e)) st.toast(e.message);
     }
+  }
+
+  Future<void> _showResetResult(Map<String, dynamic> d) {
+    final cust = d['customer'] is Map ? Map<String, dynamic>.from(d['customer'] as Map) : <String, dynamic>{};
+    final password = s(d['temp_password']);
+    final text = s(d['message_text']);
+    final url = s(d['whatsapp_url']);
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Password reset'),
+        content: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(s(cust['name']), style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('Phone: ${s(cust['phone'])}'),
+            const SizedBox(height: 8),
+            const Text('New temporary password (shown only once):'),
+            SelectableText(password, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
+            const SizedBox(height: 8),
+            const Text('Send this to the customer on WhatsApp. The old password no longer works.'),
+          ]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: text));
+              if (ctx.mounted) AppScope.read(ctx).toast('Message copied.');
+            },
+            child: const Text('Copy message'),
+          ),
+          FilledButton.icon(
+            onPressed: () async {
+              if (!await openUrl(url) && ctx.mounted) AppScope.read(ctx).toast('Could not open WhatsApp.');
+            },
+            icon: const Icon(Icons.send),
+            label: const Text('WhatsApp'),
+          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+        ],
+      ),
+    );
   }
 
   Future<void> _showLinkResult(Map<String, dynamic> d) {

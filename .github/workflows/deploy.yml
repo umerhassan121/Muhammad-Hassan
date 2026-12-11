@@ -87,6 +87,10 @@ jobs:
       # WhatsApp automatic order updates (Meta Cloud API); khali ho to kuch nahi jata
       WHATSAPP_CLOUD_TOKEN: ${{ secrets.WHATSAPP_CLOUD_TOKEN }}
       WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+      # WhatsApp OTP (password reset code): approved Authentication template ka naam + language
+      WHATSAPP_OTP_TEMPLATE: ${{ vars.WHATSAPP_OTP_TEMPLATE || secrets.WHATSAPP_OTP_TEMPLATE }}
+      WHATSAPP_TEMPLATE_LANG: ${{ vars.WHATSAPP_TEMPLATE_LANG || 'en' }}
+      WHATSAPP_NOTICE_TEMPLATE: ${{ vars.WHATSAPP_NOTICE_TEMPLATE }}
       # Firebase push (Rider app): service account JSON ka base64 (Django isay decode karke FCM bhejta hai)
       FIREBASE_SERVICE_ACCOUNT_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
       # Vendor / Customer / Rider push code isi naam se key parhta hai (JSON ya base64, dono chalte hain).

@@ -488,3 +488,13 @@ CUSTOMER_REGISTER_IP_LIMIT = 0 if 'test' in sys.argv else int(os.environ.get('CU
 # Default = the shop website (PWA: opens in the browser, can be installed from the "Install" bar). You can also set
 # a Play Store / APK link through the environment. Set it to an empty value to skip the link.
 CUSTOMER_APP_DOWNLOAD_URL = os.environ.get('CUSTOMER_APP_DOWNLOAD_URL', 'https://kwl.uqn88.store/shop/').strip()
+
+# --- WhatsApp OTP (password reset code) -- Meta Cloud API ---
+# app/utils/whatsapp_otp.py yeh names settings se parhta hai. Token wahi hai jo order updates (WHATSAPP_CLOUD_TOKEN) use karte hain.
+# OTP template (category = Authentication) Meta mein approve hona chahiye; WHATSAPP_OTP_TEMPLATE khali ho to OTP WhatsApp par nahi jata.
+WHATSAPP_PHONE_NUMBER_ID = (os.environ.get('WHATSAPP_PHONE_NUMBER_ID') or '').strip()
+WHATSAPP_ACCESS_TOKEN = (os.environ.get('WHATSAPP_ACCESS_TOKEN') or os.environ.get('WHATSAPP_CLOUD_TOKEN') or '').strip()
+WHATSAPP_OTP_TEMPLATE = (os.environ.get('WHATSAPP_OTP_TEMPLATE') or '').strip()
+WHATSAPP_TEMPLATE_LANG = (os.environ.get('WHATSAPP_TEMPLATE_LANG') or 'en').strip()
+WHATSAPP_API_VERSION = (os.environ.get('WHATSAPP_API_VERSION') or 'v21.0').strip()
+WHATSAPP_NOTICE_TEMPLATE = (os.environ.get('WHATSAPP_NOTICE_TEMPLATE') or '').strip()
