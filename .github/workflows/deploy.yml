@@ -1097,7 +1097,13 @@ jobs:
           flutter pub get
           dart run flutter_launcher_icons
           if grep -q '^flutter_native_splash:' pubspec.yaml; then dart run flutter_native_splash:create; fi
-          flutter build apk --release --dart-define=API_BASE="$API_BASE" --dart-define=APP_NAME="$APP_NAME"
+          # Maven / Gradle plugin server kabhi 429 (Too Many Requests) deta hai - 3 baar koshish, beech mein intezar.
+          for i in 1 2 3; do
+            flutter build apk --release --dart-define=API_BASE="$API_BASE" --dart-define=APP_NAME="$APP_NAME" && break
+            if [ "$i" = "3" ]; then echo "::error::APK build 3 koshishon ke baad bhi fail"; exit 1; fi
+            echo "::warning::Build fail hui (shayad network 429) - $((i*60)) second baad dobara koshish"
+            sleep $((i*60))
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.app }}-apk-${{ github.run_number }}
