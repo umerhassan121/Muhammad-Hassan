@@ -328,8 +328,9 @@ def _home_categories():
             .annotate(n=Count('products', filter=Q(products__is_active=True)))
             .filter(n__gt=0)
             .order_by(F('shop_sort').asc(nulls_last=True), '-n', 'name')
-            .only('id', 'name', 'shop_sort'))
-    out = [{'id': c.id, 'name': c.name, 'icon': _category_emoji(c.name), 'tone': (c.id % 8) + 1} for c in rows]
+            .only('id', 'name', 'shop_sort', 'image'))
+    out = [{'id': c.id, 'name': c.name, 'icon': _category_emoji(c.name), 'tone': (c.id % 8) + 1,
+            'image': (c.image.url if c.image else '')} for c in rows]
     cache.set('shop_home_categories', out, 120)
     return out
 

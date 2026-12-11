@@ -46,18 +46,8 @@
         
         <!-- LEFT: Hamburger + Brand -->
         <div class="navbar-left-group">
-            {% if not SHOP_MENU_ON and not SHOP_AUTH_PAGE %}
-            <button type="button" 
-                    class="hamburger-btn-navbar"
-                    id="navbarHamburgerBtn"
-                    onclick="toggleShopSidebar()"
-                    aria-label="Open menu"
-                    aria-controls="adminSidebar"
-                    aria-expanded="false">
-                <i class="bi bi-list" id="navbarHamburgerIcon"></i>
-            </button>
-            {% endif %}   {# customer pages par hamburger nahi: neeche ki bar + Account sheet #}
-            
+            {# Hamburger (sidebar) button hata diya gaya: menu neeche ki bar + Account sheet mein hai #}
+
             <a href="{% url 'shop_home' %}" class="shop-brand" aria-label="{{ company_name }} - Home">
                 {% if company_logo %}
                 <span class="brand-logo-wrap"><img src="{{ company_logo }}" alt="{{ company_name }} logo" class="brand-logo-img"></span>

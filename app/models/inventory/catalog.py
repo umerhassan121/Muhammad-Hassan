@@ -67,6 +67,9 @@ class Category(models.Model):
     master_source = models.CharField(
         max_length=10, blank=True, default='',
         help_text="Master kis ne chuna: keyword / ai / fallback (check karein) / manual (admin ne)")
+    image = models.ImageField(
+        upload_to='categories/', null=True, blank=True, verbose_name='Category picture',
+        help_text="Shop home par is category ke icon ki jagah ye picture dikhegi (square photo behtar). Khali = purana icon.")
     shop_sort = models.PositiveIntegerField(
         null=True, blank=True, db_index=True, verbose_name='Shop order',
         help_text="Shop home par ye category kis number par dikhe (1 = sab se oper). "

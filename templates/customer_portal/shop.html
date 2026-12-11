@@ -191,7 +191,7 @@
         <div class="cat-grid">
             {% for cat in categories|slice:":7" %}
             <a href="?category={{ cat.id }}#products-section" class="cat-tile c{{ forloop.counter }}">
-                <span class="cat-icon"><i class="bi {{ cat.name|cat_icon:forloop.counter0 }}"></i></span>
+                <span class="cat-icon{% if cat.image %} has-img{% endif %}">{% if cat.image %}<img src="{{ cat.image.url }}" alt="{{ cat.name }}" loading="lazy">{% else %}<i class="bi {{ cat.name|cat_icon:forloop.counter0 }}"></i>{% endif %}</span>
                 <span class="cat-name">{{ cat.name }}</span>
             </a>
             {% endfor %}

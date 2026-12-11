@@ -51,12 +51,22 @@ def clear_category_shop_order(modeladmin, request, queryset):
 
 class CategoryAdmin(admin.ModelAdmin):
     # Shop order: 1 = sab se oper. Pehli 8 categories shop ke 3x3 grid mein, baqi 'See all' mein.
-    list_display = ('name', 'shop_sort', 'master', 'master_source', 'min_margin_percent')
+    list_display = ('name', 'picture', 'shop_sort', 'master', 'master_source', 'min_margin_percent')
     list_editable = ('shop_sort',)
     list_filter = ('master', 'master_source')
     search_fields = ('name',)
-    fields = ('name', 'shop_sort', 'master', 'min_margin_percent')
+    fields = ('name', 'image', 'shop_sort', 'master', 'min_margin_percent')
     actions = [reclassify_categories, number_categories_in_order, clear_category_shop_order]
+
+    def picture(self, obj):
+        from django.utils.html import format_html
+        try:
+            if obj.image:
+                return format_html('<img src="{}" style="height:38px;width:38px;object-fit:cover;border-radius:8px">', obj.image.url)
+        except ValueError:
+            pass
+        return '-'
+    picture.short_description = 'Picture'
 
     def get_ordering(self, request):
         from django.db.models import F

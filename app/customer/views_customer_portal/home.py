@@ -317,7 +317,7 @@ def shop_home(request):
     
     categories = cache.get('all_categories')
     if not categories:
-        categories = list(Category.objects.all().only('id', 'name'))
+        categories = list(Category.objects.all().only('id', 'name', 'image'))
         cache.set('all_categories', categories, 600)
     
     brands = cache.get('all_brands')

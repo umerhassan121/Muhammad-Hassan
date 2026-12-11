@@ -472,3 +472,7 @@ html body .info-strip .info-chip i { color: #d9480f !important; font-size: 14px;
 .cz-i span { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin: 0 auto 5px; border-radius: 50%; background: #fff4ec; border: 1px solid #eadfce; font-size: 28px; }
 .cz-i em { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cz-i:hover span { border-color: #d9480f; }
+
+/* Admin ki upload ki hui category picture: icon ki jagah poori tile par */
+html body .cat-icon.has-img{overflow:hidden;padding:0;background:#fff}
+html body .cat-icon.has-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
