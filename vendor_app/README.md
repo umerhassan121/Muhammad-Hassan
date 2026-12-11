@@ -6,7 +6,7 @@ Store owner (vendor) ke liye app. Rider app ke dhanche par bani hai; backend JSO
 
 - App ka naam (placeholder): **Vendor App** - `.github/workflows/build_vendor_apk.yml` aur `build_vendor_release.yml` ke `env: APP_NAME` se badlein (phone ka icon-naam aur app ke andar ka naam dono yahin se).
 - Package name: `com.khanewal.vendor.app` (workflow `env: APP_ID`). Rider app (`com.khanewal.riders88.app`) se alag.
-- Server fixed: `https://khanewalconnect.store` (workflow `env: API_BASE`) - app mein kahin dikhta nahi.
+- Server fixed: `https://kwl.uqn88.store` (workflow `env: API_BASE`) - app mein kahin dikhta nahi.
 
 ## Abhi kya chalta hai
 - Login (phone + password, Bearer token, 30 din). Ghalat password / lock / "approval baqi" ke saaf Roman Urdu messages.

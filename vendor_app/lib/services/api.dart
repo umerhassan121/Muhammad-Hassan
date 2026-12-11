@@ -24,7 +24,7 @@ import '../utils.dart';
 /// Server fixed hai (app mein kahin dikhaya nahi jata, vendor badal nahi sakta).
 /// Sirf developer build ke waqt badal sakta hai:  --dart-define=API_BASE=https://...
 const String kDefaultServer =
-    String.fromEnvironment('API_BASE', defaultValue: 'https://khanewalconnect.store');
+    String.fromEnvironment('API_BASE', defaultValue: 'https://kwl.uqn88.store');
 
 class ApiException implements Exception {
   final String message;

@@ -245,7 +245,7 @@ class Notification(models.Model):
         # Email Dispatch Logic connected to email_helper.py
         if user and user.email:
             try:
-                base_url = getattr(settings, 'SITE_URL', 'https://uqn88.store')
+                base_url = getattr(settings, 'SITE_URL', 'https://kwl.uqn88.store')
                 action_link = None
                 
                 if link:

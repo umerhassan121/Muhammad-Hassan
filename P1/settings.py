@@ -74,6 +74,16 @@ env_csrf = os.environ.get('CSRF_TRUSTED_ORIGINS', '')
 if env_csrf:
     CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in env_csrf.split(',') if origin.strip()]
 
+# --- SITE URL (emails / links / app ka server). Domain badle to sirf .env mein SITE_URL badlein ---
+SITE_URL = (os.environ.get('SITE_URL') or 'https://kwl.uqn88.store').strip().rstrip('/')
+from urllib.parse import urlparse as _urlparse
+SITE_DOMAIN = _urlparse(SITE_URL).netloc.lower()
+if SITE_DOMAIN and not DEBUG:
+    if '*' not in ALLOWED_HOSTS and SITE_DOMAIN not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(SITE_DOMAIN)
+    if SITE_URL not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(SITE_URL)
+
 if BEHIND_PROXY:
     USE_X_FORWARDED_HOST = True
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
@@ -290,7 +300,7 @@ CACHES = {
         'LOCATION': BASE_DIR / 'django_cache',
         'TIMEOUT': 300,
         'OPTIONS': {
-            'MAX_ENTRIES': 1000,
+            'MAX_ENTRIES': 5000,
         }
     }
 }
