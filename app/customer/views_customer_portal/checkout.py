@@ -99,6 +99,7 @@ def checkout(request):
         'cart_count': sum(item['quantity'] for item in cart.values()),
         'customer': customer,
         'saved_addresses': (list(customer.addresses.all()[:6]) if customer is not None and hasattr(customer, 'addresses') else []),
+        'has_drop_pin': drop_pin.read_pin(request.session) is not None,   # map pin lagi hai ya nahi (checkout ka pin box)
         'profile': profile,
         'skip_otp': skip_otp,
         'order_verified': order_verified,

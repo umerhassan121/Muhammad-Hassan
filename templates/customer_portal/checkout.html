@@ -84,6 +84,7 @@
                     <div id="displayAddress">{{ customer.address }}</div>
                 </div>
                 {% endif %}
+                {% include 'customer_portal/_drop_pin.html' with reload_after=True %}
                 {% if saved_addresses|length > 1 %}
                 <div class="sa-row" aria-label="Saved addresses">
                     {% for a in saved_addresses %}
