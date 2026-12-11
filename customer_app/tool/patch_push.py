@@ -1,6 +1,6 @@
 """flutter create ke baad push notification ke liye Android gradle patch.
 
-Usage: python3 tool/patch_push.py android com.khanewal.customer.app
+Usage: python3 tool/patch_push.py android store.uqn88.customer
 
 Kya karta hai:
   1. HAMESHA: "core library desugaring" on karta hai (flutter_local_notifications ko chahiye).

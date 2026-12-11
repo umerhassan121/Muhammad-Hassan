@@ -5,7 +5,7 @@ Store owner (vendor) ke liye app. Rider app ke dhanche par bani hai; backend JSO
 **V17:** har API par rate limit + gzip + security headers, list ki chhoti tasveeren (thumb), global crash safety, offline patti, splash, haptics, signed **AAB** workflow (`build_vendor_release.yml`). Release ka tareeqa: `RELEASE.md`.
 
 - App ka naam (placeholder): **Vendor App** - `.github/workflows/build_vendor_apk.yml` aur `build_vendor_release.yml` ke `env: APP_NAME` se badlein (phone ka icon-naam aur app ke andar ka naam dono yahin se).
-- Package name: `com.khanewal.vendor.app` (workflow `env: APP_ID`). Rider app (`com.khanewal.riders88.app`) se alag.
+- Package name: `store.uqn88.vendor` (workflow `env: APP_ID`). Rider app (`com.khanewal.riders88.app`) se alag.
 - Server fixed: `https://kwl.uqn88.store` (workflow `env: API_BASE`) - app mein kahin dikhta nahi.
 
 ## Abhi kya chalta hai
@@ -53,7 +53,7 @@ Store owner (vendor) ke liye app. Rider app ke dhanche par bani hai; backend JSO
 1. Pura project (`vendor_app` + `.github/workflows/build_vendor_apk.yml`) GitHub repo mein push karein.
    **`license_private.key` push na karein** (`.gitignore` mein hai).
 2. **Firebase (push ke liye, ek dafa):** https://console.firebase.google.com par apne project mein *Add app > Android*,
-   package name **`com.khanewal.vendor.app`** (rider wali app se ALAG app). `google-services.json` download karein >
+   package name **`store.uqn88.vendor`** (rider wali app se ALAG app). `google-services.json` download karein >
    GitHub > Settings > Secrets > **`GOOGLE_SERVICES_JSON_VENDOR`** (poora text paste).
    Push ke liye ye secret **zaroori** hai (Phase V7). Na ho to bhi APK ban jati hai, bas push band rehta hai.
    Server par wahi `FCM_SERVICE_ACCOUNT_JSON` secret (rider push wala) - alag kuch nahi.

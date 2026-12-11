@@ -89,6 +89,9 @@ jobs:
       WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
       # Firebase push (Rider app): service account JSON ka base64 (Django isay decode karke FCM bhejta hai)
       FIREBASE_SERVICE_ACCOUNT_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
+      # Vendor / Customer / Rider push code isi naam se key parhta hai (JSON ya base64, dono chalte hain).
+      # Alag secret FCM_SERVICE_ACCOUNT_JSON na ho to wahi FIREBASE_SERVICE_ACCOUNT_BASE64 istemal hota hai.
+      FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON || secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
       # Fixed Cloudflare tunnel domain
       CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
       SITE_DOMAIN: "kwl.uqn88.store"

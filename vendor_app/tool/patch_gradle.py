@@ -1,5 +1,5 @@
 """flutter create ke baad Android applicationId (package name) set karta hai.
-Usage: python3 tool/patch_gradle.py android/app com.khanewal.vendor.app
+Usage: python3 tool/patch_gradle.py android/app store.uqn88.vendor
 (Sirf applicationId badalta hai - namespace / MainActivity ko nahi chhedta, is liye build safe rehta hai.)
 """
 import os

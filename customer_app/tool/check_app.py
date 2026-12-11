@@ -199,8 +199,8 @@ for a in re.findall(r'^\s*-\s*(assets/[^\s#]+)', pub, re.M):
 wf = os.path.join(os.path.dirname(ROOT), '.github', 'workflows', 'build_customer_apk.yml')
 if os.path.exists(wf):
     w = open(wf, encoding='utf-8').read()
-    if "APP_ID: 'com.khanewal.customer.app'" not in w:
-        err('build_customer_apk.yml: APP_ID com.khanewal.customer.app nahi')
+    if "APP_ID: 'store.uqn88.customer'" not in w:
+        err('build_customer_apk.yml: APP_ID store.uqn88.customer nahi')
     if 'GOOGLE_SERVICES_JSON_CUSTOMER' not in w:
         err('build_customer_apk.yml: GOOGLE_SERVICES_JSON_CUSTOMER secret nahi')
     if 'name: customer-apk' not in w:

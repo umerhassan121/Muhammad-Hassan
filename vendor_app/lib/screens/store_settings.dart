@@ -1299,7 +1299,7 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.khanewal.vendor.app',
+              userAgentPackageName: 'store.uqn88.vendor',
             ),
             if (accuracy != null && accuracy > 0)
               CircleLayer(circles: [

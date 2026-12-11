@@ -176,7 +176,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.khanewal.customer.app',
+              userAgentPackageName: 'store.uqn88.customer',
             ),
             MarkerLayer(markers: [
               if (t.store != null)

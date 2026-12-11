@@ -130,7 +130,7 @@ class _LiveMapState extends State<LiveMap> {
               children: [
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.khanewal.vendor.app',
+                  userAgentPackageName: 'store.uqn88.vendor',
                 ),
                 MarkerLayer(markers: [
                   if (widget.store != null) _marker(_ll(widget.store!), Icons.storefront, kTeal, 'Store'),
