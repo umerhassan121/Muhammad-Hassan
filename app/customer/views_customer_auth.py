@@ -90,6 +90,14 @@ def safe_login(request, user):
     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
 
 
+def customer_safe_login(request, user):
+    """Customer login that stays until the customer logs out (CUSTOMER_SESSION_AGE, default 1 year).
+    Rider / vendor / admin keep the normal short session (SESSION_COOKIE_AGE) - they use safe_login()."""
+    safe_login(request, user)
+    from django.conf import settings
+    request.session.set_expiry(int(getattr(settings, 'CUSTOMER_SESSION_AGE', 365 * 24 * 3600)))
+
+
 # ============================================
 # AUTO PLACE ORDER
 # ============================================
@@ -460,7 +468,7 @@ def customer_register(request):
                     is_default=True,
                 )
                 
-                safe_login(request, user)
+                customer_safe_login(request, user)
                 request.session.save()
             
             if referral_code:
@@ -562,7 +570,7 @@ def customer_login(request):
                     messages.error(request, notice)
                     return redirect('customer_login')
                 cache.delete(key)
-                safe_login(request, authenticated_user)
+                customer_safe_login(request, authenticated_user)
                 request.session.save()
                 
                 customer.portal_profile.last_login_at = now()
@@ -1001,7 +1009,7 @@ def verify_otp_later(request):
                 return redirect('customer_login')
 
             # Login
-            safe_login(request, customer.portal_profile.user)
+            customer_safe_login(request, customer.portal_profile.user)
             
             request.session['order_verified'] = True
             request.session['order_verified_at'] = now().isoformat()

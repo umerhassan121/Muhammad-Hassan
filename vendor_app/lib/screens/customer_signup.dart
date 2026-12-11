@@ -51,10 +51,79 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
       _city.clear();
       await _showResult(d);
     } on ApiException catch (e) {
-      if (!await st.handleApiError(e)) st.toast(e.message);
+      if (e.code == 'phone_exists') {
+        if (mounted) await _offerResend();
+      } else if (!await st.handleApiError(e)) {
+        st.toast(e.message);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Phone already registered: offer a NEW one-tap login link (the server allows it only for an account the
+  /// customer has never logged in to).
+  Future<void> _offerResend() async {
+    final phone = _phone.text;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Already registered'),
+        content: const Text('This phone number already has an account. Send the customer a new login link?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send new link')),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+    final st = AppScope.read(context);
+    try {
+      final d = await Api.resendCustomerLink(phone);
+      if (!mounted) return;
+      await _showLinkResult(d);
+    } on ApiException catch (e) {
+      if (!await st.handleApiError(e)) st.toast(e.message);
+    }
+  }
+
+  Future<void> _showLinkResult(Map<String, dynamic> d) {
+    final cust = d['customer'] is Map ? Map<String, dynamic>.from(d['customer'] as Map) : <String, dynamic>{};
+    final text = s(d['message_text']);
+    final url = s(d['whatsapp_url']);
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('New login link'),
+        content: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(s(cust['name']), style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('Phone: ${s(cust['phone'])}'),
+            const SizedBox(height: 8),
+            const Text('Send this to the customer. The link works once and is valid for 3 days.'),
+          ]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: text));
+              if (ctx.mounted) AppScope.read(ctx).toast('Message copied.');
+            },
+            child: const Text('Copy message'),
+          ),
+          FilledButton.icon(
+            onPressed: () async {
+              if (!await openUrl(url) && ctx.mounted) AppScope.read(ctx).toast('Could not open WhatsApp.');
+            },
+            icon: const Icon(Icons.send),
+            label: const Text('WhatsApp'),
+          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+        ],
+      ),
+    );
   }
 
   Future<void> _showResult(Map<String, dynamic> d) {

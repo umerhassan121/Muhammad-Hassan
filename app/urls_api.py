@@ -185,6 +185,7 @@ urlpatterns += [
     path('api/vendor/branches/', views_vendor_api.api_branches, name='vendor_api_branches'),
     path('api/vendor/staff/', views_vendor_api.api_staff, name='vendor_api_staff'),
     path('api/vendor/customers/create/', views_vendor_api.api_customer_create, name='vendor_api_customer_create'),
+    path('api/vendor/customers/resend-link/', views_vendor_api.api_customer_resend_link, name='vendor_api_customer_resend_link'),
     path('api/vendor/support/', views_vendor_api.api_support, name='vendor_api_support'),
     path('api/vendor/support/<int:pk>/', views_vendor_api.api_support_detail, name='vendor_api_support_detail'),
     path('api/vendor/disputes/', views_vendor_api.api_disputes, name='vendor_api_disputes'),

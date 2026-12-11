@@ -7,6 +7,7 @@ from ..customer import views_customer_portal
 from ..customer import views_privacy
 from app.customer import views_big_vehicle
 from app.customer import views_customer_auth
+from app.customer import views_magic_login
 from app.customer import views_password_reset
 from app.customer import views_reviews
 from app.customer import views_rider_portal
@@ -16,6 +17,7 @@ urlpatterns = [
 
      
      path('shop/login/', views_customer_auth.customer_login, name='customer_login'),
+     path('shop/magic/<str:token>/', views_magic_login.magic_login, name='customer_magic_login'),
      path('shop/forgot-password/', views_password_reset.forgot_password, name='forgot_password'),
      path('shop/reset-password/', views_password_reset.reset_password, name='reset_password'),
      

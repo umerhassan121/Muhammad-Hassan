@@ -7,6 +7,7 @@ phone + that password and changes it from Account > Change password. Nothing new
 import logging
 import secrets
 import string
+from datetime import timedelta
 from urllib.parse import quote
 
 from django.conf import settings
@@ -14,10 +15,12 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
+from django.utils import timezone
 
 from ...models import Customer, CustomerAddress, CustomerProfile
 from ...utils.password_policy import password_errors
 from ..views_customer_auth import is_valid_phone, normalize_phone
+from ..views_magic_login import build_login_link
 from .core import _data, _err, vendor_api
 
 logger = logging.getLogger('app.customer.views_vendor_api')
@@ -95,16 +98,85 @@ def api_customer_create(request, profile):
     logger.info('vendor %s created customer account %s', profile.pk, customer.pk)     # never log the password
     shop = profile.business_name or 'our shop'
     app_url = str(getattr(settings, 'CUSTOMER_APP_DOWNLOAD_URL', '') or '').strip()
+    try:
+        login_link = build_login_link(user, request)
+    except Exception:           # the message still works with phone + password
+        logger.warning('vendor %s: could not build login link', profile.pk, exc_info=True)
+        login_link = ''
     text = (f'Hello {parts[0]}! {shop} has created your customer account.\n'
+            + (f'Tap to log in with one tap (works once, valid 3 days): {login_link}\n' if login_link else '')
             + (f'Open the shop: {app_url}\n' if app_url else '')
-            + f'Phone: {phone_raw}\nPassword: {password}\n'
-            'Open the link (in Chrome) and log in with these details. After logging in, please change your password '
+            + f'{"Or log in" if login_link else "Log in"} with Phone: {phone_raw} and Password: {password}\n'
+            'Please open the link in Chrome. After logging in, please change your password '
             'from Account > Change password.')
     return JsonResponse({
         'ok': True,
         'customer': {'id': customer.pk, 'name': customer.name, 'phone': phone},
         'temp_password': password,
+        'login_link': login_link,
         'message_text': text,
         'whatsapp_url': f"https://wa.me/{phone.lstrip('+')}?text={quote(text)}",
         'message': f'Account created for {customer.name}.',
     }, status=201)
+
+
+RESEND_MAX_DAYS = 14          # only accounts created in the last 14 days ...
+RESEND_PER_CUSTOMER_DAY = 5   # ... and at most 5 links per customer per day
+
+
+@vendor_api(['POST'])
+def api_customer_resend_link(request, profile):
+    """POST {phone} -> a NEW one-tap login link for a customer who has never logged in yet.
+
+    Safety rule: a link is issued only while the account is unused (the customer has never logged in) and is at most
+    RESEND_MAX_DAYS old. Otherwise a vendor could take over any customer's account. A customer who has already logged
+    in once uses "Forgot password" instead. No new table (nothing is stored).
+    """
+    d = _data(request)
+    key = f'vendor_cust_create:{profile.pk}'           # shares the daily limit with account creation
+    used = cache.get(key, 0)
+    if used >= _today_limit():
+        return _err('You have sent too many links today. Please try again tomorrow.', 429, code='rate_limited')
+    cache.set(key, used + 1, DAY_SECONDS)
+
+    phone_raw = str(d.get('phone') or '').strip()[:20]
+    if not phone_raw or not is_valid_phone(phone_raw):
+        return _err('Enter a valid phone number (03XXXXXXXXX).', code='phone')
+    phone = normalize_phone(phone_raw)
+
+    customer = Customer.objects.filter(contact_number=phone).first()
+    prof = getattr(customer, 'portal_profile', None) if customer is not None else None
+    user = getattr(prof, 'user', None)
+    not_found = 'No customer account was found for this phone number. You can create one.'
+    if user is None or user.is_staff or user.is_superuser or not user.is_active:
+        return _err(not_found, 404, code='not_found')
+
+    per_cust = f'vendor_cust_resend:{customer.pk}'
+    if cache.get(per_cust, 0) >= RESEND_PER_CUSTOMER_DAY:
+        return _err('Too many links were sent to this customer today. Please try again tomorrow.', 429, code='rate_limited')
+    cache.set(per_cust, cache.get(per_cust, 0) + 1, DAY_SECONDS)
+
+    fresh = user.last_login is None and prof.last_login_at is None
+    recent = user.date_joined >= timezone.now() - timedelta(days=RESEND_MAX_DAYS)
+    if not (fresh and recent):
+        return _err('This customer has already used the account, so a new link cannot be sent from here. '
+                    'Ask the customer to log in, or use "Forgot password" on the login page.', 403, code='not_eligible')
+
+    link = build_login_link(user, request)
+    if not link:
+        return _err('Could not create the link. Please try again.', 500, code='error')
+    logger.info('vendor %s re-sent a login link to customer %s', profile.pk, customer.pk)
+    shop = profile.business_name or 'our shop'
+    first = (customer.name or '').split()[0] if customer.name else 'there'
+    text = (f'Hello {first}! Here is your new login link for {shop}.\n'
+            f'Tap to log in with one tap (works once, valid 3 days): {link}\n'
+            'Please open the link in Chrome. After logging in, you can change your password '
+            'from Account > Change password.')
+    return JsonResponse({
+        'ok': True,
+        'customer': {'id': customer.pk, 'name': customer.name, 'phone': phone},
+        'login_link': link,
+        'message_text': text,
+        'whatsapp_url': f"https://wa.me/{phone.lstrip('+')}?text={quote(text)}",
+        'message': f'New link ready for {customer.name}.',
+    })

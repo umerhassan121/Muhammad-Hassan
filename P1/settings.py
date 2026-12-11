@@ -133,6 +133,8 @@ else:
 # --- SESSION CONFIGURATION ---
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 SESSION_COOKIE_AGE = 86400
+# Customer (web/PWA) login stays until the customer taps Logout (seconds). Rider / vendor / admin use SESSION_COOKIE_AGE above.
+CUSTOMER_SESSION_AGE = int(os.environ.get('CUSTOMER_SESSION_AGE', str(365 * 24 * 3600)))
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 SESSION_SAVE_EVERY_REQUEST = False
 SESSION_COOKIE_HTTPONLY = True

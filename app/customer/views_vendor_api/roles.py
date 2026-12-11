@@ -16,6 +16,7 @@ MANAGER = ORDERS | {
     'api_rider_cash', 'api_rider_cash_action', 'api_coupons', 'api_coupon_edit', 'api_coupon_toggle',
     'api_coupon_delete', 'api_offers', 'api_offer_products', 'api_offer_edit', 'api_offer_toggle',
     'api_offer_delete', 'api_reviews', 'api_review_reply', 'api_customer_create',
+    'api_customer_resend_link',
 }
 
 
