@@ -61,42 +61,42 @@ def _dash_warnings(profile, store, new_orders, cash, stock, products):
     w = []
     if store['status'] == 'closed':
         w.append({'code': 'store_closed', 'level': 'error',
-                  'text': 'Aap ka store band hai - customer order nahi de sakta. Upar switch se store khol dein.'})
+                  'text': 'Your store is closed - customers cannot place orders. Use the switch above to open it.'})
     elif not store['within_hours']:
         w.append({'code': 'outside_hours', 'level': 'warn',
-                  'text': f"Abhi store ke timing ({store['opens_at']} - {store['closes_at']}) se bahar hai, "
-                          'customer ko store band dikhega.'})
+                  'text': f"It is currently outside the store hours ({store['opens_at']} - {store['closes_at']}), "
+                          'so customers will see the store as closed.'})
     elif store['status'] == 'busy':
         w.append({'code': 'store_busy', 'level': 'info',
-                  'text': 'Store "Busy" hai - orders milte hain par customer ko der ka bataya jata hai.'})
+                  'text': 'Store is "Busy" - you still receive orders, but customers are told about a delay.'})
     if new_orders:
         w.append({'code': 'new_orders', 'level': 'warn',
-                  'text': f'{new_orders} naya order aap ke jawab ka intezar kar raha hai.' if new_orders == 1
-                          else f'{new_orders} naye orders aap ke jawab ka intezar kar rahe hain.'})
+                  'text': f'{new_orders} new order is waiting for your response.' if new_orders == 1
+                          else f'{new_orders} new orders are waiting for your response.'})
     if cash['count']:
         w.append({'code': 'rider_cash', 'level': 'warn',
-                  'text': f"Rider ne Rs. {cash['amount']:,.0f} cash handover kiya hai - confirm karna baqi hai."})
+                  'text': f"Rider handed over Rs. {cash['amount']:,.0f} in cash - confirmation pending."})
     if stock['out']:
         w.append({'code': 'out_of_stock', 'level': 'error',
-                  'text': f"{stock['out']} product ka stock khatam hai." if stock['out'] == 1
-                          else f"{stock['out']} products ka stock khatam hai."})
+                  'text': f"{stock['out']} product is out of stock." if stock['out'] == 1
+                          else f"{stock['out']} products are out of stock."})
     if stock['low']:
         w.append({'code': 'low_stock', 'level': 'warn',
-                  'text': f"{stock['low']} product ka stock kam hai." if stock['low'] == 1
-                          else f"{stock['low']} products ka stock kam hai."})
+                  'text': f"{stock['low']} product is low on stock." if stock['low'] == 1
+                          else f"{stock['low']} products are low on stock."})
     if products['rejected']:
         w.append({'code': 'rejected_products', 'level': 'warn',
-                  'text': f"{products['rejected']} product reject hua - wajah dekh kar theek karke dobara bhejein."
+                  'text': f"{products['rejected']} product was rejected - check the reason, fix it and resubmit."
                           if products['rejected'] == 1 else
-                          f"{products['rejected']} products reject hue - wajah dekh kar theek karke dobara bhejein."})
+                          f"{products['rejected']} products were rejected - check the reasons, fix them and resubmit."})
     if products['pending']:
         w.append({'code': 'pending_products', 'level': 'info',
-                  'text': f"{products['pending']} product admin approval ka intezar kar raha hai."
+                  'text': f"{products['pending']} product is awaiting admin approval."
                           if products['pending'] == 1 else
-                          f"{products['pending']} products admin approval ka intezar kar rahe hain."})
+                          f"{products['pending']} products are awaiting admin approval."})
     if not profile.location_verified:
         w.append({'code': 'location_unverified', 'level': 'info',
-                  'text': 'Store ki location verify nahi hui - verify karne par store naam ke saath blue tick aata hai.'})
+                  'text': 'Your store location is not verified - once verified, a blue tick appears next to the store name.'})
     return w
 
 
@@ -194,14 +194,14 @@ def api_store_open(request, profile):
     elif raw in _FALSE:
         status = 'closed'
     else:
-        return _err('open ki value true ya false bhejein.')
+        return _err('Send true or false for open.')
     if status != profile.store_status:
         VendorProfile.objects.filter(pk=profile.pk).update(store_status=status)
         profile.store_status = status
         logger.info('Vendor %s store_status -> %s (app)', profile.pk, status)
-    msg = 'Store khul gaya - ab customer order de sakte hain.' if status != 'closed' \
-        else 'Store band kar diya - ab naye orders nahi aayenge.'
+    msg = 'Store is open - customers can now place orders.' if status != 'closed' \
+        else 'Store is closed - you will not receive new orders.'
     if status != 'closed' and not profile.is_within_hours:
-        msg = 'Store khol diya, par abhi timing se bahar hai - customer ko band dikhega.'
+        msg = 'Store is open, but it is outside your opening hours - customers will see it as closed.'
     return JsonResponse({'ok': True, 'message': msg, 'store': _store_json(profile),
                          'vendor': _vendor_json(profile)})

@@ -45,7 +45,7 @@ def is_configured():
     ok = rider_push._service_account() is not None
     if not ok and not _warned['cfg']:
         _warned['cfg'] = True
-        logger.info('Vendor push band hai: FCM_SERVICE_ACCOUNT_JSON set nahi.')
+        logger.info('Vendor push is off: FCM_SERVICE_ACCOUNT_JSON is not set.')
     return ok
 
 
@@ -157,8 +157,8 @@ def notify_new_order(order_id):
                 parts.append(total)
             notify_vendor(
                 order.vendor_id,
-                f'🛒 Naya order #{order.order_no}',
-                ' - '.join(parts) + '. Accept ya Reject karein.',
+                f'🛒 New order #{order.order_no}',
+                ' - '.join(parts) + '. Please accept or reject.',
                 data={'type': 'new_order', 'order_id': order.pk, 'order_no': order.order_no},
                 channel=NEW_ORDERS_CHANNEL, tag=f'order-{order.pk}')
         except Exception:
@@ -179,8 +179,8 @@ def notify_order_cancelled(order_id):
                 return
             notify_vendor(
                 order.vendor_id,
-                f'❌ Order #{order.order_no} cancel ho gaya',
-                'Customer ne ye order cancel kar diya hai.',
+                f'❌ Order #{order.order_no} cancelled',
+                'The customer cancelled this order.',
                 data={'type': 'order_cancelled', 'order_id': order.pk, 'order_no': order.order_no},
                 channel=UPDATES_CHANNEL, tag=f'order-{order.pk}')
         except Exception:
@@ -197,8 +197,8 @@ def notify_rider_cash(vendor_id, rider_name, amount, handover_id):
                 return
             notify_vendor(
                 vendor_id,
-                f'💵 Rider {rider_name} ne {_money(amount)} cash diya',
-                'Cash mil gaya ho to app mein Confirm karein.',
+                f'💵 Rider {rider_name} handed over {_money(amount)} in cash',
+                'If you received the cash, confirm it in the app.',
                 data={'type': 'rider_cash', 'handover_id': handover_id},
                 channel=UPDATES_CHANNEL, tag=f'cash-{handover_id}')
         except Exception:
@@ -221,8 +221,8 @@ def notify_new_review(order_id):
             comment = (review.vendor_comment or '').strip()[:120]
             notify_vendor(
                 review.vendor_id,
-                f'⭐ Naya review: {stars}/5',
-                comment or f'Order #{review.sale_order.order_no} par customer ne rating di.',
+                f'⭐ New review: {stars}/5',
+                comment or f'The customer rated order #{review.sale_order.order_no}.',
                 data={'type': 'review', 'order_id': order_id, 'rating': stars},
                 channel=UPDATES_CHANNEL, tag=f'review-{order_id}')
         except Exception:
@@ -258,12 +258,12 @@ def check_stock_alert(product_id):
                 return
             total = Inventory.objects.filter(product_id=product_id).aggregate(s=Sum('stock'))['s'] or 0
             if total <= 0:
-                kind, title, body = ('out_of_stock', f"🚫 {p['name']} ka stock khatam",
-                                     'Ye product ab customer ko nahi bik sakta. Stock add karein.')
+                kind, title, body = ('out_of_stock', f"🚫 {p['name']} is out of stock",
+                                     'Customers can no longer buy this product. Please add stock.')
             elif total < (p['low_stock_threshold'] or 0):
                 left = f'{total:g}'
-                kind, title, body = ('low_stock', f"⚠️ {p['name']} ka stock kam hai",
-                                     f"Sirf {left} bacha hai (kam az kam {p['low_stock_threshold']:g}). Stock add karein.")
+                kind, title, body = ('low_stock', f"⚠️ {p['name']} is low on stock",
+                                     f"Only {left} left (minimum {p['low_stock_threshold']:g}). Please add stock.")
             else:
                 return
             if not _first_time(f'vpush:stock:{kind}:{product_id}', STOCK_ALERT_SECONDS):
@@ -292,13 +292,13 @@ def notify_stock_summary(vendor_id, low, out, names=None):
             return False
         parts = []
         if out:
-            parts.append(f'{out} khatam')
+            parts.append(f'{out} out of stock')
         if low:
-            parts.append(f'{low} kam')
-        body = ', '.join(parts) + ' hain.'
+            parts.append(f'{low} low')
+        body = ', '.join(parts) + '.'
         if names:
             body += ' ' + ', '.join(names[:3]) + ('...' if len(names) > 3 else '')
-        return bool(notify_vendor(vendor_id, '📦 Aaj ka stock hisaab', body,
+        return bool(notify_vendor(vendor_id, '📦 Today\'s stock summary', body,
                                   data={'type': 'stock_summary', 'low': low, 'out': out},
                                   channel=UPDATES_CHANNEL, tag='stock-summary'))
     except Exception:

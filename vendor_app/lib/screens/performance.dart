@@ -20,7 +20,7 @@ class PerformanceScreen extends StatefulWidget {
 class _PerformanceScreenState extends State<PerformanceScreen> {
   final GlobalKey<LoadViewState<Map<String, dynamic>>> _key = GlobalKey();
   String _range = '7d';
-  static const _ranges = {'today': 'Aaj', '7d': '7 din', '30d': '30 din', 'month': 'Is mahine'};
+  static const _ranges = {'today': 'Today', '7d': '7 days', '30d': '30 days', 'month': 'This month'};
 
   Color _tone(String t) => t == 'good' ? kOk : (t == 'warn' ? kWarn : kBad);
 
@@ -32,7 +32,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
     if (x == 0) return 'pichhli muddat jaisa';
     final up = x > 0;
     final good = lowerBetter ? !up : up;
-    return '${up ? '+' : ''}${numText(x)} ${good ? '(behtar)' : '(kharab)'}';
+    return '${up ? '+' : ''}${numText(x)} ${good ? '(better)' : '(worse)'}';
   }
 
   Widget _row(String k, String v, {String? sub}) => Padding(
@@ -74,11 +74,11 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                     },
                   ),
               ]),
-              Text('${s(d['start'])} se ${s(d['end'])}', style: const TextStyle(color: kMuted, fontSize: 12)),
+              Text('${s(d['start'])} to ${s(d['end'])}', style: const TextStyle(color: kMuted, fontSize: 12)),
               const SizedBox(height: 8),
               if (orders == 0)
-                const EmptyState(icon: Icons.speed, title: 'Is muddat mein koi order nahi',
-                    message: 'Order aane par score yahan nazar aayega.')
+                const EmptyState(icon: Icons.speed, title: 'No orders in this period',
+                    message: 'The score will appear here once orders arrive.')
               else ...[
                 Card(
                   child: Padding(
@@ -91,11 +91,11 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                         const Spacer(),
                         Chip(label: Text(s(m['score_label'])), backgroundColor: _tone(s(m['score_tone'])).withValues(alpha: 0.12)),
                       ]),
-                      if (m['score_delta'] != null) Text('Pichhli muddat se: ${_delta(m['score_delta'])}', style: const TextStyle(color: kMuted, fontSize: 12)),
+                      if (m['score_delta'] != null) Text('Vs previous period: ${_delta(m['score_delta'])}', style: const TextStyle(color: kMuted, fontSize: 12)),
                       if (orders < minOrders)
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
-                          child: Text('Sirf $orders order hain - $minOrders se kam par score ka andaza kam bharosemand hai.',
+                          child: Text('Only $orders orders - with fewer than $minOrders, the score estimate is less reliable.',
                               style: const TextStyle(color: kWarn, fontSize: 12)),
                         ),
                     ]),
@@ -105,12 +105,12 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(children: [
-                      _row('Orders', '$orders', sub: 'pichhli muddat: ${toI(d['prev_orders'])}'),
-                      _row('Qubool ki sharah', _pct(m['accept_rate']), sub: _delta(m['accept_delta'])),
-                      _row('Reject / jawab nahi diya', '${toI(m['rejected'])} / ${toI(m['missed'])}'),
-                      _row('Cancel sharah', _pct(m['cancel_rate']), sub: _delta(m['cancel_delta'], lowerBetter: true)),
-                      _row('Prep time (bataya / asal)', '${s(m['prep_promised_text'])} / ${s(m['prep_actual_text'])}',
-                          sub: toI(m['prep_n']) > 0 ? 'waqt par: ${_pct(m['prep_on_time_pct'])} (${toI(m['prep_n'])} orders)' : 'abhi data nahi'),
+                      _row('Orders', '$orders', sub: 'previous period: ${toI(d['prev_orders'])}'),
+                      _row('Acceptance rate', _pct(m['accept_rate']), sub: _delta(m['accept_delta'])),
+                      _row('Rejected / missed', '${toI(m['rejected'])} / ${toI(m['missed'])}'),
+                      _row('Cancellation rate', _pct(m['cancel_rate']), sub: _delta(m['cancel_delta'], lowerBetter: true)),
+                      _row('Prep time (promised / actual)', '${s(m['prep_promised_text'])} / ${s(m['prep_actual_text'])}',
+                          sub: toI(m['prep_n']) > 0 ? 'on time: ${_pct(m['prep_on_time_pct'])} (${toI(m['prep_n'])} orders)' : 'no data yet'),
                       _row('Rating', m['rating'] == null ? '-' : '${m['rating']} (${toI(m['rating_n'])})'),
                       _row('Disputes', '${toI(m['disputes'])}'),
                     ]),
@@ -121,7 +121,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Reject ki wajahen', style: TextStyle(fontWeight: FontWeight.w800)),
+                        const Text('Rejection reasons', style: TextStyle(fontWeight: FontWeight.w800)),
                         for (final r in reasons) Text('${s(r['label'])}: ${toI(r['n'])}'),
                       ]),
                     ),
@@ -132,7 +132,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Mashware', style: TextStyle(fontWeight: FontWeight.w800, color: kWarn)),
+                        const Text('Tips', style: TextStyle(fontWeight: FontWeight.w800, color: kWarn)),
                         for (final t in tips) Padding(padding: const EdgeInsets.only(top: 6), child: Text('- $t')),
                       ]),
                     ),

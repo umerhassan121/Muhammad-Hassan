@@ -150,7 +150,7 @@ class _LiveMapState extends State<LiveMap> {
               top: 8,
               child: FloatingActionButton.small(
                 heroTag: null,
-                tooltip: 'Poora route',
+                tooltip: 'Full route',
                 backgroundColor: Colors.white,
                 foregroundColor: Colors.black87,
                 onPressed: () {

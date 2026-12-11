@@ -25,7 +25,7 @@ TOKEN_SALT = 'vendor-api-v1'
 
 TOKEN_MAX_AGE = 30 * 24 * 3600
 
-PENDING_MSG = 'Aap ke account ki approval baqi hai. Admin approve kar de to dobara try karein.'
+PENDING_MSG = 'Your account is awaiting approval. Please try again once the admin approves it.'
 
 
 
@@ -139,18 +139,18 @@ def vendor_api(methods, approval_required=True):
         def wrapper(request, *args, **kwargs):
             profile = _profile_from_request(request)
             if profile is None:
-                return _secure(_err('Dobara login karein', 401, code='auth'))
+                return _secure(_err('Please log in again', 401, code='auth'))
             window = int(getattr(settings, 'VENDOR_API_RATE_WINDOW', 60) or 60)
             if _rate_hit(f'vendor_api_rl:{profile.pk}', getattr(settings, 'VENDOR_API_RATE_LIMIT', 0), window):
-                resp = _err('Bohat zyada requests. Thori der ruk kar dobara try karein.', 429, code='rate_limited')
+                resp = _err('Too many requests. Please wait a moment and try again.', 429, code='rate_limited')
                 resp['Retry-After'] = str(window)
                 return _secure(resp)
             if approval_required and not profile.is_approved:
                 return _secure(_err(PENDING_MSG, 403, code='pending'))
             if not api_allowed(request.vendor_role, view.__name__):
-                return _secure(_err('Aap ke role ko is ki ijazat nahi.', 403, code='role'))
+                return _secure(_err('Your role does not have permission for this.', 403, code='role'))
             if profile.parent_id and request.vendor_staff is None and view.__name__ in MAIN_ONLY:
-                return _secure(_err('Ye kaam main store par switch karke karein.', 403, code='role'))
+                return _secure(_err('Switch to the main store to do this.', 403, code='role'))
             return _secure(view(request, profile, *args, **kwargs))
         return wrapper
     return deco

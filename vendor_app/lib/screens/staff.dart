@@ -8,7 +8,7 @@ import '../widgets/load_view.dart';
 /// Step 9 (Part 3B): staff add, role, band / chalu, password, hatana (sirf owner).
 Future<void> openStaffScreen(BuildContext context) => pushScoped<void>(context, const StaffScreen());
 
-const _roles = {'manager': 'Manager', 'orders': 'Sirf orders'};
+const _roles = {'manager': 'Manager', 'orders': 'Orders only'};
 
 class StaffScreen extends StatefulWidget {
   const StaffScreen({super.key});
@@ -27,7 +27,7 @@ class _StaffScreenState extends State<StaffScreen> {
     final st = AppScope.read(context);
     try {
       await Api.staffAction(body);
-      st.toast('Ho gaya.');
+      st.toast('Done.');
       _key.currentState?.reload();
     } on ApiException catch (e) {
       if (!await st.handleApiError(e)) st.toast(e.message);
@@ -45,10 +45,10 @@ class _StaffScreenState extends State<StaffScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(add ? 'Naya staff' : 'Naya password'),
+        title: Text(add ? 'New staff' : 'New password'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (add) TextField(controller: name, decoration: const InputDecoration(labelText: 'Naam')),
+            if (add) TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
             if (add) TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone')),
             TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
             if (add)
@@ -73,10 +73,10 @@ class _StaffScreenState extends State<StaffScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('${s(r['name'])} ko hatayein?'),
+          title: Text('Remove ${s(r['name'])}?'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Haan')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes')),
           ],
         ),
       );
@@ -95,19 +95,19 @@ class _StaffScreenState extends State<StaffScreen> {
           builder: (context, d, reload) => RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
-              if (listOfMaps(d['staff']).isEmpty) const Text('Abhi koi staff nahi.'),
+              if (listOfMaps(d['staff']).isEmpty) const Text('No staff yet.'),
               for (final r in listOfMaps(d['staff']))
                 Card(
                   child: ListTile(
                     title: Text(s(r['name'])),
-                    subtitle: Text('${s(r['phone'])} · ${_roles[s(r['role'])] ?? s(r['role'])}${r['active'] == true ? '' : ' · Band'}'),
+                    subtitle: Text('${s(r['phone'])} · ${_roles[s(r['role'])] ?? s(r['role'])}${r['active'] == true ? '' : ' · Off'}'),
                     trailing: PopupMenuButton<String>(
                       onSelected: (v) => _menu(v, r),
                       itemBuilder: (_) => [
                         for (final e in _roles.entries) PopupMenuItem(value: e.key, child: Text('Role: ${e.value}')),
-                        PopupMenuItem(value: 'toggle', child: Text(r['active'] == true ? 'Band karein' : 'Chalu karein')),
-                        const PopupMenuItem(value: 'password', child: Text('Password badlein')),
-                        const PopupMenuItem(value: 'delete', child: Text('Hatayein')),
+                        PopupMenuItem(value: 'toggle', child: Text(r['active'] == true ? 'Turn off' : 'Turn on')),
+                        const PopupMenuItem(value: 'password', child: Text('Change password')),
+                        const PopupMenuItem(value: 'delete', child: Text('Remove')),
                       ],
                     ),
                   ),

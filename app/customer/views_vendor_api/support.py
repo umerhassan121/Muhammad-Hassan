@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 def _off():
     if shop_flag('vendor_support_enabled'):
         return None
-    return _err('Support tickets abhi band hain.', 403, code='flag_off')
+    return _err('Support tickets are currently unavailable.', 403, code='flag_off')
 
 
 def _ticket(t):
@@ -32,12 +32,12 @@ def api_support(request, profile):
     if request.method == 'POST':
         d = _data(request)
         if not _once(profile, 'ticket', d.get('request_key')):
-            return _err('Ye ticket pehle hi bhej di gayi hai. List taza karein.', 409, code='duplicate')
+            return _err('This ticket has already been sent. Please refresh the list.', 409, code='duplicate')
         try:
             t = logic.create_ticket(profile, profile.user, d.get('subject'), d.get('category'), d.get('body'))
         except logic.SupportError as exc:
             return _err(str(exc), 400)
-        return JsonResponse({'ok': True, 'id': t.pk, 'message': f'Ticket {t.number} bhej di gayi.'})
+        return JsonResponse({'ok': True, 'id': t.pk, 'message': f'Ticket {t.number} sent.'})
     return JsonResponse({
         'ok': True,
         'tickets': [_ticket(t) for t in profile.support_tickets.all()[:50]],
@@ -52,21 +52,21 @@ def api_support_detail(request, profile, pk):
         return off
     t = profile.support_tickets.filter(pk=pk).first()
     if t is None:
-        return _err('Ticket nahi mili.', 404, code='not_found')
+        return _err('Ticket not found.', 404, code='not_found')
     if request.method == 'POST':
         d = _data(request)
         action = d.get('action')
         try:
             if action == 'reply':
                 if not _once(profile, 'ticket_reply', d.get('request_key')):
-                    return _err('Ye jawab pehle hi bhej diya gaya hai.', 409, code='duplicate')
+                    return _err('This reply has already been sent.', 409, code='duplicate')
                 logic.vendor_reply(t, profile.user, d.get('body'))
             elif action == 'close':
                 logic.close_ticket(t)
             elif action == 'reopen':
                 logic.reopen_ticket(t)
             else:
-                return _err('Galat action.', 400)
+                return _err('Invalid action.', 400)
         except logic.SupportError as exc:
             return _err(str(exc), 400)
     else:

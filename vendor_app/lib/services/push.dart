@@ -57,8 +57,8 @@ class PushTarget {
 ///
 /// App band ho / screen lock ho - bas phone mein internet ho - naya order aate hi alert aata hai. Notification
 /// Android khud dikhata hai (app chalne ki zaroorat nahi). Server (vendor_push.py) do channel par bhejta hai:
-///   new_orders -> 'Naye orders'  (alag awaaz + lambi vibration)
-///   updates    -> 'Baqi updates' (cancel, rider cash, review, stock)
+///   new_orders -> 'New orders'  (alag awaaz + lambi vibration)
+///   updates    -> 'Other updates' (cancel, rider cash, review, stock)
 ///
 /// Kaam:
 ///  * [init]   main() mein ek dafa: Firebase + dono channel.
@@ -98,7 +98,7 @@ class Push {
       await Firebase.initializeApp();
       ready = true;
     } catch (e) {
-      debugPrint('Push band (Firebase config nahi): $e');
+      debugPrint('Push disabled (Firebase config missing): $e');
       return;
     }
     try {
@@ -113,8 +113,8 @@ class Push {
       // awaaz lene ke liye app uninstall karke install karein.
       await android?.createNotificationChannel(AndroidNotificationChannel(
         newOrdersChannel,
-        'Naye orders',
-        description: 'Naya order aane par alag awaaz ke saath alert',
+        'New orders',
+        description: 'Alert with a distinct sound when a new order arrives',
         importance: Importance.max,
         playSound: true,
         sound: const RawResourceAndroidNotificationSound('new_order'),
@@ -123,12 +123,12 @@ class Push {
       ));
       await android?.createNotificationChannel(const AndroidNotificationChannel(
         updatesChannel,
-        'Baqi updates',
+        'Other updates',
         description: 'Cancel, rider cash, review, stock alert',
         importance: Importance.high,
       ));
     } catch (e) {
-      debugPrint('Push channel nahi bane: $e');
+      debugPrint('Could not create push channels: $e');
     }
   }
 
@@ -166,7 +166,7 @@ class Push {
       }
     } catch (e) {
       _started = false;
-      debugPrint('Push start nahi hua: $e');
+      debugPrint('Push failed to start: $e');
     }
   }
 

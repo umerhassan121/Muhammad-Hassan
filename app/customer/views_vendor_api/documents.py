@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 def _denied(profile):
     if role_can_open(vendor_role(profile.user) or 'owner', 'vendor_documents'):
         return None
-    return _err('Documents sirf owner dekh sakta hai.', 403, code='role')
+    return _err('Only the owner can view documents.', 403, code='role')
 
 
 def _payload(store, message=''):
@@ -53,11 +53,11 @@ def api_documents(request, profile):
     number = (request.POST.get('number') or '').strip()
     expiry = _parse_date(request.POST.get('expiry'))
     if not label:
-        return _err('Document ki qisam ghalat hai.')
+        return _err('Invalid document type.')
     if kind in vendor_docs.NEEDS_NUMBER and not NUMBER_RE.match(number):
-        return _err(f'{label}: number likhein (3-40 harf ya hindse).')
+        return _err(f'{label}: enter a number (3-40 characters).')
     if kind in vendor_docs.NEEDS_EXPIRY and (not expiry or expiry <= timezone.localdate()):
-        return _err(f'{label}: aage ki expiry date chunein.')
+        return _err(f'{label}: choose a future expiry date.')
     try:
         f = _clean_doc_file(request.FILES.get('image'))
     except ValueError as exc:
@@ -80,7 +80,7 @@ def api_documents(request, profile):
                       link=reverse('vendor_documents_review', args=[store.pk]))
     except Exception:
         logger.exception('document upload: admin alert failed (store=%s)', store.pk)
-    return _payload(store, f'{label} upload ho gaya. Team review karegi.')
+    return _payload(store, f'{label} uploaded. Our team will review it.')
 
 
 @vendor_api(['GET'])
@@ -90,9 +90,9 @@ def api_document_file(request, profile, pk):
         return denied
     doc = legal_profile(profile).documents.filter(pk=pk).first()
     if doc is None:
-        return _err('Document nahi mila.', 404, code='not_found')
+        return _err('Document not found.', 404, code='not_found')
     try:
         fh = doc.file.open('rb')
     except Exception:
-        return _err('File nahi mili.', 404, code='not_found')
+        return _err('File not found.', 404, code='not_found')
     return FileResponse(fh, content_type=mimetypes.guess_type(doc.file.name)[0] or 'application/octet-stream')

@@ -9,15 +9,15 @@ const String kCouponFreeDelivery = 'free_delivery';
 String couponStatusText(String status) {
   switch (status) {
     case 'active':
-      return 'Chalu';
+      return 'Active';
     case 'paused':
-      return 'Band';
+      return 'Paused';
     case 'scheduled':
-      return 'Jald shuru';
+      return 'Starting soon';
     case 'expired':
-      return 'Expire';
+      return 'Expired';
     case 'used_up':
-      return 'Poora ho gaya';
+      return 'Fully used';
     default:
       return status;
   }

@@ -45,26 +45,26 @@ class _AlertSettingsScreenState extends State<AlertSettingsScreen> {
         children: [
           const NoticeCard(
             level: NoticeLevel.info,
-            text: 'Ye switches sirf tab lagte hain jab app khuli ho. App band ya screen lock ho tab alert Android ki apni settings se aata hai.',
+            text: 'These switches apply only while the app is open. When the app is closed or the screen is locked, alerts follow Android\'s own settings.',
           ),
-          const SectionTitle('Naya order (app khuli ho)'),
+          const SectionTitle('New order (while app is open)'),
           Card(
             child: Column(
               children: [
-                _sw('Upar banner', 'Naya order aate hi screen ke upar bar', Prefs.orderBanner, Prefs.setOrderBanner),
+                _sw('Top banner', 'A bar at the top of the screen when a new order arrives', Prefs.orderBanner, Prefs.setOrderBanner),
                 const Divider(height: 1),
-                _sw('Awaaz', 'Naye order par beep', Prefs.orderSound, Prefs.setOrderSound),
+                _sw('Sound', 'Beep on a new order', Prefs.orderSound, Prefs.setOrderSound),
                 const Divider(height: 1),
-                _sw('Vibration', 'Naye order par do dafa vibration', Prefs.orderVibrate, Prefs.setOrderVibrate),
+                _sw('Vibration', 'Vibrate twice on a new order', Prefs.orderVibrate, Prefs.setOrderVibrate),
               ],
             ),
           ),
-          const SectionTitle('Baqi alerts (app khuli ho)'),
+          const SectionTitle('Other alerts (while app is open)'),
           Card(
-            child: _sw('Upar banner', 'Cancel, rider cash, review aur stock ke alert', Prefs.updateBanner,
+            child: _sw('Top banner', 'Alerts for cancellations, rider cash, reviews and stock', Prefs.updateBanner,
                 Prefs.setUpdateBanner),
           ),
-          const SectionTitle('App band ho tab'),
+          const SectionTitle('When the app is closed'),
           Card(
             child: Column(
               children: [
@@ -75,8 +75,8 @@ class _AlertSettingsScreenState extends State<AlertSettingsScreen> {
                     } catch (_) {}
                   },
                   leading: const Icon(Icons.settings_outlined, color: kTeal),
-                  title: const Text('Android ki notification settings', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('Notifications > "Naye orders" / "Baqi updates" ki awaaz ya band karna',
+                  title: const Text('Android notification settings', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Notifications > "New orders" / "Other updates": change sound or turn off',
                       style: TextStyle(color: Colors.black54, fontSize: 12.5)),
                   trailing: const Icon(Icons.open_in_new, size: 20),
                 ),
@@ -86,7 +86,7 @@ class _AlertSettingsScreenState extends State<AlertSettingsScreen> {
                       .push(MaterialPageRoute<void>(builder: (_) => const PermissionsHelpScreen())),
                   leading: const Icon(Icons.notifications_active_outlined, color: kTeal),
                   title: const Text('Alerts & permissions', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('Ijazat, battery unrestricted, phone ka status',
+                  subtitle: const Text('Permission, unrestricted battery, phone status',
                       style: TextStyle(color: Colors.black54, fontSize: 12.5)),
                   trailing: const Icon(Icons.chevron_right),
                 ),

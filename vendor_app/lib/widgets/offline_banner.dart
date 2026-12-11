@@ -26,7 +26,7 @@ class OfflineBanner extends StatelessWidget {
                   const Icon(Icons.wifi_off_rounded, size: 18, color: Color(0xFF92400E)),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text('Internet nahi hai - purana data dikh raha hai',
+                    child: Text('No internet - showing older data',
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF92400E))),
                   ),
                   if (onRetry != null)
@@ -37,7 +37,7 @@ class OfflineBanner extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         foregroundColor: const Color(0xFF92400E),
                       ),
-                      child: const Text('Dobara', style: TextStyle(fontWeight: FontWeight.w800)),
+                      child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.w800)),
                     ),
                 ],
               ),

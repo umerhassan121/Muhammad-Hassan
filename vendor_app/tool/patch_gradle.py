@@ -1,6 +1,6 @@
-"""flutter create ke baad Android applicationId (package name) set karta hai.
+"""Sets the Android applicationId (package name) after `flutter create`.
 Usage: python3 tool/patch_gradle.py android/app store.uqn88.vendor
-(Sirf applicationId badalta hai - namespace / MainActivity ko nahi chhedta, is liye build safe rehta hai.)
+(Only changes applicationId - it does not touch the namespace / MainActivity, so the build stays safe.)
 """
 import os
 import re
@@ -20,4 +20,4 @@ for name in ('build.gradle.kts', 'build.gradle'):
         done = True
         break
 if not done:
-    sys.exit('applicationId nahi mila - build.gradle dekhein')
+    sys.exit('applicationId not found - check build.gradle')

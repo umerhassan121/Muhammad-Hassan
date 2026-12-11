@@ -57,7 +57,7 @@ class LoadViewState<T> extends State<LoadView<T>> {
     } catch (_) {
       if (!mounted || seq != _seq) return;
       setState(() {
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
         _loading = false;
       });
     }
@@ -78,9 +78,9 @@ class LoadViewState<T> extends State<LoadView<T>> {
         children: [
           EmptyState(
             icon: Icons.cloud_off,
-            title: 'Load nahi hua',
+            title: 'Failed to load',
             message: _error,
-            action: FilledButton(onPressed: _load, child: const Text('Dobara koshish karein')),
+            action: FilledButton(onPressed: _load, child: const Text('Try again')),
           ),
         ],
       );
@@ -94,8 +94,8 @@ class LoadViewState<T> extends State<LoadView<T>> {
             child: NoticeCard(
               level: NoticeLevel.warn,
               icon: Icons.wifi_off,
-              text: 'Taza data nahi aaya - purana dikh raha hai.',
-              actionLabel: 'Dobara',
+              text: 'Could not refresh - showing older data.',
+              actionLabel: 'Retry',
               onAction: () => _load(silent: true),
             ),
           ),

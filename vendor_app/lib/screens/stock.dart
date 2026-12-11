@@ -146,7 +146,7 @@ class _StockScreenState extends State<StockScreen> {
       if (!mounted || seq != _seq) return;
       setState(() {
         _loading = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -246,9 +246,9 @@ class _StockScreenState extends State<StockScreen> {
     _applyItems(fresh, res.summary);
     final row = res.rows.isEmpty ? null : res.rows.first;
     if (row != null && row.item != null && !_matches(row.item!.product) && _filter != 'all') {
-      _snack('${row.item!.product.name}: stock theek hai, list se hat gaya.');
+      _snack('${row.item!.product.name}: stock is fine, removed from the list.');
     } else {
-      _snack(res.message.isEmpty ? 'Stock update ho gaya.' : res.message);
+      _snack(res.message.isEmpty ? 'Stock updated.' : res.message);
     }
   }
 
@@ -265,7 +265,7 @@ class _StockScreenState extends State<StockScreen> {
       ),
     );
     if (updated == null || !mounted) return;
-    _snack('Kam stock ki hadd badal gayi.');
+    _snack('Low stock limit updated.');
     // Hadd badli to kam/khatam ki list badal sakti hai: taza load.
     AppScope.read(context).stockChanged();
     _load();
@@ -280,7 +280,7 @@ class _StockScreenState extends State<StockScreen> {
       backgroundColor: Colors.white,
       builder: (_) => AppScope(
         state: AppScope.read(context),
-        child: _HistorySheet(productId: item?.id, title: item == null ? 'Stock ki history' : item.product.name),
+        child: _HistorySheet(productId: item?.id, title: item == null ? 'Stock history' : item.product.name),
       ),
     );
   }
@@ -324,7 +324,7 @@ class _StockScreenState extends State<StockScreen> {
       setState(() => _bulkBusy = false);
       _applyItems(res.rows.where((r) => r.item != null).map((r) => r.item!), res.summary);
       final bad = res.failed;
-      _snack(bad.isEmpty ? res.message : '${res.doneCount} update hue. ${bad.first.error}');
+      _snack(bad.isEmpty ? res.message : '${res.doneCount} updated. ${bad.first.error}');
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _bulkBusy = false);
@@ -336,7 +336,7 @@ class _StockScreenState extends State<StockScreen> {
     } catch (_) {
       if (mounted) {
         setState(() => _bulkBusy = false);
-        _snack('Kuch masla aa gaya. Dobara koshish karein.');
+        _snack('Something went wrong. Please try again.');
       }
     }
   }
@@ -345,17 +345,17 @@ class _StockScreenState extends State<StockScreen> {
 
   ({String title, String message, IconData icon}) _emptyText() {
     if (_q.isNotEmpty) {
-      return (title: 'Koi product nahi mila', message: 'Doosra naam ya barcode try karein.', icon: Icons.search_off);
+      return (title: 'No products found', message: 'Try a different name or barcode.', icon: Icons.search_off);
     }
     switch (_filter) {
       case 'out':
-        return (title: 'Kisi ka stock khatam nahi', message: 'Shabash! Sab products ka stock maujood hai.', icon: Icons.check_circle_outline);
+        return (title: 'No products are out of stock', message: 'Great! All products are in stock.', icon: Icons.check_circle_outline);
       case 'low':
-        return (title: 'Kisi ka stock kam nahi', message: 'Stock kam hone par yahan dikhega.', icon: Icons.inventory_2_outlined);
+        return (title: 'No products are low on stock', message: 'Products will appear here when stock runs low.', icon: Icons.inventory_2_outlined);
       case 'all':
-        return (title: 'Abhi koi approved product nahi', message: 'Product approve hone par yahan stock nazar aayega.', icon: Icons.inventory_2_outlined);
+        return (title: 'No approved products yet', message: 'Stock will appear here once a product is approved.', icon: Icons.inventory_2_outlined);
       default:
-        return (title: 'Sab ka stock theek hai', message: 'Kam ya khatam hone par yahan dikhega.', icon: Icons.check_circle_outline);
+        return (title: 'All stock levels are fine', message: 'Products will appear here when low or out of stock.', icon: Icons.check_circle_outline);
     }
   }
 
@@ -372,7 +372,7 @@ class _StockScreenState extends State<StockScreen> {
             level: NoticeLevel.error,
             icon: Icons.cloud_off,
             text: _error!,
-            actionLabel: 'Dobara',
+            actionLabel: 'Retry',
             onAction: _load,
           ),
         ],
@@ -404,8 +404,8 @@ class _StockScreenState extends State<StockScreen> {
                     child: NoticeCard(
                       level: NoticeLevel.warn,
                       icon: Icons.wifi_off,
-                      text: 'Offline - purana data dikh raha hai.',
-                      actionLabel: 'Dobara',
+                      text: 'Offline - showing saved data.',
+                      actionLabel: 'Retry',
                       onAction: _load,
                     ),
                   );
@@ -417,7 +417,7 @@ class _StockScreenState extends State<StockScreen> {
                     child: Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))),
                   )
                 : _hasMore
-                    ? TextButton(onPressed: _loadMore, child: const Text('Aur products dikhayein'))
+                    ? TextButton(onPressed: _loadMore, child: const Text('Show more products'))
                     : const SizedBox.shrink();
           }
           final item = _items[i - 1];
@@ -441,16 +441,16 @@ class _StockScreenState extends State<StockScreen> {
     final bulkCount = _bulk ? _bulkItems().length : 0;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_bulk ? 'Kai products ka stock' : 'Stock'),
+        title: Text(_bulk ? 'Multi-product stock' : 'Stock'),
         actions: [
           IconButton(
-            tooltip: _bulk ? 'Bulk band karein' : 'Kai products ka stock ek saath',
+            tooltip: _bulk ? 'Turn off bulk mode' : 'Update stock for multiple products',
             onPressed: _loaded && _items.isNotEmpty ? _toggleBulk : null,
             icon: Icon(_bulk ? Icons.close : Icons.playlist_add_rounded),
           ),
           if (!_bulk)
             IconButton(
-              tooltip: 'Stock ki history',
+              tooltip: 'Stock history',
               onPressed: () => _openHistory(),
               icon: const Icon(Icons.history_rounded),
             ),
@@ -466,7 +466,7 @@ class _StockScreenState extends State<StockScreen> {
               onChanged: _onSearch,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: 'Product ka naam ya barcode',
+                hintText: 'Product name or barcode',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _search.text.isEmpty
                     ? null
@@ -524,7 +524,7 @@ class _StockScreenState extends State<StockScreen> {
                   icon: _bulkBusy
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
                       : const Icon(Icons.add_task_rounded),
-                  label: Text(bulkCount == 0 ? 'Jis ka stock dalna hai uska number likhein' : '$bulkCount products mein stock add karein'),
+                  label: Text(bulkCount == 0 ? 'Enter the quantity to add for the products' : 'Add stock to $bulkCount products'),
                 ),
               ),
             )
@@ -561,7 +561,7 @@ class _StockCard extends StatelessWidget {
     final p = item.product;
     final color = _stateColor(p.stockState);
     final unit = p.unit.isEmpty ? '' : ' ${p.unit}';
-    final label = p.stockState == 'out' ? 'Khatam' : (p.stockState == 'low' ? 'Kam' : 'Theek');
+    final label = p.stockState == 'out' ? 'Out' : (p.stockState == 'low' ? 'Low' : 'OK');
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -596,7 +596,7 @@ class _StockCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Kam ki hadd: ${_fmt(p.lowThreshold)}${item.reserved > 0 ? '  •  Orders ke liye roka: ${_fmt(item.reserved)}' : ''}',
+                        'Low limit: ${_fmt(p.lowThreshold)}${item.reserved > 0 ? '  •  Reserved for orders: ${_fmt(item.reserved)}' : ''}',
                         style: const TextStyle(fontSize: 12, color: Colors.black54),
                       ),
                     ],
@@ -604,11 +604,11 @@ class _StockCard extends StatelessWidget {
                 ),
                 if (!bulk)
                   PopupMenuButton<String>(
-                    tooltip: 'Aur',
+                    tooltip: 'More',
                     onSelected: (v) => v == 'thr' ? onThreshold() : onHistory(),
                     itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'thr', child: Text('Kam stock ki hadd badlein')),
-                      PopupMenuItem(value: 'hist', child: Text('Is ki history')),
+                      PopupMenuItem(value: 'thr', child: Text('Change low stock limit')),
+                      PopupMenuItem(value: 'hist', child: Text('View history')),
                     ],
                   ),
               ],
@@ -621,7 +621,7 @@ class _StockCard extends StatelessWidget {
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
                 onChanged: (_) => onBulkChanged(),
                 decoration: InputDecoration(
-                  labelText: 'Kitna stock add karna hai',
+                  labelText: 'How much stock to add',
                   suffixText: p.unit,
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -635,7 +635,7 @@ class _StockCard extends StatelessWidget {
                       onPressed: onAdd,
                       style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
                       icon: const Icon(Icons.add, size: 20),
-                      label: const Text('Stock add', style: TextStyle(fontSize: 15)),
+                      label: const Text('Add stock', style: TextStyle(fontSize: 15)),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -643,7 +643,7 @@ class _StockCard extends StatelessWidget {
                     onPressed: p.stock > 0 ? onMinus : null,
                     style: OutlinedButton.styleFrom(minimumSize: const Size(64, 44)),
                     icon: const Icon(Icons.remove, size: 20),
-                    label: const Text('Kam karein', style: TextStyle(fontSize: 14)),
+                    label: const Text('Remove', style: TextStyle(fontSize: 14)),
                   ),
                 ],
               ),
@@ -727,8 +727,8 @@ class _AdjustSheetState extends State<_AdjustSheet> {
   String? get _problem {
     final q = _q;
     if (q == null) return null;
-    if (q > 1000000) return 'Itna zyada quantity nahi (10 lakh tak).';
-    if (_mode == 'minus' && q > _available + 1e-9) return 'Itna stock nahi hai. Maujooda: ${_fmt(_available)}';
+    if (q > 1000000) return 'Quantity is too large (maximum 1,000,000).';
+    if (_mode == 'minus' && q > _available + 1e-9) return 'Not enough stock. Available: ${_fmt(_available)}';
     return null;
   }
 
@@ -784,7 +784,7 @@ class _AdjustSheetState extends State<_AdjustSheet> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -807,12 +807,12 @@ class _AdjustSheetState extends State<_AdjustSheet> {
           children: [
             Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 2),
-            Text('Abhi stock: ${_fmt(p.stock)}$unit', style: const TextStyle(color: Colors.black54)),
+            Text('Current stock: ${_fmt(p.stock)}$unit', style: const TextStyle(color: Colors.black54)),
             const SizedBox(height: 12),
             SegmentedButton<String>(
               segments: const [
-                ButtonSegment(value: 'add', icon: Icon(Icons.add), label: Text('Stock add')),
-                ButtonSegment(value: 'minus', icon: Icon(Icons.remove), label: Text('Stock kam')),
+                ButtonSegment(value: 'add', icon: Icon(Icons.add), label: Text('Add stock')),
+                ButtonSegment(value: 'minus', icon: Icon(Icons.remove), label: Text('Remove stock')),
               ],
               selected: {_mode},
               onSelectionChanged: _busy ? null : (picked) => _setMode(picked.first),
@@ -827,7 +827,7 @@ class _AdjustSheetState extends State<_AdjustSheet> {
               onChanged: (_) => _edited(),
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
               decoration: InputDecoration(
-                labelText: _mode == 'add' ? 'Kitna stock add karna hai' : 'Kitna stock kam karna hai',
+                labelText: _mode == 'add' ? 'How much stock to add' : 'How much stock to remove',
                 suffixText: p.unit,
                 errorText: problem,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -847,7 +847,7 @@ class _AdjustSheetState extends State<_AdjustSheet> {
                 spacing: 8,
                 children: [
                   ActionChip(
-                    label: Text('Sab (${_fmt(_available)})'),
+                    label: Text('All (${_fmt(_available)})'),
                     onPressed: _busy
                         ? null
                         : () {
@@ -861,11 +861,11 @@ class _AdjustSheetState extends State<_AdjustSheet> {
             if (widget.item.reserved > 0 && _mode == 'minus')
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text('${_fmt(widget.item.reserved)}$unit orders ke liye roka hua hai, wo kam nahi ho sakta.',
+                child: Text('${_fmt(widget.item.reserved)}$unit is reserved for orders and cannot be removed.',
                     style: const TextStyle(fontSize: 12, color: Colors.black54)),
               ),
             const SizedBox(height: 14),
-            const Text('Wajah', style: TextStyle(fontWeight: FontWeight.w800)),
+            const Text('Reason', style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -893,7 +893,7 @@ class _AdjustSheetState extends State<_AdjustSheet> {
               maxLength: 200,
               onChanged: (_) => _edited(),
               decoration: InputDecoration(
-                labelText: 'Note (zaroori nahi)',
+                labelText: 'Note (optional)',
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -918,7 +918,7 @@ class _AdjustSheetState extends State<_AdjustSheet> {
                 onPressed: (q == null || problem != null || _busy) ? null : _submit,
                 child: _busy
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                    : Text(_mode == 'add' ? 'Stock add karein' : 'Stock kam karein'),
+                    : Text(_mode == 'add' ? 'Add stock' : 'Remove stock'),
               ),
             ),
           ],
@@ -982,7 +982,7 @@ class _ThresholdSheetState extends State<_ThresholdSheet> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -1001,7 +1001,7 @@ class _ThresholdSheetState extends State<_ThresholdSheet> {
             Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
             const Text(
-              'Stock is hadd se kam ya barabar ho to product "Kam" dikhega aur aap ko alert aayega.',
+              'If stock is at or below this limit, the product shows as "Low" and you receive an alert.',
               style: TextStyle(color: Colors.black54),
             ),
             const SizedBox(height: 14),
@@ -1013,10 +1013,10 @@ class _ThresholdSheetState extends State<_ThresholdSheet> {
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
               onChanged: (_) => setState(() => _error = null),
               decoration: InputDecoration(
-                labelText: 'Kam stock ki hadd',
+                labelText: 'Low stock limit',
                 suffixText: p.unit,
-                helperText: 'Aam taur par ${_fmt(widget.defaultThreshold)}',
-                errorText: _c.text.trim().isNotEmpty && _v == null ? '1 se 10,00,000 ke beech likhein' : null,
+                helperText: 'Usually ${_fmt(widget.defaultThreshold)}',
+                errorText: _c.text.trim().isNotEmpty && _v == null ? 'Enter a number between 1 and 1,000,000' : null,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
@@ -1032,7 +1032,7 @@ class _ThresholdSheetState extends State<_ThresholdSheet> {
                 onPressed: (_v == null || _busy) ? null : _save,
                 child: _busy
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                    : const Text('Save karein'),
+                    : const Text('Save'),
               ),
             ),
           ],
@@ -1104,7 +1104,7 @@ class _HistorySheetState extends State<_HistorySheet> {
       setState(() {
         _loading = false;
         _loadingMore = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -1118,13 +1118,13 @@ class _HistorySheetState extends State<_HistorySheet> {
     } else if (_error != null && _logs.isEmpty) {
       body = Padding(
         padding: const EdgeInsets.all(12),
-        child: NoticeCard(level: NoticeLevel.error, icon: Icons.cloud_off, text: _error!, actionLabel: 'Dobara', onAction: _load),
+        child: NoticeCard(level: NoticeLevel.error, icon: Icons.cloud_off, text: _error!, actionLabel: 'Retry', onAction: _load),
       );
     } else if (_logs.isEmpty) {
       body = const EmptyState(
         icon: Icons.history_rounded,
-        title: 'Abhi koi record nahi',
-        message: 'Stock add ya kam karne par yahan record bante jayenge.',
+        title: 'No records yet',
+        message: 'Records will appear here when you add or remove stock.',
       );
     } else {
       body = ListView.separated(
@@ -1136,7 +1136,7 @@ class _HistorySheetState extends State<_HistorySheet> {
             return _loadingMore
                 ? const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)))
                 : _hasMore
-                    ? TextButton(onPressed: () => _load(more: true), child: const Text('Aur dikhayein'))
+                    ? TextButton(onPressed: () => _load(more: true), child: const Text('Show more'))
                     : const SizedBox.shrink();
           }
           final l = _logs[i];

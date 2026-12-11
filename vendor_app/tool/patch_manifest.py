@@ -1,6 +1,6 @@
-"""flutter create ke baad AndroidManifest.xml mein zaroori permissions + app name lagata hai.
+"""Adds the required permissions + app name to AndroidManifest.xml after `flutter create`.
 Usage: python3 tool/patch_manifest.py android/app/src/main/AndroidManifest.xml "App Name"
-(App ka naam workflow ke APP_NAME se aata hai - ek hi jagah se badalta hai.)
+(The app name comes from the workflow's APP_NAME - it is changed in one place only.)
 """
 import re
 import sys
@@ -10,8 +10,8 @@ path = sys.argv[1]
 app_name = sys.argv[2] if len(sys.argv) > 2 else 'Vendor App'
 s = open(path, encoding='utf-8').read()
 
-# Vendor ko background location nahi chahiye (woh rider app ka kaam hai). Phase V15: store ki location verify ke liye
-# sirf foreground GPS (button dabane par ek dafa) - ACCESS_FINE / COARSE.
+# The vendor app does not need background location (that is the rider app's job). Phase V15: to verify the store location,
+# only foreground GPS (once, when the button is tapped) - ACCESS_FINE / COARSE.
 PERMS = [
     'android.permission.INTERNET',
     'android.permission.POST_NOTIFICATIONS',
@@ -19,7 +19,7 @@ PERMS = [
     'android.permission.VIBRATE',
     'android.permission.ACCESS_COARSE_LOCATION',
     'android.permission.ACCESS_FINE_LOCATION',
-    # Phase V7: 'Battery unrestricted' ki ijazat (permissions_help screen) - naye order ka alert band na ho
+    # Phase V7: permission for 'Battery: Unrestricted' (permissions_help screen) - so new-order alerts are not suppressed
     'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
 ]
 add = ''.join(f'    <uses-permission android:name="{p}"/>\n' for p in PERMS if p not in s)
@@ -33,7 +33,7 @@ if '<queries>' in s:
 else:
     add += '    <queries>\n' + INTENTS + '    </queries>\n'
 
-# Phase V9-B: camera app (photo lene ke liye) - Android 11+ par package visibility
+# Phase V9-B: camera app (to take photos) - package visibility on Android 11+
 CAMERA_INTENT = '        <intent><action android:name="android.media.action.IMAGE_CAPTURE"/></intent>\n'
 if '<queries>' in s:
     if 'android.media.action.IMAGE_CAPTURE' not in s:
@@ -44,19 +44,19 @@ elif 'android.media.action.IMAGE_CAPTURE' not in add:
 if add:
     s = s.replace('<application', add + '    <application', 1)
 
-# Phase V9-B: image_cropper ki crop screen (UCrop) - iske baghair crop par app crash karti hai.
-# Camera ki CAMERA permission jaan-boojh kar nahi lagayi: photo system camera app se aati hai (ijazat ki zaroorat nahi).
+# Phase V9-B: image_cropper's crop screen (UCrop) - without it the app crashes on crop.
+# The CAMERA permission is deliberately not added: the photo comes from the system camera app (no permission needed).
 UCROP = ('        <activity android:name="com.yalantis.ucrop.UCropActivity" android:screenOrientation="portrait" '
          'android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>')
 if 'com.yalantis.ucrop.UCropActivity' not in s:
     s = s.replace('</application>', UCROP + '\n    </application>', 1)
 
-# Push notification: FCM ka default channel (server vendor_push.py 'new_orders' / 'updates' channel par bhejta hai)
+# Push notifications: default FCM channel (the server's vendor_push.py sends to the 'new_orders' / 'updates' channels)
 META = '<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="new_orders"/>'
 if 'default_notification_channel_id' not in s:
     s = s.replace('</application>', '        ' + META + '\n    </application>', 1)
 
-# app ka naam (phone par icon ke neeche)
+# app name (shown under the icon on the phone)
 s = re.sub(r'android:label="[^"]*"', 'android:label=' + quoteattr(app_name), s, count=1)
 
 open(path, 'w', encoding='utf-8').write(s)

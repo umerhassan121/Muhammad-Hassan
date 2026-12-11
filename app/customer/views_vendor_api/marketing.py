@@ -45,7 +45,7 @@ _KEY_RE = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
 def _flag_off(name, msg=None):
     if shop_flag(name):
         return None
-    return _err(msg or 'Ye hissa abhi band hai.', 403, code='flag_off')
+    return _err(msg or 'This section is currently unavailable.', 403, code='flag_off')
 
 
 def _iso(dt):
@@ -100,11 +100,11 @@ def _create_deal(profile, d):
     vendor = profile.vendor
     kind = d.get('kind')
     if kind not in ('bogo', 'combo', 'flash'):
-        raise ValueError('Deal ki qism chunein.')
+        raise ValueError('Choose the deal type.')
     now = timezone.now()
     active = sum(1 for x in profile.deals.filter(is_active=True) if x.is_running(now))
     if active >= deals_logic.MAX_ACTIVE_PER_VENDOR:
-        raise ValueError(f'Ek waqt mein {deals_logic.MAX_ACTIVE_PER_VENDOR} deals chal sakti hain. Pehle koi band karein.')
+        raise ValueError(f'Only {deals_logic.MAX_ACTIVE_PER_VENDOR} deals can run at a time. End one first.')
     raw_ids = d.get('product_ids') or []
     if not isinstance(raw_ids, (list, tuple)):
         raw_ids = str(raw_ids).split(',')
@@ -129,23 +129,23 @@ def _create_deal(profile, d):
     qtys = {}
     if kind == 'bogo':
         if len(chosen) != 1:
-            raise ValueError('Buy 1 Get 1 ke liye bilkul ek product chunein.')
+            raise ValueError('Choose exactly one product for Buy 1 Get 1.')
         title = f'Buy 1 Get 1 Free: {chosen[0].name}'[:80]
     elif kind == 'flash':
         if not chosen:
-            raise ValueError('Kam az kam ek product chunein.')
+            raise ValueError('Choose at least one product.')
         percent = _dec(str(d.get('percent') if d.get('percent') is not None else ''))
         if percent is None or percent < 1 or percent > deals_logic.MAX_FLASH_PERCENT:
-            raise ValueError(f'Discount 1 se {int(deals_logic.MAX_FLASH_PERCENT)} percent ke beech likhein.')
+            raise ValueError(f'Enter a discount between 1 and {int(deals_logic.MAX_FLASH_PERCENT)} percent.')
         if not ends_at:
-            raise ValueError('Flash sale ka khatam hone ka waqt chahiye. Muddat chunein.')
+            raise ValueError('A flash sale needs an end time. Choose a duration.')
         title = f'Flash sale {percent.normalize():f}% off'[:80]
     else:
         if len(chosen) < 2:
-            raise ValueError('Combo ke liye kam az kam do products chunein.')
+            raise ValueError('Choose at least two products for a combo.')
         title = ' '.join(str(d.get('title') or '').split())[:60]
         if not title:
-            raise ValueError('Combo ka naam likhein.')
+            raise ValueError('Enter the combo name.')
         raw_q = d.get('qtys') if isinstance(d.get('qtys'), dict) else {}
         for p in chosen:
             try:
@@ -156,7 +156,7 @@ def _create_deal(profile, d):
         combo_price = _dec(str(d.get('combo_price') if d.get('combo_price') is not None else ''))
         regular = sum((_sell_price(p) * qtys[p.pk] for p in chosen), Decimal('0'))
         if combo_price is None or combo_price <= 0 or combo_price >= regular:
-            raise ValueError(f'Combo ki qeemat normal total se kam ho (taqreeban Rs {regular:,.0f}).')
+            raise ValueError(f'The combo price must be lower than the regular total (about Rs {regular:,.0f}).')
     with transaction.atomic():
         deal = StoreDeal.objects.create(profile=profile, kind=kind, title=title, percent=percent,
                                         combo_price=combo_price, starts_at=now, ends_at=ends_at)
@@ -175,16 +175,16 @@ def api_deals(request, profile):
         return JsonResponse(_deals_payload(profile))
     d = _data(request)
     if not _once(profile, 'deal', d.get('request_key')):
-        return _err('Ye deal pehle hi ban chuki hai. List taza karein.', 409, code='duplicate')
+        return _err('This deal has already been created. Please refresh the list.', 409, code='duplicate')
     try:
         _create_deal(profile, d)
     except ValueError as exc:
         return _err(str(exc), 400, code='bad_deal')
     except Exception:
         logger.exception('vendor api deal create failed')
-        return _err('Kuch masla aa gaya. Dobara koshish karein.', 500)
+        return _err('Something went wrong. Please try again.', 500)
     out = _deals_payload(profile)
-    out['message'] = 'Deal chalu ho gayi. Customer ko store page aur cart mein nazar aayegi.'
+    out['message'] = 'Deal is live. Customers will see it on the store page and in the cart.'
     return JsonResponse(out)
 
 
@@ -195,11 +195,11 @@ def api_deal_end(request, profile, pk):
         return off
     deal = StoreDeal.objects.filter(pk=pk, profile=profile).first()
     if deal is None:
-        return _err('Deal nahi mili.', 404, code='not_found')
+        return _err('Deal not found.', 404, code='not_found')
     deal.is_active = False
     deal.save(update_fields=['is_active'])
     out = _deals_payload(profile)
-    out['message'] = 'Deal band kar di.'
+    out['message'] = 'Deal ended.'
     return JsonResponse(out)
 
 
@@ -251,7 +251,7 @@ def api_promote(request, profile):
     """GET ?days=30: halat + report. POST {action: request|budget, daily_budget, request_key}."""
     cfg = sponsored.sponsored_settings()
     if not cfg['enabled']:
-        return _err('Sponsored stores abhi available nahi.', 403, code='flag_off')
+        return _err('Sponsored stores are not available right now.', 403, code='flag_off')
     if request.method == 'GET':
         return JsonResponse(_promote_payload(profile, _days_param(request)))
     d = _data(request)
@@ -264,20 +264,20 @@ def api_promote(request, profile):
         st = sponsored.vendor_status(profile)
         target = st['running'] or st['pending']
         if not target:
-            return _err('Budget lagane ke liye koi chalti ya pending promotion nahi.', 409, code='no_promotion')
+            return _err('There is no running or pending promotion to set a budget on.', 409, code='no_promotion')
         target.daily_budget = budget
         target.save(update_fields=['daily_budget'])
-        msg = 'Roz ka budget save ho gaya.' if budget else 'Roz ka budget hadd hata di.'
+        msg = 'Daily budget saved.' if budget else 'Daily budget limit removed.'
     elif action == 'request':
         if not _once(profile, 'promote', d.get('request_key')):
-            return _err('Ye request pehle hi chali gayi. Screen taza karein.', 409, code='duplicate')
+            return _err('This request has already been submitted. Please refresh the screen.', 409, code='duplicate')
         try:
             with transaction.atomic():
                 st = sponsored.vendor_status(profile)
                 if st['pending']:
-                    return _err('Aap ki request pehle se hamare paas hai. Payment milte hi chalu hogi.', 409, code='pending')
+                    return _err('We already have your request. It will start once payment is received.', 409, code='pending')
                 if st['running']:
-                    return _err('Aap ki promotion pehle se chal rahi hai.', 409, code='running')
+                    return _err('Your promotion is already running.', 409, code='running')
                 StoreSponsorship.objects.create(profile=profile, amount=cfg['price'], daily_budget=budget)
                 from django.contrib.auth.models import User
                 from ..store_orders import _notify
@@ -287,10 +287,10 @@ def api_promote(request, profile):
                             'Admin > Store Sponsorships.', '/admin/app/storesponsorship/', 'info')
         except Exception:
             logger.exception('vendor api promote error')
-            return _err('Kuch masla aa gaya. Dobara koshish karein.', 500)
-        msg = 'Request bhej di. Payment shop ko bhejein; confirm hote hi aap ka store upar aa jayega.'
+            return _err('Something went wrong. Please try again.', 500)
+        msg = 'Request sent. Send the payment to the shop; your store will move up as soon as it is confirmed.'
     else:
-        return _err('Galat action.', 400, code='bad_action')
+        return _err('Invalid action.', 400, code='bad_action')
     out = _promote_payload(profile, _days_param(request))
     out['message'] = msg
     return JsonResponse(out)
@@ -362,7 +362,7 @@ def api_payouts(request, profile):
       save_account: method, account_title, account_no, password (password dobara zaroori)
       request: amount, note?, request_key (double-tap guard)       cancel: request_id
     """
-    off = _flag_off('vendor_payout_request_enabled', 'Payout requests abhi band hain. Admin se rabta karein.')
+    off = _flag_off('vendor_payout_request_enabled', 'Payout requests are currently closed. Please contact the admin.')
     if off:
         return off
     if request.method == 'GET':
@@ -372,29 +372,29 @@ def api_payouts(request, profile):
     try:
         if action == 'save_account':
             if not (profile.parent.user if profile.parent_id else profile.user).check_password(str(d.get('password') or '')):
-                raise PayoutError('Password ghalat hai. Account badalne ke liye apna password likhein.')
+                raise PayoutError('Incorrect password. Enter your password to change the account.')
             payout_requests.save_account(profile, str(d.get('method') or ''), d.get('account_title', ''),
                                          d.get('account_no', ''))
-            msg = 'Payout account save ho gaya.'
+            msg = 'Payout account saved.'
         elif action == 'request':
             if not _once(profile, 'payout', d.get('request_key'), ttl=600):
-                raise PayoutError('Ye request pehle hi chali gayi. History dekh lein.')
+                raise PayoutError('This request has already been submitted. Check the history.')
             req = payout_requests.create_request(profile, d.get('amount', ''), d.get('note', ''))
-            msg = f'Request bhej di gayi: Rs {req.amount:,.2f}. Admin jald payment karega.'
+            msg = f'Request sent: Rs {req.amount:,.2f}. The admin will process the payment soon.'
         elif action == 'cancel':
             try:
                 rid = int(d.get('request_id'))
             except (TypeError, ValueError):
-                raise PayoutError('Request nahi mili.')
+                raise PayoutError('Request not found.')
             payout_requests.cancel_request(profile, rid)
-            msg = 'Request cancel kar di gayi.'
+            msg = 'Request cancelled.'
         else:
-            raise PayoutError('Galat action.')
+            raise PayoutError('Invalid action.')
     except PayoutError as exc:
         return _err(str(exc), 400, code='payout')
     except Exception:
         logger.exception('vendor api payout failed (vendor=%s)', profile.vendor_id)
-        return _err('Kuch masla aa gaya. Dobara koshish karein.', 500)
+        return _err('Something went wrong. Please try again.', 500)
     out = _payouts_payload(profile)
     out['message'] = msg
     return JsonResponse(out)
@@ -450,7 +450,7 @@ def api_statements(request, profile):
     if request.GET.get('month') or request.GET.get('from') or request.GET.get('to'):
         rng = _statement_range(request)
         if rng is None:
-            return _err('Tareekhen ghalat hain (zyada se zyada 1 saal, aaj tak).', 400, code='bad_range')
+            return _err('Invalid dates (maximum 1 year, up to today).', 400, code='bad_range')
         return JsonResponse({'ok': True, 'statement': _stmt_json(vs.build_statement(profile, *rng))})
     months = []
     for m in vs.recent_months(12):
@@ -465,13 +465,13 @@ def api_statement_pdf(request, profile):
     """GET ?month=YYYY-MM ya ?from=&to= -> PDF file (app se share)."""
     rng = _statement_range(request)
     if rng is None:
-        return _err('Tareekhen ghalat hain (zyada se zyada 1 saal, aaj tak).', 400, code='bad_range')
+        return _err('Invalid dates (maximum 1 year, up to today).', 400, code='bad_range')
     try:
         st = vs.build_statement(profile, *rng)
         pdf = vs.render_pdf(st)
     except Exception:
         logger.exception('vendor api statement pdf failed (vendor=%s)', profile.pk)
-        return _err('Statement nahi ban saka. Dobara koshish karein.', 500)
+        return _err('Could not generate the statement. Please try again.', 500)
     resp = HttpResponse(pdf, content_type='application/pdf')
     resp['Content-Disposition'] = f'attachment; filename="{st["number"]}.pdf"'
     return resp

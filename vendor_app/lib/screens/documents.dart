@@ -11,7 +11,7 @@ import '../widgets/load_view.dart';
 /// Step 9 (Part 2): store ke documents - status, upload (camera / gallery) aur dekhna.
 Future<void> openDocumentsScreen(BuildContext context) => pushScoped<void>(context, const DocumentsScreen());
 
-const _status = {'pending': 'Review mein', 'approved': 'Manzoor', 'rejected': 'Rad'};
+const _status = {'pending': 'In review', 'approved': 'Approved', 'rejected': 'Rejected'};
 
 class DocumentsScreen extends StatefulWidget {
   const DocumentsScreen({super.key});
@@ -35,7 +35,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         builder: (ctx) => AlertDialog(
           title: Text(s(d['label'])),
           content: TextField(controller: c, maxLength: 40, decoration: const InputDecoration(labelText: 'Number')),
-          actions: [FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Aage'))],
+          actions: [FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Next'))],
         ),
       );
       if (v == null) return;
@@ -116,15 +116,15 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                   child: ListTile(
                     title: Text('${s(d['label'])}${d['required'] == true ? ' *' : ''}'),
                     subtitle: Text([
-                      d['expired'] == true ? 'Expire ho gaya' : _status[s(d['status'])] ?? 'Upload nahi hua',
+                      d['expired'] == true ? 'Expired' : _status[s(d['status'])] ?? 'Not uploaded',
                       if (s(d['expiry']).isNotEmpty) 'Expiry: ${s(d['expiry'])}',
-                      if (s(d['reason']).isNotEmpty) 'Wajah: ${s(d['reason'])}',
+                      if (s(d['reason']).isNotEmpty) 'Reason: ${s(d['reason'])}',
                     ].join('\n')),
                     onTap: toI(d['id']) > 0 ? () => _view(d) : null,
                     trailing: IconButton(icon: const Icon(Icons.upload_file), tooltip: 'Upload', onPressed: _busy ? null : () => _upload(d)),
                   ),
                 ),
-              const Text('* zaroori. PDF upload karni ho to web portal se karein.'),
+              const Text('* required. To upload a PDF, use the web portal.'),
             ]),
           ),
         ),

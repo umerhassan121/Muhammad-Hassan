@@ -3,12 +3,12 @@ import '../utils.dart';
 /// Products tab ke chips (server ke `status` / `stock` filters se). key: all | approved | pending | rejected | low | out
 const List<String> kProductFilters = ['all', 'approved', 'pending', 'rejected', 'low', 'out'];
 const Map<String, String> kProductFilterLabels = {
-  'all': 'Sab',
+  'all': 'All',
   'approved': 'Approved',
   'pending': 'Pending',
   'rejected': 'Rejected',
-  'low': 'Kam stock',
-  'out': 'Khatam',
+  'low': 'Low stock',
+  'out': 'Out of stock',
 };
 
 /// Vendor ka ek product (list card + quick edit).

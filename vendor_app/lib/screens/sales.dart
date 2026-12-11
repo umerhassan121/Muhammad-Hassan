@@ -108,7 +108,7 @@ class _SalesScreenState extends State<SalesScreen> {
       if (!mounted || seq != _seq) return;
       setState(() {
         _loading = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -150,13 +150,13 @@ class _SalesScreenState extends State<SalesScreen> {
       firstDate: today.subtract(const Duration(days: 365 * 3)),
       lastDate: today,
       initialDateRange: initial,
-      helpText: 'Muddat chunein',
-      saveText: 'Theek hai',
-      cancelText: 'Wapas',
+      helpText: 'Select period',
+      saveText: 'OK',
+      cancelText: 'Back',
     );
     if (r == null || !mounted) return;
     if (r.end.difference(r.start).inDays + 1 > 366) {
-      _snack('Zyada se zyada 1 saal ka hisaab ek baar mein dekh sakte hain.');
+      _snack('You can view at most 1 year of data at a time.');
       return;
     }
     setState(() {
@@ -179,20 +179,20 @@ class _SalesScreenState extends State<SalesScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Report share karein', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const Text('Share report', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               Text(_data?.period.rangeText ?? '', style: const TextStyle(color: Colors.black54)),
               const SizedBox(height: 10),
               ListTile(
                 leading: const Icon(Icons.table_chart_outlined, color: kTeal),
-                title: const Text('CSV (Excel mein khulti hai)'),
-                subtitle: const Text('Har order ki line'),
+                title: const Text('CSV (opens in Excel)'),
+                subtitle: const Text('One line per order'),
                 onTap: () => Navigator.pop(ctx, 'csv'),
               ),
               ListTile(
                 leading: const Icon(Icons.picture_as_pdf_outlined, color: kTeal),
                 title: const Text('PDF'),
-                subtitle: const Text('Summary + orders ki list'),
+                subtitle: const Text('Summary + list of orders'),
                 onTap: () => Navigator.pop(ctx, 'pdf'),
               ),
             ],
@@ -213,7 +213,7 @@ class _SalesScreenState extends State<SalesScreen> {
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
-                label: Text(k == 'custom' && _range.isCustom ? 'Chuni hui muddat' : kSalesPeriodLabels[k]!),
+                label: Text(k == 'custom' && _range.isCustom ? 'Selected period' : kSalesPeriodLabels[k]!),
                 avatar: k == 'custom' ? const Icon(Icons.date_range, size: 18) : null,
                 selected: _range.period == k,
                 onSelected: (_) => _pick(k),
@@ -244,8 +244,8 @@ class _SalesScreenState extends State<SalesScreen> {
             NoticeCard(
               level: NoticeLevel.warn,
               icon: Icons.wifi_off,
-              text: 'Offline - purana data dikh raha hai${clockText(d.generatedAt).isEmpty ? '' : ' (aakhri update ${clockText(d.generatedAt)})'}.',
-              actionLabel: 'Dobara',
+              text: 'Offline - showing saved data${clockText(d.generatedAt).isEmpty ? '' : ' (last updated ${clockText(d.generatedAt)})'}.',
+              actionLabel: 'Retry',
               onAction: _load,
             ),
           ],
@@ -255,7 +255,7 @@ class _SalesScreenState extends State<SalesScreen> {
               level: NoticeLevel.error,
               icon: Icons.cloud_off,
               text: _error!,
-              actionLabel: 'Dobara',
+              actionLabel: 'Retry',
               onAction: _load,
             ),
           ],
@@ -278,20 +278,20 @@ class _SalesScreenState extends State<SalesScreen> {
       Expanded(
         child: StatCard(
           icon: Icons.payments_outlined,
-          label: 'Kul bikri',
+          label: 'Total sales',
           value: rs(sm.sales),
-          hint: 'Orders dekhein',
+          hint: 'View orders',
           color: kTeal,
-          onTap: () => drill('Bikri ke orders'),
+          onTap: () => drill('Sales orders'),
         ),
       ),
       const SizedBox(width: 10),
       Expanded(
         child: StatCard(
           icon: Icons.account_balance_wallet_outlined,
-          label: 'Aap ki kamayi',
+          label: 'Your earnings',
           value: rs(sm.net),
-          hint: 'Commission ke baad',
+          hint: 'After commission',
           color: Colors.green.shade700,
         ),
       ),
@@ -303,25 +303,25 @@ class _SalesScreenState extends State<SalesScreen> {
           icon: Icons.receipt_long_outlined,
           label: 'Orders',
           value: numText(sm.orders),
-          hint: '${sm.done} mukammal${sm.cancelled > 0 ? ', ${sm.cancelled} reject' : ''}',
+          hint: '${sm.done} completed${sm.cancelled > 0 ? ', ${sm.cancelled} reject' : ''}',
           color: Colors.indigo,
-          onTap: () => drill('Saare orders', group: 'all'),
+          onTap: () => drill('All orders', group: 'all'),
         ),
       ),
       const SizedBox(width: 10),
       Expanded(
         child: StatCard(
           icon: Icons.shopping_basket_outlined,
-          label: 'Aosat order',
+          label: 'Average order',
           value: rs(sm.avgOrder),
-          hint: '${numText(sm.units)} cheezein bikin',
+          hint: '${numText(sm.units)} items sold',
           color: Colors.orange.shade800,
         ),
       ),
     ]));
 
     // ---- chart
-    out.add(const SectionTitle('Din ba din bikri'));
+    out.add(const SectionTitle('Daily sales'));
     out.add(Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
@@ -335,8 +335,8 @@ class _SalesScreenState extends State<SalesScreen> {
         height: 220,
         child: EmptyState(
           icon: Icons.insights_outlined,
-          title: 'Is muddat mein koi order nahi',
-          message: 'Doosri muddat chunein ya naye orders ka intezar karein.',
+          title: 'No orders in this period',
+          message: 'Choose another period or wait for new orders.',
         ),
       ));
       out.addAll(_bottomActions(d));
@@ -344,22 +344,22 @@ class _SalesScreenState extends State<SalesScreen> {
     }
 
     // ---- cash vs online
-    out.add(const SectionTitle('Cash aur Online'));
-    out.add(_PayCard(data: d, onTap: (p) => drill(p == 'cod' ? 'COD ke orders' : 'Online ke orders', payment: p)));
+    out.add(const SectionTitle('Cash and Online'));
+    out.add(_PayCard(data: d, onTap: (p) => drill(p == 'cod' ? 'COD orders' : 'Online orders', payment: p)));
 
     // ---- profit
-    out.add(const SectionTitle('Munafa (profit)'));
+    out.add(const SectionTitle('Profit'));
     out.add(_ProfitCard(profit: d.profit, commissionPercent: d.commissionPercent));
 
     // ---- commission breakdown
-    out.add(const SectionTitle('Commission ka hisaab'));
+    out.add(const SectionTitle('Commission breakdown'));
     out.add(_CommissionCard(data: d));
 
     // ---- top / slow products
-    out.add(const SectionTitle('Sab se zyada bikne wale'));
+    out.add(const SectionTitle('Best sellers'));
     out.add(_TopCard(items: d.top));
     if (d.slow.isNotEmpty) {
-      out.add(const SectionTitle('Kam chalne wale'));
+      out.add(const SectionTitle('Slow movers'));
       out.add(_SlowCard(items: d.slow));
     }
 
@@ -369,7 +369,7 @@ class _SalesScreenState extends State<SalesScreen> {
 
   List<Widget> _bottomActions(SalesData d) {
     return [
-      const SectionTitle('Statement aur report'),
+      const SectionTitle('Statement and report'),
       Row(children: [
         Expanded(
           child: OutlinedButton.icon(
@@ -394,11 +394,11 @@ class _SalesScreenState extends State<SalesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Ab tak ka poora hisaab', style: TextStyle(fontWeight: FontWeight.w800)),
+              const Text('All-time summary', style: TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
-              _Row('Kul bikri', rs(d.lifetime.sales)),
-              _Row('Shop ka commission', rs(d.lifetime.commission)),
-              _Row('Aap ka hissa', rs(d.lifetime.payable), bold: true),
+              _Row('Total sales', rs(d.lifetime.sales)),
+              _Row('Shop commission', rs(d.lifetime.commission)),
+              _Row('Your share', rs(d.lifetime.payable), bold: true),
             ],
           ),
         ),
@@ -507,15 +507,15 @@ class _ProfitCard extends StatelessWidget {
                 const Text('N/A', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.black45)),
                 const SizedBox(width: 10),
                 const Expanded(
-                  child: Text('Profit abhi nahi nikal sakta',
+                  child: Text('Profit cannot be calculated yet',
                       style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ]),
               const SizedBox(height: 8),
               Text(
-                'Profit tab nikalta hai jab products par "Kharid rate" bhara ho. '
-                'Product edit karke kharid rate likhein.'
-                '${profit.productsTotal > 0 ? '\n\nAbhi ${profit.productsWithRate} / ${profit.productsTotal} products par kharid rate hai.' : ''}',
+                'Profit is calculated once products have a "Cost price" filled in. '
+                'Edit the product and enter its cost price.'
+                '${profit.productsTotal > 0 ? '\n\nCurrently ${profit.productsWithRate} / ${profit.productsTotal} products have a cost price.' : ''}',
                 style: const TextStyle(color: Colors.black54, fontSize: 13),
               ),
             ],
@@ -540,7 +540,7 @@ class _ProfitCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Khaalis munafa', style: TextStyle(color: Colors.black54, fontSize: 12)),
+                      const Text('Net profit', style: TextStyle(color: Colors.black54, fontSize: 12)),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(rsSigned(net),
@@ -559,16 +559,16 @@ class _ProfitCard extends StatelessWidget {
               ],
             ),
             const Divider(height: 22),
-            _Row('Bikri (kharid rate wale products)', rs(profit.coveredSales ?? 0)),
-            _Row('Kharid ki laagat', '- ${rs(profit.cost ?? 0)}'),
-            _Row('Munafa (commission se pehle)', rsSigned(profit.gross ?? 0)),
+            _Row('Sales (products with a cost price)', rs(profit.coveredSales ?? 0)),
+            _Row('Cost of goods', '- ${rs(profit.cost ?? 0)}'),
+            _Row('Profit (before commission)', rsSigned(profit.gross ?? 0)),
             _Row('Commission (${numText(commissionPercent)}%)', '- ${rs(profit.commission ?? 0)}'),
-            _Row('Khaalis munafa', rsSigned(net), bold: true, color: c),
+            _Row('Net profit', rsSigned(net), bold: true, color: c),
             if (partial) ...[
               const SizedBox(height: 8),
               Text(
-                'Sirf ${profit.productsWithRate} / ${profit.productsTotal} products par kharid rate hai, '
-                'baqi ki bikri is hisaab mein shamil nahi.',
+                'Only ${profit.productsWithRate} / ${profit.productsTotal} products have a cost price, '
+                'sales of the rest are not included in this calculation.',
                 style: const TextStyle(color: Colors.black54, fontSize: 12),
               ),
             ],
@@ -592,21 +592,21 @@ class _CommissionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Row('Kul bikri', rs(sm.sales)),
-            _Row('Shop ka commission (${numText(data.commissionPercent)}%)', '- ${rs(sm.commission)}'),
+            _Row('Total sales', rs(sm.sales)),
+            _Row('Shop commission (${numText(data.commissionPercent)}%)', '- ${rs(sm.commission)}'),
             const Divider(height: 18),
-            _Row('Aap ko milega', rs(sm.net), bold: true, color: Colors.green.shade700),
+            _Row('You receive', rs(sm.net), bold: true, color: Colors.green.shade700),
             const SizedBox(height: 10),
-            const Text('Cash aur Online ke hisaab se',
+            const Text('By Cash and Online',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black54)),
             const SizedBox(height: 4),
             _Row('Cash (COD): commission', '- ${rs(data.cod.commission)}'),
-            _Row('Cash (COD): aap ka hissa', rs(data.cod.net)),
+            _Row('Cash (COD): your share', rs(data.cod.net)),
             _Row('Online: commission', '- ${rs(data.online.commission)}'),
-            _Row('Online: aap ka hissa', rs(data.online.net)),
+            _Row('Online: your share', rs(data.online.net)),
             if (sm.cancelled > 0) ...[
               const SizedBox(height: 8),
-              Text('${sm.cancelled} reject / cancel orders (${numText(sm.cancelRate)}%) is hisaab mein shamil nahi.',
+              Text('${sm.cancelled} rejected / cancelled orders (${numText(sm.cancelRate)}%) are not included in this calculation.',
                   style: const TextStyle(fontSize: 12, color: Colors.black54)),
             ],
           ],
@@ -624,7 +624,7 @@ class _TopCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) {
       return const Card(
-        child: Padding(padding: EdgeInsets.all(16), child: Text('Abhi koi bikri nahi.', style: TextStyle(color: Colors.black54))),
+        child: Padding(padding: EdgeInsets.all(16), child: Text('No sales yet.', style: TextStyle(color: Colors.black54))),
       );
     }
     return Card(
@@ -664,7 +664,7 @@ class _TopCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(rs(items[i].sales), style: const TextStyle(fontWeight: FontWeight.w800)),
-                      Text('${numText(items[i].qty)} bika', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                      Text('${numText(items[i].qty)} sold', style: const TextStyle(fontSize: 11, color: Colors.black54)),
                     ],
                   ),
                 ],
@@ -697,7 +697,7 @@ class _SlowCard extends StatelessWidget {
                         size: 18, color: Colors.orange.shade800),
                     const SizedBox(width: 8),
                     Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    Text(p.qty <= 0 ? 'Koi bikri nahi' : '${numText(p.qty)} bika',
+                    Text(p.qty <= 0 ? 'No sales' : '${numText(p.qty)} sold',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.orange.shade800)),
                   ],
                 ),
@@ -736,13 +736,13 @@ Future<void> shareSalesReport(BuildContext context, SalesRange range, String for
     }
     err = e.message;
   } catch (_) {
-    err = 'Report nahi ban saki. Dobara koshish karein.';
+    err = 'Could not generate the report. Please try again.';
   }
   nav.pop(); // loading dialog band
   if (file == null) {
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(err ?? 'Report nahi ban saki.')));
+      ..showSnackBar(SnackBar(content: Text(err ?? 'Could not generate the report.')));
     return;
   }
   try {
@@ -754,7 +754,7 @@ Future<void> shareSalesReport(BuildContext context, SalesRange range, String for
   } catch (_) {
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Share nahi ho saka. Dobara koshish karein.')));
+      ..showSnackBar(const SnackBar(content: Text('Could not share. Please try again.')));
   }
 }
 
@@ -841,7 +841,7 @@ class _SalesOrdersScreenState extends State<SalesOrdersScreen> {
       if (!mounted || seq != _seq) return;
       setState(() {
         _loading = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -874,13 +874,13 @@ class _SalesOrdersScreenState extends State<SalesOrdersScreen> {
       body = ListView(padding: const EdgeInsets.all(12), children: const [SkeletonList(count: 5, height: 84)]);
     } else if (!_loaded && _error != null) {
       body = ListView(padding: const EdgeInsets.all(12), children: [
-        NoticeCard(level: NoticeLevel.error, icon: Icons.cloud_off, text: _error!, actionLabel: 'Dobara', onAction: _load),
+        NoticeCard(level: NoticeLevel.error, icon: Icons.cloud_off, text: _error!, actionLabel: 'Retry', onAction: _load),
       ]);
     } else if (_orders.isEmpty) {
       body = ListView(children: const [
         SizedBox(
           height: 360,
-          child: EmptyState(icon: Icons.receipt_long_outlined, title: 'Koi order nahi', message: 'Is hisaab mein koi order nahi mila.'),
+          child: EmptyState(icon: Icons.receipt_long_outlined, title: 'No orders', message: 'No orders found for this selection.'),
         ),
       ]);
     } else {
@@ -1007,7 +1007,7 @@ class _SalesStatementScreenState extends State<SalesStatementScreen> {
       if (!mounted || seq != _seq) return;
       setState(() {
         _loading = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -1034,7 +1034,7 @@ class _SalesStatementScreenState extends State<SalesStatementScreen> {
           children: [
             if (d == null && _loading) const SkeletonList(count: 5, height: 70),
             if (d == null && !_loading && _error != null)
-              NoticeCard(level: NoticeLevel.error, icon: Icons.cloud_off, text: _error!, actionLabel: 'Dobara', onAction: _load),
+              NoticeCard(level: NoticeLevel.error, icon: Icons.cloud_off, text: _error!, actionLabel: 'Retry', onAction: _load),
             if (d != null) ..._content(d),
             const SizedBox(height: 40),
           ],
@@ -1053,13 +1053,13 @@ class _SalesStatementScreenState extends State<SalesStatementScreen> {
           children: [
             Text(d.period.rangeText, style: const TextStyle(color: Colors.black54, fontSize: 12)),
             const SizedBox(height: 6),
-            const Text('Mukammal orders ki kamayi', style: TextStyle(fontWeight: FontWeight.w800)),
+            const Text('Earnings from completed orders', style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             _Row('Orders', numText(d.total.orders)),
-            _Row('Bikri', rs(d.total.sales)),
+            _Row('Sales', rs(d.total.sales)),
             _Row('Commission (${numText(d.commissionPercent)}%)', '- ${rs(d.total.commission)}'),
             const Divider(height: 18),
-            _Row('Aap ko milega', rs(d.total.net), bold: true, color: Colors.green.shade700),
+            _Row('You receive', rs(d.total.net), bold: true, color: Colors.green.shade700),
             if (d.note.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(d.note, style: const TextStyle(fontSize: 11, color: Colors.black54)),
@@ -1068,14 +1068,14 @@ class _SalesStatementScreenState extends State<SalesStatementScreen> {
         ),
       ),
     ));
-    out.add(const SectionTitle('Din wise'));
+    out.add(const SectionTitle('By day'));
     if (d.days.isEmpty) {
       out.add(const SizedBox(
         height: 240,
         child: EmptyState(
           icon: Icons.list_alt_outlined,
-          title: 'Koi mukammal order nahi',
-          message: 'Is muddat mein koi order deliver nahi hua.',
+          title: 'No completed orders',
+          message: 'No orders were delivered in this period.',
         ),
       ));
     }
@@ -1086,7 +1086,7 @@ class _SalesStatementScreenState extends State<SalesStatementScreen> {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => openSalesOrders(context, widget.range,
-                title: 'Mukammal orders', group: 'done', day: day.date),
+                title: 'Completed orders', group: 'done', day: day.date),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(
@@ -1097,7 +1097,7 @@ class _SalesStatementScreenState extends State<SalesStatementScreen> {
                       children: [
                         Text(dateText(day.date), style: const TextStyle(fontWeight: FontWeight.w800)),
                         const SizedBox(height: 2),
-                        Text('${day.orders} orders - bikri ${rs(day.sales)}',
+                        Text('${day.orders} orders - sales ${rs(day.sales)}',
                             style: const TextStyle(fontSize: 12, color: Colors.black54)),
                         Text('commission - ${rs(day.commission)}',
                             style: const TextStyle(fontSize: 12, color: Colors.black54)),
@@ -1114,15 +1114,15 @@ class _SalesStatementScreenState extends State<SalesStatementScreen> {
         ),
       ));
     }
-    out.add(const SectionTitle('Ab tak ka poora hisaab'));
+    out.add(const SectionTitle('All-time summary'));
     out.add(Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           children: [
-            _Row('Kul bikri', rs(d.lifetime.sales)),
-            _Row('Shop ka commission', rs(d.lifetime.commission)),
-            _Row('Aap ka hissa', rs(d.lifetime.payable), bold: true),
+            _Row('Total sales', rs(d.lifetime.sales)),
+            _Row('Shop commission', rs(d.lifetime.commission)),
+            _Row('Your share', rs(d.lifetime.payable), bold: true),
           ],
         ),
       ),

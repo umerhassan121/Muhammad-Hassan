@@ -35,13 +35,13 @@ class _OrderItemsScreenState extends State<OrderItemsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(change == 'remove' ? 'Item hatayein?' : 'Item badlein?'),
+        title: Text(change == 'remove' ? 'Remove item?' : 'Replace item?'),
         content: Text(change == 'remove'
-            ? '"$name" order se hat jayega aur total kam hoga. Customer ko bata diya jayega.'
-            : '"$name" ki jagah "$withName" lagega. Customer ko bata diya jayega.'),
+            ? '"$name" will be removed from the order and the total will decrease. The customer will be notified.'
+            : '"$name" will be replaced with "$withName". The customer will be notified.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Haan')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes')),
         ],
       ),
     );
@@ -84,14 +84,14 @@ class _OrderItemsScreenState extends State<OrderItemsScreen> {
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
               children: [
                 if (!editable)
-                  const EmptyState(icon: Icons.lock_outline, title: 'Ab badlav nahi ho sakta',
-                      message: 'Items sirf order ready hone se pehle badal sakte hain.')
+                  const EmptyState(icon: Icons.lock_outline, title: 'Changes no longer possible',
+                      message: 'Items can be changed only before the order is ready.')
                 else ...[
-                  const Text('Jo item stock mein nahi, use hatayein ya usi store ke doosre item se badlein.',
+                  const Text('If an item is out of stock, remove it or replace it with another item from the same store.',
                       style: TextStyle(color: kMuted, fontSize: 13)),
                   const SizedBox(height: 8),
                   if (!canRemove)
-                    const Text('Ye akela item hai - hatane ke bajaye order reject karein.',
+                    const Text('This is the only item - reject the order instead of removing it.',
                         style: TextStyle(color: kWarn, fontSize: 13, fontWeight: FontWeight.w600)),
                 ],
                 for (final it in items)
@@ -109,10 +109,10 @@ class _OrderItemsScreenState extends State<OrderItemsScreen> {
                         if (editable) ...[
                           const SizedBox(height: 8),
                           if (listOfMaps(it['candidates']).isEmpty)
-                            const Text('Badalne ke liye stock wala koi mashwara nahi mila.',
+                            const Text('No in-stock replacement suggestions found.',
                                 style: TextStyle(color: kMuted, fontSize: 12))
                           else ...[
-                            const Text('Badalne ke liye:', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                            const Text('Replace with:', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                             Wrap(spacing: 6, children: [
                               for (final c in listOfMaps(it['candidates']))
                                 ActionChip(
@@ -130,7 +130,7 @@ class _OrderItemsScreenState extends State<OrderItemsScreen> {
                                 onPressed: _busy ? null : () => _change(it, 'remove'),
                                 style: TextButton.styleFrom(foregroundColor: kBad),
                                 icon: const Icon(Icons.remove_circle_outline),
-                                label: const Text('Hatayein'),
+                                label: const Text('Remove'),
                               ),
                             ),
                         ],

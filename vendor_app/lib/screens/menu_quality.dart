@@ -33,7 +33,7 @@ class _MenuQualityScreenState extends State<MenuQualityScreen> {
       final page = await Api.products('all', q: s(r['name']));
       final p = page.products.where((x) => x.id == id).firstOrNull;
       if (p == null) {
-        st.toast('Product list mein nahi mila. Products tab se kholein.');
+        st.toast('Not found in the product list. Open it from the Products tab.');
         return;
       }
       final saved = await pushProductForm(nav, st, product: p);
@@ -65,8 +65,8 @@ class _MenuQualityScreenState extends State<MenuQualityScreen> {
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: [
               if (score == null)
-                const EmptyState(icon: Icons.fact_check_outlined, title: 'Abhi koi item nahi',
-                    message: 'Products add karein, phir yahan menu ka score dikhega.')
+                const EmptyState(icon: Icons.fact_check_outlined, title: 'No items yet',
+                    message: 'Add products and the menu score will appear here.')
               else
                 Card(
                   child: Padding(
@@ -81,20 +81,20 @@ class _MenuQualityScreenState extends State<MenuQualityScreen> {
                           Chip(label: Text(s(sum['label'])), backgroundColor: _tone(s(sum['tone'])).withValues(alpha: 0.12)),
                         ]),
                         const SizedBox(height: 6),
-                        Text('Menu ${s(sum['complete_pct'])}% mukammal (${toI(sum['complete'])} / ${toI(sum['items'])} items)'),
+                        Text('Menu ${s(sum['complete_pct'])}% complete (${toI(sum['complete'])} / ${toI(sum['items'])} items)'),
                         const SizedBox(height: 6),
-                        Text('Photo ${toI(sum['missing_photo'])} kam, description ${toI(sum['missing_desc'])} kam, '
-                            'naam ${toI(sum['bad_name'])} theek karne hain.',
+                        Text('${toI(sum['missing_photo'])} missing photos, ${toI(sum['missing_desc'])} missing descriptions, '
+                            '${toI(sum['bad_name'])} names need fixing.',
                             style: const TextStyle(color: kMuted, fontSize: 13)),
                         const SizedBox(height: 4),
-                        Text('Number: photo ${toI(w['photo'])}, tafseel ${toI(w['desc'])}, naam ${toI(w['name'])}.',
+                        Text('Points: photo ${toI(w['photo'])}, description ${toI(w['desc'])}, name ${toI(w['name'])}.',
                             style: const TextStyle(color: kMuted, fontSize: 12)),
                       ],
                     ),
                   ),
                 ),
               if (score != null && items.isEmpty)
-                const EmptyState(icon: Icons.celebration_outlined, title: 'Shabash!', message: 'Har item mukammal hai.'),
+                const EmptyState(icon: Icons.celebration_outlined, title: 'Well done!', message: 'Every item is complete.'),
               for (final r in items)
                 Card(
                   child: ListTile(
@@ -107,7 +107,7 @@ class _MenuQualityScreenState extends State<MenuQualityScreen> {
                     ),
                     trailing: _opening == toI(r['id'])
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : TextButton(onPressed: () => _fix(r), child: const Text('Theek karein')),
+                        : TextButton(onPressed: () => _fix(r), child: const Text('Fix')),
                   ),
                 ),
             ],

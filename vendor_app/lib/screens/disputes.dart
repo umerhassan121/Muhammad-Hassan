@@ -48,8 +48,8 @@ class _DisputesScreenState extends State<DisputesScreen> with SingleTickerProvid
           return ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
             EmptyState(
               icon: Icons.report_problem_outlined,
-              title: tab == 'open' ? 'Koi open dispute nahi' : 'Koi band dispute nahi',
-              message: tab == 'open' ? 'Customer shikayat karega to yahan nazar aayegi.' : null,
+              title: tab == 'open' ? 'No open disputes' : 'No closed disputes',
+              message: tab == 'open' ? 'Customer complaints will appear here.' : null,
             ),
           ]);
         }
@@ -66,7 +66,7 @@ class _DisputesScreenState extends State<DisputesScreen> with SingleTickerProvid
                   subtitle: Text('${s(r['customer'])}  -  ${dateTimeText(s(r['created_at']))}\n${s(r['status_label'])}'),
                   isThreeLine: true,
                   trailing: r['needs_response'] == true
-                      ? const Chip(label: Text('Jawab dein'), backgroundColor: kWarnBg, labelStyle: TextStyle(color: kWarn, fontWeight: FontWeight.w700))
+                      ? const Chip(label: Text('Respond'), backgroundColor: kWarnBg, labelStyle: TextStyle(color: kWarn, fontWeight: FontWeight.w700))
                       : (r['responded'] == true ? const Icon(Icons.check_circle, color: kOk) : const Icon(Icons.chevron_right)),
                 ),
               ),
@@ -117,21 +117,21 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
   Future<void> _send(int maxChars) async {
     final text = _reply.text.trim();
     if (text.isEmpty) {
-      setState(() => _error = 'Jawab likhna zaroori hai.');
+      setState(() => _error = 'A response is required.');
       return;
     }
     if (text.length > maxChars) {
-      setState(() => _error = 'Jawab $maxChars akshar se chhota ho.');
+      setState(() => _error = 'Response must be under $maxChars characters.');
       return;
     }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Jawab bhejein?'),
-        content: const Text('Jawab sirf ek dafa diya ja sakta hai. Bhejne ke baad badla nahi ja sakta.'),
+        title: const Text('Send response?'),
+        content: const Text('You can respond only once. It cannot be changed after sending.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Bhejein')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
         ],
       ),
     );
@@ -198,8 +198,8 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                 const SizedBox(height: 6),
                 Text('Total: ${rs(d['order_total'])}', style: const TextStyle(fontWeight: FontWeight.w800)),
               ])),
-              _box('Shikayat: ${s(d['reason_label'])}', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s(d['description']).isEmpty ? '(koi tafseel nahi)' : s(d['description'])),
+              _box('Complaint: ${s(d['reason_label'])}', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s(d['description']).isEmpty ? '(no details)' : s(d['description'])),
                 if (s(d['photo']).isNotEmpty) _img(s(d['photo'])),
               ])),
               if (d['is_open'] != true)
@@ -209,26 +209,26 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                   if (s(d['admin_note']).isNotEmpty) Text(s(d['admin_note']), style: const TextStyle(color: kMuted)),
                 ])),
               if (d['responded'] == true)
-                _box('Aap ka jawab', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _box('Your response', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(s(d['my_response'])),
                   if (s(d['my_photo']).isNotEmpty) _img(s(d['my_photo'])),
                   const SizedBox(height: 4),
                   Text(dateTimeText(s(d['responded_at'])), style: const TextStyle(color: kMuted, fontSize: 12)),
                 ])),
               if (canReply)
-                _box('Aap ka jawab', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _box('Your response', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   TextField(
                     controller: _reply,
                     maxLines: 5,
                     maxLength: maxChars,
                     enabled: !_sending,
-                    decoration: const InputDecoration(hintText: 'Apna mauqaf likhein...'),
+                    decoration: const InputDecoration(hintText: 'Write your response...'),
                   ),
                   Row(children: [
                     OutlinedButton.icon(
                       onPressed: _sending ? null : _pickPhoto,
                       icon: const Icon(Icons.photo_outlined),
-                      label: Text(_photo == null ? 'Photo (optional)' : 'Photo badlein'),
+                      label: Text(_photo == null ? 'Photo (optional)' : 'Change photo'),
                     ),
                     if (_photo != null)
                       IconButton(onPressed: _sending ? null : () => setState(() => _photo = null), icon: const Icon(Icons.close)),
@@ -243,7 +243,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                     onPressed: _sending ? null : () => _send(maxChars),
                     child: _sending
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Jawab bhejein'),
+                        : const Text('Send response'),
                   ),
                 ])),
             ],

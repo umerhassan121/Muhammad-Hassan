@@ -126,7 +126,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       if (!mounted || seq != _seq) return;
       setState(() {
         _loading = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -209,11 +209,11 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     if (!mounted || out == null) return;
     if (out is ReviewReplyResult) {
       _applyReply(out);
-      _snack(out.message.isEmpty ? 'Jawab save ho gaya.' : out.message);
+      _snack(out.message.isEmpty ? 'Reply saved.' : out.message);
     } else if (out == 'expired') {
       await _expired();
     } else if (out == 'gone') {
-      _snack('Yeh review ab nahi mila.');
+      _snack('This review could not be found.');
       _load();
     }
   }
@@ -223,14 +223,14 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Jawab hatayein?'),
-        content: const Text('Customer ko yeh jawab ab nahi dikhega. Baad mein naya jawab likh sakte hain.'),
+        title: const Text('Remove reply?'),
+        content: const Text('Customers will no longer see this reply. You can write a new one later.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(100, 44), backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hatayein'),
+            child: const Text('Remove'),
           ),
         ],
       ),
@@ -242,7 +242,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       final r = await Api.replyReview(rv.id, '');
       if (!mounted) return;
       _applyReply(r);
-      _snack(r.message.isEmpty ? 'Jawab hata diya.' : r.message);
+      _snack(r.message.isEmpty ? 'Reply removed.' : r.message);
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.authExpired) {
@@ -252,7 +252,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       _snack(e.message);
       if (e.code == 'not_found') _load();
     } catch (_) {
-      if (mounted) _snack('Kuch masla aa gaya. Dobara koshish karein.');
+      if (mounted) _snack('Something went wrong. Please try again.');
     } finally {
       _busy.remove(rv.id);
       if (mounted) setState(() {});
@@ -268,9 +268,9 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
 
   Widget _chips() {
     final items = <List<Object>>[
-      ['all', 'Sab (${_summary.count})'],
-      ['unanswered', 'Jawab nahi diya (${_summary.unanswered})'],
-      ['replied', 'Jawab diya (${_summary.replied})'],
+      ['all', 'All (${_summary.count})'],
+      ['unanswered', 'Unanswered (${_summary.unanswered})'],
+      ['replied', 'Replied (${_summary.replied})'],
     ];
     return Wrap(
       spacing: 8,
@@ -302,17 +302,17 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           level: NoticeLevel.warn,
           icon: Icons.cloud_off_outlined,
           text: _error!,
-          actionLabel: 'Dobara',
+          actionLabel: 'Retry',
           onAction: _load,
         ),
       ];
     }
     if (_items.isEmpty) {
       final msg = _filter == 'unanswered'
-          ? 'Sab reviews ka jawab de diya gaya hai. Shabash!'
+          ? 'All reviews have been replied to. Great job!'
           : _filter == 'replied'
-              ? 'Abhi kisi review ka jawab nahi diya.'
-              : 'Is filter mein koi review nahi.';
+              ? 'No reviews have been replied to yet.'
+              : 'No reviews match this filter.';
       return [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 28),
@@ -349,12 +349,12 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     } else if (!_loaded) {
       body = EmptyState(
         icon: Icons.wifi_off_rounded,
-        title: 'Load nahi ho saka',
-        message: _error ?? 'Internet / VPN check karein.',
+        title: 'Could not load',
+        message: _error ?? 'Please check your internet / VPN.',
         action: FilledButton.icon(
           onPressed: _load,
           icon: const Icon(Icons.refresh),
-          label: const Text('Dobara koshish karein'),
+          label: const Text('Try again'),
         ),
       );
     } else if (_summary.count == 0 && _error == null) {
@@ -366,8 +366,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             SizedBox(height: 80),
             EmptyState(
               icon: Icons.star_outline_rounded,
-              title: 'Abhi koi review nahi',
-              message: 'Jab customer deliver hue order par aap ke store ko rating dega, yahan nazar aayegi aur aap jawab de sakenge.',
+              title: 'No reviews yet',
+              message: 'When a customer rates your store after a delivered order, it will appear here and you can reply.',
             ),
           ],
         ),
@@ -384,8 +384,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
               NoticeCard(
                 level: NoticeLevel.warn,
                 icon: Icons.cloud_off_outlined,
-                text: 'Taza data nahi aaya. Purana data dikh raha hai.',
-                actionLabel: 'Dobara',
+                text: 'Could not fetch fresh data. Showing saved data.',
+                actionLabel: 'Retry',
                 onAction: _load,
               ),
               const SizedBox(height: 10),
@@ -393,7 +393,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
               NoticeCard(
                 level: NoticeLevel.info,
                 icon: Icons.history,
-                text: 'Purani list dikh rahi hai. Taza ho rahi hai...',
+                text: 'Showing the saved list. Refreshing...',
               ),
               const SizedBox(height: 10),
             ],
@@ -565,7 +565,7 @@ class _ReviewCard extends StatelessWidget {
             if (rv.comment.trim().isNotEmpty)
               Text(rv.comment.trim(), style: const TextStyle(fontSize: 14.5, height: 1.35))
             else
-              const Text('Sirf rating di, comment nahi likha.',
+              const Text('Rating only, no comment.',
                   style: TextStyle(color: Colors.black45, fontStyle: FontStyle.italic, fontSize: 13)),
             const SizedBox(height: 10),
             if (rv.hasReply)
@@ -584,7 +584,7 @@ class _ReviewCard extends StatelessWidget {
                       children: [
                         const Icon(Icons.reply_rounded, size: 16, color: kTeal),
                         const SizedBox(width: 6),
-                        const Text('Aap ka jawab',
+                        const Text('Your reply',
                             style: TextStyle(fontWeight: FontWeight.w800, color: kTealDark, fontSize: 12.5)),
                         const Spacer(),
                         if (rv.repliedAt.isNotEmpty)
@@ -600,13 +600,13 @@ class _ReviewCard extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        TextButton(onPressed: busy ? null : onReply, child: const Text('Badlein')),
+                        TextButton(onPressed: busy ? null : onReply, child: const Text('Edit')),
                         TextButton(
                           onPressed: busy ? null : onRemove,
                           style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
                           child: busy
                               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Text('Hatayein'),
+                              : const Text('Remove'),
                         ),
                       ],
                     ),
@@ -619,7 +619,7 @@ class _ReviewCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: onReply,
                   icon: const Icon(Icons.reply_rounded, size: 18),
-                  label: const Text('Jawab dein'),
+                  label: const Text('Reply'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42)),
                 ),
               ),
@@ -629,7 +629,7 @@ class _ReviewCard extends StatelessWidget {
                 child: TextButton(
                   onPressed: onOrder,
                   style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                  child: const Text('Order dekhein', style: TextStyle(fontSize: 12.5)),
+                  child: const Text('View order', style: TextStyle(fontSize: 12.5)),
                 ),
               ),
           ],
@@ -669,12 +669,12 @@ class _ReplySheetState extends State<_ReplySheet> {
 
   List<String> get _quick => widget.review.stars >= 4
       ? const [
-          'Shukriya! Aap ki raye hamare liye bohat qeemti hai.',
-          'Bohat shukriya, dobara zaroor order karein.',
+          'Thank you! Your feedback is very valuable to us.',
+          'Thank you so much, please order again.',
         ]
       : const [
-          'Hamein afsos hai. Hum behtar karne ki poori koshish karenge.',
-          'Aap ki shikayat note kar li hai, inshaAllah masla theek karenge.',
+          'We are sorry. We will do our best to improve.',
+          'We have noted your complaint and will work to resolve the issue.',
         ];
 
   Future<void> _save() async {
@@ -705,7 +705,7 @@ class _ReplySheetState extends State<_ReplySheet> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+          _error = 'Something went wrong. Please try again.';
         });
       }
     }
@@ -717,7 +717,7 @@ class _ReplySheetState extends State<_ReplySheet> {
     final had = widget.review.hasReply;
     final unchanged = text == widget.review.reply.trim();
     final canSave = !_saving && !unchanged && (text.isNotEmpty || had);
-    final label = text.isEmpty && had ? 'Jawab hatayein' : (had ? 'Jawab badlein' : 'Jawab bhejein');
+    final label = text.isEmpty && had ? 'Remove reply' : (had ? 'Update reply' : 'Send reply');
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -725,7 +725,7 @@ class _ReplySheetState extends State<_ReplySheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(had ? 'Jawab badlein' : 'Jawab dein', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            Text(had ? 'Edit reply' : 'Reply', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
@@ -763,12 +763,12 @@ class _ReplySheetState extends State<_ReplySheet> {
               maxLength: widget.maxLen,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                hintText: 'Customer ka shukriya ya wazahat likhein...',
+                hintText: 'Write a thank-you or explanation for the customer...',
                 border: OutlineInputBorder(),
               ),
             ),
             if (text.isEmpty && !had) ...[
-              const Text('Jaldi jawab:', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+              const Text('Quick replies:', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
               Wrap(
                 spacing: 8,
                 children: [
@@ -791,7 +791,7 @@ class _ReplySheetState extends State<_ReplySheet> {
               children: [
                 TextButton(
                   onPressed: _saving ? null : () => Navigator.pop(context),
-                  child: const Text('Band karein'),
+                  child: const Text('Close'),
                 ),
                 const SizedBox(width: 8),
                 Expanded(

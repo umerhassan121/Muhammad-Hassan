@@ -79,8 +79,8 @@ class _BusySheetState extends State<_BusySheet> {
         children: [
           const Text('Busy mode', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
-          const Text('Naye orders kuch der ke liye ruk jate hain; jo orders aa chuke hain wo chalte rahenge. '
-              'Waqt poora hone par khud khul jata hai.',
+          const Text('New orders are paused for a while; existing orders continue as normal. '
+              'It reopens automatically when the time is up.',
               style: TextStyle(color: kMuted, fontSize: 13)),
           const SizedBox(height: 12),
           if (d == null && _error == null) const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())),
@@ -89,7 +89,7 @@ class _BusySheetState extends State<_BusySheet> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(children: [
                 Expanded(child: Text(_error!, style: const TextStyle(color: kBad, fontWeight: FontWeight.w600))),
-                TextButton(onPressed: _load, child: const Text('Dobara')),
+                TextButton(onPressed: _load, child: const Text('Retry')),
               ]),
             ),
           if (d != null) ...[
@@ -98,21 +98,21 @@ class _BusySheetState extends State<_BusySheet> {
                 padding: const EdgeInsets.all(12),
                 margin: const EdgeInsets.only(bottom: 10),
                 decoration: BoxDecoration(color: kWarnBg, borderRadius: BorderRadius.circular(12)),
-                child: Text('Busy mode chalu hai - ${s(d['until_text'])} tak naye orders band.',
+                child: Text('Busy mode is on - new orders are paused until ${s(d['until_text'])}.',
                     style: const TextStyle(color: kWarn, fontWeight: FontWeight.w800)),
               ),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final m in choices)
                 FilledButton.tonal(
                   onPressed: _busy ? null : () => _set(m),
-                  child: Text(m == 60 ? '1 ghanta' : (m == 120 ? '2 ghante' : '$m minute')),
+                  child: Text(m == 60 ? '1 hour' : (m == 120 ? '2 hours' : '$m minutes')),
                 ),
             ]),
             if (paused) ...[
               const SizedBox(height: 10),
               FilledButton(
                 onPressed: _busy ? null : () => _set(0),
-                child: const Text('Busy mode band karein'),
+                child: const Text('Turn off busy mode'),
               ),
             ],
           ],

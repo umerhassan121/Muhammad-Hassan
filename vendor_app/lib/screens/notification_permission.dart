@@ -41,13 +41,13 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _note = 'Settings mein Notifications on karein, phir wapas aayein.';
+        _note = 'Turn on Notifications in Settings, then come back.';
       });
       return;
     }
     setState(() {
       _busy = false;
-      _note = 'Ijazat nahi mili. Baad mein More > Alerts & permissions se on kar sakte hain.';
+      _note = 'Permission not granted. You can turn it on later from More > Alerts & permissions.';
     });
   }
 
@@ -97,19 +97,19 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                       ),
                       const SizedBox(height: 22),
                       Text(
-                        _granted ? 'Alerts chalu ho gaye' : 'Naya order ka alert na chhootay',
+                        _granted ? 'Alerts are on' : 'Never miss a new order alert',
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 18),
                       if (!_granted) ...[
-                        _point(Icons.phonelink_lock_outlined, 'App band ya screen lock ho tab bhi naya order ka alert aaye.'),
-                        _point(Icons.music_note_outlined, 'Naye order ki alag awaaz, taake foran pata chal jaye.'),
-                        _point(Icons.touch_app_outlined, 'Alert par tap karte hi seedha wohi order khul jaye.'),
+                        _point(Icons.phonelink_lock_outlined, 'Get new order alerts even when the app is closed or the screen is locked.'),
+                        _point(Icons.music_note_outlined, 'A distinct new-order sound so you notice right away.'),
+                        _point(Icons.touch_app_outlined, 'Tap an alert to open that order directly.'),
                       ] else ...[
                         const Text(
-                          'Ab naye orders ka alert aayega. Ek aakhri cheez: "Battery: Unrestricted" bhi kar dein, '
-                          'warna kuch phones background mein app band kar dete hain aur alert late ho jata hai.',
+                          'You will now get new order alerts. One last thing: also set "Battery: Unrestricted", '
+                          'otherwise some phones close the app in the background and alerts arrive late.',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 15, height: 1.4),
                         ),
@@ -127,17 +127,17 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
               if (!_granted) ...[
                 FilledButton(
                   onPressed: _busy ? null : _allow,
-                  child: Text(_busy ? 'Ek lamha...' : 'Ijazat dein'),
+                  child: Text(_busy ? 'One moment...' : 'Allow'),
                 ),
                 const SizedBox(height: 6),
                 TextButton(
                   onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                  child: const Text('Baad mein'),
+                  child: const Text('Later'),
                 ),
               ] else ...[
-                FilledButton(onPressed: _openBattery, child: const Text('Battery setting dekhein')),
+                FilledButton(onPressed: _openBattery, child: const Text('View battery setting')),
                 const SizedBox(height: 6),
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Theek hai')),
+                TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK')),
               ],
             ],
           ),

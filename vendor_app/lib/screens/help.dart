@@ -102,7 +102,7 @@ class _HelpScreenState extends State<HelpScreen> {
       return const Card(
         child: Padding(
           padding: EdgeInsets.all(16),
-          child: Text('Support ka number abhi set nahi hai. Admin se rabta karein.',
+          child: Text('The support number is not set yet. Please contact the admin.',
               style: TextStyle(color: Colors.black54)),
         ),
       );
@@ -111,16 +111,16 @@ class _HelpScreenState extends State<HelpScreen> {
       child: Column(
         children: [
           if (s.whatsappUrl.isNotEmpty)
-            _tile(Icons.chat_outlined, 'WhatsApp par likhein', s.name.isEmpty ? 'Sab se tez jawab' : s.name,
-                () => _open(s.whatsappUrl, 'WhatsApp nahi khul saka.'),
+            _tile(Icons.chat_outlined, 'Message on WhatsApp', s.name.isEmpty ? 'Fastest reply' : s.name,
+                () => _open(s.whatsappUrl, 'Could not open WhatsApp.'),
                 color: const Color(0xFF25D366)),
           if (s.whatsappUrl.isNotEmpty && s.phone.isNotEmpty) const Divider(height: 1),
           if (s.phone.isNotEmpty)
-            _tile(Icons.call_outlined, 'Call karein', s.phone, () => _open('tel:${s.phone}', 'Call nahi lag saki.')),
+            _tile(Icons.call_outlined, 'Call', s.phone, () => _open('tel:${s.phone}', 'Could not place the call.')),
           if ((s.whatsappUrl.isNotEmpty || s.phone.isNotEmpty) && s.email.isNotEmpty) const Divider(height: 1),
           if (s.email.isNotEmpty)
-            _tile(Icons.mail_outline, 'Email bhejein', s.email,
-                () => _open('mailto:${s.email}', 'Email app nahi khuli.')),
+            _tile(Icons.mail_outline, 'Send email', s.email,
+                () => _open('mailto:${s.email}', 'Could not open the email app.')),
         ],
       ),
     );
@@ -134,28 +134,28 @@ class _HelpScreenState extends State<HelpScreen> {
         if (_stale)
           const Padding(
             padding: EdgeInsets.only(bottom: 12),
-            child: NoticeCard(level: NoticeLevel.warn, text: 'Offline: purani maloomat dikh rahi hain.'),
+            child: NoticeCard(level: NoticeLevel.warn, text: 'Offline: showing older information.'),
           ),
-        const SectionTitle('Rabta'),
+        const SectionTitle('Contact'),
         _supportCard(s),
-        const SectionTitle('Madad'),
+        const SectionTitle('Help'),
         Card(
-          child: _tile(Icons.notifications_active_outlined, 'Alerts nahi aa rahe?',
-              'Notification ijazat, battery unrestricted, phone ka status', () {
+          child: _tile(Icons.notifications_active_outlined, 'Not getting alerts?',
+              'Notification permission, unrestricted battery, phone status', () {
             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PermissionsHelpScreen()));
           }),
         ),
-        const SectionTitle('Qanooni'),
+        const SectionTitle('Legal'),
         Card(
           child: Column(
             children: [
               if (s.privacyUrl.isNotEmpty)
-                _tile(Icons.privacy_tip_outlined, 'Privacy policy', 'Hum aap ka data kaise sambhalte hain',
-                    () => _open(s.privacyUrl, 'Page nahi khul saka.')),
+                _tile(Icons.privacy_tip_outlined, 'Privacy policy', 'How we handle your data',
+                    () => _open(s.privacyUrl, 'Could not open the page.')),
               if (s.privacyUrl.isNotEmpty && s.deleteUrl.isNotEmpty) const Divider(height: 1),
               if (s.deleteUrl.isNotEmpty)
-                _tile(Icons.delete_outline, 'Account delete ka tareeqa', 'Web page par tafseel',
-                    () => _open(s.deleteUrl, 'Page nahi khul saka.')),
+                _tile(Icons.delete_outline, 'How to delete your account', 'Details on the web page',
+                    () => _open(s.deleteUrl, 'Could not open the page.')),
             ],
           ),
         ),
@@ -172,7 +172,7 @@ class _HelpScreenState extends State<HelpScreen> {
   Widget build(BuildContext context) {
     final s = _support;
     return Scaffold(
-      appBar: AppBar(title: const Text('Madad & support')),
+      appBar: AppBar(title: const Text('Help & support')),
       body: s != null
           ? RefreshIndicator(onRefresh: _load, child: _body(s))
           : (_error != null
@@ -182,9 +182,9 @@ class _HelpScreenState extends State<HelpScreen> {
                     const SizedBox(height: 80),
                     EmptyState(
                       icon: Icons.cloud_off_outlined,
-                      title: 'Madad ki maloomat nahi aa sakin',
+                      title: 'Couldn\'t load help information',
                       message: _error,
-                      action: FilledButton(onPressed: _load, child: const Text('Dobara koshish')),
+                      action: FilledButton(onPressed: _load, child: const Text('Try again')),
                     ),
                   ],
                 )

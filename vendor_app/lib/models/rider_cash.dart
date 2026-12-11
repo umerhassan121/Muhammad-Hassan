@@ -2,10 +2,10 @@ import '../utils.dart';
 
 /// Reject ki wajah ke chips (server sirf text leta hai; vendor apna text bhi likh sakta hai).
 const List<String> kCashRejectReasons = [
-  'Raqam kam mili',
-  'Raqam nahi mili',
-  'Rider abhi aaya nahi',
-  'Ghalat raqam likhi',
+  'Received less cash',
+  'Did not receive cash',
+  'Rider has not arrived yet',
+  'Wrong amount entered',
 ];
 
 class CashRider {

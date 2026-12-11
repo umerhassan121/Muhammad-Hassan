@@ -95,10 +95,10 @@ String agoText(String iso) {
   final d = DateTime.tryParse(iso)?.toLocal();
   if (d == null) return '';
   final diff = DateTime.now().difference(d);
-  if (diff.inMinutes < 1) return 'abhi abhi';
-  if (diff.inMinutes < 60) return '${diff.inMinutes} min pehle';
-  if (diff.inHours < 24) return '${diff.inHours} ghante pehle';
-  if (diff.inDays < 7) return '${diff.inDays} din pehle';
+  if (diff.inMinutes < 1) return 'just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
+  if (diff.inHours < 24) return '${diff.inHours} hr ago';
+  if (diff.inDays < 7) return '${diff.inDays} days ago';
   return dateTimeText(iso);
 }
 

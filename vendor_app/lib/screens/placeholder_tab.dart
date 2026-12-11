@@ -10,6 +10,6 @@ class PlaceholderTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return EmptyState(icon: icon, title: title, message: 'Yeh hissa jald aa raha hai.');
+    return EmptyState(icon: icon, title: title, message: 'This section is coming soon.');
   }
 }

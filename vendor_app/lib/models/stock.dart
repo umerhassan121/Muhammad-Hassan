@@ -4,10 +4,10 @@ import 'products.dart';
 /// Stock screen ke chips. key: need (kam + khatam) | low | out | all  (server `filter` ke barabar).
 const List<String> kStockFilters = ['need', 'low', 'out', 'all'];
 const Map<String, String> kStockFilterLabels = {
-  'need': 'Kam + Khatam',
-  'low': 'Kam',
-  'out': 'Khatam',
-  'all': 'Sab',
+  'need': 'Low + Out',
+  'low': 'Low',
+  'out': 'Out',
+  'all': 'All',
 };
 
 /// Stock add / minus ki wajah (server se aati hai, app mein hard-code nahi).
@@ -66,8 +66,8 @@ class StockReasons {
   const StockReasons(this.add, this.minus);
 
   static const fallback = StockReasons(
-    [StockReason('purchase', 'Naya maal aaya'), StockReason('other', 'Doosri wajah')],
-    [StockReason('damaged', 'Kharab / toota'), StockReason('other', 'Doosri wajah')],
+    [StockReason('purchase', 'New stock received'), StockReason('other', 'Other reason')],
+    [StockReason('damaged', 'Damaged / broken'), StockReason('other', 'Other reason')],
   );
 
   factory StockReasons.fromJson(dynamic j) {

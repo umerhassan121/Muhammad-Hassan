@@ -46,15 +46,15 @@ class _BranchesScreenState extends State<BranchesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Nayi branch'),
+        title: const Text('New branch'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Branch ka naam')),
-            TextField(controller: address, decoration: const InputDecoration(labelText: 'Poora pata')),
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'Branch name')),
+            TextField(controller: address, decoration: const InputDecoration(labelText: 'Full address')),
             TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone (optional)')),
           ]),
         ),
-        actions: [FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Banayein'))],
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Create'))],
       ),
     );
     if (ok != true || !mounted) return;
@@ -82,8 +82,8 @@ class _BranchesScreenState extends State<BranchesScreen> {
                     onTap: b['active'] == true ? null : () => _switch(toI(b['id'])),
                   ),
                 ),
-              if (d['can_add'] == true) OutlinedButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: const Text('Nayi branch')),
-              const Text('Branch delete aur products copy web portal se karein.'),
+              if (d['can_add'] == true) OutlinedButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: const Text('New branch')),
+              const Text('To delete a branch or copy products, use the web portal.'),
             ]),
           ),
         ),

@@ -26,16 +26,16 @@ def api_login(request):
     phone_raw = str(d.get('phone') or '').strip()[:20]
     password = d.get('password') or ''
     if not phone_raw or not password or not isinstance(password, str):
-        return _err('Phone aur password dono likhein')
+        return _err('Enter both phone and password')
 
     ip = get_client_ip(request) or ''
     if _rate_hit(f'vendor_login_ip:{ip}', getattr(settings, 'VENDOR_LOGIN_IP_LIMIT', 0),
                  int(getattr(settings, 'VENDOR_LOGIN_IP_WINDOW', 300) or 300)):
-        return _err('Bohat zyada koshishen. Thori der baad dobara try karein.', 429, code='locked')
+        return _err('Too many attempts. Please try again after a while.', 429, code='locked')
     phone = normalize_phone(phone_raw)
     key = _login_key(phone, ip)      # web login wala hi lockout
     if cache.get(key, 0) >= LOGIN_MAX_ATTEMPTS:
-        return _err('Bohat zyada koshishen. 10 minute baad dobara try karein.', 429, code='locked')
+        return _err('Too many attempts. Please try again in 10 minutes.', 429, code='locked')
 
     profile = (VendorProfile.objects.select_related('user', 'vendor')
                .filter(vendor__contact_number=phone).first())
@@ -55,7 +55,7 @@ def api_login(request):
         user = authenticate(request, username=profile.user.username, password=password)
     if not user:
         cache.set(key, cache.get(key, 0) + 1, LOGIN_LOCK_SECONDS)
-        return _err('Phone ya password ghalat hai', 401, code='bad_login')
+        return _err('Incorrect phone or password', 401, code='bad_login')
 
     cache.delete(key)
     profile.last_login_at = now()
@@ -90,7 +90,7 @@ def api_push_token(request, profile):
     d = _data(request)
     token = str(d.get('token') or '').strip()
     if not (20 <= len(token) <= 255) or any(c.isspace() for c in token):
-        return _err('Push token ghalat hai.')
+        return _err('Invalid push token.')
     platform = (str(d.get('platform') or 'android').strip() or 'android')[:20]
     defaults = {'profile': profile, 'platform': platform, 'staff': request.vendor_staff}
     device = str(d.get('device') or '').strip()[:100]

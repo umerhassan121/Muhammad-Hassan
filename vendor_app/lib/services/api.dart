@@ -159,7 +159,7 @@ class Api {
         if (_gateway(e.status)) {
           if (i < attempts - 1) { await Future.delayed(Duration(seconds: i + 1)); continue; }
           offline.value = true;
-          throw ApiException('Server tak raasta nahi ban raha. Thori dair baad dobara koshish karein.', e.status, code: 'network');
+          throw ApiException('Unable to reach the server. Please try again in a moment.', e.status, code: 'network');
         }
         if (offline.value) offline.value = false; // server ne jawab diya = net chal raha hai
         rethrow; // server ne jawab de diya (ghalat password, 404 ...) - dobara bhejne ka faida nahi
@@ -172,8 +172,8 @@ class Api {
     offline.value = true;
     throw ApiException(
       timedOut
-          ? 'Server se jawab bohat dair se aa raha hai. Net / VPN check karke dobara koshish karein.'
-          : 'Internet ya server se rabta nahi ho raha. Net / VPN check karein.',
+          ? 'The server is taking too long to respond. Check your internet / VPN and try again.'
+          : 'Unable to connect to the internet or server. Please check your internet / VPN.',
       0,
       code: 'network',
     );
@@ -203,10 +203,10 @@ class Api {
     if (r.statusCode >= 400 || data['ok'] == false) {
       var msg = s(data['message'] ?? data['error']);
       if (msg.isEmpty && r.statusCode == 413) {
-        msg = 'Photo server ke liye bohat bari hai. Chhoti photo chunein.';
+        msg = 'The photo is too large for the server. Please choose a smaller photo.';
       }
       throw ApiException(
-        msg.isEmpty ? 'Kuch masla aa gaya (${r.statusCode}). Dobara koshish karein.\n${_diag(r)}' : msg,
+        msg.isEmpty ? 'Something went wrong (${r.statusCode}). Please try again.\n${_diag(r)}' : msg,
         r.statusCode,
         code: s(data['code']).isEmpty ? 'error' : s(data['code']),
         errors: data['errors'] is List
@@ -234,7 +234,7 @@ class Api {
       final streamed = await req.send().timeout(const Duration(seconds: 120));
       r = await http.Response.fromStream(streamed).timeout(const Duration(seconds: 120));
     } catch (_) {
-      throw ApiException('Internet ya server se rabta nahi ho raha. Photo upload nahi hui.', 0, code: 'network');
+      throw ApiException('Unable to connect to the internet or server. Photo was not uploaded.', 0, code: 'network');
     }
     return _decode(r);
   }
@@ -258,7 +258,7 @@ class Api {
       final streamed = await req.send().timeout(const Duration(seconds: 120));
       r = await http.Response.fromStream(streamed).timeout(const Duration(seconds: 120));
     } catch (_) {
-      throw ApiException('Internet ya server se rabta nahi ho raha. Photo upload nahi hui.', 0, code: 'network');
+      throw ApiException('Unable to connect to the internet or server. Photo was not uploaded.', 0, code: 'network');
     }
     return _decode(r);
   }
@@ -542,11 +542,11 @@ class Api {
           .get(_u('/api/vendor/sales/export/?${_q({...r.params, 'format': fmt})}'), headers: headers)
           .timeout(const Duration(seconds: 60));
     } catch (_) {
-      throw ApiException('Internet ya server se rabta nahi ho raha', 0, code: 'network');
+      throw ApiException('Unable to connect to the internet or server', 0, code: 'network');
     }
     if (resp.statusCode >= 400) {
       _decode(resp); // ApiException phenkta hai
-      throw ApiException('Report nahi ban saki (${resp.statusCode}). Dobara koshish karein.', resp.statusCode);
+      throw ApiException('Could not generate the report (${resp.statusCode}). Please try again.', resp.statusCode);
     }
     var name = 'sales.$fmt';
     final cd = resp.headers['content-disposition'] ?? '';
@@ -913,11 +913,11 @@ class Api {
       resp = await http.get(_u('/api/vendor/documents/$id/file/'),
           headers: {if (token != null) 'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 60));
     } catch (_) {
-      throw ApiException('Internet ya server se rabta nahi ho raha', 0, code: 'network');
+      throw ApiException('Unable to connect to the internet or server', 0, code: 'network');
     }
     if (resp.statusCode >= 400) {
       _decode(resp);
-      throw ApiException('File nahi khul saki.', resp.statusCode);
+      throw ApiException('Could not open the file.', resp.statusCode);
     }
     final mime = resp.headers['content-type'] ?? 'application/octet-stream';
     return ExportFile(resp.bodyBytes, mime.contains('pdf') ? 'document.pdf' : 'document.jpg', mime);
@@ -950,11 +950,11 @@ class Api {
       resp = await http.get(_u('/api/vendor/statements/pdf/?${_q(params)}'), headers: headers)
           .timeout(const Duration(seconds: 60));
     } catch (_) {
-      throw ApiException('Internet ya server se rabta nahi ho raha', 0, code: 'network');
+      throw ApiException('Unable to connect to the internet or server', 0, code: 'network');
     }
     if (resp.statusCode >= 400) {
       _decode(resp);
-      throw ApiException('Statement nahi ban saka (${resp.statusCode}). Dobara koshish karein.', resp.statusCode);
+      throw ApiException('Could not generate the statement (${resp.statusCode}). Please try again.', resp.statusCode);
     }
     var name = 'statement.pdf';
     final m = RegExp(r'filename="?([^";]+)"?').firstMatch(resp.headers['content-disposition'] ?? '');

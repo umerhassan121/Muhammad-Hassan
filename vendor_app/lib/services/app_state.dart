@@ -70,12 +70,12 @@ class AppState extends ChangeNotifier {
 
   // ---- Phase V5: Orders
   static const List<RejectReason> _defaultReasons = [
-    RejectReason('out_of_stock', 'Item abhi stock mein nahi'),
-    RejectReason('store_busy', 'Store abhi bohat busy hai'),
-    RejectReason('store_closed', 'Store band ho raha hai'),
-    RejectReason('out_of_area', 'Aap ke area mein delivery nahi'),
-    RejectReason('price_issue', 'Item ki price/detail mein ghalti'),
-    RejectReason('other', 'Doosri wajah'),
+    RejectReason('out_of_stock', 'Item is currently out of stock'),
+    RejectReason('store_busy', 'Store is very busy right now'),
+    RejectReason('store_closed', 'Store is closing'),
+    RejectReason('out_of_area', 'We do not deliver to your area'),
+    RejectReason('price_issue', 'Item price / details are incorrect'),
+    RejectReason('other', 'Other reason'),
   ];
   static const Duration _pollEvery = Duration(seconds: 25);
 
@@ -194,7 +194,7 @@ class AppState extends ChangeNotifier {
   /// Phase V16: account delete ho gaya (server ne login band kar diya): token + local data saaf, login screen par wapas.
   Future<void> accountDeleted() async {
     await Api.clearToken();
-    toast('Aap ka account delete ho gaya');
+    toast('Your account has been deleted');
     await onLogout();
   }
 
@@ -575,7 +575,7 @@ class AppState extends ChangeNotifier {
 
   /// Rate / discount / naya stock. Kamyab ho to null, warna server ka saaf message (sheet mein dikhane ke liye).
   Future<String?> quickUpdateProduct(VendorProduct p, {double? price, double? discount, double? addStock}) async {
-    if (productBusy.contains(p.id)) return 'Update chal raha hai, zara ruken.';
+    if (productBusy.contains(p.id)) return 'An update is in progress. Please wait.';
     productBusy.add(p.id);
     notifyListeners();
     String? err;
@@ -738,7 +738,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _alertNewOrder() {
-    toast('Naya order aaya hai!');
+    toast('New order received!');
     try {
       if (Prefs.orderSound) SystemSound.play(SystemSoundType.alert);
       if (Prefs.orderVibrate) HapticFeedback.heavyImpact();
@@ -747,7 +747,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> _sessionExpired() async {
     await Api.clearToken();
-    toast('Dobara login karein');
+    toast('Please log in again');
     await onLogout();
   }
 
@@ -805,13 +805,13 @@ class AppScope extends InheritedNotifier<AppState> {
   /// Bina rebuild subscribe kiye (callback / initState ke baad) state tak pahunchna.
   static AppState read(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<AppScope>();
-    assert(scope != null, 'AppScope nahi mila');
+    assert(scope != null, 'AppScope not found');
     return scope!.notifier!;
   }
 
   static AppState of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
-    assert(scope != null, 'AppScope nahi mila');
+    assert(scope != null, 'AppScope not found');
     return scope!.notifier!;
   }
 }

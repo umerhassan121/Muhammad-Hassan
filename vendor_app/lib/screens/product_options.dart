@@ -53,16 +53,16 @@ class _ProductOptionsScreenState extends State<ProductOptionsScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: Text(parentName == null ? 'Naya group' : 'Sub-choice: $parentName'),
+          title: Text(parentName == null ? 'New group' : 'Sub-choice: $parentName'),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: name, maxLength: 60, decoration: const InputDecoration(labelText: 'Naam (jaise Size)')),
+              TextField(controller: name, maxLength: 60, decoration: const InputDecoration(labelText: 'Name (e.g. Size)')),
               DropdownButtonFormField<String>(
                 value: kind,
-                decoration: const InputDecoration(labelText: 'Qism'),
+                decoration: const InputDecoration(labelText: 'Type'),
                 items: const [
-                  DropdownMenuItem(value: 'single', child: Text('Ek chunna (single)')),
-                  DropdownMenuItem(value: 'multiple', child: Text('Kai chunna (multiple)')),
+                  DropdownMenuItem(value: 'single', child: Text('Choose one (single)')),
+                  DropdownMenuItem(value: 'multiple', child: Text('Choose several (multiple)')),
                 ],
                 onChanged: (v) => setD(() => kind = v ?? 'single'),
               ),
@@ -70,19 +70,19 @@ class _ProductOptionsScreenState extends State<ProductOptionsScreen> {
                 TextField(
                   controller: maxSel,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Zyada se zyada kitne (0 = koi hadd nahi)'),
+                  decoration: const InputDecoration(labelText: 'Maximum selections (0 = no limit)'),
                 ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Zaroori hai'),
+                title: const Text('Required'),
                 value: required,
                 onChanged: (v) => setD(() => required = v ?? false),
               ),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Banayein')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Create')),
           ],
         ),
       ),
@@ -104,18 +104,18 @@ class _ProductOptionsScreenState extends State<ProductOptionsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('$groupName: naya option'),
+        title: Text('$groupName: new option'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, maxLength: 60, decoration: const InputDecoration(labelText: 'Naam')),
+          TextField(controller: name, maxLength: 60, decoration: const InputDecoration(labelText: 'Name')),
           TextField(
             controller: price,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Extra price (khali = 0)', prefixText: 'Rs '),
+            decoration: const InputDecoration(labelText: 'Extra price (empty = 0)', prefixText: 'Rs '),
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Jodein')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Add')),
         ],
       ),
     );
@@ -130,11 +130,11 @@ class _ProductOptionsScreenState extends State<ProductOptionsScreen> {
         title: Text(title),
         content: Text(msg),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
           FilledButton(
               style: FilledButton.styleFrom(backgroundColor: kBad),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Haan, hatayein')),
+              child: const Text('Yes, remove')),
         ],
       ),
     );
@@ -157,20 +157,20 @@ class _ProductOptionsScreenState extends State<ProductOptionsScreen> {
                 child: Text(gname, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
               ),
               IconButton(
-                tooltip: 'Group hatayein',
+                tooltip: 'Remove group',
                 icon: const Icon(Icons.delete_outline, color: kBad),
-                onPressed: _busy ? null : () => _confirm('Group hatayein?', '"$gname" aur is ke sab options hat jayenge.',
+                onPressed: _busy ? null : () => _confirm('Remove group?', '"$gname" and all its options will be removed.',
                     {'action': 'delete_group', 'group_id': gid}),
               ),
             ]),
             Text(
-              '${g['kind'] == 'multiple' ? 'Kai chunna' : 'Ek chunna'}'
-              '${g['is_required'] == true ? ' - zaroori' : ''}'
+              '${g['kind'] == 'multiple' ? 'Choose several' : 'Choose one'}'
+              '${g['is_required'] == true ? ' - required' : ''}'
               '${toI(g['max_select']) > 0 ? ' - max ${toI(g['max_select'])}' : ''}',
               style: const TextStyle(color: kMuted, fontSize: 12),
             ),
             const SizedBox(height: 6),
-            if (opts.isEmpty) const Text('Abhi koi option nahi.', style: TextStyle(color: kMuted)),
+            if (opts.isEmpty) const Text('No options yet.', style: TextStyle(color: kMuted)),
             for (final o in opts) ...[
               Row(children: [
                 Expanded(
@@ -188,11 +188,11 @@ class _ProductOptionsScreenState extends State<ProductOptionsScreen> {
                   onChanged: _busy ? null : (_) => _do({'action': 'toggle_option', 'option_id': toI(o['id'])}),
                 ),
                 IconButton(
-                  tooltip: 'Option hatayein',
+                  tooltip: 'Remove option',
                   icon: const Icon(Icons.close, size: 20),
                   onPressed: _busy
                       ? null
-                      : () => _confirm('Option hatayein?', '"${s(o['name'])}" hat jayega.',
+                      : () => _confirm('Remove option?', '"${s(o['name'])}" will be removed.',
                           {'action': 'delete_option', 'option_id': toI(o['id'])}),
                 ),
               ]),
@@ -204,14 +204,14 @@ class _ProductOptionsScreenState extends State<ProductOptionsScreen> {
                   child: TextButton.icon(
                     onPressed: _busy ? null : () => _addGroup(parentOptionId: toI(o['id']), parentName: s(o['name'])),
                     icon: const Icon(Icons.subdirectory_arrow_right, size: 18),
-                    label: Text('"${s(o['name'])}" ke baad sub-choice', style: const TextStyle(fontSize: 12)),
+                    label: Text('Sub-choice after "${s(o['name'])}"', style: const TextStyle(fontSize: 12)),
                   ),
                 ),
             ],
             TextButton.icon(
               onPressed: _busy ? null : () => _addOption(gid, gname),
               icon: const Icon(Icons.add),
-              label: const Text('Option jodein'),
+              label: const Text('Add option'),
             ),
           ],
         ),
@@ -226,7 +226,7 @@ class _ProductOptionsScreenState extends State<ProductOptionsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy ? null : () => _addGroup(),
         icon: const Icon(Icons.add),
-        label: const Text('Naya group'),
+        label: const Text('New group'),
       ),
       body: LoadView<Map<String, dynamic>>(
         key: _key,
@@ -238,13 +238,13 @@ class _ProductOptionsScreenState extends State<ProductOptionsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
             children: [
-              Text('Customer product par ye choices dekhta hai (jaise Size, Extras). '
-                  'Group zyada se zyada ${toI(lim['groups'])}, har group mein ${toI(lim['options'])} options.',
+              Text('Customers see these choices on the product (e.g. Size, Extras). '
+                  'Up to ${toI(lim['groups'])} groups, with ${toI(lim['options'])} options per group.',
                   style: const TextStyle(color: kMuted, fontSize: 13)),
               const SizedBox(height: 10),
               if (groups.isEmpty)
-                const EmptyState(icon: Icons.tune, title: 'Koi option group nahi',
-                    message: '"Naya group" dabayein, phir us mein options jodein.')
+                const EmptyState(icon: Icons.tune, title: 'No option groups',
+                    message: 'Tap "New group", then add options to it.')
               else
                 for (final g in groups) _group(g),
             ],

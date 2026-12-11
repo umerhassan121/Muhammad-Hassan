@@ -25,11 +25,11 @@ class _StatementsScreenState extends State<StatementsScreen> {
       context: context,
       firstDate: now.subtract(const Duration(days: 365)),
       lastDate: now,
-      helpText: 'Statement ki muddat (zyada se zyada 1 saal)',
+      helpText: 'Statement period (maximum 1 year)',
     );
     if (r == null || !mounted) return;
     String f(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    await pushScoped<void>(context, StatementDetailScreen(title: '${f(r.start)} se ${f(r.end)}', params: {'from': f(r.start), 'to': f(r.end)}));
+    await pushScoped<void>(context, StatementDetailScreen(title: '${f(r.start)} to ${f(r.end)}', params: {'from': f(r.start), 'to': f(r.end)}));
   }
 
   @override
@@ -44,10 +44,10 @@ class _StatementsScreenState extends State<StatementsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: [
-              Text('Commission aur VAT (${numText(toD(d['vat_pct']))}%) ka hisaab. Mahina chunein ya apni tareekhen.',
+              Text('Commission and VAT (${numText(toD(d['vat_pct']))}%) account. Choose a month or your own dates.',
                   style: const TextStyle(color: kMuted, fontSize: 13)),
               const SizedBox(height: 8),
-              OutlinedButton.icon(onPressed: _custom, icon: const Icon(Icons.date_range), label: const Text('Apni tareekhen chunein')),
+              OutlinedButton.icon(onPressed: _custom, icon: const Icon(Icons.date_range), label: const Text('Choose custom dates')),
               const SizedBox(height: 8),
               for (final m in months)
                 Card(
@@ -55,7 +55,7 @@ class _StatementsScreenState extends State<StatementsScreen> {
                     onTap: () => pushScoped<void>(context, StatementDetailScreen(title: s(m['label']), params: {'month': s(m['key'])})),
                     leading: Icon(Icons.receipt_long, color: m['has_data'] == true ? kPrimary : kMuted),
                     title: Text(s(m['label']), style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(m['has_data'] == true ? 'Hisaab maujood' : 'Is mahine koi len-den nahi'),
+                    subtitle: Text(m['has_data'] == true ? 'Statement available' : 'No transactions this month'),
                     trailing: const Icon(Icons.chevron_right),
                   ),
                 ),
@@ -91,7 +91,7 @@ class _StatementDetailScreenState extends State<StatementDetailScreen> {
       if (await st.handleApiError(e)) return;
       st.toast(e.message);
     } catch (_) {
-      st.toast('Share nahi ho saka. Dobara koshish karein.');
+      st.toast('Could not share. Please try again.');
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -112,7 +112,7 @@ class _StatementDetailScreenState extends State<StatementDetailScreen> {
         title: Text(widget.title),
         actions: [
           IconButton(
-            tooltip: 'PDF share karein',
+            tooltip: 'Share PDF',
             onPressed: _sharing ? null : _share,
             icon: _sharing
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -129,22 +129,22 @@ class _StatementDetailScreenState extends State<StatementDetailScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: [
-              Text('${s(x['number'])}\n${s(x['start'])} se ${s(x['end'])}', style: const TextStyle(color: kMuted, fontSize: 12)),
+              Text('${s(x['number'])}\n${s(x['start'])} to ${s(x['end'])}', style: const TextStyle(color: kMuted, fontSize: 12)),
               const SizedBox(height: 8),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(children: [
-                    _kv('Deliver hue orders', '${toI(x['orders_delivered'])}'),
-                    _kv('Cancel orders', '${toI(x['orders_cancelled'])}'),
+                    _kv('Delivered orders', '${toI(x['orders_delivered'])}'),
+                    _kv('Cancelled orders', '${toI(x['orders_cancelled'])}'),
                     _kv('Units', numText(toD(x['units']))),
                     const Divider(),
-                    _kv('Kul bikri (gross)', rs(x['gross'])),
-                    _kv('Deals ka discount', '- ${rs(x['deals'])}'),
-                    _kv('Bikri', rs(x['sales']), bold: true),
+                    _kv('Total sales (gross)', rs(x['gross'])),
+                    _kv('Deals discount', '- ${rs(x['deals'])}'),
+                    _kv('Sales', rs(x['sales']), bold: true),
                     _kv('Commission (${numText(toD(x['commission_pct']))}%)', '- ${rs(x['commission'])}'),
                     _kv('VAT on commission (${numText(toD(x['vat_pct']))}%)', '- ${rs(x['vat'])}'),
-                    _kv('Is muddat ka net', rs(x['net']), bold: true),
+                    _kv('Net for this period', rs(x['net']), bold: true),
                   ]),
                 ),
               ),
@@ -152,11 +152,11 @@ class _StatementDetailScreenState extends State<StatementDetailScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(children: [
-                    _kv('Shuru ka balance', rs(x['opening'])),
-                    _kv('Is muddat ka net', '+ ${rs(x['net'])}'),
-                    _kv('Di gayi payments', '- ${rs(x['paid'])}'),
+                    _kv('Opening balance', rs(x['opening'])),
+                    _kv('Net for this period', '+ ${rs(x['net'])}'),
+                    _kv('Payments made', '- ${rs(x['paid'])}'),
                     const Divider(),
-                    _kv('Aakhri balance', rs(x['closing']), bold: true, color: kOk),
+                    _kv('Closing balance', rs(x['closing']), bold: true, color: kOk),
                   ]),
                 ),
               ),
@@ -174,7 +174,7 @@ class _StatementDetailScreenState extends State<StatementDetailScreen> {
               if (x['has_activity'] != true)
                 const Padding(
                   padding: EdgeInsets.all(12),
-                  child: Text('Is muddat mein koi len-den nahi hua.', style: TextStyle(color: kMuted)),
+                  child: Text('No transactions in this period.', style: TextStyle(color: kMuted)),
                 ),
             ],
           );

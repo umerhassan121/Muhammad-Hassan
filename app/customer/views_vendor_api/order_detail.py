@@ -34,7 +34,7 @@ def _owned_order(profile, pk, lock=False):
 
 
 def _not_found():
-    return _err('Order nahi mila.', 404, code='not_found')
+    return _err('Order not found.', 404, code='not_found')
 
 
 def _delivery_of(order):
@@ -48,19 +48,19 @@ def _iso(dt):
 def _order_steps(order, di):
     """Status stepper: Naya > Qubool > Tayyar > Raste mein > Deliver (reject par: Naya > Reject)."""
     if order.status == 'cancelled':
-        return [{'key': 'new', 'label': 'Naya', 'done': True, 'at': _iso(order.order_date)},
+        return [{'key': 'new', 'label': 'New', 'done': True, 'at': _iso(order.order_date)},
                 {'key': 'rejected', 'label': 'Reject', 'done': True, 'at': _iso(order.vendor_responded_at),
                  'failed': True}]
     rank = _RANK.get(order.status, 0)
     on_way = bool(di and di.status in ('picked_up', 'in_transit', 'delivered'))
     delivered = rank >= 4 or bool(di and di.status == 'delivered')
     return [
-        {'key': 'new', 'label': 'Naya', 'done': True, 'at': _iso(order.order_date)},
-        {'key': 'accepted', 'label': 'Qubool', 'done': rank >= 1, 'at': _iso(order.vendor_responded_at) if rank >= 1 else ''},
-        {'key': 'ready', 'label': 'Tayyar', 'done': rank >= 2, 'at': ''},
-        {'key': 'on_way', 'label': 'Raste mein', 'done': on_way or delivered,
+        {'key': 'new', 'label': 'New', 'done': True, 'at': _iso(order.order_date)},
+        {'key': 'accepted', 'label': 'Accepted', 'done': rank >= 1, 'at': _iso(order.vendor_responded_at) if rank >= 1 else ''},
+        {'key': 'ready', 'label': 'Ready', 'done': rank >= 2, 'at': ''},
+        {'key': 'on_way', 'label': 'On the way', 'done': on_way or delivered,
          'at': _iso(di.picked_up_at) if di and (on_way or delivered) else ''},
-        {'key': 'delivered', 'label': 'Deliver', 'done': delivered,
+        {'key': 'delivered', 'label': 'Delivered', 'done': delivered,
          'at': _iso(di.delivered_at) if di and delivered else ''},
     ]
 
@@ -81,7 +81,7 @@ def _wa_url(order):
     wa_action = {'confirmed': 'accept', 'ready': 'ready', 'delivered': 'delivered', 'cancelled': 'reject'}.get(order.status)
     try:
         text = (store_orders.customer_whatsapp_text(order, wa_action) if wa_action
-                else f'Assalam o Alaikum, aap ke order #{order.order_no} ke baare mein.')
+                else f'Hello, this is regarding your order #{order.order_no}.')
         return store_orders.whatsapp_link(phone, text) or ''
     except Exception:           # link banane ki ghalti se detail kabhi na ruke
         logger.exception('vendor api whatsapp link')
@@ -163,13 +163,13 @@ def api_order_track(request, profile, pk):
     di = _delivery_of(order)
     if order.status in ('cancelled', 'delivered', 'invoiced') or (di and di.status in ('delivered', 'cancelled')):
         return JsonResponse({'ok': True, 'active': False, 'reason': 'finished',
-                             'message': 'Order mukammal hai - live tracking band.'})
+                             'message': 'Order is complete - live tracking is off.'})
     if di is None or not di.rider_id:
         return JsonResponse({'ok': True, 'active': False, 'reason': 'no_rider',
-                             'message': 'Rider abhi assign nahi hua.'})
+                             'message': 'No rider has been assigned yet.'})
     if di.status not in TRACK_STATUSES:
         return JsonResponse({'ok': True, 'active': False, 'reason': 'not_started',
-                             'message': 'Delivery abhi shuru nahi hui.'})
+                             'message': 'Delivery has not started yet.'})
     rider = di.rider
     loc = getattr(rider, 'live_location', None)
     cust = order.customer
@@ -189,7 +189,7 @@ def api_order_track(request, profile, pk):
         out.update({'pos': [loc.latitude, loc.longitude], 'age_sec': age,
                     'stale': age > STALE_AFTER_SEC, 'heading': loc.heading})
     else:
-        out['message'] = 'Rider ki location abhi nahi mili.'
+        out['message'] = 'Rider location is not available yet.'
     return JsonResponse(out)
 
 
@@ -223,23 +223,23 @@ def api_assign_rider(request, profile, pk):
     try:
         rider_id = int(d.get('rider_id'))
     except (TypeError, ValueError):
-        return _err('Rider chunein.', 400, code='bad_rider')
+        return _err('Choose a rider.', 400, code='bad_rider')
     rider = RiderProfile.objects.filter(pk=rider_id, is_active=True).first()
     if rider is None:
-        return _err('Ye rider maujood nahi ya band hai.', 404, code='bad_rider')
+        return _err('This rider does not exist or is inactive.', 404, code='bad_rider')
     try:
         with transaction.atomic():
             order = _owned_order(profile, pk, lock=True)
             if order is None:
                 return _not_found()
             if order.status != 'ready':
-                raise store_orders.OrderActionError('Rider sirf "Ready" order par chun sakte hain.')
+                raise store_orders.OrderActionError('A rider can be chosen only for a "Ready" order.')
             di, _ = DeliveryInfo.objects.select_for_update().get_or_create(sale_order=order)
             if di.status in ('picked_up', 'in_transit', 'delivered'):
-                raise store_orders.OrderActionError('Rider maal utha chuka hai, ab badal nahi sakte.')
+                raise store_orders.OrderActionError('The rider has already picked up the order, it can no longer be changed.')
             _assign(order, di, rider, profile.user)
-            store_orders._notify(rider.user, f'🏍️ Naya order #{order.order_no}',
-                                 f'{store_orders.store_name(order.vendor_id)} se maal uthana hai.',
+            store_orders._notify(rider.user, f'🏍️ New order #{order.order_no}',
+                                 f'Pick up from {store_orders.store_name(order.vendor_id)}.',
                                  '/shop/rider/', 'info')
     except store_orders.OrderActionError as exc:
         out = {'ok': False, 'error': str(exc), 'message': str(exc), 'code': 'conflict'}
@@ -248,5 +248,5 @@ def api_assign_rider(request, profile, pk):
             out['order'] = _detail_json(profile, fresh)
         return JsonResponse(out, status=409)
     fresh = _fresh_order(pk, profile.vendor)
-    return JsonResponse({'ok': True, 'message': f'Order #{fresh.order_no}: rider {rider.name} ko de diya.',
+    return JsonResponse({'ok': True, 'message': f'Order #{fresh.order_no}: assigned to rider {rider.name}.',
                          'order': _detail_json(profile, fresh), 'counts': _tab_counts(profile.vendor)})

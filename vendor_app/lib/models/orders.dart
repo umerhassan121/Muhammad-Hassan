@@ -56,9 +56,9 @@ class OrderDelivery {
 /// Orders tab ke teen hisse (server ke `ORDER_TABS` jaise).
 const List<String> kOrderTabs = ['new', 'active', 'done'];
 const Map<String, String> kOrderTabLabels = {
-  'new': 'Naye',
-  'active': 'Chal rahe',
-  'done': 'Mukammal',
+  'new': 'New',
+  'active': 'In progress',
+  'done': 'Completed',
 };
 
 /// Vendor ka ek order (list card ke liye).

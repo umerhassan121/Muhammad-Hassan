@@ -20,15 +20,15 @@ def api_staff(request, profile):
             raw = str(d.get('phone') or '').strip()[:20]
             role = d.get('role')
             if len(name) < 2 or not is_valid_phone(raw) or role not in dict(VendorStaff.ROLE_CHOICES):
-                return _err('Naam, sahi phone aur role likhein.')
+                return _err('Enter a name, a valid phone and a role.')
             phone = normalize_phone(raw)
             if _phone_taken(phone):
-                return _err('Ye phone pehle se istemal mein hai.')
+                return _err('This phone number is already in use.')
             err = _pw_error(password, (name, phone))
             if err:
                 return _err(str(err))
             if _owner_staff(profile).count() >= MAX_STAFF:
-                return _err(f'Zyada se zyada {MAX_STAFF} staff.')
+                return _err(f'At most {MAX_STAFF} staff members.')
             with transaction.atomic():
                 user = User.objects.create_user(username=f'vstaff_{profile.pk}_{phone.lstrip("+")}',
                                                 password=password, first_name=name)
@@ -39,7 +39,7 @@ def api_staff(request, profile):
             except (TypeError, ValueError):
                 rec = None
             if rec is None:
-                return _err('Staff nahi mila.', 404, code='not_found')
+                return _err('Staff member not found.', 404, code='not_found')
             if action == 'toggle':
                 rec.is_active = not rec.is_active
                 rec.save(update_fields=['is_active'])
@@ -59,7 +59,7 @@ def api_staff(request, profile):
                     rec.delete()
                     user.delete()
             else:
-                return _err('Galat action.')
+                return _err('Invalid action.')
     return JsonResponse({'ok': True, 'staff': [
         {'id': r.pk, 'name': r.name, 'phone': r.phone, 'role': r.role, 'active': r.is_active}
         for r in _owner_staff(profile)]})

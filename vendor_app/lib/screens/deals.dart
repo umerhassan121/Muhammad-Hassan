@@ -41,11 +41,11 @@ class _DealsScreenState extends State<DealsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Deal band karein?'),
-        content: Text('"${s(deal['title'])}" customers ko nazar nahi aayegi.'),
+        title: const Text('End deal?'),
+        content: Text('"${s(deal['title'])}" will no longer be visible to customers.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Haan, band karein')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes, end it')),
         ],
       ),
     );
@@ -82,7 +82,7 @@ class _DealsScreenState extends State<DealsScreen> {
           Text(names, style: const TextStyle(color: kMuted, fontSize: 13)),
           const SizedBox(height: 4),
           Text(
-            s(d['ends_at']).isEmpty ? 'Jab tak aap band na karein' : 'Khatam: ${dateTimeText(s(d['ends_at']))}',
+            s(d['ends_at']).isEmpty ? 'Until you end it' : 'Ends: ${dateTimeText(s(d['ends_at']))}',
             style: const TextStyle(color: kMuted, fontSize: 12),
           ),
           if (running)
@@ -92,7 +92,7 @@ class _DealsScreenState extends State<DealsScreen> {
                 onPressed: _busy ? null : () => _end(d),
                 style: TextButton.styleFrom(foregroundColor: kBad),
                 icon: const Icon(Icons.stop_circle_outlined),
-                label: const Text('Band karein'),
+                label: const Text('End'),
               ),
             ),
         ]),
@@ -107,7 +107,7 @@ class _DealsScreenState extends State<DealsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,
         icon: const Icon(Icons.add),
-        label: const Text('Nayi deal'),
+        label: const Text('New deal'),
       ),
       body: LoadView<Map<String, dynamic>>(
         key: _key,
@@ -120,18 +120,18 @@ class _DealsScreenState extends State<DealsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
             children: [
-              Text('Chalti deals: ${running.length} / ${toI(lim['max_active'])}. '
-                  'Deal store page aur cart mein customer ko nazar aati hai.',
+              Text('Active deals: ${running.length} / ${toI(lim['max_active'])}. '
+                  'Deals are shown to customers on the store page and in the cart.',
                   style: const TextStyle(color: kMuted, fontSize: 13)),
               const SizedBox(height: 8),
               if (running.isEmpty && others.isEmpty)
-                const EmptyState(icon: Icons.card_giftcard, title: 'Abhi koi deal nahi',
-                    message: '"Nayi deal" dabayein: Buy 1 Get 1, Combo ya Flash sale.'),
+                const EmptyState(icon: Icons.card_giftcard, title: 'No deals yet',
+                    message: 'Tap "New deal" to create a Buy 1 Get 1, Combo or Flash sale.'),
               for (final x in running) _card(x, running: true),
               if (others.isNotEmpty) ...[
                 const Padding(
                   padding: EdgeInsets.fromLTRB(2, 12, 2, 6),
-                  child: Text('Purani deals', style: TextStyle(fontWeight: FontWeight.w800)),
+                  child: Text('Past deals', style: TextStyle(fontWeight: FontWeight.w800)),
                 ),
                 for (final x in others) _card(x, running: false),
               ],
@@ -212,7 +212,7 @@ class _DealSheetState extends State<_DealSheet> {
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.85,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Nayi deal', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          const Text('New deal', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
           SegmentedButton<String>(
             segments: const [
@@ -233,41 +233,41 @@ class _DealSheetState extends State<_DealSheet> {
           Expanded(
             child: ListView(children: [
               Text(switch (_kind) {
-                'bogo' => 'Bilkul ek product chunein: customer 1 le to 1 free.',
-                'combo' => 'Kam az kam 2 products chunein aur combo ki kam qeemat likhein.',
-                _ => 'Ek ya zyada products par 1-$maxFlash% discount, thori der ke liye.',
+                'bogo' => 'Choose exactly one product: if the customer buys 1, they get 1 free.',
+                'combo' => 'Choose at least 2 products and enter a lower combo price.',
+                _ => '1-$maxFlash% discount on one or more products, for a short time.',
               }, style: const TextStyle(color: kMuted, fontSize: 13)),
               if (_kind == 'combo')
-                TextField(controller: _title, enabled: !_saving, maxLength: 60, decoration: const InputDecoration(labelText: 'Combo ka naam')),
+                TextField(controller: _title, enabled: !_saving, maxLength: 60, decoration: const InputDecoration(labelText: 'Combo name')),
               if (_kind == 'combo')
                 TextField(
                   controller: _price,
                   enabled: !_saving,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Combo ki qeemat (Rs)'),
+                  decoration: const InputDecoration(labelText: 'Combo price (Rs)'),
                 ),
               if (_kind == 'flash')
                 TextField(
                   controller: _percent,
                   enabled: !_saving,
                   keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: 'Discount %', helperText: '1 se $maxFlash'),
+                  decoration: InputDecoration(labelText: 'Discount %', helperText: '1 to $maxFlash'),
                 ),
               DropdownButtonFormField<int>(
                   value: _hours,
-                  decoration: InputDecoration(labelText: _kind == 'flash' ? 'Muddat (zaroori)' : 'Muddat'),
+                  decoration: InputDecoration(labelText: _kind == 'flash' ? 'Duration (required)' : 'Duration'),
                   items: [
-                    if (_kind != 'flash') const DropdownMenuItem(value: 0, child: Text('Jab tak main band na karun')),
+                    if (_kind != 'flash') const DropdownMenuItem(value: 0, child: Text('Until I end it')),
                     for (final du in durations) DropdownMenuItem(value: toI(du['hours']), child: Text(s(du['label']))),
                   ],
                   onChanged: _saving ? null : (v) => setState(() => _hours = v ?? 0),
                 ),
               const SizedBox(height: 8),
               TextField(
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Product dhoondein'),
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search products'),
                 onChanged: (v) => setState(() => _q = v.trim()),
               ),
-              if (products.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Text('Koi approved product nahi mila.')),
+              if (products.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Text('No approved products found.')),
               for (final p in products)
                 CheckboxListTile(
                   dense: true,
@@ -306,7 +306,7 @@ class _DealSheetState extends State<_DealSheet> {
             onPressed: _saving ? null : _save,
             child: _saving
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Deal chalu karein'),
+                : const Text('Start deal'),
           ),
         ]),
       ),

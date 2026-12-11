@@ -51,26 +51,26 @@ class _ItemScheduleScreenState extends State<ItemScheduleScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: [
-              Text('${toI(d['scheduled'])} / ${toI(d['total'])} items par schedule laga hai. '
-                  'Schedule ke bahar item dikhta hai magar order nahi hota.',
+              Text('${toI(d['scheduled'])} / ${toI(d['total'])} items have a schedule. '
+                  'Outside its schedule an item is visible but cannot be ordered.',
                   style: const TextStyle(color: kMuted, fontSize: 13)),
               const SizedBox(height: 10),
               TextField(
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Item dhoondein'),
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search items'),
                 onChanged: (v) => setState(() => _q = v.trim()),
               ),
               const SizedBox(height: 6),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Sirf schedule wale'),
+                title: const Text('Scheduled only'),
                 value: _onlyScheduled,
                 onChanged: (v) => setState(() => _onlyScheduled = v),
               ),
               if (all.isEmpty)
-                const EmptyState(icon: Icons.schedule, title: 'Koi approved item nahi',
-                    message: 'Pehle products add karein aur approval ka intezar karein.')
+                const EmptyState(icon: Icons.schedule, title: 'No approved items',
+                    message: 'Add products first and wait for approval.')
               else if (rows.isEmpty)
-                const EmptyState(icon: Icons.search_off, title: 'Kuch nahi mila')
+                const EmptyState(icon: Icons.search_off, title: 'Nothing found')
               else
                 for (final r in rows) _rowCard(r),
             ],
@@ -93,7 +93,7 @@ class _ItemScheduleScreenState extends State<ItemScheduleScreen> {
         title: Text(s(r['name']), maxLines: 2, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(
-          has ? '${s(r['text'])}${off ? '  -  abhi band' : ''}' : 'Poora din available',
+          has ? '${s(r['text'])}${off ? '  -  currently off' : ''}' : 'Available all day',
           style: TextStyle(color: off ? kBad : kMuted),
         ),
         trailing: const Icon(Icons.chevron_right),
@@ -137,7 +137,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
 
   Future<void> _save({bool clear = false}) async {
     if (!clear && (_from == null) != (_to == null)) {
-      setState(() => _error = 'Shuru aur khatam, dono waqt likhein (ya dono khali chhodein).');
+      setState(() => _error = 'Enter both start and end times (or leave both empty).');
       return;
     }
     final st = AppScope.read(context);
@@ -174,7 +174,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
                 child: OutlinedButton.icon(
                   onPressed: _saving ? null : () => _pick(true),
                   icon: const Icon(Icons.access_time),
-                  label: Text(_from == null ? 'Shuru waqt' : _from!.format(context)),
+                  label: Text(_from == null ? 'Start time' : _from!.format(context)),
                 ),
               ),
               const SizedBox(width: 10),
@@ -182,7 +182,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
                 child: OutlinedButton.icon(
                   onPressed: _saving ? null : () => _pick(false),
                   icon: const Icon(Icons.access_time_filled),
-                  label: Text(_to == null ? 'Khatam waqt' : _to!.format(context)),
+                  label: Text(_to == null ? 'End time' : _to!.format(context)),
                 ),
               ),
             ]),
@@ -191,10 +191,10 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
                 alignment: Alignment.centerLeft,
                 child: TextButton(
                     onPressed: _saving ? null : () => setState(() => _from = _to = null),
-                    child: const Text('Waqt hatayein (poora din)')),
+                    child: const Text('Clear times (all day)')),
               ),
             const SizedBox(height: 8),
-            const Text('Din (khali = har din)', style: TextStyle(fontWeight: FontWeight.w700)),
+            const Text('Days (empty = every day)', style: TextStyle(fontWeight: FontWeight.w700)),
             Wrap(
               spacing: 6,
               children: [
@@ -216,13 +216,13 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
               onPressed: _saving ? null : () => _save(),
               child: _saving
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Save karein'),
+                  : const Text('Save'),
             ),
             if (widget.row['has_schedule'] == true)
               TextButton(
                 onPressed: _saving ? null : () => _save(clear: true),
                 style: TextButton.styleFrom(foregroundColor: kBad),
-                child: const Text('Schedule hata dein'),
+                child: const Text('Remove schedule'),
               ),
           ],
         ),

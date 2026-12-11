@@ -43,12 +43,12 @@ def _coupon_share_text(c, store):
     lines = [f'🎁 {store} par coupon: {c.code}']
     lines.append(f'{c.title} ({c.short_label})' if c.title else c.short_label)
     if c.min_order and c.min_order > 0:
-        lines.append(f'Kam az kam Rs. {c.min_order:,.0f} ka order')
+        lines.append(f'Minimum order Rs. {c.min_order:,.0f}')
     if c.first_order_only:
-        lines.append('Sirf pehle order par')
+        lines.append('First order only')
     if c.ends_on:
         lines.append(f'{_ymd(c.ends_on)} tak')
-    lines.append('Checkout par code likh kar discount lein.')
+    lines.append('Enter the code at checkout to get the discount.')
     return '\n'.join(lines)
 
 
@@ -119,7 +119,7 @@ def _owned_coupon(profile, pk, lock=False):
 
 
 def _coupon_not_found():
-    return _err('Coupon nahi mila.', 404, code='not_found')
+    return _err('Coupon not found.', 404, code='not_found')
 
 
 @vendor_api(['GET', 'POST'])
@@ -146,14 +146,14 @@ def api_coupons(request, profile):
         if prev:
             fresh = _owned_coupon(profile, prev)
             if fresh is not None:
-                return JsonResponse({'ok': True, 'message': 'Yeh coupon pehle hi ban chuka hai.', 'duplicate': True,
+                return JsonResponse({'ok': True, 'message': 'This coupon has already been created.', 'duplicate': True,
                                      'coupon': _one_coupon_json(profile, fresh), **_coupons_payload(profile)})
         if not cache.add(lock_key, 1, 30):
-            return _err('Coupon ban raha hai, thora intezar karein.', 409, code='in_progress')
+            return _err('The coupon is being created, please wait a moment.', 409, code='in_progress')
 
     try:
         if Coupon.objects.filter(store=profile).count() >= MAX_VENDOR_COUPONS:
-            return _err(f'Zyada se zyada {MAX_VENDOR_COUPONS} coupons ho sakte hain. Purane delete karein.', 400,
+            return _err(f'You can have at most {MAX_VENDOR_COUPONS} coupons. Please delete old ones.', 400,
                         code='limit')
         data, errors = _clean_vendor_coupon(_coupon_form(d))
         if errors:
@@ -162,17 +162,17 @@ def api_coupons(request, profile):
             with transaction.atomic():
                 c = Coupon.objects.create(store=profile, **data)
         except IntegrityError:
-            return _validation_err(['Yeh code pehle se maujood hai, doosra code chunein'])
+            return _validation_err(['This code already exists, please choose another code'])
         except Exception:
             logger.exception('Vendor API coupon create error')
-            return _err('Coupon nahi bana, dobara koshish karein.', 500, code='server')
+            return _err('Could not create the coupon, please try again.', 500, code='server')
         if done_key:
             cache.set(done_key, c.pk, 600)
     finally:
         if lock_key:
             cache.delete(lock_key)
 
-    return JsonResponse({'ok': True, 'message': f'Coupon {c.code} ban gaya.', 'coupon': _one_coupon_json(profile, c),
+    return JsonResponse({'ok': True, 'message': f'Coupon {c.code} created.', 'coupon': _one_coupon_json(profile, c),
                          **_coupons_payload(profile)})
 
 
@@ -198,14 +198,14 @@ def api_coupon_edit(request, profile, pk):
         if not errors and data['usage_limit'] is not None:
             live = c.live_redemptions().count()
             if data['usage_limit'] < live:
-                errors.append(f'Kul istemal {live} se kam nahi ho sakta (itni dafa chal chuka hai)')
+                errors.append(f'Total uses cannot be lower than {live} (it has already been used that many times)')
         if errors:
             return _validation_err(errors)
         data.pop('code', None)
         for k, v in data.items():
             setattr(c, k, v)
         c.save(update_fields=list(data.keys()))
-    return JsonResponse({'ok': True, 'message': f'Coupon {c.code} update ho gaya.',
+    return JsonResponse({'ok': True, 'message': f'Coupon {c.code} updated.',
                          'coupon': _one_coupon_json(profile, c), **_coupons_payload(profile)})
 
 
@@ -225,7 +225,7 @@ def api_coupon_toggle(request, profile, pk):
         if c.is_active != want:
             c.is_active = want
             c.save(update_fields=['is_active'])
-    return JsonResponse({'ok': True, 'message': f"{c.code} {'chalu' if c.is_active else 'band'} kar diya.",
+    return JsonResponse({'ok': True, 'message': f"{c.code} turned {'on' if c.is_active else 'off'}.",
                          'coupon': _one_coupon_json(profile, c), **_coupons_payload(profile)})
 
 
@@ -244,11 +244,11 @@ def api_coupon_delete(request, profile, pk):
                 c.is_active = False
                 c.save(update_fields=['is_active'])
             deleted = False
-            msg = f'{code} istemal ho chuka hai, is liye delete nahi hua - band kar diya.'
+            msg = f'{code} has already been used, so it was not deleted - it was turned off instead.'
         else:
             c.delete()
             deleted = True
-            msg = f'{code} delete ho gaya.'
+            msg = f'{code} deleted.'
     payload = {'ok': True, 'message': msg, 'deleted': deleted, 'id': pk, **_coupons_payload(profile)}
     if not deleted:
         payload['coupon'] = _one_coupon_json(profile, _owned_coupon(profile, pk))

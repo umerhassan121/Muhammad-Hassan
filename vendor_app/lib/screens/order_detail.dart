@@ -39,7 +39,7 @@ class OrderDetailScreen extends StatefulWidget {
   final VendorOrder? initial;
   final int? orderId;
   const OrderDetailScreen({super.key, this.initial, this.orderId})
-      : assert(initial != null || orderId != null, 'initial ya orderId dena zaroori hai');
+      : assert(initial != null || orderId != null, 'initial or orderId is required');
 
   @override
   State<OrderDetailScreen> createState() => _OrderDetailScreenState();
@@ -228,7 +228,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
     Widget body;
     if (_notFound) {
       body = const EmptyState(
-          icon: Icons.search_off, title: 'Order nahi mila', message: 'Ye order ab maujood nahi ya aap ka nahi hai.');
+          icon: Icons.search_off, title: 'Order not found', message: 'This order no longer exists or does not belong to you.');
     } else if (d == null && _loading) {
       body = ListView(padding: const EdgeInsets.all(12), children: const [SkeletonList(count: 4, height: 120)]);
     } else if (d == null) {
@@ -236,8 +236,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
         NoticeCard(
           level: NoticeLevel.error,
           icon: Icons.cloud_off,
-          text: _error ?? 'Order load nahi hua.',
-          actionLabel: 'Dobara',
+          text: _error ?? 'Could not load the order.',
+          actionLabel: 'Retry',
           onAction: _load,
         ),
       ]);
@@ -257,8 +257,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
                 child: NoticeCard(
                   level: NoticeLevel.warn,
                   icon: Icons.wifi_off,
-                  text: 'Offline - purana data dikh raha hai.',
-                  actionLabel: 'Dobara',
+                  text: 'Offline - showing saved data.',
+                  actionLabel: 'Retry',
                   onAction: _load,
                 ),
               ),
@@ -284,7 +284,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
         title: Text(o != null ? '#${o.orderNo}' : 'Order'),
         actions: [
           IconButton(
-            tooltip: 'Taza karein',
+            tooltip: 'Refresh',
             icon: const Icon(Icons.refresh),
             onPressed: () => _load(silent: _d != null),
           ),
@@ -345,9 +345,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
             const SizedBox(height: 14),
             StatusStepper(steps: d.steps),
             if (o.prepMinutes != null && o.tab == 'active' && o.status != 'cancelled')
-              InfoLine(icon: Icons.timer_outlined, text: 'Tayyari ka time: ${o.prepMinutes} min'),
+              InfoLine(icon: Icons.timer_outlined, text: 'Preparation time: ${o.prepMinutes} min'),
             if (o.status == 'cancelled' && o.rejectReason.isNotEmpty)
-              InfoLine(icon: Icons.block, text: 'Wajah: ${o.rejectReason}', color: Colors.red.shade700),
+              InfoLine(icon: Icons.block, text: 'Reason: ${o.rejectReason}', color: Colors.red.shade700),
             if (o.notes.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -371,7 +371,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
     final dest = t.dest ?? d.customerPoint;
     final hasAny = store != null || dest != null || t.pos != null;
     final age = t.ageSec;
-    final ageText = age == null ? '' : (age < 60 ? 'abhi abhi' : '${age ~/ 60} min pehle');
+    final ageText = age == null ? '' : (age < 60 ? 'just now' : '${age ~/ 60} min ago');
     return [
       gap,
       _card(
@@ -385,13 +385,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (!hasAny)
-              const NoticeCard(icon: Icons.map_outlined, text: 'Map ke liye location abhi maujood nahi.')
+              const NoticeCard(icon: Icons.map_outlined, text: 'Location for the map is not available yet.')
             else
               LiveMap(store: store, customer: dest, rider: t.pos),
             if (t.pos == null)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: NoticeCard(icon: Icons.gps_not_fixed, text: 'Rider ki location abhi nahi mili. Thori der mein aayegi.'),
+                child: NoticeCard(icon: Icons.gps_not_fixed, text: 'Rider location not received yet. It will appear shortly.'),
               )
             else if (t.stale)
               Padding(
@@ -399,12 +399,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
                 child: NoticeCard(
                     level: NoticeLevel.warn,
                     icon: Icons.signal_cellular_connected_no_internet_0_bar,
-                    text: 'Rider ki location ruk gayi hai ($ageText). Call karke pooch lein.'),
+                    text: 'Rider location has stopped updating ($ageText). Please call to check.'),
               ),
             if (_trackOffline)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: NoticeCard(level: NoticeLevel.warn, icon: Icons.wifi_off, text: 'Net masla - purani location dikh rahi hai.'),
+                child: NoticeCard(level: NoticeLevel.warn, icon: Icons.wifi_off, text: 'Connection problem - showing the last known location.'),
               ),
           ],
         ),
@@ -415,13 +415,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
   String _riderStatus(String s) {
     switch (s) {
       case 'assigned':
-        return 'Store ki taraf aa raha hai';
+        return 'Heading to the store';
       case 'picked_up':
-        return 'Maal utha liya';
+        return 'Picked up the order';
       case 'in_transit':
-        return 'Customer ki taraf';
+        return 'Heading to the customer';
       case 'delivered':
-        return 'Deliver kar diya';
+        return 'Delivered';
       default:
         return '';
     }
@@ -437,7 +437,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (r == null)
-            const Text('Rider abhi assign nahi hua.', style: TextStyle(color: Colors.black54))
+            const Text('No rider assigned yet.', style: TextStyle(color: Colors.black54))
           else
             Row(
               children: [
@@ -457,7 +457,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
                 ),
                 if (r.phone.isNotEmpty)
                   IconButton.filledTonal(
-                    tooltip: 'Rider ko call',
+                    tooltip: 'Call rider',
                     icon: Icon(Icons.call, color: kTeal),
                     onPressed: () => openUrl('tel:${r.phone}'),
                   ),
@@ -472,13 +472,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
                 icon: _assigning
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.two_wheeler),
-                label: Text(r == null ? 'Rider dein' : 'Rider badlein'),
+                label: Text(r == null ? 'Assign rider' : 'Change rider'),
               ),
             ),
           ] else if (r == null && (o.status == 'pending' || o.status == 'confirmed' || o.status == 'processing'))
             const Padding(
               padding: EdgeInsets.only(top: 6),
-              child: Text('Order "Tayyar" hone ke baad rider de sakte hain.',
+              child: Text('You can assign a rider once the order is "Ready".',
                   style: TextStyle(color: Colors.black45, fontSize: 12)),
             ),
         ],
@@ -492,7 +492,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
     final q = p != null ? '${p.lat},${p.lng}' : Uri.encodeComponent(c.address);
     if (q.isEmpty) return;
     if (!await openUrl('https://www.google.com/maps/search/?api=1&query=$q')) {
-      if (mounted) AppScope.read(context).toast('Map nahi khul saka.');
+      if (mounted) AppScope.read(context).toast('Could not open the map.');
     }
   }
 
@@ -577,13 +577,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
   Widget _bigVehicleCard(OrderDetail d) {
     final st = d.bigVehicleState;
     final text = switch (st) {
-      'proposed' => 'Kiraya bheja: ${d.bigVehicleType} - ${rs(d.bigVehicleFee)}. Customer ki manzoori ka intezar.',
-      'approved' => 'Customer ne manzoor kiya: ${d.bigVehicleType} - ${rs(d.bigVehicleFee)}.',
-      'declined' => 'Customer ne kiraya radd kar diya.',
-      _ => 'Bhaari order ho to bari gari ka kiraya customer ko bhej sakte hain.',
+      'proposed' => 'Fare sent: ${d.bigVehicleType} - ${rs(d.bigVehicleFee)}. Waiting for customer approval.',
+      'approved' => 'Customer approved: ${d.bigVehicleType} - ${rs(d.bigVehicleFee)}.',
+      'declined' => 'Customer declined the fare.',
+      _ => 'For a heavy order you can send the customer a fare for a larger vehicle.',
     };
     return _card(
-      'Bari gari',
+      'Large vehicle',
       icon: Icons.local_shipping_outlined,
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(text, style: const TextStyle(color: Colors.black54)),
@@ -591,7 +591,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
         OutlinedButton.icon(
           onPressed: _openBigVehicle,
           icon: const Icon(Icons.edit_road_outlined),
-          label: Text(st.isEmpty ? 'Kiraya / gari set karein' : 'Gari ka intezam'),
+          label: Text(st.isEmpty ? 'Set fare / vehicle' : 'Vehicle arrangement'),
         ),
       ]),
     );
@@ -605,11 +605,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
           ? TextButton.icon(
               onPressed: _openItems,
               icon: const Icon(Icons.swap_horiz, size: 18),
-              label: const Text('Badlein / hatayein'),
+              label: const Text('Change / remove'),
             )
           : null,
       d.items.isEmpty
-          ? const Text('Items nahi', style: TextStyle(color: Colors.black54))
+          ? const Text('No items', style: TextStyle(color: Colors.black54))
           : Column(
               children: [
                 for (var i = 0; i < d.items.length; i++) ...[
@@ -663,14 +663,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
           if (o.payment.isCod && o.status != 'cancelled' && o.status != 'delivered')
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: NoticeCard(icon: Icons.payments, text: 'COD: customer / rider se ${rs(o.total)} cash milna hai.'),
+              child: NoticeCard(icon: Icons.payments, text: 'COD: ${rs(o.total)} cash is to be collected from the customer / rider.'),
             ),
           const Divider(height: 22),
           _kv('Commission (${numText(c.percent)}%)', '- ${rs(c.amount)}', color: Colors.black54),
-          _kv('Aap ko milega (andaza)', rs(c.vendorGets), bold: false, color: kTeal),
+          _kv('You receive (estimate)', rs(c.vendorGets), bold: false, color: kTeal),
           const Padding(
             padding: EdgeInsets.only(top: 4),
-            child: Text('Ye andaza hai - asli hisaab bill banne par hota hai.', style: TextStyle(color: Colors.black45, fontSize: 11)),
+            child: Text('This is an estimate - the final amount is calculated when the bill is generated.', style: TextStyle(color: Colors.black45, fontSize: 11)),
           ),
         ],
       ),
@@ -729,7 +729,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
           if (o.can('accept'))
             Expanded(
               flex: 2,
-              child: FilledButton(onPressed: busy ? null : () => _act('accept'), child: busy ? _spinner() : const Text('Qubool karein')),
+              child: FilledButton(onPressed: busy ? null : () => _act('accept'), child: busy ? _spinner() : const Text('Accept order')),
             ),
         ],
       );
@@ -737,13 +737,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
       child = FilledButton.icon(
         onPressed: busy ? null : () => _act('ready'),
         icon: busy ? _spinner() : const Icon(Icons.inventory_2_outlined),
-        label: const Text('Order tayyar hai'),
+        label: const Text('Order is ready'),
       );
     } else if (o.can('delivered')) {
       child = FilledButton.icon(
         onPressed: busy ? null : () => _act('delivered'),
         icon: busy ? _spinner() : const Icon(Icons.check_circle_outline),
-        label: const Text('Deliver ho gaya'),
+        label: const Text('Mark as delivered'),
       );
     } else {
       return const SizedBox.shrink();
@@ -815,25 +815,25 @@ class _RiderSheetState extends State<_RiderSheet> {
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Rider chunein', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              child: Text('Select rider', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ),
             if (_loading)
               const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
             else if (_error != null)
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: NoticeCard(level: NoticeLevel.error, icon: Icons.cloud_off, text: _error!, actionLabel: 'Dobara', onAction: _load),
+                child: NoticeCard(level: NoticeLevel.error, icon: Icons.cloud_off, text: _error!, actionLabel: 'Retry', onAction: _load),
               )
             else if (l == null || l.riders.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
-                child: EmptyState(icon: Icons.two_wheeler, title: 'Koi rider maujood nahi', message: 'Admin se rider add karwayein.'),
+                child: EmptyState(icon: Icons.two_wheeler, title: 'No riders available', message: 'Ask the admin to add a rider.'),
               )
             else ...[
               if (!l.canAssign)
                 const Padding(
                   padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: NoticeCard(level: NoticeLevel.warn, text: 'Abhi rider nahi diya ja sakta (order Tayyar hona chahiye aur maal utha na ho).'),
+                  child: NoticeCard(level: NoticeLevel.warn, text: 'A rider cannot be assigned right now (the order must be Ready and not yet picked up).'),
                 ),
               Flexible(
                 child: ListView.separated(
@@ -854,9 +854,9 @@ class _RiderSheetState extends State<_RiderSheet> {
                       subtitle: Text([
                         r.online ? 'Online' : 'Offline',
                         if (r.vehicle.isNotEmpty) r.vehicle,
-                        if (r.activeOrders > 0) '${r.activeOrders} order chal rahe',
+                        if (r.activeOrders > 0) '${r.activeOrders} orders in progress',
                       ].join(' - ')),
-                      trailing: current ? const Chip(label: Text('Abhi yehi')) : const Icon(Icons.chevron_right),
+                      trailing: current ? const Chip(label: Text('Current')) : const Icon(Icons.chevron_right),
                       onTap: () => Navigator.pop(ctx, r.id),
                     );
                   },

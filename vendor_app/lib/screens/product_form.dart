@@ -65,7 +65,7 @@ class ProductFormScreen extends StatefulWidget {
 }
 
 class _ProductFormScreenState extends State<ProductFormScreen> {
-  static const List<String> _stepLabels = ['Basic', 'Rate / Stock', 'Photo', 'Review'];
+  static const List<String> _stepLabels = ['Basic', 'Price / Stock', 'Photo', 'Review'];
   static const int _lastStep = 3;
   static const int _photoStepIndex = 2;
 
@@ -335,8 +335,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     String? n;
     String? c;
     final name = _name.text.trim();
-    if (name.length < _lim.nameMin) n = 'Naam kam az kam ${_lim.nameMin} harf ka likhein.';
-    if (_category == null) c = 'Category chunein.';
+    if (name.length < _lim.nameMin) n = 'Name must be at least ${_lim.nameMin} characters.';
+    if (_category == null) c = 'Please select a category.';
     setState(() {
       _nameErr = n;
       _catErr = c;
@@ -349,21 +349,21 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     String? d;
     String? st;
     final price = _num(_price);
-    if (price == null || price <= 0 || price > _lim.maxPrice) p = 'Sahi rate likhein (0 se zyada).';
+    if (price == null || price <= 0 || price > _lim.maxPrice) p = 'Enter a valid price (greater than 0).';
     final disc = _discount.text.trim().isEmpty ? 0.0 : _num(_discount);
     if (disc == null || disc < 0 || disc > _lim.maxDiscount) {
-      d = 'Discount 0 se ${_plainNum(_lim.maxDiscount)} ke darmiyan hona chahiye.';
+      d = 'Discount must be between 0 and ${_plainNum(_lim.maxDiscount)}.';
     }
     String? pu;
     if (_purchase.text.trim().isNotEmpty) {
       final pr = _num(_purchase);
-      if (pr == null || pr <= 0 || pr > _lim.maxPrice) pu = 'Kharid rate sahi likhein (0 se zyada) ya khali chhor dein.';
+      if (pr == null || pr <= 0 || pr > _lim.maxPrice) pu = 'Enter a valid cost price (greater than 0) or leave it blank.';
     }
     final stock = _stock.text.trim().isEmpty ? 0.0 : _num(_stock);
     if (stock == null || stock < 0 || stock > _lim.maxStock) {
-      st = 'Stock sahi number hona chahiye.';
+      st = 'Stock must be a valid number.';
     } else if (!_editing && stock <= 0) {
-      st = 'Stock 0 se zyada likhein.';
+      st = 'Stock must be greater than 0.';
     }
     setState(() {
       _priceErr = p;
@@ -383,7 +383,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     if (_step == 0 && !_validateBasic()) return;
     if (_step == 1 && !_validatePrice()) return;
     if (_step == _photoStepIndex && _photoBusy) {
-      _snack('Photo tayyar ho rahi hai, thora intezar karein.');
+      _snack('The photo is being prepared. Please wait a moment.');
       return;
     }
     if (_step < _lastStep) {
@@ -423,7 +423,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       return;
     }
     if (_photoBusy) {
-      _snack('Photo tayyar ho rahi hai, thora intezar karein.');
+      _snack('The photo is being prepared. Please wait a moment.');
       return;
     }
     final st = AppScope.read(context);
@@ -577,7 +577,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   Future<void> _pickCategory() async {
     final d = _data!;
     final res = await _showPicker(
-      title: 'Category chunein',
+      title: 'Select category',
       kind: 'category',
       items: d.categories,
       selected: _category,
@@ -593,7 +593,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   Future<void> _pickBrand() async {
     final res = await _showPicker(
-      title: 'Brand chunein (zaroori nahi)',
+      title: 'Select brand (optional)',
       kind: 'brand',
       items: _data!.brands,
       selected: _brand,
@@ -606,7 +606,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   Future<void> _pickUnit() async {
     final res = await _showPicker(
-      title: 'Unit chunein (kg, dozen...)',
+      title: 'Select unit (kg, dozen...)',
       kind: 'unit',
       items: _data!.units,
       selected: _unit,
@@ -649,14 +649,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = _editing ? 'Product edit' : 'Naya product';
+    final title = _editing ? 'Edit product' : 'New product';
     final locked = (_saving && !_done) || _photoBusy;
     // Upload / photo tayyar hone ke dauran peeche jana rok do (adhoora kaam background mein na chhute).
     return PopScope(
       canPop: !locked,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && locked) {
-          _snack(_saving ? 'Upload chal raha hai, thora intezar karein.' : 'Photo tayyar ho rahi hai, thora intezar karein.');
+          _snack(_saving ? 'Upload in progress. Please wait a moment.' : 'The photo is being prepared. Please wait a moment.');
         }
       },
       child: Scaffold(
@@ -664,7 +664,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           title: Text(title),
           leading: IconButton(
             icon: const Icon(Icons.close),
-            tooltip: 'Band karein',
+            tooltip: 'Close',
             onPressed: locked ? null : () => Navigator.of(context).pop(false),
           ),
         ),
@@ -688,8 +688,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           NoticeCard(
             level: NoticeLevel.error,
             icon: Icons.cloud_off,
-            text: _loadError ?? 'Form load nahi ho saka.',
-            actionLabel: 'Dobara',
+            text: _loadError ?? 'Could not load the form.',
+            actionLabel: 'Retry',
             onAction: _load,
           ),
         ],
@@ -701,7 +701,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         children: const [
           NoticeCard(
             level: NoticeLevel.warn,
-            text: 'Shop mein warehouse set nahi hai, naya product abhi nahi ban sakta. Admin se rabta karein.',
+            text: 'No warehouse is set for this shop, so a new product cannot be created right now. Please contact the admin.',
           ),
         ],
       );
@@ -725,8 +725,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     child: NoticeCard(
                       level: NoticeLevel.info,
                       icon: Icons.history,
-                      text: 'Pichla adhoora product wapas aa gaya.',
-                      actionLabel: 'Naya shuru',
+                      text: 'Your previous unfinished product has been restored.',
+                      actionLabel: 'Start new',
                       onAction: _discardDraft,
                     ),
                   ),
@@ -754,7 +754,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           children: [
             if (_step > 0) ...[
               Expanded(
-                child: OutlinedButton(onPressed: busy ? null : _back, child: const Text('Peeche')),
+                child: OutlinedButton(onPressed: busy ? null : _back, child: const Text('Back')),
               ),
               const SizedBox(width: 12),
             ],
@@ -768,8 +768,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         height: 22,
                         child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
                     : Text(last
-                        ? (_failedOnce ? 'Dobara koshish karein' : (_editing ? 'Update karein' : 'Product bhejein'))
-                        : (_step == _photoStepIndex && _photo == null && !_hasOldPhoto ? 'Photo ke baghair aage' : 'Aage')),
+                        ? (_failedOnce ? 'Try again' : (_editing ? 'Update' : 'Submit product'))
+                        : (_step == _photoStepIndex && _photo == null && !_hasOldPhoto ? 'Continue without photo' : 'Next')),
               ),
             ),
           ],
@@ -789,7 +789,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           padding: const EdgeInsets.only(bottom: 12),
           child: NoticeCard(
             level: NoticeLevel.warn,
-            text: 'Admin ne reject kiya: ${v.rejectionReason}. Theek karke dobara bhejein.',
+            text: 'Rejected by admin: ${v.rejectionReason}. Please fix it and submit again.',
           ),
         ),
       TextField(
@@ -800,13 +800,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           if (_nameErr != null) _nameErr = null;
           _changed();
         },
-        decoration: InputDecoration(labelText: 'Product ka naam *', hintText: 'jaise: Basmati Chawal 5kg', errorText: _nameErr),
+        decoration: InputDecoration(labelText: 'Product name *', hintText: 'e.g. Basmati Rice 5kg', errorText: _nameErr),
       ),
       const SizedBox(height: 8),
       _PickTile(
         label: 'Category *',
         value: _nameOf(d.categories, _category),
-        placeholder: 'Category chunein',
+        placeholder: 'Select category',
         icon: Icons.category_outlined,
         errorText: _catErr,
         onTap: _pickCategory,
@@ -815,7 +815,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _PickTile(
         label: 'Brand',
         value: _nameOf(d.brands, _brand),
-        placeholder: 'Zaroori nahi',
+        placeholder: 'Optional',
         icon: Icons.sell_outlined,
         onTap: _pickBrand,
       ),
@@ -823,7 +823,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _PickTile(
         label: 'Unit',
         value: _nameOf(d.units, _unit),
-        placeholder: 'Zaroori nahi (kg, dozen...)',
+        placeholder: 'Optional (kg, dozen...)',
         icon: Icons.straighten,
         onTap: _pickUnit,
       ),
@@ -835,7 +835,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         maxLength: _lim.descriptionMax,
         textCapitalization: TextCapitalization.sentences,
         onChanged: (_) => _changed(),
-        decoration: const InputDecoration(labelText: 'Tafseel (zaroori nahi)', alignLabelWithHint: true),
+        decoration: const InputDecoration(labelText: 'Description (optional)', alignLabelWithHint: true),
       ),
       if (v != null && v.barcode.isNotEmpty)
         Padding(
@@ -864,7 +864,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           _changed();
         },
         decoration: InputDecoration(
-            labelText: 'Rate (discount se pehle) *', prefixText: 'Rs ', errorText: _priceErr),
+            labelText: 'Price (before discount) *', prefixText: 'Rs ', errorText: _priceErr),
       ),
       const SizedBox(height: 12),
       TextField(
@@ -888,9 +888,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           _changed();
         },
         decoration: InputDecoration(
-          labelText: 'Kharid rate (optional)',
+          labelText: 'Cost price (optional)',
           prefixText: 'Rs ',
-          helperText: 'Profit hisaab ke liye. Customer ko nahi dikhta.',
+          helperText: 'Used for profit calculation. Not shown to customers.',
           helperMaxLines: 2,
           errorText: _purchaseErr,
         ),
@@ -906,13 +906,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Customer ko rate: ${rs(double.parse(customer.toStringAsFixed(2)))}',
+              Text('Customer price: ${rs(double.parse(customer.toStringAsFixed(2)))}',
                   style: const TextStyle(fontWeight: FontWeight.w800, color: kTealDark)),
               if (share != null) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'Aap ko milega: ${rs(double.parse(share.toStringAsFixed(2)))} har unit par'
-                  '${pct > 0 ? ' (shop ka commission ${_plainNum(pct)}% ke baad)' : ''}',
+                  'You receive: ${rs(double.parse(share.toStringAsFixed(2)))} per unit'
+                  '${pct > 0 ? ' (after the shop commission of ${_plainNum(pct)}%)' : ''}',
                   style: const TextStyle(fontSize: 13, color: Colors.black87),
                 ),
               ],
@@ -923,7 +923,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       if (_editing && v != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text('Abhi stock: ${numText(v.currentStock)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          child: Text('Current stock: ${numText(v.currentStock)}', style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
       TextField(
         controller: _stock,
@@ -934,7 +934,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           _changed();
         },
         decoration: InputDecoration(
-          labelText: _editing ? 'Naya stock jama karein' : 'Stock (kitna maal hai) *',
+          labelText: _editing ? 'Add new stock' : 'Stock (quantity available) *',
           hintText: _editing ? '0' : null,
           errorText: _stockErr,
         ),
@@ -943,8 +943,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         padding: const EdgeInsets.only(top: 6),
         child: Text(
           _editing
-              ? 'Ye stock mein jama hoga (purana stock kam nahi hota). Khali chhorein to stock waisa hi rahega.'
-              : 'Ye shuruati stock hai; baad mein Products tab se barha sakte hain.',
+              ? 'This will be added to the current stock (existing stock is not reduced). Leave blank to keep stock unchanged.'
+              : 'This is the opening stock; you can increase it later from the Products tab.',
           style: const TextStyle(fontSize: 12, color: Colors.black54),
         ),
       ),
@@ -959,21 +959,21 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final disabled = _photoBusy || _saving;
     final hasAny = _photo != null || oldUrl != null;
     return [
-      const Text('Product ki photo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+      const Text('Product photo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
       const SizedBox(height: 4),
       const Text(
-        'Saaf, roshni wali photo lagayein, product beech mein. Photo bhejne se pehle khud chhoti ho jati hai (data bachta hai).',
+        'Use a clear, well-lit photo with the product in the center. The photo is compressed automatically before upload (saves data).',
         style: TextStyle(fontSize: 12.5, color: Colors.black54),
       ),
       const SizedBox(height: 12),
       _PhotoPreview(file: _photo, networkUrl: oldUrl, busy: _photoBusy),
       const SizedBox(height: 8),
       if (_photo != null)
-        Text('Nayi photo tayyar - ${fileSizeText(_photoBytes)}',
+        Text('New photo ready - ${fileSizeText(_photoBytes)}',
             textAlign: TextAlign.center,
             style: const TextStyle(fontWeight: FontWeight.w700, color: kTealDark))
       else if (oldUrl != null)
-        const Text('Ye maujooda photo hai. Nayi na chunein to yahi rahegi.',
+        const Text('This is the current photo. If you do not choose a new one, it stays.',
             textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 13)),
       const SizedBox(height: 12),
       Row(
@@ -1002,12 +1002,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             TextButton.icon(
               onPressed: disabled ? null : _recropPhoto,
               icon: const Icon(Icons.crop),
-              label: const Text('Dobara crop'),
+              label: const Text('Crop again'),
             ),
             TextButton.icon(
               onPressed: disabled ? null : _removePhoto,
               icon: const Icon(Icons.delete_outline),
-              label: Text(oldUrl != null ? 'Nayi photo hatayein' : 'Photo hatayein'),
+              label: Text(oldUrl != null ? 'Remove new photo' : 'Remove photo'),
             ),
           ],
         ),
@@ -1025,14 +1025,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         const NoticeCard(
           level: NoticeLevel.warn,
           icon: Icons.photo_camera_outlined,
-          text: 'Photo ke baghair product save to ho jayega, lekin shop par tab tak nazar nahi aayega jab tak photo na lage. Baad mein Products se "Photo lagayein" dabakar laga sakte hain.',
+          text: 'The product will be saved without a photo, but it will not appear in the shop until a photo is added. You can add one later from Products by tapping "Add photo".',
         ),
       ],
       if (oldUrl != null && !_data!.autoApprove) ...[
         const SizedBox(height: 12),
         const NoticeCard(
           level: NoticeLevel.info,
-          text: 'Photo badalne par product dobara admin review mein ja sakta hai.',
+          text: 'Changing the photo may send the product back for admin review.',
         ),
       ],
     ];
@@ -1056,18 +1056,18 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     String after;
     if (_editing) {
       if (d.autoApprove) {
-        after = 'Tabdeeli foran lagu ho jayegi.';
+        after = 'The change will take effect immediately.';
       } else if (newPhoto && hadPhoto) {
-        after = 'Photo badalne par product dobara admin review mein jayega, aur review tak shop par nazar nahi aayega.';
+        after = 'Changing the photo will send the product back for admin review, and it will not appear in the shop until reviewed.';
       } else if (newPhoto) {
-        after = 'Photo lagne ke baad product admin approval par shop par aayega.';
+        after = 'After a photo is added, the product will appear in the shop once the admin approves it.';
       } else {
-        after = 'Naam, tafseel, category ya brand badalne par product dobara admin review mein jayega; sirf rate / stock badalne par nahi.';
+        after = 'Changing the name, description, category or brand will send the product back for admin review; changing only the price / stock will not.';
       }
     } else if (noPhoto) {
-      after = 'Product save ho jayega, lekin photo lagne tak shop par nazar nahi aayega.';
+      after = 'The product will be saved, but it will not appear in the shop until a photo is added.';
     } else {
-      after = d.autoApprove ? 'Product foran shop par list ho jayega.' : 'Admin approval ke baad shop par nazar aayega.';
+      after = d.autoApprove ? 'The product will be listed in the shop immediately.' : 'It will appear in the shop after admin approval.';
     }
 
     return [
@@ -1075,24 +1075,24 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         title: 'Basic',
         onEdit: () => _goStep(0),
         rows: [
-          ('Naam', _name.text.trim()),
+          ('Name', _name.text.trim()),
           ('Category', _nameOf(d.categories, _category)),
           ('Brand', _nameOf(d.brands, _brand).isEmpty ? '-' : _nameOf(d.brands, _brand)),
           ('Unit', unit.isEmpty ? '-' : unit),
-          if (_desc.text.trim().isNotEmpty) ('Tafseel', _desc.text.trim()),
+          if (_desc.text.trim().isNotEmpty) ('Description', _desc.text.trim()),
         ],
       ),
       const SizedBox(height: 12),
       _ReviewCard(
-        title: 'Rate / Stock',
+        title: 'Price / Stock',
         onEdit: () => _goStep(1),
         rows: [
-          ('Rate', _num(_price) == null ? '-' : rs(_num(_price)!)),
-          ('Discount', disc > 0 ? '${_plainNum(disc)}%' : 'Nahi'),
-          if (_num(_purchase) != null) ('Kharid rate', rs(_num(_purchase)!)),
-          if (customer != null) ('Customer ko rate', rs(double.parse(customer.toStringAsFixed(2)))),
-          if (share != null) ('Aap ko milega', rs(double.parse(share.toStringAsFixed(2)))),
-          (_editing ? 'Naya stock' : 'Stock', '${numText(stock)}${unit.isEmpty ? '' : ' $unit'}'),
+          ('Price', _num(_price) == null ? '-' : rs(_num(_price)!)),
+          ('Discount', disc > 0 ? '${_plainNum(disc)}%' : 'None'),
+          if (_num(_purchase) != null) ('Cost price', rs(_num(_purchase)!)),
+          if (customer != null) ('Customer price', rs(double.parse(customer.toStringAsFixed(2)))),
+          if (share != null) ('You receive', rs(double.parse(share.toStringAsFixed(2)))),
+          (_editing ? 'New stock' : 'Stock', '${numText(stock)}${unit.isEmpty ? '' : ' $unit'}'),
         ],
       ),
       const SizedBox(height: 12),
@@ -1106,8 +1106,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       NoticeCard(
         level: noPhoto ? NoticeLevel.warn : NoticeLevel.info,
         icon: noPhoto ? Icons.photo_camera_outlined : Icons.info_outline,
-        text: noPhoto ? 'Photo abhi nahi lagi. $after' : after,
-        actionLabel: noPhoto && !_saving ? 'Photo lagayein' : null,
+        text: noPhoto ? 'No photo added yet. $after' : after,
+        actionLabel: noPhoto && !_saving ? 'Add photo' : null,
         onAction: noPhoto && !_saving ? () => _goStep(_photoStepIndex) : null,
       ),
       if (_saving) ...[
@@ -1119,9 +1119,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         NoticeCard(
           level: NoticeLevel.error,
           text: _photo != null
-              ? '$_submitErr\nForm ka baqi data aur photo bachi hui hai - "Dobara koshish karein" dabayein.'
+              ? '$_submitErr\nThe rest of the form and the photo are saved - tap "Try again".'
               : _submitErr!,
-          actionLabel: _photo != null ? 'Photo badlein' : null,
+          actionLabel: _photo != null ? 'Change photo' : null,
           onAction: _photo != null ? () => _goStep(_photoStepIndex) : null,
         ),
       ],
@@ -1245,7 +1245,7 @@ class _ReviewCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
-                TextButton(onPressed: onEdit, child: const Text('Badlein')),
+                TextButton(onPressed: onEdit, child: const Text('Change')),
               ],
             ),
             for (final r in rows)
@@ -1281,7 +1281,7 @@ class _PhotoPreview extends StatelessWidget {
             children: [
               Icon(Icons.add_a_photo_outlined, size: 44, color: Colors.black38),
               SizedBox(height: 8),
-              Text('Abhi photo nahi lagi', style: TextStyle(color: Colors.black54)),
+              Text('No photo added yet', style: TextStyle(color: Colors.black54)),
             ],
           ),
         );
@@ -1313,7 +1313,7 @@ class _PhotoPreview extends StatelessWidget {
                         children: [
                           CircularProgressIndicator(color: Colors.white),
                           SizedBox(height: 10),
-                          Text('Photo tayyar ho rahi hai...',
+                          Text('Preparing photo...',
                               style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                         ],
                       ),
@@ -1340,8 +1340,8 @@ class _PhotoReviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final has = file != null || oldUrl != null;
     final label = file != null
-        ? (oldUrl != null ? 'Nayi photo (purani badlegi) - ${fileSizeText(bytes)}' : 'Nayi photo - ${fileSizeText(bytes)}')
-        : (oldUrl != null ? 'Maujooda photo (waisi hi rahegi)' : 'Nahi lagi');
+        ? (oldUrl != null ? 'New photo (replaces the old one) - ${fileSizeText(bytes)}' : 'New photo - ${fileSizeText(bytes)}')
+        : (oldUrl != null ? 'Current photo (will stay as is)' : 'Not added');
     Widget thumb;
     if (file != null) {
       thumb = Image.file(file!, width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox());
@@ -1360,7 +1360,7 @@ class _PhotoReviewCard extends StatelessWidget {
             Row(
               children: [
                 const Expanded(child: Text('Photo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
-                TextButton(onPressed: onEdit, child: Text(has ? 'Badlein' : 'Lagayein')),
+                TextButton(onPressed: onEdit, child: Text(has ? 'Change' : 'Add')),
               ],
             ),
             Row(
@@ -1396,10 +1396,10 @@ class _UploadCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final uploading = hasPhoto && progress < 1;
     final text = !hasPhoto
-        ? 'Product save ho raha hai...'
+        ? 'Saving product...'
         : uploading
-            ? 'Photo upload ho rahi hai ${(progress * 100).round()}%'
-            : 'Server par save ho raha hai...';
+            ? 'Uploading photo ${(progress * 100).round()}%'
+            : 'Saving on the server...';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -1413,7 +1413,7 @@ class _UploadCard extends StatelessWidget {
               child: LinearProgressIndicator(value: uploading ? progress : null, minHeight: 8),
             ),
             const SizedBox(height: 8),
-            const Text('Screen band na karein, thora intezar karein.',
+            const Text('Please do not close this screen. Wait a moment.',
                 style: TextStyle(fontSize: 12, color: Colors.black54)),
           ],
         ),
@@ -1534,7 +1534,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                 onChanged: (_) => setState(() => _error = null),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Dhoondein ya naya naam likhein',
+                  hintText: 'Search or type a new name',
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _q.text.isEmpty
                       ? null
@@ -1565,14 +1565,14 @@ class _PickerSheetState extends State<_PickerSheet> {
                       leading: _creating
                           ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
                           : const Icon(Icons.add_circle_outline, color: kTeal),
-                      title: Text('"$_query" naya $_kindLabel banayein',
+                      title: Text('"$_query" create new $_kindLabel',
                           style: const TextStyle(fontWeight: FontWeight.w800, color: kTealDark)),
                       onTap: _creating ? null : _create,
                     ),
                   if (widget.allowNone && _query.isEmpty)
                     ListTile(
                       leading: const Icon(Icons.block, color: Colors.black45),
-                      title: const Text('Koi nahi'),
+                      title: const Text('None'),
                       trailing: widget.selected == null ? const Icon(Icons.check, color: kTeal) : null,
                       onTap: () => Navigator.of(context).pop(const _PickResult(null)),
                     ),
@@ -1585,7 +1585,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                   if (list.isEmpty && !_canCreate)
                     const Padding(
                       padding: EdgeInsets.all(24),
-                      child: Center(child: Text('Kuch nahi mila.', style: TextStyle(color: Colors.black54))),
+                      child: Center(child: Text('Nothing found.', style: TextStyle(color: Colors.black54))),
                     ),
                 ],
               ),

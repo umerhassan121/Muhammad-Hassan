@@ -159,7 +159,7 @@ class _ProfileScreenState extends State<ProfileScreen> with _ProfileUi {
       if (_address.text.trim() != p.address) 'address': _address.text.trim(),
     };
     if (fields.isEmpty) {
-      snack('Kuch badla nahi.');
+      snack('Nothing was changed.');
       return;
     }
     FocusScope.of(context).unfocus();
@@ -177,7 +177,7 @@ class _ProfileScreenState extends State<ProfileScreen> with _ProfileUi {
         _saving = false;
         _stale = false;
       });
-      snack(r.page.message.isEmpty ? 'Profile update ho gaya.' : r.page.message);
+      snack(r.page.message.isEmpty ? 'Profile updated.' : r.page.message);
     } on ApiException catch (e) {
       if (!mounted) return;
       if (await handled(e)) return;
@@ -223,7 +223,7 @@ class _ProfileScreenState extends State<ProfileScreen> with _ProfileUi {
           const Padding(
             padding: EdgeInsets.only(bottom: 12),
             child: NoticeCard(
-                level: NoticeLevel.warn, text: 'Offline: purani maloomat dikh rahi hain. Net aane par khud taza hongi.'),
+                level: NoticeLevel.warn, text: 'Offline: showing saved details. They will refresh automatically when you are back online.'),
           ),
         Card(
           child: Padding(
@@ -248,7 +248,7 @@ class _ProfileScreenState extends State<ProfileScreen> with _ProfileUi {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
-                      Text(joined.isEmpty ? 'Vendor' : 'Vendor  •  $joined se',
+                      Text(joined.isEmpty ? 'Vendor' : 'Vendor  •  since $joined',
                           style: const TextStyle(color: Colors.black54, fontSize: 13)),
                     ],
                   ),
@@ -257,16 +257,16 @@ class _ProfileScreenState extends State<ProfileScreen> with _ProfileUi {
             ),
           ),
         ),
-        const SectionTitle('Aap ki maloomat'),
+        const SectionTitle('Your details'),
         Card(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 16, 14, 4),
             child: Column(
               children: [
-                _field(_owner, 'Aap ka poora naam', maxLength: 100),
+                _field(_owner, 'Your full name', maxLength: 100),
                 _field(_email, 'Email', type: TextInputType.emailAddress, maxLength: 100),
                 _field(_city, 'City', maxLength: 100),
-                _field(_address, 'Poora address', type: TextInputType.multiline, maxLines: 3, maxLength: 500),
+                _field(_address, 'Full address', type: TextInputType.multiline, maxLines: 3, maxLength: 500),
               ],
             ),
           ),
@@ -281,14 +281,14 @@ class _ProfileScreenState extends State<ProfileScreen> with _ProfileUi {
           icon: _saving
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
               : const Icon(Icons.check),
-          label: Text(_saving ? 'Save ho raha hai...' : 'Save karein'),
+          label: Text(_saving ? 'Saving...' : 'Save'),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
-        const SectionTitle('Jo yahan se nahi badalta'),
+        const SectionTitle('Cannot be changed here'),
         Card(
           child: Column(
             children: [
-              _readOnly(Icons.storefront_outlined, 'Store ka naam', p.storeName),
+              _readOnly(Icons.storefront_outlined, 'Store name', p.storeName),
               const Divider(height: 1),
               _readOnly(Icons.phone_outlined, 'Phone (login ID)', p.phone),
               const Divider(height: 1),
@@ -300,7 +300,7 @@ class _ProfileScreenState extends State<ProfileScreen> with _ProfileUi {
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            'Store ka naam aur phone hisaab ke records se jude hain. Inhein badalna ho to Madad & support se rabta karein.',
+            'Store name and phone are linked to accounting records. To change them, contact Help & support.',
             style: TextStyle(color: Colors.black54, fontSize: 12.5),
           ),
         ),
@@ -323,9 +323,9 @@ class _ProfileScreenState extends State<ProfileScreen> with _ProfileUi {
                     const SizedBox(height: 80),
                     EmptyState(
                       icon: Icons.cloud_off_outlined,
-                      title: 'Profile nahi aa saka',
+                      title: 'Could not load profile',
                       message: _error,
-                      action: FilledButton(onPressed: _load, child: const Text('Dobara koshish')),
+                      action: FilledButton(onPressed: _load, child: const Text('Try again')),
                     ),
                   ],
                 )
@@ -364,11 +364,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> with _Profi
 
   String? _check() {
     final o = _old.text, n = _new.text, a = _again.text;
-    if (o.isEmpty) return 'Purana password likhein.';
-    if (n.length < 6) return 'Naya password kam az kam 6 harf ka ho.';
-    if (n.length > 128) return 'Naya password bohat lamba hai.';
-    if (n == o) return 'Naya password purane se alag ho.';
-    if (n != a) return 'Dono naye password barabar nahi hain.';
+    if (o.isEmpty) return 'Enter your current password.';
+    if (n.length < 6) return 'New password must be at least 6 characters.';
+    if (n.length > 128) return 'New password is too long.';
+    if (n == o) return 'New password must be different from the old one.';
+    if (n != a) return 'The two new passwords do not match.';
     return null;
   }
 
@@ -389,7 +389,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> with _Profi
     try {
       final msg = await Api.changePassword(_old.text, _new.text, pushToken: Push.token);
       m.hideCurrentSnackBar();
-      m.showSnackBar(SnackBar(content: Text(msg.isEmpty ? 'Password badal gaya.' : msg)));
+      m.showSnackBar(SnackBar(content: Text(msg.isEmpty ? 'Password changed.' : msg)));
       if (mounted) nav.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -427,14 +427,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> with _Profi
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Password badlein')),
+      appBar: AppBar(title: const Text('Change password')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           const NoticeCard(
             level: NoticeLevel.info,
             icon: Icons.lock_outline,
-            text: 'Password badalne par is phone par login rahega, doosre phones par dobara login karna hoga.',
+            text: 'After changing the password you stay logged in on this phone; other phones will need to log in again.',
           ),
           const SizedBox(height: 16),
           Card(
@@ -442,9 +442,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> with _Profi
               padding: const EdgeInsets.fromLTRB(14, 16, 14, 4),
               child: Column(
                 children: [
-                  _pw(_old, 'Purana password', _showOld, () => setState(() => _showOld = !_showOld)),
-                  _pw(_new, 'Naya password (kam az kam 6 harf)', _showNew, () => setState(() => _showNew = !_showNew)),
-                  _pw(_again, 'Naya password dobara', _showNew, null, action: TextInputAction.done),
+                  _pw(_old, 'Current password', _showOld, () => setState(() => _showOld = !_showOld)),
+                  _pw(_new, 'New password (at least 6 characters)', _showNew, () => setState(() => _showNew = !_showNew)),
+                  _pw(_again, 'Confirm new password', _showNew, null, action: TextInputAction.done),
                 ],
               ),
             ),
@@ -459,7 +459,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> with _Profi
             icon: _busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.key_outlined),
-            label: Text(_busy ? 'Badal raha hai...' : 'Password badlein'),
+            label: Text(_busy ? 'Changing...' : 'Change password'),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
           ),
         ],
@@ -524,14 +524,14 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> with _Profile
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Akhri tasdeeq'),
-        content: const Text('Aap ka vendor account aur store ka data hamesha ke liye hat jayega. Ye wapas nahi hoga. Kya aap pakka delete karna chahte hain?'),
+        title: const Text('Final confirmation'),
+        content: const Text('Your vendor account and store data will be permanently removed. This cannot be undone. Are you sure you want to delete it?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700, minimumSize: const Size(100, 44)),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Haan, delete'),
+            child: const Text('Yes, delete'),
           ),
         ],
       ),
@@ -548,7 +548,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> with _Profile
     try {
       final msg = await Api.deleteAccount(_password.text);
       m.hideCurrentSnackBar();
-      m.showSnackBar(SnackBar(content: Text(msg.isEmpty ? 'Aap ka account delete ho gaya.' : msg)));
+      m.showSnackBar(SnackBar(content: Text(msg.isEmpty ? 'Your account has been deleted.' : msg)));
       await state.accountDeleted(); // token + local data saaf, login screen
       if (mounted) nav.popUntil((r) => r.isFirst);
     } on ApiException catch (e) {
@@ -579,7 +579,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> with _Profile
     final state = AppScope.of(context);
     final cashPending = state.dashboard?.riderCash.count ?? 0;
     return Scaffold(
-      appBar: AppBar(title: const Text('Account delete')),
+      appBar: AppBar(title: const Text('Delete account')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -593,15 +593,15 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> with _Profile
                   Row(children: [
                     Icon(Icons.warning_amber_rounded, color: Colors.red.shade700),
                     const SizedBox(width: 8),
-                    Text('Ye wapas nahi hota',
+                    Text('This cannot be undone',
                         style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Colors.red.shade800)),
                   ]),
                   const SizedBox(height: 8),
-                  _point(Icons.storefront_outlined, 'Store band ho jayega aur saari products customers se chhup jayengi.'),
-                  _point(Icons.person_off_outlined, 'Aap ka naam, email, address, logo / banner hat jayenge.'),
-                  _point(Icons.login_outlined, 'Login hamesha ke liye band; is phone par alert nahi aayenge.'),
+                  _point(Icons.storefront_outlined, 'The store will be closed and all products will be hidden from customers.'),
+                  _point(Icons.person_off_outlined, 'Your name, email, address and logo / banner will be removed.'),
+                  _point(Icons.login_outlined, 'Login will be disabled permanently; this phone will no longer receive alerts.'),
                   _point(Icons.receipt_long_outlined,
-                      'Purane orders aur hisaab ke records (bina aap ki zaati maloomat ke) system mein rehte hain.'),
+                      'Past orders and accounting records (without your personal information) remain in the system.'),
                 ],
               ),
             ),
@@ -614,8 +614,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> with _Profile
               level: NoticeLevel.error,
               icon: Icons.shopping_bag_outlined,
               text: _openOrders > 1
-                  ? '$_openOrders orders abhi chal rahe hain. Pehle unhein mukammal ya reject karein, phir account delete karein.'
-                  : 'Ek order abhi chal raha hai. Pehle usay mukammal ya reject karein, phir account delete karein.',
+                  ? '$_openOrders orders are in progress. Please complete or reject them first, then delete your account.'
+                  : 'An order is in progress. Please complete or reject it first, then delete your account.',
             ),
             const SizedBox(height: 12),
           ],
@@ -623,7 +623,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> with _Profile
             NoticeCard(
               level: NoticeLevel.warn,
               icon: Icons.payments_outlined,
-              text: 'Rider se $cashPending cash confirm baqi hai. Delete se pehle More > Rider se cash mein confirm / reject kar lein.',
+              text: '$cashPending of rider cash is pending confirmation. Before deleting, confirm / reject it in More > Rider cash.',
             ),
             const SizedBox(height: 12),
           ],
@@ -637,7 +637,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> with _Profile
                     controlAffinity: ListTileControlAffinity.leading,
                     value: _agree,
                     onChanged: _busy ? null : (v) => setState(() => _agree = v == true),
-                    title: const Text('Main samajhta hoon ke account delete hone ke baad wapas nahi aayega.',
+                    title: const Text('I understand that the account cannot be recovered after deletion.',
                         style: TextStyle(fontSize: 14)),
                   ),
                   const SizedBox(height: 4),
@@ -649,7 +649,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> with _Profile
                     enableSuggestions: false,
                     textInputAction: TextInputAction.done,
                     decoration: InputDecoration(
-                      labelText: 'Apna password',
+                      labelText: 'Your password',
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined),
@@ -671,7 +671,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> with _Profile
             icon: _busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.delete_forever_outlined),
-            label: Text(_busy ? 'Delete ho raha hai...' : 'Account hamesha ke liye delete karein'),
+            label: Text(_busy ? 'Deleting...' : 'Delete account permanently'),
             style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700, minimumSize: const Size.fromHeight(50)),
           ),
           const SizedBox(height: 24),

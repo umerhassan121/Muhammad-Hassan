@@ -8,7 +8,7 @@ import '../widgets/load_view.dart';
 /// Step 9 (Part 1): Support tickets - list, naya ticket, baat-cheet, band / dobara kholna.
 Future<void> openSupportScreen(BuildContext context) => pushScoped<void>(context, const SupportScreen());
 
-const _status = {'open': 'Open', 'answered': 'Jawab aa gaya', 'closed': 'Band'};
+const _status = {'open': 'Open', 'answered': 'Answered', 'closed': 'Closed'};
 
 class SupportScreen extends StatefulWidget {
   const SupportScreen({super.key});
@@ -34,7 +34,7 @@ class _SupportScreenState extends State<SupportScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: const Text('Naya ticket'),
+          title: const Text('New ticket'),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               DropdownButtonFormField<String>(
@@ -43,8 +43,8 @@ class _SupportScreenState extends State<SupportScreen> {
                 items: [for (final c in _cats) DropdownMenuItem(value: s(c['key']), child: Text(s(c['label'])))],
                 onChanged: (v) => cat = v ?? cat,
               ),
-              TextField(controller: subject, maxLength: 120, decoration: const InputDecoration(labelText: 'Mauzu')),
-              TextField(controller: body, maxLength: 2000, maxLines: 4, decoration: const InputDecoration(labelText: 'Tafseel')),
+              TextField(controller: subject, maxLength: 120, decoration: const InputDecoration(labelText: 'Subject')),
+              TextField(controller: body, maxLength: 2000, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
               if (error != null) Text(error!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
             ]),
           ),
@@ -70,7 +70,7 @@ class _SupportScreenState extends State<SupportScreen> {
                         }
                       }
                     },
-              child: const Text('Bhejein'),
+              child: const Text('Send'),
             ),
           ],
         ),
@@ -82,7 +82,7 @@ class _SupportScreenState extends State<SupportScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Support tickets')),
-        floatingActionButton: FloatingActionButton.extended(onPressed: _new, icon: const Icon(Icons.add), label: const Text('Naya ticket')),
+        floatingActionButton: FloatingActionButton.extended(onPressed: _new, icon: const Icon(Icons.add), label: const Text('New ticket')),
         body: LoadView<Map<String, dynamic>>(
           key: _key,
           loader: () async {
@@ -95,7 +95,7 @@ class _SupportScreenState extends State<SupportScreen> {
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
-                if (list.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Text('Abhi koi ticket nahi.', textAlign: TextAlign.center)),
+                if (list.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Text('No tickets yet.', textAlign: TextAlign.center)),
                 for (final t in list)
                   Card(
                     child: ListTile(
@@ -166,14 +166,14 @@ class _TicketScreenState extends State<TicketScreen> {
             return ListView(padding: const EdgeInsets.all(16), children: [
               Text(s(t['subject']), style: Theme.of(context).textTheme.titleMedium),
               for (final m in listOfMaps(d['messages']))
-                Card(child: ListTile(title: Text(s(m['body'])), subtitle: Text(m['admin'] == true ? 'Support' : 'Aap'))),
+                Card(child: ListTile(title: Text(s(m['body'])), subtitle: Text(m['admin'] == true ? 'Support' : 'You'))),
               if (!closed) ...[
-                TextField(controller: _reply, maxLength: 2000, maxLines: 3, decoration: const InputDecoration(labelText: 'Jawab likhein')),
-                FilledButton(onPressed: _busy ? null : () => _act('reply'), child: const Text('Bhejein')),
+                TextField(controller: _reply, maxLength: 2000, maxLines: 3, decoration: const InputDecoration(labelText: 'Write a reply')),
+                FilledButton(onPressed: _busy ? null : () => _act('reply'), child: const Text('Send')),
               ],
               TextButton(
                 onPressed: _busy ? null : () => _act(closed ? 'reopen' : 'close'),
-                child: Text(closed ? 'Dobara kholein' : 'Ticket band karein'),
+                child: Text(closed ? 'Reopen' : 'Close ticket'),
               ),
             ]);
           },

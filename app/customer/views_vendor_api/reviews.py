@@ -109,18 +109,18 @@ def api_review_reply(request, profile, pk):
     """
     raw = _data(request).get('reply')
     if raw is not None and not isinstance(raw, str):
-        return _err('Jawab sirf text ho sakta hai.', 400, code='validation')
+        return _err('The reply must be text only.', 400, code='validation')
     text = (raw or '').strip()
     if len(text) > MAX_REPLY_LEN:
-        return _err(f'Jawab zyada se zyada {MAX_REPLY_LEN} akshar ka ho sakta hai (abhi {len(text)}).', 400, code='too_long')
+        return _err(f'The reply can be at most {MAX_REPLY_LEN} characters (currently {len(text)}).', 400, code='too_long')
     with transaction.atomic():
         rv = _rated_reviews(profile.vendor).select_for_update().filter(pk=pk).first()
         if rv is None:
-            return _err('Review nahi mila.', 404, code='not_found')
+            return _err('Review not found.', 404, code='not_found')
         saved = save_vendor_reply(rv, text)
     return JsonResponse({
         'ok': True,
-        'message': 'Jawab save ho gaya.' if saved else 'Jawab hata diya.',
+        'message': 'Reply saved.' if saved else 'Reply removed.',
         'review': _review_json(rv),
         'summary': _reviews_summary(profile.vendor),
     })

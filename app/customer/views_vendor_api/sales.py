@@ -23,7 +23,7 @@ from .orders import ORDERS_PAGE_SIZE, _order_json, _parse_page, _qty
 logger = logging.getLogger('app.customer.views_vendor_api')
 
 
-SALES_PERIODS = {'today': ('Aaj', 1), 'week': ('7 din', 7), 'month': ('30 din', 30)}
+SALES_PERIODS = {'today': ('Today', 1), 'week': ('7 days', 7), 'month': ('30 days', 30)}
 
 SALES_MAX_DAYS = 366
 
@@ -58,15 +58,15 @@ def _sales_range(request):
         f = _parse_date(request.GET.get('from'))
         t = _parse_date(request.GET.get('to'))
         if not f or not t:
-            return None, _err('Shuru aur aakhri tareekh sahi likhein (YYYY-MM-DD).', 400, code='validation')
+            return None, _err('Enter valid start and end dates (YYYY-MM-DD).', 400, code='validation')
         if t > today:
             t = today
         if f > t:
-            return None, _err('Shuru ki tareekh aakhri tareekh se pehle honi chahiye.', 400, code='validation')
+            return None, _err('The start date must be before the end date.', 400, code='validation')
         if (t - f).days + 1 > SALES_MAX_DAYS:
-            return None, _err('Zyada se zyada 1 saal (366 din) ka hisaab ek baar mein dekh sakte hain.', 400,
+            return None, _err('You can view at most 1 year (366 days) at a time.', 400,
                               code='validation')
-        label = 'Chuni hui muddat'
+        label = 'Selected period'
     else:
         if key not in SALES_PERIODS:
             key = 'week'
@@ -223,7 +223,7 @@ def api_sales_statement(request, profile):
         'generated_at': now().isoformat(),
         'period': _period_json(r),
         'commission_percent': _money(pct),
-        'note': 'Sirf mukammal (delivered) orders. Commission/net commission % ke hisab se.',
+        'note': 'Completed (delivered) orders only. Commission/net based on the commission %.',
         'total': dict(_share_json(tot_sales, pct), orders=tot_orders),
         'days': days,
         'lifetime': _lifetime_json(vendor),
@@ -259,7 +259,7 @@ def api_sales_orders(request, profile):
     if raw_day:
         day = _parse_date(raw_day)
         if not day:
-            return _err('Din ki tareekh sahi likhein (YYYY-MM-DD).', 400, code='validation')
+            return _err('Enter a valid date for the day (YYYY-MM-DD).', 400, code='validation')
         d0 = timezone.make_aware(datetime.combine(day, dtime.min))
         qs = qs.filter(order_date__gte=d0, order_date__lt=d0 + timedelta(days=1))
 
@@ -324,7 +324,7 @@ def api_sales_export(request, profile):
             body = _sales_pdf(profile, r, pct, rows)
         except Exception:
             logger.exception('Vendor sales pdf error')
-            return _err('PDF nahi ban saki, CSV try karein.', 500, code='server')
+            return _err('Could not generate the PDF, try CSV.', 500, code='server')
         resp = HttpResponse(body, content_type='application/pdf')
         resp['Content-Disposition'] = f'attachment; filename="{name}.pdf"'
         return resp

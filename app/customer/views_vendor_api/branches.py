@@ -21,7 +21,7 @@ def api_branches(request, profile):
         if d.get('action') == 'switch':
             target = next((s for s in stores if str(s.pk) == str(d.get('id'))), None)
             if target is None:
-                return _err('Is store ki ijazat nahi.', 403, code='role')
+                return _err('You do not have permission for this store.', 403, code='role')
             rec = request.vendor_staff
             if rec:
                 token = _store_token(target, rec.user, {'sid': rec.pk})
@@ -30,7 +30,7 @@ def api_branches(request, profile):
                 token = _store_token(target, main.user, {'own': main.pk} if target.pk != main.pk else {})
             return JsonResponse({'ok': True, 'token': token})
         if d.get('action') != 'add' or request.vendor_staff:
-            return _err('Galat action.', 403)
+            return _err('Invalid action.', 403)
         request.POST = d          # web wala _create_branch request.POST parhta hai
         error = _create_branch(request, stores[0])
         if error:

@@ -46,7 +46,7 @@ def _flag_off(name):
     """Web jaisa switch: band ho to 403 (menu mein bhi chhupa hota hai)."""
     if shop_flag(name):
         return None
-    return _err('Ye hissa abhi band hai.', 403, code='flag_off')
+    return _err('This section is currently unavailable.', 403, code='flag_off')
 
 
 def _truthy(v):
@@ -97,27 +97,27 @@ def api_item_schedule(request, profile):
     try:
         pid = int(d.get('product_id'))
     except (TypeError, ValueError):
-        return _err('Item chunein.', 400, code='bad_product')
+        return _err('Choose an item.', 400, code='bad_product')
     product = Product.objects.filter(pk=pid, vendor=profile.vendor, approval_status='approved').first()
     if product is None:
-        return _err('Item nahi mila.', 404, code='not_found')
+        return _err('Item not found.', 404, code='not_found')
     days = d.get('days') or []
     if not isinstance(days, (list, tuple)):
         days = str(days).split(',')
     try:
         if _truthy(d.get('clear')):
             sched.save_schedule(product, None, None, [])
-            msg = f'"{product.name}" ka schedule hata diya (ab poora din available).'
+            msg = f'Schedule removed for "{product.name}" (now available all day).'
         else:
             result = sched.save_schedule(product, sched.parse_time(d.get('avail_from')),
                                          sched.parse_time(d.get('avail_to')), days)
-            msg = (f'"{product.name}" ka schedule save ho gaya.' if result == 'saved'
-                   else f'"{product.name}": schedule nahi, poora din available.')
+            msg = (f'Schedule saved for "{product.name}".' if result == 'saved'
+                   else f'"{product.name}": no schedule, available all day.')
     except ValueError as exc:
         return _err(str(exc), 400, code='bad_schedule')
     except Exception:
         logger.exception('vendor api item schedule save failed (product=%s)', product.pk)
-        return _err('Kuch masla aa gaya. Dobara koshish karein.', 500)
+        return _err('Something went wrong. Please try again.', 500)
     product = (Product.objects.filter(pk=product.pk).select_related('category', 'schedule').first())
     return JsonResponse({'ok': True, 'message': msg, 'item': _schedule_row(product, timezone.localtime())})
 
@@ -179,7 +179,7 @@ def api_product_options(request, profile, pk):
     """GET: groups + options. POST {action: add_group|delete_group|add_option|delete_option|toggle_option, ...}."""
     product = Product.objects.filter(pk=pk, vendor=profile.vendor).first()
     if product is None:
-        return _err('Product nahi mila.', 404, code='not_found')
+        return _err('Product not found.', 404, code='not_found')
     if request.method == 'GET':
         return JsonResponse(_options_payload(product))
     d = _data(request)
@@ -190,18 +190,18 @@ def api_product_options(request, profile, pk):
             if action == 'add_group':
                 name = str(d.get('name') or '').strip()[:60]
                 if not name:
-                    return _opt_err('Group ka naam likhein (jaise Size).')
+                    return _opt_err('Enter the group name (e.g. Size).')
                 parent = None
                 if d.get('parent_option_id'):
                     parent = ProductOption.objects.filter(
                         pk=d.get('parent_option_id'), group__product=product,
                         group__parent_option__isnull=True).first()
                     if parent is None:
-                        return _err('Option nahi mila.', 404, code='not_found')
+                        return _err('Option not found.', 404, code='not_found')
                     if product.option_groups.filter(parent_option__isnull=False).count() >= MAX_SUBGROUPS:
-                        return _opt_err(f'Ek product par zyada se zyada {MAX_SUBGROUPS} sub-choice groups.')
+                        return _opt_err(f'A product can have at most {MAX_SUBGROUPS} sub-choice groups.')
                 elif product.option_groups.filter(parent_option__isnull=True).count() >= MAX_GROUPS:
-                    return _opt_err(f'Ek product par zyada se zyada {MAX_GROUPS} groups.')
+                    return _opt_err(f'A product can have at most {MAX_GROUPS} groups.')
                 kind = d.get('kind') if d.get('kind') in ('single', 'multiple') else 'single'
                 try:
                     max_select = max(0, min(int(d.get('max_select') or 0), 50))
@@ -212,11 +212,11 @@ def api_product_options(request, profile, pk):
                     max_select=max_select if kind == 'multiple' else 0,
                     sort_order=product.option_groups.filter(parent_option=parent).count(),
                     parent_option=parent)
-                msg = f'Group "{name}" ban gaya. Ab is mein options jodein.'
+                msg = f'Group "{name}" created. Now add options to it.'
             elif action in ('delete_group', 'add_option'):
                 group = ProductOptionGroup.objects.filter(pk=d.get('group_id'), product=product).first()
                 if group is None:
-                    return _err('Group nahi mila.', 404, code='not_found')
+                    return _err('Group not found.', 404, code='not_found')
                 if action == 'delete_group':
                     group.delete()
                     msg = 'Group hata diya.'
@@ -224,31 +224,31 @@ def api_product_options(request, profile, pk):
                     name = str(d.get('name') or '').strip()[:60]
                     price = _price(str(d.get('extra_price') if d.get('extra_price') is not None else ''))
                     if not name:
-                        return _opt_err('Option ka naam likhein.')
+                        return _opt_err('Enter the option name.')
                     if price is None:
-                        return _opt_err('Extra price theek nahi (0 se 99999.99).')
+                        return _opt_err('Invalid extra price (0 to 99999.99).')
                     if group.options.count() >= MAX_OPTIONS:
-                        return _opt_err(f'Ek group mein zyada se zyada {MAX_OPTIONS} options.')
+                        return _opt_err(f'A group can have at most {MAX_OPTIONS} options.')
                     ProductOption.objects.create(group=group, name=name, extra_price=price,
                                                  sort_order=group.options.count())
-                    msg = f'"{name}" jud gaya.'
+                    msg = f'"{name}" added.'
             elif action in ('delete_option', 'toggle_option'):
                 option = ProductOption.objects.filter(pk=d.get('option_id'), group__product=product).first()
                 if option is None:
-                    return _err('Option nahi mila.', 404, code='not_found')
+                    return _err('Option not found.', 404, code='not_found')
                 if action == 'delete_option':
                     option.delete()
                     msg = 'Option hata diya.'
                 else:
                     option.is_available = not option.is_available
                     option.save(update_fields=['is_available'])
-                    msg = (f'"{option.name}" dobara available.' if option.is_available
-                           else f'"{option.name}" khatam mark ho gaya.')
+                    msg = (f'"{option.name}" is available again.' if option.is_available
+                           else f'"{option.name}" marked out of stock.')
             else:
-                return _opt_err('Galat action.', 'bad_action')
+                return _opt_err('Invalid action.', 'bad_action')
     except Exception:
         logger.exception('vendor api product options error')
-        return _err('Kuch masla aa gaya. Dobara koshish karein.', 500)
+        return _err('Something went wrong. Please try again.', 500)
     out = _options_payload(product)
     out['message'] = msg
     return JsonResponse(out)
@@ -318,7 +318,7 @@ def api_dispute_detail(request, profile, pk):
     """GET: detail. POST {response, photo(file, optional)}: vendor ka jawab (ek hi dafa)."""
     dp = dispute_logic.disputes_for('vendor', profile.vendor).filter(pk=pk).first()
     if dp is None:
-        return _err('Dispute nahi mila.', 404, code='not_found')
+        return _err('Dispute not found.', 404, code='not_found')
     if request.method == 'POST':
         d = _data(request)
         try:
@@ -326,7 +326,7 @@ def api_dispute_detail(request, profile, pk):
         except dispute_logic.DisputeError as exc:
             return _err(str(exc), 400, code='dispute')
         dp = dispute_logic.disputes_for('vendor', profile.vendor).get(pk=pk)
-        return JsonResponse({'ok': True, 'message': 'Aap ka jawab bhej diya gaya.',
+        return JsonResponse({'ok': True, 'message': 'Your response has been sent.',
                              'dispute': _dispute_detail_json(dp)})
     return JsonResponse({'ok': True, 'dispute': _dispute_detail_json(dp)})
 
@@ -364,14 +364,14 @@ def api_order_items(request, profile, pk):
         change = str(d.get('change') or '')
         if change == 'remove':
             oic.remove_item(order, item_id, profile.vendor, profile.user)
-            msg = f'Order #{order.order_no} se item hata diya. Customer ko bata diya gaya.'
+            msg = f'Item removed from order #{order.order_no}. The customer has been notified.'
         elif change == 'replace':
             oic.replace_item(order, item_id, int(d.get('product_id')), profile.vendor, profile.user)
-            msg = f'Order #{order.order_no} mein item badal diya. Customer ko bata diya gaya.'
+            msg = f'Item replaced in order #{order.order_no}. The customer has been notified.'
         else:
-            raise oic.OrderChangeError('Badalna ya hatana chunein.')
+            raise oic.OrderChangeError('Choose replace or remove.')
     except (TypeError, ValueError):
-        return _err('Item aur uski jagah wala product chunein.', 400, code='bad_item')
+        return _err('Choose the item and its replacement product.', 400, code='bad_item')
     except oic.OrderChangeError as exc:
         return _err(str(exc), 409, code='conflict')
     fresh = _fresh_order(pk, profile.vendor)
@@ -445,26 +445,26 @@ def api_big_vehicle(request, profile, pk):
                 return _not_found()
             if intent == 'rider':
                 store_orders.withdraw_big_vehicle(order)
-                msg = f'Order #{order.order_no}: gari ka kiraya wapas le liya. Ab Ready karein, rider le jayega.'
+                msg = f'Order #{order.order_no}: vehicle fare withdrawn. Mark it Ready and a rider will take it.'
             elif intent == 'driver':
                 store_orders.assign_big_vehicle_driver(order, d.get('driver_id'))
                 msg = f'Order #{order.order_no}: gari badal di.'
             elif intent == 'details':
                 store_orders.update_big_vehicle_details(
                     order, vehicle_no=str(d.get('vehicle_no') or ''), driver_phone=str(d.get('driver_phone') or ''))
-                msg = f'Order #{order.order_no}: gari ki tafseel save ho gayi.'
+                msg = f'Order #{order.order_no}: vehicle details saved.'
             elif intent == 'propose':
                 store_orders.propose_big_vehicle(
                     order, vtype=str(d.get('vehicle_type') or ''), fee=d.get('fee'),
                     note=str(d.get('note') or ''), user=profile.user, driver_id=d.get('driver_id'))
-                msg = f'Order #{order.order_no}: kiraya customer ko bhej diya. Un ki manzoori ka intezar hai.'
+                msg = f'Order #{order.order_no}: fare sent to the customer. Waiting for their approval.'
             else:
-                return _err('Galat intent.', 400, code='bad_intent')
+                return _err('Invalid intent.', 400, code='bad_intent')
     except store_orders.OrderActionError as exc:
         return _err(str(exc), 409, code='conflict')
     except Exception:
         logger.exception('vendor api big vehicle error')
-        return _err('Kiraya save nahi ho saka. Dobara koshish karein.', 500)
+        return _err('Could not save the fare. Please try again.', 500)
     fresh = _fresh_order(pk, profile.vendor)
     out = _bv_payload(profile, fresh)
     out['message'] = msg
@@ -494,11 +494,11 @@ def api_pause(request, profile):
     if minutes == 0:
         profile.paused_until = None
         profile.save(update_fields=['paused_until'])
-        msg = 'Busy mode band. Customers ab order kar sakte hain.'
+        msg = 'Busy mode is off. Customers can order again.'
     elif minutes in PAUSE_CHOICES:
         profile.paused_until = timezone.now() + timedelta(minutes=minutes)
         profile.save(update_fields=['paused_until'])
-        msg = f'Busy mode: naye orders {minutes} minute ke liye ruk gaye ({profile.paused_until_text} par khud khul jayega).'
+        msg = f'Busy mode: new orders paused for {minutes} minutes (reopens automatically at {profile.paused_until_text}).'
         try:
             from ..vendor_access import notify_users
             from ...models import Notification
@@ -506,11 +506,11 @@ def api_pause(request, profile):
                 if target.pk != profile.user.pk:
                     Notification.notify(
                         'store_paused', target,
-                        {'reason': f'{profile.user.get_full_name() or profile.user.username} ne {minutes} minute ka busy mode '
-                                   f'on kiya. Naye orders {profile.paused_until_text} par dobara shuru.'},
+                        {'reason': f'{profile.user.get_full_name() or profile.user.username} turned on busy mode for {minutes} minutes. '
+                                   f'New orders resume at {profile.paused_until_text}.'},
                         link='/shop/vendor/orders/')
         except Exception:
             logger.warning('vendor api pause notify failed', exc_info=True)
     else:
-        return _err('Waqt galat hai.', 400, code='bad_minutes')
+        return _err('Invalid time.', 400, code='bad_minutes')
     return JsonResponse(dict(_pause_json(profile), ok=True, message=msg))

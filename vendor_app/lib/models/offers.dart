@@ -4,13 +4,13 @@ import '../utils.dart';
 String offerStateText(String state) {
   switch (state) {
     case 'live':
-      return 'Chalu';
+      return 'Active';
     case 'scheduled':
-      return 'Jald shuru';
+      return 'Starting soon';
     case 'paused':
-      return 'Band';
+      return 'Paused';
     case 'ended':
-      return 'Khatam';
+      return 'Ended';
     default:
       return state;
   }

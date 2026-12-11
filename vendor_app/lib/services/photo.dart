@@ -70,16 +70,16 @@ class PhotoService {
       if (c.contains('denied') || c.contains('permission')) {
         throw PhotoException(
           source == ImageSource.camera
-              ? 'Camera ki ijazat band hai. Phone ki Settings mein Camera ki ijazat dein.'
-              : 'Photos ki ijazat band hai. Phone ki Settings mein ijazat dein.',
+              ? 'Camera permission is off. Please allow Camera access in your phone Settings.'
+              : 'Photos permission is off. Please allow access in your phone Settings.',
           openSettings: true,
         );
       }
       throw PhotoException(source == ImageSource.camera
-          ? 'Camera nahi khul saka. Gallery se photo chunein ya dobara koshish karein.'
-          : 'Gallery nahi khul saki. Dobara koshish karein.');
+          ? 'Could not open the camera. Choose a photo from the gallery or try again.'
+          : 'Could not open the gallery. Please try again.');
     } catch (_) {
-      throw const PhotoException('Photo nahi chuni ja saki. Dobara koshish karein.');
+      throw const PhotoException('Could not select the photo. Please try again.');
     }
   }
 
@@ -106,7 +106,7 @@ class PhotoService {
         compressQuality: 92,
         uiSettings: [
           AndroidUiSettings(
-            toolbarTitle: 'Photo crop karein',
+            toolbarTitle: 'Crop photo',
             toolbarColor: kTealDark,
             toolbarWidgetColor: Colors.white,
             activeControlsWidgetColor: kTeal,
@@ -138,7 +138,7 @@ class PhotoService {
   /// Na ho sake to PhotoException.
   static Future<PhotoResult> compress(String srcPath, {int maxMb = 5}) async {
     final src = File(srcPath);
-    if (!await src.exists()) throw const PhotoException('Photo mili nahi. Dobara chunein.');
+    if (!await src.exists()) throw const PhotoException('Photo not found. Please select it again.');
     final srcBytes = await src.readAsBytes();
     final dims = await _size(srcBytes);
     await dir.create(recursive: true);
@@ -184,11 +184,11 @@ class PhotoService {
       if (n <= targetBytes) break;
     }
     if (best == null) {
-      throw const PhotoException('Photo chhoti nahi ho saki. Koi doosri photo chunein.');
+      throw const PhotoException('Could not compress the photo. Please choose a different photo.');
     }
     if (best.bytes > hardLimit) {
       await deleteIfOurs(best.file.path);
-      throw PhotoException('Photo $maxMb MB se bari hai aur chhoti nahi ho saki. Koi doosri photo chunein.');
+      throw PhotoException('Photo is larger than $maxMb MB and could not be compressed. Please choose a different photo.');
     }
     return best;
   }

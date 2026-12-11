@@ -92,7 +92,7 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
             onChanged: _onSearch,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Order no, customer ka naam ya phone',
+              hintText: 'Order no, customer name or phone',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _search.text.isEmpty
                   ? null
@@ -207,15 +207,15 @@ class _OrdersListState extends State<_OrdersList> with AutomaticKeepAliveClientM
 
   ({String title, String message}) _emptyText(bool searching) {
     if (searching) {
-      return (title: 'Koi order nahi mila', message: 'Doosra order no, naam ya phone try karein.');
+      return (title: 'No orders found', message: 'Try a different order no, name or phone.');
     }
     switch (widget.tab) {
       case 'new':
-        return (title: 'Koi naya order nahi', message: 'Naya order aate hi yahan nazar aayega.');
+        return (title: 'No new orders', message: 'New orders will appear here as soon as they arrive.');
       case 'active':
-        return (title: 'Koi order chal nahi raha', message: 'Qubool kiye hue orders yahan dikhenge.');
+        return (title: 'No orders in progress', message: 'Accepted orders will appear here.');
       default:
-        return (title: 'Abhi koi mukammal order nahi', message: 'Deliver ya reject hue orders yahan dikhenge.');
+        return (title: 'No completed orders yet', message: 'Delivered or rejected orders will appear here.');
     }
   }
 
@@ -237,7 +237,7 @@ class _OrdersListState extends State<_OrdersList> with AutomaticKeepAliveClientM
             level: NoticeLevel.error,
             icon: Icons.cloud_off,
             text: l.error!,
-            actionLabel: 'Dobara',
+            actionLabel: 'Retry',
             onAction: () => st.loadOrders(widget.tab),
           ),
         ],
@@ -278,8 +278,8 @@ class _OrdersListState extends State<_OrdersList> with AutomaticKeepAliveClientM
                 child: NoticeCard(
                   level: NoticeLevel.warn,
                   icon: Icons.wifi_off,
-                  text: 'Offline - purana data dikh raha hai.',
-                  actionLabel: 'Dobara',
+                  text: 'Offline - showing saved data.',
+                  actionLabel: 'Retry',
                   onAction: () => st.loadOrders(widget.tab),
                 ),
               );
@@ -301,7 +301,7 @@ class _OrdersListState extends State<_OrdersList> with AutomaticKeepAliveClientM
           if (l.hasMore) {
             return TextButton(
               onPressed: () => st.loadMoreOrders(widget.tab),
-              child: const Text('Aur orders dikhayein'),
+              child: const Text('Show more orders'),
             );
           }
           return const SizedBox(height: 40);
@@ -339,20 +339,20 @@ Color statusColor(String status) {
 String statusText(VendorOrder o) {
   switch (o.status) {
     case 'pending':
-      return 'Naya';
+      return 'New';
     case 'confirmed':
-      return 'Qubool';
+      return 'Accepted';
     case 'processing':
-      return 'Tayyari mein';
+      return 'Preparing';
     case 'ready':
-      return 'Tayyar';
+      return 'Ready';
     case 'partially_delivered':
-      return 'Aadha deliver';
+      return 'Partially delivered';
     case 'delivered':
     case 'invoiced':
-      return 'Deliver';
+      return 'Delivered';
     case 'cancelled':
-      return 'Reject';
+      return 'Cancelled';
     default:
       return o.statusLabel;
   }
@@ -385,17 +385,17 @@ Future<String?> runOrderAction(BuildContext context, VendorOrder order, String a
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Order deliver ho gaya?'),
+          title: const Text('Mark order as delivered?'),
           content: Text(
             '#${order.orderNo} - ${rs(order.total)}'
-            '${order.payment.isCod ? '\nCOD: customer se ${rs(order.total)} cash mil gaya?' : ''}',
+            '${order.payment.isCod ? '\nCOD: have you received ${rs(order.total)} cash from the customer?' : ''}',
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Haan, deliver'),
+              child: const Text('Yes, deliver'),
             ),
           ],
         ),
@@ -476,7 +476,7 @@ class _OrderCard extends StatelessWidget {
                 ),
                 if (o.customer.phone.isNotEmpty)
                   IconButton(
-                    tooltip: 'Call karein',
+                    tooltip: 'Call',
                     visualDensity: VisualDensity.compact,
                     icon: Icon(Icons.call, color: kTeal),
                     onPressed: () => openUrl('tel:${o.customer.phone}'),
@@ -515,10 +515,10 @@ class _OrderCard extends StatelessWidget {
                   if (o.itemsMore > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text('+${o.itemsMore} aur items',
+                      child: Text('+${o.itemsMore} more items',
                           style: const TextStyle(color: Colors.black54, fontWeight: FontWeight.w600)),
                     ),
-                  if (o.items.isEmpty) const Text('Items nahi', style: TextStyle(color: Colors.black54)),
+                  if (o.items.isEmpty) const Text('No items', style: TextStyle(color: Colors.black54)),
                 ],
               ),
             ),
@@ -538,7 +538,7 @@ class _OrderCard extends StatelessWidget {
                   child: Text(
                     'Items ${rs(o.subtotal)}'
                     '${o.deliveryFee > 0 ? ' + delivery ${rs(o.deliveryFee)}' : ''}'
-                    '${o.discount > 0 ? ' (discount ${rs(o.discount)} ke baad)' : ''}',
+                    '${o.discount > 0 ? ' (after discount ${rs(o.discount)})' : ''}',
                     style: const TextStyle(color: Colors.black54, fontSize: 12),
                   ),
                 ),
@@ -547,9 +547,9 @@ class _OrderCard extends StatelessWidget {
             ),
             // ---- haalat ki tafseel
             if (o.prepMinutes != null && o.status != 'cancelled' && o.tab == 'active')
-              InfoLine(icon: Icons.timer_outlined, text: 'Tayyari ka time: ${o.prepMinutes} min'),
+              InfoLine(icon: Icons.timer_outlined, text: 'Preparation time: ${o.prepMinutes} min'),
             if (o.status == 'cancelled' && o.rejectReason.isNotEmpty)
-              InfoLine(icon: Icons.block, text: 'Wajah: ${o.rejectReason}', color: Colors.red.shade700),
+              InfoLine(icon: Icons.block, text: 'Reason: ${o.rejectReason}', color: Colors.red.shade700),
             if (o.delivery != null && o.delivery!.riderName.isNotEmpty)
               InfoLine(
                 icon: Icons.delivery_dining,
@@ -557,7 +557,7 @@ class _OrderCard extends StatelessWidget {
                 trailing: o.delivery!.riderPhone.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Rider ko call',
+                        tooltip: 'Call rider',
                         visualDensity: VisualDensity.compact,
                         icon: Icon(Icons.call, color: kTeal, size: 20),
                         onPressed: () => openUrl('tel:${o.delivery!.riderPhone}'),
@@ -603,7 +603,7 @@ class _OrderCard extends StatelessWidget {
               flex: 2,
               child: FilledButton(
                 onPressed: busy ? null : () => _run(context, 'accept'),
-                child: busy ? _spinner() : const Text('Qubool karein'),
+                child: busy ? _spinner() : const Text('Accept order'),
               ),
             ),
         ],
@@ -615,7 +615,7 @@ class _OrderCard extends StatelessWidget {
         child: FilledButton.icon(
           onPressed: busy ? null : () => _run(context, 'ready'),
           icon: busy ? _spinner() : const Icon(Icons.inventory_2_outlined),
-          label: const Text('Order tayyar hai'),
+          label: const Text('Order is ready'),
         ),
       );
     }
@@ -625,7 +625,7 @@ class _OrderCard extends StatelessWidget {
         child: FilledButton.icon(
           onPressed: busy ? null : () => _run(context, 'delivered'),
           icon: busy ? _spinner() : const Icon(Icons.check_circle_outline),
-          label: const Text('Deliver ho gaya'),
+          label: const Text('Mark as delivered'),
         ),
       );
     }
@@ -715,7 +715,7 @@ class AcceptSheetState extends State<AcceptSheet> {
     if (c.isNotEmpty) {
       final v = int.tryParse(c);
       if (v == null || v < 1 || v > 600) {
-        setState(() => _error = '1 se 600 minute ke beech likhein');
+        setState(() => _error = 'Enter a value between 1 and 600 minutes');
         return;
       }
       minutes = v;
@@ -732,10 +732,10 @@ class AcceptSheetState extends State<AcceptSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Order #${widget.order.orderNo} qubool karein',
+          Text('Accept order #${widget.order.orderNo}',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          const Text('Tayyari mein kitna time lagega? Customer ko bata diya jayega.',
+          const Text('How long will preparation take? The customer will be informed.',
               style: TextStyle(color: Colors.black54)),
           const SizedBox(height: 14),
           Wrap(
@@ -765,7 +765,7 @@ class AcceptSheetState extends State<AcceptSheet> {
               _error = null;
             }),
             decoration: InputDecoration(
-              labelText: 'Ya apna time (minute)',
+              labelText: 'Or enter your own time (minutes)',
               errorText: _error,
               counterText: '',
               isDense: true,
@@ -777,7 +777,7 @@ class AcceptSheetState extends State<AcceptSheet> {
             child: FilledButton.icon(
               onPressed: _submit,
               icon: const Icon(Icons.check),
-              label: const Text('Qubool karein'),
+              label: const Text('Accept order'),
             ),
           ),
         ],
@@ -818,12 +818,12 @@ class RejectSheetState extends State<RejectSheet> {
   void _submit() {
     final code = _code;
     if (code == null) {
-      setState(() => _error = 'Reject karne ki wajah chunein');
+      setState(() => _error = 'Select a reason for rejecting');
       return;
     }
     final note = _note.text.trim();
     if (code == 'other' && note.isEmpty) {
-      setState(() => _error = '"Doosri wajah" par wajah likhna zaroori hai');
+      setState(() => _error = 'Please write a reason when selecting "Other reason"');
       return;
     }
     Navigator.pop(context, RejectResult(code, note));
@@ -839,10 +839,10 @@ class RejectSheetState extends State<RejectSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Order #${widget.order.orderNo} reject karein',
+          Text('Reject order #${widget.order.orderNo}',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          const Text('Customer ko wajah bata di jayegi.', style: TextStyle(color: Colors.black54)),
+          const Text('The customer will be told the reason.', style: TextStyle(color: Colors.black54)),
           const SizedBox(height: 8),
           for (final r in widget.reasons)
             ListTile(
@@ -868,7 +868,7 @@ class RejectSheetState extends State<RejectSheet> {
               if (_error != null) setState(() => _error = null);
             },
             decoration: InputDecoration(
-              labelText: isOther ? 'Wajah likhein (zaroori)' : 'Note (optional)',
+              labelText: isOther ? 'Write a reason (required)' : 'Note (optional)',
               isDense: true,
             ),
           ),
@@ -884,7 +884,7 @@ class RejectSheetState extends State<RejectSheet> {
               style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
               onPressed: _submit,
               icon: const Icon(Icons.block),
-              label: const Text('Reject karein'),
+              label: const Text('Reject order'),
             ),
           ),
         ],

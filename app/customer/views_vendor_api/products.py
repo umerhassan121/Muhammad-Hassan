@@ -173,9 +173,9 @@ def api_product_toggle(request, profile, pk):
     with transaction.atomic():
         product = Product.objects.select_for_update().filter(pk=pk, vendor=vendor).first()
         if product is None:
-            return _err('Ye product nahi mila.', 404, code='not_found')
+            return _err('Product not found.', 404, code='not_found')
         if product.approval_status != 'approved':
-            return _err('Sirf approved product show/hide ho sakta hai.', 409, code='not_approved')
+            return _err('Only an approved product can be shown or hidden.', 409, code='not_approved')
         new_state = (not product.is_active) if want is None else want
         if new_state != product.is_active:
             Product.objects.filter(pk=product.pk).update(is_active=new_state)
@@ -225,9 +225,9 @@ def api_products_quick_update(request, profile):
     d = _data(request)
     items = _quick_items(d)
     if not items:
-        return _err('Koi product nahi bheja.', 400, code='no_items')
+        return _err('No products were sent.', 400, code='no_items')
     if len(items) > QUICK_UPDATE_MAX_ITEMS:
-        return _err(f'Ek baar mein {QUICK_UPDATE_MAX_ITEMS} se zyada products nahi.', 400, code='too_many')
+        return _err(f'No more than {QUICK_UPDATE_MAX_ITEMS} products at a time.', 400, code='too_many')
 
     pct = commission_percent(profile)
     warehouse = _stock_warehouse()
@@ -245,8 +245,8 @@ def api_products_quick_update(request, profile):
         seen.add(pid)
         product = Product.objects.filter(pk=pid, vendor=vendor).first()
         if product is None:                        # doosre vendor ka / maujood nahi: chupchap error, leak nahi
-            results.append({'id': pid, 'status': 'error', 'error': 'Ye product nahi mila.'})
-            errors.append('Ye product nahi mila.')
+            results.append({'id': pid, 'status': 'error', 'error': 'Product not found.'})
+            errors.append('Product not found.')
             continue
         price_raw = _raw(it.get('price'))
         if not price_raw:
@@ -263,7 +263,7 @@ def api_products_quick_update(request, profile):
                                                   _stock_now(product, warehouse))
         row = {'id': pid, 'status': status}
         if status == 'error':
-            row['error'] = errs[0] if errs else 'Update nahi ho saka.'
+            row['error'] = errs[0] if errs else 'Could not update.'
             errors.extend(errs)
         elif status == 'changed':
             changed += 1
@@ -275,13 +275,13 @@ def api_products_quick_update(request, profile):
             r['product'] = _product_json(fresh[r['id']])
 
     if changed and not errors:
-        msg = f'{changed} product update ho gaya.' if changed == 1 else f'{changed} products update ho gaye.'
+        msg = f'{changed} product updated.' if changed == 1 else f'{changed} products updated.'
     elif changed:
-        msg = f'{changed} update hue, {len(errors)} mein masla.'
+        msg = f'{changed} updated, {len(errors)} had problems.'
     elif errors:
         msg = errors[0]
     else:
-        msg = 'Koi tabdeeli nahi mili.'
+        msg = 'No changes found.'
     out = {'ok': bool(changed) or not errors, 'message': msg, 'changed': changed,
            'results': results, 'counts': _product_counts(vendor)}
     if not out['ok']:
@@ -303,7 +303,7 @@ NAME_MIN, NAME_MAX, DESC_MAX, MAX_DISCOUNT, MAX_STOCK = 3, 100, 2000, 90, 1_000_
 
 def _validation_err(errors, status=400):
     """Form ki ghaltiyan: error/message mein pehli, `errors` mein sab (app ek hi baar mein sab dikha sake)."""
-    errors = [e for e in errors if e] or ['Form mein ghalti hai']
+    errors = [e for e in errors if e] or ['There is an error in the form']
     return JsonResponse({'ok': False, 'error': errors[0], 'message': errors[0], 'code': 'validation',
                          'errors': errors}, status=status)
 
@@ -361,7 +361,7 @@ def _parse_purchase_rate(d):
             raise ArithmeticError
         return True, v.quantize(Decimal('0.01')), None
     except Exception:
-        return True, None, 'Purchase rate sahi likhein (0 se zyada) ya khali chhor dein'
+        return True, None, 'Enter a valid purchase rate (greater than 0) or leave it empty'
 
 
 
@@ -425,7 +425,7 @@ def api_product_form_data(request, profile):
         product = Product.objects.filter(pk=pid, vendor=profile.vendor).select_related('category').first() \
             if pid else None
         if product is None:
-            return _err('Ye product nahi mila.', 404, code='not_found')
+            return _err('Product not found.', 404, code='not_found')
         out['product'] = _form_product_json(product, profile)
     return JsonResponse(out)
 
@@ -441,7 +441,7 @@ def _product_create(request, profile):
     """
     vendor = profile.vendor
     if not _stock_warehouse():
-        return _err('Shop mein warehouse set nahi hai, admin se rabta karein.', 409, code='no_warehouse')
+        return _err('No warehouse is set for the shop, please contact the admin.', 409, code='no_warehouse')
     d = _data(request)
 
     rk = str(d.get('request_key') or '')
@@ -454,12 +454,12 @@ def _product_create(request, profile):
         if prev:
             fresh = _fresh_product(vendor, prev)
             if fresh is not None:
-                return JsonResponse({'ok': True, 'message': 'Ye product pehle hi save ho chuka hai.', 'duplicate': True,
+                return JsonResponse({'ok': True, 'message': 'This product has already been saved.', 'duplicate': True,
                                      'product': _product_json(fresh), 'counts': _product_counts(vendor),
                                      'needs_photo': not bool(fresh.image),
                                      'live': fresh.approval_status == 'approved'})
         if not cache.add(lock_key, 1, 30):
-            return _err('Product save ho raha hai, thora intezar karein.', 409, code='in_progress')
+            return _err('The product is being saved, please wait a moment.', 409, code='in_progress')
 
     try:
         data, errors = _clean_product_form(request, editing=False, post=_form_post(d), files=request.FILES,
@@ -491,7 +491,7 @@ def _product_create(request, profile):
                 except Exception:
                     logger.exception('Vendor API product add retry (without photo) error')
             if product is None:
-                return _err('Product save nahi ho saka, dobara koshish karein.', 500, code='server')
+                return _err('Could not save the product, please try again.', 500, code='server')
         if pr_given and pr_value is not None:
             Product.objects.filter(pk=product.pk, vendor=vendor).update(purchase_rate=pr_value)
         if done_key:
@@ -502,13 +502,13 @@ def _product_create(request, profile):
 
     live = product.approval_status == 'approved'
     if live:
-        msg = 'Product shop par list ho gaya!'
+        msg = 'Product is now listed in the shop!'
     elif photo_failed:
-        msg = 'Product save ho gaya, lekin photo upload nahi ho saki. Product par "Photo lagayein" se dobara lagayein.'
+        msg = 'Product saved, but the photo could not be uploaded. Use "Add photo" on the product to try again.'
     elif no_photo:
-        msg = 'Product save ho gaya. Photo lagane ke baad hi ye shop par aa sakega.'
+        msg = 'Product saved. It can appear in the shop only after you add a photo.'
     else:
-        msg = 'Product jama ho gaya. Admin approval ke baad shop par nazar aayega.'
+        msg = 'Product submitted. It will appear in the shop after admin approval.'
     return JsonResponse({'ok': True, 'message': msg, 'live': live, 'needs_photo': no_photo,
                          'photo_failed': photo_failed,
                          'product': _product_json(_fresh_product(vendor, product.pk)),
@@ -528,7 +528,7 @@ def api_product_edit(request, profile, pk):
     vendor = profile.vendor
     product = Product.objects.filter(pk=pk, vendor=vendor).first()
     if product is None:
-        return _err('Ye product nahi mila.', 404, code='not_found')
+        return _err('Product not found.', 404, code='not_found')
     d = _data(request)
 
     # Phase V9-B: photo upload lambi request hai - jawab raste mein kho jaye to retry par stock dobara jama na ho
@@ -542,12 +542,12 @@ def api_product_edit(request, profile, pk):
         if cache.get(done_key):
             fresh = _fresh_product(vendor, pk)
             if fresh is not None:
-                return JsonResponse({'ok': True, 'message': 'Ye tabdeeli pehle hi lag chuki hai.', 'duplicate': True,
+                return JsonResponse({'ok': True, 'message': 'This change has already been applied.', 'duplicate': True,
                                      'resubmitted': False, 'live': fresh.approval_status == 'approved',
                                      'needs_photo': not bool(fresh.image), 'product': _product_json(fresh),
                                      'counts': _product_counts(vendor)})
         if not cache.add(lock_key, 1, 30):
-            return _err('Update ho raha hai, thora intezar karein.', 409, code='in_progress')
+            return _err('The update is in progress, please wait a moment.', 409, code='in_progress')
 
     try:
         data, errors = _clean_product_form(request, editing=True, post=_form_post(d, product), files=request.FILES,
@@ -563,7 +563,7 @@ def api_product_edit(request, profile, pk):
             with transaction.atomic():
                 locked = Product.objects.select_for_update().filter(pk=pk, vendor=vendor).first()
                 if locked is None:
-                    return _err('Ye product nahi mila.', 404, code='not_found')
+                    return _err('Product not found.', 404, code='not_found')
                 resubmitted = _apply_product_edit(profile, locked, data, _stock_warehouse())
                 if pr_given:
                     Product.objects.filter(pk=locked.pk, vendor=vendor).update(purchase_rate=pr_value)
@@ -572,21 +572,21 @@ def api_product_edit(request, profile, pk):
         except Exception:
             logger.exception('Vendor API product edit error')
             if new_photo:
-                return _err('Photo upload nahi ho saki, dobara koshish karein. Baqi data waisa hi hai.', 500,
+                return _err('Could not upload the photo, please try again. The rest of the data is unchanged.', 500,
                             code='server')
-            return _err('Update nahi ho saka, dobara koshish karein.', 500, code='server')
+            return _err('Could not update, please try again.', 500, code='server')
         fresh = _fresh_product(vendor, pk)
         live = fresh.approval_status == 'approved'
         if resubmitted:
-            msg = ('Photo badal gayi. Product dobara admin review ke liye gaya hai.' if new_photo
-                   else 'Update ho gaya. Tabdeeli dobara admin review ke liye gayi hai.')
+            msg = ('Photo changed. The product has been sent for admin review again.' if new_photo
+                   else 'Updated. The change has been sent for admin review again.')
         elif new_photo and not had_photo:
-            msg = ('Photo lag gayi, product live ho gaya!' if live
-                   else 'Photo lag gayi. Admin approval ke baad product shop par nazar aayega.')
+            msg = ('Photo added, the product is now live!' if live
+                   else 'Photo added. The product will appear in the shop after admin approval.')
         elif new_photo:
-            msg = 'Photo badal gayi.'
+            msg = 'Photo changed.'
         else:
-            msg = 'Product update ho gaya.'
+            msg = 'Product updated.'
         if done_key:
             cache.set(done_key, 1, 600)
         return JsonResponse({'ok': True, 'message': msg, 'resubmitted': resubmitted, 'live': live,
@@ -605,12 +605,12 @@ def api_create_master(request, profile, kind):
     (`existed: true`). Ghalat kind -> 404.
     """
     if kind not in MASTER_MODELS:
-        return _err('Ye cheez nahi mili.', 404, code='not_found')
+        return _err('Item not found.', 404, code='not_found')
     payload, status = create_master_entry(profile.user_id, kind, _data(request).get('name', ''))
     if not payload.get('success'):
-        msg = payload.get('message') or 'Save nahi ho saka.'
+        msg = payload.get('message') or 'Could not save.'
         return _err(msg, status if status != 200 else 400, code='validation')
     return JsonResponse({'ok': True, 'kind': kind, 'id': payload['id'], 'name': payload['name'],
                          'existed': bool(payload.get('existed')),
-                         'message': 'Pehle se maujood hai, wohi chun liya.' if payload.get('existed')
-                         else 'Naya naam jod diya.'})
+                         'message': 'It already exists, so that one was selected.' if payload.get('existed')
+                         else 'New name added.'})

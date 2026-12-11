@@ -54,7 +54,7 @@ class DashboardScreen extends StatelessWidget {
               level: NoticeLevel.error,
               icon: Icons.cloud_off,
               text: st.dashError!,
-              actionLabel: 'Dobara',
+              actionLabel: 'Retry',
               onAction: st.loadDashboard,
             ),
           ],
@@ -76,8 +76,8 @@ class DashboardScreen extends StatelessWidget {
         ..add(NoticeCard(
           level: NoticeLevel.warn,
           icon: Icons.wifi_off,
-          text: 'Offline - purana data dikh raha hai${t.isEmpty ? '' : ' (aakhri update $t)'}.',
-          actionLabel: 'Dobara',
+          text: 'Offline - showing saved data${t.isEmpty ? '' : ' (last updated $t)'}.',
+          actionLabel: 'Retry',
           onAction: st.loadDashboard,
         ));
     }
@@ -90,20 +90,20 @@ class DashboardScreen extends StatelessWidget {
         ..add(NoticeCard(
           level: _level(w.level),
           text: w.text,
-          actionLabel: go == null ? null : 'Dekhein',
+          actionLabel: go == null ? null : 'View',
           onAction: go,
         ));
     }
 
     // ---- aaj
     out
-      ..add(const SectionTitle('Aaj'))
+      ..add(const SectionTitle('Today'))
       ..add(Row(
         children: [
           Expanded(
             child: StatCard(
               icon: Icons.payments_outlined,
-              label: 'Aaj ki sale',
+              label: 'Today sales',
               value: rs(d.today.sales),
               color: kTeal,
             ),
@@ -112,7 +112,7 @@ class DashboardScreen extends StatelessWidget {
           Expanded(
             child: StatCard(
               icon: Icons.receipt_long_outlined,
-              label: 'Aaj ke orders',
+              label: 'Today orders',
               value: numText(d.today.orders),
               color: Colors.indigo,
             ),
@@ -124,13 +124,13 @@ class DashboardScreen extends StatelessWidget {
 
     // ---- hafta / mahina
     out
-      ..add(const SectionTitle('Hafta aur mahina'))
+      ..add(const SectionTitle('Week and month'))
       ..add(Row(
         children: [
           Expanded(
             child: StatCard(
               icon: Icons.date_range,
-              label: 'Hafta (7 din)',
+              label: 'Week (7 days)',
               value: rs(d.week.sales),
               hint: '${numText(d.week.orders)} orders',
               color: kPrimary,
@@ -140,7 +140,7 @@ class DashboardScreen extends StatelessWidget {
           Expanded(
             child: StatCard(
               icon: Icons.calendar_month,
-              label: 'Mahina (30 din)',
+              label: 'Month (30 days)',
               value: rs(d.month.sales),
               hint: '${numText(d.month.orders)} orders',
               color: Colors.deepPurple,
@@ -156,21 +156,21 @@ class DashboardScreen extends StatelessWidget {
         children: [
           Expanded(
               child: _OrderChip(
-                  label: 'Naye',
+                  label: 'New',
                   count: d.orders.newCount,
                   color: Colors.orange.shade800,
                   onTap: () => st.goTab(_tabOrders))),
           const SizedBox(width: 8),
           Expanded(
               child: _OrderChip(
-                  label: 'Chal rahe',
+                  label: 'In progress',
                   count: d.orders.active,
                   color: Colors.blue.shade700,
                   onTap: () => st.goTab(_tabOrders))),
           const SizedBox(width: 8),
           Expanded(
               child: _OrderChip(
-                  label: 'Mukammal',
+                  label: 'Completed',
                   count: d.orders.done,
                   color: kTeal,
                   onTap: () => st.goTab(_tabOrders))),
@@ -179,16 +179,16 @@ class DashboardScreen extends StatelessWidget {
 
     // ---- kamai (earnings)
     out
-      ..add(const SectionTitle('Kamai (ab tak)'))
+      ..add(const SectionTitle('Earnings (all time)'))
       ..add(Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
             children: [
-              _Line('Kul bikri', rs(d.earnings.sales)),
-              _Line('Shop ka commission (${numText(d.commissionPercent)}%)', rs(d.earnings.commission)),
+              _Line('Total sales', rs(d.earnings.sales)),
+              _Line('Shop commission (${numText(d.commissionPercent)}%)', rs(d.earnings.commission)),
               const Divider(height: 20),
-              _Line('Aap ka hissa', rs(d.earnings.payable), bold: true, color: kTeal),
+              _Line('Your share', rs(d.earnings.payable), bold: true, color: kTeal),
             ],
           ),
         ),
@@ -205,9 +205,9 @@ class DashboardScreen extends StatelessWidget {
               label: Text('${d.riderCash.count}'),
               child: Icon(Icons.payments_outlined, color: Colors.amber.shade900),
             ),
-            title: Text('Rider cash confirm karna baqi: ${rs(d.riderCash.amount)}',
+            title: Text('Rider cash pending confirmation: ${rs(d.riderCash.amount)}',
                 style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('Dekhein aur confirm / reject karein'),
+            subtitle: const Text('View and confirm / reject'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => openRiderCashScreen(context),
           ),
@@ -226,7 +226,7 @@ class DashboardScreen extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: d.ratingAvg == null
-                    ? const Text('Abhi koi rating nahi', style: TextStyle(color: Colors.black54))
+                    ? const Text('No ratings yet', style: TextStyle(color: Colors.black54))
                     : Text('${d.ratingAvg!.toStringAsFixed(1)} / 5   (${d.ratingCount} reviews)',
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               ),
@@ -246,7 +246,7 @@ class DashboardScreen extends StatelessWidget {
 
     // ---- 7 din
     out
-      ..add(const SectionTitle('Pichle 7 din ki sale'))
+      ..add(const SectionTitle('Sales in the last 7 days'))
       ..add(Card(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
@@ -256,14 +256,14 @@ class DashboardScreen extends StatelessWidget {
 
     // ---- quick actions
     out
-      ..add(const SectionTitle('Jaldi kaam'))
+      ..add(const SectionTitle('Quick actions'))
       ..add(Row(
         children: [
           Expanded(
             child: FilledButton.icon(
               onPressed: () => st.goTab(_tabProducts),
               icon: const Icon(Icons.add_box_outlined),
-              label: const Text('Naya product'),
+              label: const Text('New product'),
             ),
           ),
           const SizedBox(width: 10),
@@ -271,7 +271,7 @@ class DashboardScreen extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: () => st.goTab(_tabOrders),
               icon: const Icon(Icons.receipt_long_outlined),
-              label: const Text('Naye orders'),
+              label: const Text('New orders'),
             ),
           ),
         ],
@@ -315,14 +315,14 @@ class _StoreHeader extends StatelessWidget {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Store band karein?'),
-          content: const Text('Store band hone par customer is store se naya order nahi de sakega.'),
+          title: const Text('Close the store?'),
+          content: const Text('While the store is closed, customers cannot place new orders.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(80, 44)),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Band karein'),
+              child: const Text('Close store'),
             ),
           ],
         ),
@@ -346,22 +346,22 @@ class _StoreHeader extends StatelessWidget {
     late final String sub;
     late final Color color;
     if (!switchOn) {
-      title = 'Store band hai';
-      sub = 'Customer abhi order nahi de sakta';
+      title = 'Store is closed';
+      sub = 'Customers cannot order right now';
       color = Colors.red.shade700;
     } else if (store != null && !store.withinHours) {
-      title = 'Store khula hai (timing se bahar)';
+      title = 'Store is open (outside store hours)';
       sub = store.hasHours
-          ? 'Timing ${store.opensAt} - ${store.closesAt}; abhi customer ko band dikhega'
-          : 'Abhi customer ko band dikhega';
+          ? 'Hours ${store.opensAt} - ${store.closesAt}; customers currently see it as closed'
+          : 'Customers currently see it as closed';
       color = Colors.amber.shade900;
     } else if (busy) {
-      title = 'Store khula hai (Busy)';
-      sub = 'Orders milte hain, customer ko der ka bataya jata hai';
+      title = 'Store is open (Busy)';
+      sub = 'Orders are accepted; customers are told about possible delays';
       color = Colors.amber.shade900;
     } else {
-      title = 'Store khula hai';
-      sub = 'Customer order de sakte hain';
+      title = 'Store is open';
+      sub = 'Customers can place orders';
       color = kTeal;
     }
 
@@ -388,7 +388,7 @@ class _StoreHeader extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Assalam o Alaikum', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                      const Text('Hello', style: TextStyle(fontSize: 12, color: Colors.black54)),
                       Text(vendor.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -471,7 +471,7 @@ class _NewOrdersTile extends StatelessWidget {
           child: Icon(Icons.notifications_active_outlined, color: c),
         ),
         title: Text(
-          has ? '$count naye orders ka jawab dein' : 'Koi naya order nahi',
+          has ? 'Respond to $count new orders' : 'No new orders',
           style: TextStyle(fontWeight: FontWeight.w800, color: has ? Colors.orange.shade900 : null),
         ),
         trailing: const Icon(Icons.chevron_right),
@@ -528,7 +528,7 @@ class _ProductsCard extends StatelessWidget {
               Row(
                 children: [
                   _Mini(label: 'Live', value: products.approved, color: kTeal),
-                  _Mini(label: 'Intezar', value: products.pending, color: Colors.amber.shade800),
+                  _Mini(label: 'Pending', value: products.pending, color: Colors.amber.shade800),
                   _Mini(label: 'Reject', value: products.rejected, color: Colors.red.shade700),
                 ],
               ),
@@ -540,8 +540,8 @@ class _ProductsCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       [
-                        if (stock.out > 0) '${stock.out} khatam',
-                        if (stock.low > 0) '${stock.low} kam stock',
+                        if (stock.out > 0) '${stock.out} out of stock',
+                        if (stock.low > 0) '${stock.low} low stock',
                       ].join('  •  '),
                       style: TextStyle(fontWeight: FontWeight.w800, color: Colors.red.shade700),
                     ),
@@ -556,7 +556,7 @@ class _ProductsCard extends StatelessWidget {
                         Expanded(
                           child: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
-                        Text(it.out ? 'Khatam' : '${numText(it.stock)} bacha',
+                        Text(it.out ? 'Out' : '${numText(it.stock)} left',
                             style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: it.out ? Colors.red.shade700 : Colors.amber.shade900)),
@@ -569,13 +569,13 @@ class _ProductsCard extends StatelessWidget {
                   children: [
                     const Icon(Icons.check_circle_outline, size: 18, color: kTeal),
                     const SizedBox(width: 6),
-                    const Text('Stock theek hai', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const Text('Stock is fine', style: TextStyle(fontWeight: FontWeight.w700)),
                   ],
                 ),
               ],
               if (products.total == 0) ...[
                 const SizedBox(height: 8),
-                const Text('Abhi koi product nahi - pehla product add karein.',
+                const Text('No products yet - add your first product.',
                     style: TextStyle(color: Colors.black54)),
               ],
             ],

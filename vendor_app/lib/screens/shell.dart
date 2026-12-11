@@ -106,7 +106,7 @@ class _VendorShellState extends State<VendorShell> with WidgetsBindingObserver {
     }
     InAppBanner.show(
       context,
-      title: t.title.isEmpty ? (t.isNewOrder ? 'Naya order aaya hai' : 'Naya alert') : t.title,
+      title: t.title.isEmpty ? (t.isNewOrder ? 'New order received' : 'New alert') : t.title,
       body: t.body,
       highlight: t.isNewOrder,
       onTap: () => _openTarget(t),
@@ -211,15 +211,15 @@ class _VendorShellState extends State<VendorShell> with WidgetsBindingObserver {
               appBar: AppBar(title: const Text(kAppName)),
               body: EmptyState(
                 icon: Icons.wifi_off_rounded,
-                title: 'Load nahi ho saka',
-                message: _state.error ?? 'Internet check karein.',
+                title: 'Couldn\'t load',
+                message: _state.error ?? 'Check your internet connection.',
                 action: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     FilledButton.icon(
                       onPressed: _state.refresh,
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Dobara koshish karein'),
+                      label: const Text('Try again'),
                     ),
                     const SizedBox(height: 8),
                     TextButton(onPressed: widget.onLogout, child: const Text('Logout')),
@@ -243,8 +243,8 @@ class _VendorShellState extends State<VendorShell> with WidgetsBindingObserver {
                     children: [
                       const DashboardScreen(),
                       const OrdersScreen(),
-                      _ordersOnly ? const Center(child: Text('Aap ke role ko is ki ijazat nahi.')) : const ProductsScreen(),
-                      _ordersOnly ? const Center(child: Text('Aap ke role ko is ki ijazat nahi.')) : const SalesScreen(),
+                      _ordersOnly ? const Center(child: Text('Your role does not have permission for this.')) : const ProductsScreen(),
+                      _ordersOnly ? const Center(child: Text('Your role does not have permission for this.')) : const SalesScreen(),
                       MoreScreen(onLogout: widget.onLogout),
                     ],
                   ),

@@ -51,8 +51,8 @@ def _support_json(request, profile):
         company = CompanyInfo.objects.first()
     except Exception:
         company = None
-    text = (f"Assalam o Alaikum! Main {profile.business_name} ka vendor hoon "
-            f"(phone {profile.vendor.contact_number or ''}). Mujhe madad chahiye.")
+    text = (f"Hello! I am a vendor at {profile.business_name} "
+            f"(phone {profile.vendor.contact_number or ''}). I need help.")
     try:
         wa = build_whatsapp_link(company, text) if company else ''
     except Exception:
@@ -114,9 +114,9 @@ def api_profile(request, profile):
         name = _store_text(d.get('owner_name'))
         name = ' '.join((name or '').split())
         if len(name) < PROFILE_NAME_MIN:
-            errors.append(f'Apna poora naam likhein (kam az kam {PROFILE_NAME_MIN} harf).')
+            errors.append(f'Enter your full name (at least {PROFILE_NAME_MIN} characters).')
         elif len(name) > PROFILE_NAME_MAX:
-            errors.append(f'Naam zyada se zyada {PROFILE_NAME_MAX} harf ka ho sakta hai.')
+            errors.append(f'The name can be at most {PROFILE_NAME_MAX} characters.')
         else:
             new['owner_name'] = name
     if 'email' in d:
@@ -126,32 +126,32 @@ def api_profile(request, profile):
                 raise ValidationError('x')
             validate_email(email)
         except ValidationError:
-            errors.append('Sahi email address likhein.')
+            errors.append('Enter a valid email address.')
         else:
             if User.objects.filter(email__iexact=email).exclude(pk=profile.user_id).exists():
-                errors.append('Ye email pehle se kisi aur account par hai.')
+                errors.append('This email is already used by another account.')
             else:
                 new['email'] = email
     if 'city' in d:
         city = ' '.join((_store_text(d.get('city')) or '').split())
         if not city:
-            errors.append('City likhein.')
+            errors.append('Enter the city.')
         elif len(city) > PROFILE_CITY_MAX:
-            errors.append(f'City zyada se zyada {PROFILE_CITY_MAX} harf ki ho sakti hai.')
+            errors.append(f'The city can be at most {PROFILE_CITY_MAX} characters.')
         else:
             new['city'] = city
     if 'address' in d:
         address = (_store_text(d.get('address')) or '').strip()
         if len(address) < PROFILE_ADDRESS_MIN:
-            errors.append(f'Poora address likhein (kam az kam {PROFILE_ADDRESS_MIN} harf).')
+            errors.append(f'Enter the full address (at least {PROFILE_ADDRESS_MIN} characters).')
         elif len(address) > PROFILE_ADDRESS_MAX:
-            errors.append(f'Address zyada se zyada {PROFILE_ADDRESS_MAX} harf ka ho sakta hai.')
+            errors.append(f'The address can be at most {PROFILE_ADDRESS_MAX} characters.')
         else:
             new['address'] = address
     if errors:
         return _validation_err(errors)
     if not new:
-        return _err('Kuch badalne ko nahi diya (naam, email, city ya address).')
+        return _err('Nothing to change was provided (name, email, city or address).')
 
     with transaction.atomic():
         locked = (VendorProfile.objects.select_for_update()
@@ -171,7 +171,7 @@ def api_profile(request, profile):
         if 'address' in new:
             vendor.address = new['address']
             vendor.save(update_fields=['address'])
-    return _profile_response(request, locked, 'Profile update ho gaya.')
+    return _profile_response(request, locked, 'Profile updated.')
 
 
 @vendor_api(['POST'])
@@ -186,20 +186,20 @@ def api_password(request, profile):
     d = _data(request)
     old, new = d.get('old_password') or '', d.get('new_password') or ''
     if not old or not new or not isinstance(old, str) or not isinstance(new, str):
-        return _err('Purana aur naya password dono likhein.')
+        return _err('Enter both the old and new password.')
     key = f'vendor_api_pw:{profile.pk}'
     if cache.get(key, 0) >= LOGIN_MAX_ATTEMPTS:
-        return _err('Bohat zyada koshishen. 10 minute baad dobara try karein.', 429, code='locked')
+        return _err('Too many attempts. Please try again in 10 minutes.', 429, code='locked')
     user = profile.user
     if not user.check_password(old):
         cache.set(key, cache.get(key, 0) + 1, LOGIN_LOCK_SECONDS)
-        return _err('Purana password ghalat hai.', 401, code='bad_password')
+        return _err('The old password is incorrect.', 401, code='bad_password')
     if len(new) < PASSWORD_MIN:
-        return _err(f'Naya password kam az kam {PASSWORD_MIN} harf ka ho.')
+        return _err(f'The new password must be at least {PASSWORD_MIN} characters.')
     if len(new) > PASSWORD_MAX:
-        return _err('Naya password bohat lamba hai.')
+        return _err('The new password is too long.')
     if new == old:
-        return _err('Naya password purane se alag ho.')
+        return _err('The new password must be different from the old one.')
     keep = str(d.get('push_token') or '').strip()
     with transaction.atomic():
         user.set_password(new)
@@ -209,7 +209,7 @@ def api_password(request, profile):
             others = others.exclude(token=keep)
         others.delete()
     cache.delete(key)
-    return JsonResponse({'ok': True, 'message': 'Password badal gaya. Doosre phones par dobara login karna hoga.',
+    return JsonResponse({'ok': True, 'message': 'Password changed. You will need to log in again on other phones.',
                          'token': _make_token(profile)})
 
 
@@ -225,23 +225,23 @@ def api_account_delete(request, profile):
     user = profile.user
     tries_key = f'delete_account:{user.pk}'          # web wala hi counter
     if cache.get(tries_key, 0) >= DELETE_MAX_TRIES:
-        return _err('Bohat zyada ghalat koshishen. 10 minute baad dobara try karein.', 429, code='locked')
+        return _err('Too many incorrect attempts. Please try again in 10 minutes.', 429, code='locked')
     if str(d.get('confirm')).strip().lower() not in ('1', 'true', 'yes', 'on'):
-        return _err('Account delete karne ke liye tasdeeq (confirm) zaroori hai.', 400, code='confirm')
+        return _err('Confirmation is required to delete the account.', 400, code='confirm')
     password = d.get('password') or ''
     if not password or not isinstance(password, str) or not user.check_password(password):
         cache.set(tries_key, cache.get(tries_key, 0) + 1, DELETE_LOCK_SECONDS)
-        return _err('Password ghalat hai. Account delete nahi hua.', 401, code='bad_password')
+        return _err('Incorrect password. The account was not deleted.', 401, code='bad_password')
     cache.delete(tries_key)
     try:
         with transaction.atomic():
             locked = VendorProfile.objects.select_for_update().select_related('user', 'vendor').get(pk=profile.pk)
             if vendor_has_active_orders(locked.vendor):
-                return _err('Abhi aap ke store ke orders chal rahe hain. Pehle unhein mukammal ya reject karein, phir '
-                            'account delete karein.', 409, code='open_orders')
+                return _err('Your store still has orders in progress. Complete or reject them first, then '
+                            'delete the account.', 409, code='open_orders')
             wipe_vendor_account(locked.user)
     except Exception:
         logger.exception('Vendor app account delete failed')
-        return _err('Kuch masla aa gaya. Account delete nahi hua - support se rabta karein.', 500, code='error')
+        return _err('Something went wrong. The account was not deleted - please contact support.', 500, code='error')
     logger.info('Vendor %s account deleted (app)', profile.pk)
-    return JsonResponse({'ok': True, 'message': 'Aap ka vendor account aur store ka data hata diya gaya hai.'})
+    return JsonResponse({'ok': True, 'message': 'Your vendor account and store data have been removed.'})

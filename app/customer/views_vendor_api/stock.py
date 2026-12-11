@@ -118,9 +118,9 @@ def api_stock_adjust(request, profile):
     d = _data(request)
     items = _adjust_items(d)
     if not items:
-        return _err('Koi product nahi bheja.', 400, code='no_items')
+        return _err('No products were sent.', 400, code='no_items')
     if len(items) > STOCK_ADJUST_MAX_ITEMS:
-        return _err(f'Ek baar mein {STOCK_ADJUST_MAX_ITEMS} se zyada products nahi.', 400, code='too_many')
+        return _err(f'No more than {STOCK_ADJUST_MAX_ITEMS} products at a time.', 400, code='too_many')
 
     base_key = str(d.get('request_key') or '').strip()
     if base_key and not _REQUEST_KEY_RE.match(base_key):
@@ -155,7 +155,7 @@ def api_stock_adjust(request, profile):
         results.append(row)
 
     if not results:
-        return _err('Koi product nahi bheja.', 400, code='no_items')
+        return _err('No products were sent.', 400, code='no_items')
     ids = [r['id'] for r in results]
     fresh = {p.pk: p for p in _product_qs(vendor).filter(pk__in=ids)}
     reserved = _reserved_map(ids)
@@ -165,11 +165,11 @@ def api_stock_adjust(request, profile):
 
     done = [r for r in results if r['status'] in ('ok', 'same')]
     if done and not errors:
-        msg = 'Stock update ho gaya.' if len(done) == 1 else f'{len(done)} products ka stock update ho gaya.'
+        msg = 'Stock updated.' if len(done) == 1 else f'Stock updated for {len(done)} products.'
     elif done:
-        msg = f'{len(done)} update hue, {len(errors)} mein masla.'
+        msg = f'{len(done)} updated, {len(errors)} had problems.'
     else:
-        msg = errors[0] if errors else 'Koi tabdeeli nahi mili.'
+        msg = errors[0] if errors else 'No changes found.'
     out = {'ok': bool(done) or not errors, 'message': msg, 'changed': changed, 'results': results,
            'summary': _stock_summary(vendor), 'counts': _product_counts(vendor)}
     if not out['ok']:
@@ -190,22 +190,22 @@ def api_stock_threshold(request, profile):
     try:
         pid = int(d.get('id'))
     except (TypeError, ValueError):
-        return _err('Product chunein.', 400, code='bad_id')
+        return _err('Choose a product.', 400, code='bad_id')
     try:
         thr = float(str(d.get('threshold')).strip())
     except (TypeError, ValueError):
-        return _err('Hadd sahi likhein.', 400, code='bad_threshold')
+        return _err('Enter a valid threshold.', 400, code='bad_threshold')
     if not (1 <= thr <= STOCK_THRESHOLD_MAX) or thr != thr:
-        return _err(f'Hadd 1 se {STOCK_THRESHOLD_MAX:,} ke beech honi chahiye.', 400, code='bad_threshold')
+        return _err(f'The threshold must be between 1 and {STOCK_THRESHOLD_MAX:,}.', 400, code='bad_threshold')
     thr = round(thr, 3)
     with transaction.atomic():
         product = Product.objects.select_for_update().filter(pk=pid, vendor=vendor).first()
         if product is None:
-            return _err('Ye product nahi mila.', 404, code='not_found')
+            return _err('Product not found.', 404, code='not_found')
         Product.objects.filter(pk=product.pk).update(low_stock_threshold=thr)
     fresh = _product_qs(vendor).filter(pk=pid).first()
     reserved = _reserved_map([pid])
-    return JsonResponse({'ok': True, 'message': 'Kam stock ki hadd badal gayi.',
+    return JsonResponse({'ok': True, 'message': 'Low-stock threshold updated.',
                          'product': _stock_product_json(fresh, reserved.get(pid, 0)),
                          'summary': _stock_summary(vendor)})
 
@@ -223,7 +223,7 @@ def api_stock_history(request, profile):
         try:
             qs = qs.filter(product_id=int(raw))
         except (TypeError, ValueError):
-            return _err('Product sahi nahi.', 400, code='bad_id')
+            return _err('Invalid product.', 400, code='bad_id')
     start = (page - 1) * STOCK_HISTORY_PAGE_SIZE
     rows = list(qs[start:start + STOCK_HISTORY_PAGE_SIZE + 1])
     has_more = len(rows) > STOCK_HISTORY_PAGE_SIZE

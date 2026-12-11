@@ -133,7 +133,7 @@ class _OffersScreenState extends State<OffersScreen> {
       if (!mounted || seq != _seq) return;
       setState(() {
         _loading = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -172,7 +172,7 @@ class _OffersScreenState extends State<OffersScreen> {
   Future<void> _openForm([Offer? o]) async {
     final page = _page;
     if (o == null && page != null && page.offers.length >= page.summary.max) {
-      _snack('Zyada se zyada ${page.summary.max} offers ho sakte hain. Purane delete karein.');
+      _snack('You can have at most ${page.summary.max} offers. Please delete old ones.');
       return;
     }
     final state = AppScope.read(context);
@@ -184,7 +184,7 @@ class _OffersScreenState extends State<OffersScreen> {
       _page = r.page;
       _stale = false;
     });
-    _snack(r.message.isEmpty ? 'Offer save ho gaya.' : r.message);
+    _snack(r.message.isEmpty ? 'Offer saved.' : r.message);
   }
 
   Future<void> _run(Offer o, Future<OfferActionResult> Function() action) async {
@@ -207,7 +207,7 @@ class _OffersScreenState extends State<OffersScreen> {
       _snack(e.message);
       if (e.code == 'not_found' || e.code == 'ended') _load();
     } catch (_) {
-      if (mounted) _snack('Kuch masla aa gaya. Dobara koshish karein.');
+      if (mounted) _snack('Something went wrong. Please try again.');
     } finally {
       _busy.remove(o.id);
       if (mounted) setState(() {});
@@ -221,10 +221,10 @@ class _OffersScreenState extends State<OffersScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${o.product.name} ka offer delete karein?'),
-        content: const Text('Offer hat jayega aur price foran pehli jaisi ho jayegi. Purane orders ka hisaab wahi rahega.'),
+        title: Text('Delete the offer on ${o.product.name}?'),
+        content: const Text('The offer will be removed and the price will return to normal immediately. Past orders are not affected.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(100, 44), backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.pop(ctx, true),
@@ -238,13 +238,13 @@ class _OffersScreenState extends State<OffersScreen> {
   }
 
   Future<void> _whatsapp(Offer o) async {
-    final text = o.shareText.isEmpty ? '${o.product.name} par offer' : o.shareText;
+    final text = o.shareText.isEmpty ? 'Offer on ${o.product.name}' : o.shareText;
     final opened = await openUrl('https://wa.me/?text=${Uri.encodeComponent(text)}');
     if (!opened) {
       try {
         await Share.share(text);
       } catch (_) {
-        _snack('Share nahi ho saka.');
+        _snack('Could not share.');
       }
     }
   }
@@ -253,10 +253,10 @@ class _OffersScreenState extends State<OffersScreen> {
 
   Widget _chips() {
     const items = <List<String>>[
-      ['all', 'Sab'],
-      ['live', 'Chalu'],
-      ['scheduled', 'Jald shuru'],
-      ['ended', 'Khatam'],
+      ['all', 'All'],
+      ['live', 'Active'],
+      ['scheduled', 'Starting soon'],
+      ['ended', 'Ended'],
     ];
     return SizedBox(
       height: 42,
@@ -284,8 +284,8 @@ class _OffersScreenState extends State<OffersScreen> {
         ..add(NoticeCard(
           level: NoticeLevel.warn,
           icon: Icons.cloud_off_outlined,
-          text: _stale ? 'Net nahi chal raha. Purani list dikh rahi hai.' : 'Taza data nahi aaya. Purana data dikh raha hai.',
-          actionLabel: 'Dobara',
+          text: _stale ? 'No internet. Showing the saved list.' : 'Could not fetch fresh data. Showing saved data.',
+          actionLabel: 'Retry',
           onAction: _load,
         ))
         ..add(const SizedBox(height: 10));
@@ -300,7 +300,7 @@ class _OffersScreenState extends State<OffersScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '${page.summary.live} offer chalu  -  ${page.summary.scheduled} jald shuru\n${page.summary.total} / ${page.summary.max} bane hain',
+                '${page.summary.live} active offers  -  ${page.summary.scheduled} starting soon\n${page.summary.total} / ${page.summary.max} created',
                 style: const TextStyle(fontWeight: FontWeight.w700, height: 1.35),
               ),
             ),
@@ -309,7 +309,7 @@ class _OffersScreenState extends State<OffersScreen> {
       ))
       ..add(const SizedBox(height: 8))
       ..add(const Text(
-        'Offer sirf chune hue din tak chalta hai. Product ki asli price nahi badalti. Product ka apna discount bhi ho to customer ko jo bara ho wohi milta hai.',
+        'An offer runs only until the selected date. It does not change the product base price. If the product also has its own discount, the customer gets whichever is larger.',
         style: TextStyle(color: Colors.black54, fontSize: 12.5),
       ))
       ..add(const SizedBox(height: 12))
@@ -320,7 +320,7 @@ class _OffersScreenState extends State<OffersScreen> {
     if (shown.isEmpty) {
       out.add(const Padding(
         padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: Text('Is filter mein koi offer nahi.', style: TextStyle(color: Colors.black54))),
+        child: Center(child: Text('No offers match this filter.', style: TextStyle(color: Colors.black54))),
       ));
     }
     for (final o in shown) {
@@ -350,9 +350,9 @@ class _OffersScreenState extends State<OffersScreen> {
         const SizedBox(height: 60),
         EmptyState(
           icon: Icons.cloud_off_outlined,
-          title: 'Offers nahi khul sake',
-          message: _error ?? 'Dobara koshish karein.',
-          action: FilledButton(onPressed: _load, child: const Text('Dobara koshish')),
+          title: 'Could not open offers',
+          message: _error ?? 'Please try again.',
+          action: FilledButton(onPressed: _load, child: const Text('Try again')),
         ),
       ]);
     } else if (page.offers.isEmpty) {
@@ -360,9 +360,9 @@ class _OffersScreenState extends State<OffersScreen> {
         const SizedBox(height: 60),
         EmptyState(
           icon: Icons.bolt_outlined,
-          title: 'Abhi koi offer nahi',
-          message: 'Kisi product par kuch din ka discount lagayein - customer ko "OFF" badge ke saath dikhega.',
-          action: FilledButton.icon(onPressed: () => _openForm(), icon: const Icon(Icons.add), label: const Text('Pehla offer banayein')),
+          title: 'No offers yet',
+          message: 'Add a discount to a product for a few days - customers will see it with an "OFF" badge.',
+          action: FilledButton.icon(onPressed: () => _openForm(), icon: const Icon(Icons.add), label: const Text('Create your first offer')),
         ),
       ]);
     } else {
@@ -376,7 +376,7 @@ class _OffersScreenState extends State<OffersScreen> {
           : FloatingActionButton.extended(
               onPressed: () => _openForm(),
               icon: const Icon(Icons.add),
-              label: const Text('Naya offer'),
+              label: const Text('New offer'),
             ),
       body: RefreshIndicator(onRefresh: _load, child: body),
     );
@@ -405,8 +405,8 @@ class _OfferCard extends StatelessWidget {
     final o = offer;
     final color = _stateColor(o.state);
     final when = o.state == 'scheduled'
-        ? '${dateText(o.startsOn)} se ${dateText(o.endsOn)} tak'
-        : '${dateText(o.endsOn)} tak${o.daysLeft != null ? '  (${o.daysLeft} din baqi)' : ''}';
+        ? '${dateText(o.startsOn)} to ${dateText(o.endsOn)}'
+        : 'Until ${dateText(o.endsOn)}${o.daysLeft != null ? '  (${o.daysLeft} days left)' : ''}';
     return Card(
       margin: EdgeInsets.zero,
       child: InkWell(
@@ -459,7 +459,7 @@ class _OfferCard extends StatelessWidget {
               ),
               if (!o.effective && !o.isEnded) ...[
                 const SizedBox(height: 6),
-                Text('Product ka apna ${numText(o.productDiscount)}% discount bara hai, isliye offer ka asar nahi.',
+                Text('The product own ${numText(o.productDiscount)}% discount is larger, so this offer has no effect.',
                     style: TextStyle(color: Colors.amber.shade900, fontSize: 12)),
               ],
               const SizedBox(height: 4),
@@ -467,13 +467,13 @@ class _OfferCard extends StatelessWidget {
                 children: [
                   if (!o.isEnded) ...[
                     Switch(value: o.isActive, onChanged: busy ? null : onToggle),
-                    Text(o.isActive ? 'Chalu' : 'Band', style: const TextStyle(fontSize: 12.5)),
+                    Text(o.isActive ? 'Active' : 'Paused', style: const TextStyle(fontSize: 12.5)),
                   ],
                   const Spacer(),
                   if (busy)
                     const Padding(padding: EdgeInsets.all(10), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
                   else ...[
-                    if (!o.isEnded) IconButton(tooltip: 'WhatsApp par share', onPressed: onShare, icon: const Icon(Icons.share_outlined)),
+                    if (!o.isEnded) IconButton(tooltip: 'Share on WhatsApp', onPressed: onShare, icon: const Icon(Icons.share_outlined)),
                     IconButton(tooltip: 'Delete', onPressed: onDelete, icon: Icon(Icons.delete_outline, color: Colors.red.shade700)),
                   ],
                 ],
@@ -575,14 +575,14 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
   }
 
   String? _validate() {
-    if (_edit == null && _pick == null) return 'Pehle product chunein.';
+    if (_edit == null && _pick == null) return 'Select a product first.';
     final v = _value;
-    if (v <= 0) return 'Discount % likhein (maslan 15).';
-    if (v < (widget.limits?.minPercent ?? 1)) return 'Discount kam az kam ${numText(widget.limits?.minPercent ?? 1)}% hona chahiye.';
-    if (v > _maxPct) return 'Is product par zyada se zyada ${numText(_maxPct)}% offer ho sakta hai.';
+    if (v <= 0) return 'Enter the discount % (e.g. 15).';
+    if (v < (widget.limits?.minPercent ?? 1)) return 'Discount must be at least ${numText(widget.limits?.minPercent ?? 1)}%.';
+    if (v > _maxPct) return 'This product can have an offer of at most ${numText(_maxPct)}%.';
     final days = _end.difference(_start).inDays + 1;
-    if (days < 1) return 'Khatam ki tareekh shuru se pehle nahi ho sakti.';
-    if (days > (widget.limits?.maxDays ?? 90)) return 'Offer zyada se zyada ${widget.limits?.maxDays ?? 90} din ka ho sakta hai.';
+    if (days < 1) return 'The end date cannot be before the start date.';
+    if (days > (widget.limits?.maxDays ?? 90)) return 'An offer can last at most ${widget.limits?.maxDays ?? 90} days.';
     return null;
   }
 
@@ -624,7 +624,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -685,7 +685,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
     final prod = _edit?.product.name ?? _pick?.name;
     return Scaffold(
       backgroundColor: kBg,
-      appBar: AppBar(title: Text(editing ? 'Offer badlein' : 'Naya offer')),
+      appBar: AppBar(title: Text(editing ? 'Edit offer' : 'New offer')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -696,8 +696,8 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             child: ListTile(
               onTap: editing || _saving ? null : _choose,
               leading: const Icon(Icons.inventory_2_outlined, color: kTeal),
-              title: Text(prod ?? 'Product chunein', style: TextStyle(fontWeight: FontWeight.w700, color: prod == null ? Colors.black54 : null)),
-              subtitle: _pick != null ? Text('Asli rate ${rs(_pick!.basePrice)}  -  zyada se zyada ${numText(_pick!.maxPercent)}% offer') : null,
+              title: Text(prod ?? 'Select product', style: TextStyle(fontWeight: FontWeight.w700, color: prod == null ? Colors.black54 : null)),
+              subtitle: _pick != null ? Text('Base price ${rs(_pick!.basePrice)}  -  max ${numText(_pick!.maxPercent)}% offer') : null,
               trailing: editing ? null : const Icon(Icons.chevron_right),
             ),
           ),
@@ -709,9 +709,9 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             enabled: !_saving,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-              hintText: 'maslan 15',
+              hintText: 'e.g. 15',
               suffixText: '%',
-              helperText: 'Zyada se zyada ${numText(_maxPct)}% (commission ki hadd)',
+              helperText: 'Maximum ${numText(_maxPct)}% (commission limit)',
             ),
             onChanged: (_) => setState(() => _error = null),
           ),
@@ -725,7 +725,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          const Text('Kab se kab tak', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text('From - until', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -736,7 +736,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                   label: Text(dateText(ymdOf(_start))),
                 ),
               ),
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('se')),
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('to')),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _saving ? null : () => _pickDate(false),
@@ -749,12 +749,12 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
           const SizedBox(height: 4),
           Text(
             _liveEdit
-                ? 'Chalu offer ki shuruaat nahi badal sakte. Khatam ki tareekh (shamil) badal sakte hain.'
-                : 'Offer aakhri tareekh ke din raat tak chalta hai.',
+                ? 'The start of a running offer cannot be changed. You can change the end date (inclusive).'
+                : 'The offer runs until the end of the last date.',
             style: const TextStyle(color: Colors.black54, fontSize: 12.5),
           ),
           const SizedBox(height: 18),
-          const Text('Customer ko aise dikhega', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text('How customers will see it', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           _preview(),
           if (_error != null) ...[
@@ -767,7 +767,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
             child: _saving
                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-                : Text(editing ? 'Save karein' : 'Offer lagayein'),
+                : Text(editing ? 'Save' : 'Apply offer'),
           ),
           const SizedBox(height: 24),
         ],
@@ -815,7 +815,7 @@ class _ProductPickSheetState extends State<_ProductPickSheet> {
       setState(() => _error = e.message);
     } catch (_) {
       if (!mounted || seq != _seq) return;
-      setState(() => _error = 'Products nahi aaye. Dobara koshish karein.');
+      setState(() => _error = 'Could not load products. Please try again.');
     }
   }
 
@@ -833,7 +833,7 @@ class _ProductPickSheetState extends State<_ProductPickSheet> {
               child: TextField(
                 controller: _q,
                 textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Product ka naam'),
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Product name'),
                 onSubmitted: (_) => _load(),
               ),
             ),
@@ -841,17 +841,17 @@ class _ProductPickSheetState extends State<_ProductPickSheet> {
               child: _error != null
                   ? EmptyState(
                       icon: Icons.cloud_off_outlined,
-                      title: 'Masla aa gaya',
+                      title: 'Something went wrong',
                       message: _error,
-                      action: FilledButton(onPressed: _load, child: const Text('Dobara koshish')),
+                      action: FilledButton(onPressed: _load, child: const Text('Try again')),
                     )
                   : items == null
                       ? const Padding(padding: EdgeInsets.all(16), child: SkeletonList(count: 5, height: 64))
                       : items.isEmpty
                           ? const EmptyState(
                               icon: Icons.inventory_2_outlined,
-                              title: 'Koi product nahi mila',
-                              message: 'Offer sirf approved aur chalu products par lagta hai.',
+                              title: 'No products found',
+                              message: 'Offers can only be applied to approved, active products.',
                             )
                           : ListView.separated(
                               itemCount: items.length,
@@ -862,14 +862,14 @@ class _ProductPickSheetState extends State<_ProductPickSheet> {
                                   leading: _thumb(p.image, size: 44),
                                   title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                                   subtitle: Text(
-                                    p.hasOffer ? '${rs(p.regularPrice)}  -  offer pehle se hai' : rs(p.regularPrice),
+                                    p.hasOffer ? '${rs(p.regularPrice)}  -  already has an offer' : rs(p.regularPrice),
                                     style: TextStyle(color: p.hasOffer ? Colors.amber.shade900 : Colors.black54, fontSize: 12.5),
                                   ),
                                   onTap: p.maxPercent < 1
                                       ? null
                                       : () => Navigator.pop(context, p),
                                   trailing: p.maxPercent < 1
-                                      ? const Text('Hadd nahi', style: TextStyle(fontSize: 11, color: Colors.black45))
+                                      ? const Text('No limit', style: TextStyle(fontSize: 11, color: Colors.black45))
                                       : null,
                                 );
                               },

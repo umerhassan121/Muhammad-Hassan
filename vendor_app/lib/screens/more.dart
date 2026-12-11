@@ -41,9 +41,9 @@ class MoreScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Logout'),
-        content: const Text('Kya aap logout karna chahte hain?'),
+        content: const Text('Are you sure you want to log out?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(80, 44)),
             onPressed: () => Navigator.pop(ctx, true),
@@ -61,7 +61,7 @@ class MoreScreen extends StatelessWidget {
         enabled: onTap != null,
         leading: Icon(icon, color: onTap != null ? kPrimary : kMuted),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: onTap == null ? const Text('Jald aa raha hai') : null,
+        subtitle: onTap == null ? const Text('Coming soon') : null,
         trailing: onTap == null ? null : const Icon(Icons.chevron_right),
       );
 
@@ -118,7 +118,7 @@ class MoreScreen extends StatelessWidget {
                   (
                     'vendor_rider_cash',
                     Icons.payments_outlined,
-                    cashPending > 0 ? 'Rider se cash ($cashPending baqi)' : 'Rider se cash',
+                    cashPending > 0 ? 'Cash from riders ($cashPending pending)' : 'Cash from riders',
                     () => openRiderCashScreen(context)
                   ),
                   ('vendor_my_performance', Icons.insights, 'Performance', () => openPerformanceScreen(context)),
@@ -138,7 +138,7 @@ class MoreScreen extends StatelessWidget {
                   ('vendor_documents', Icons.folder_outlined, 'Documents', () => openDocumentsScreen(context)),
                 ]),
                 group('Help', [
-                  ('help', Icons.support_agent_outlined, 'Madad & support', () => openHelpScreen(context)),
+                  ('help', Icons.support_agent_outlined, 'Help & support', () => openHelpScreen(context)),
                   ('vendor_support', Icons.confirmation_number_outlined, 'Support tickets', () => openSupportScreen(context)),
                 ]),
               ]);
@@ -148,7 +148,7 @@ class MoreScreen extends StatelessWidget {
           Card(
             child: Column(children: [
               _tile(Icons.person_outline, 'Profile', () => openProfileScreen(context)),
-              _tile(Icons.lock_outline, 'Password badlein', () => openChangePasswordScreen(context)),
+              _tile(Icons.lock_outline, 'Change password', () => openChangePasswordScreen(context)),
             ]),
           ),
           const SizedBox(height: 16),
@@ -162,7 +162,7 @@ class MoreScreen extends StatelessWidget {
           TextButton(
             onPressed: () => openDeleteAccountScreen(context),
             style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
-            child: const Text('Account delete karein'),
+            child: const Text('Delete account'),
           ),
           const SizedBox(height: 12),
           const Center(
@@ -208,7 +208,7 @@ class _StoreCard extends StatelessWidget {
                     children: [
                       const Icon(Icons.star_rounded, size: 18, color: Colors.amber),
                       const SizedBox(width: 3),
-                      Text(v.ratingCount > 0 ? '${v.rating.toStringAsFixed(1)} (${v.ratingCount})' : 'Abhi rating nahi',
+                      Text(v.ratingCount > 0 ? '${v.rating.toStringAsFixed(1)} (${v.ratingCount})' : 'No ratings yet',
                           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                       const SizedBox(width: 12),
                       Text('Commission ${numText(v.commissionPercent)}%',
@@ -253,7 +253,7 @@ class _AlertsTileState extends State<_AlertsTile> {
               color: off ? Colors.red.shade600 : kTeal),
           title: const Text('Alerts & permissions', style: TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text(
-            off ? 'Notifications band hain - naye order ka alert nahi aayega' : 'Naya order ka alert, battery, awaaz',
+            off ? 'Notifications are off - you will not get new order alerts' : 'New order alerts, battery, sound',
             style: TextStyle(color: off ? Colors.red.shade700 : Colors.black54, fontSize: 12.5),
           ),
           trailing: const Icon(Icons.chevron_right),

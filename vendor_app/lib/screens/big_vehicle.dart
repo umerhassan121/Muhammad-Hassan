@@ -60,8 +60,8 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
           title: Text(confirmTitle),
           content: Text(confirmMsg ?? ''),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Haan')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes')),
           ],
         ),
       );
@@ -93,11 +93,11 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
   void _propose(Map<String, dynamic> bv) {
     final fee = _fee.text.trim();
     if (_type.text.trim().isEmpty && _driverId == null) {
-      setState(() => _error = 'Gari ki qism likhein (jaise Suzuki, Pickup, Loader) ya list se gari chunein.');
+      setState(() => _error = 'Enter the vehicle type (e.g. Suzuki, Pickup, Loader) or choose a vehicle from the list.');
       return;
     }
     if (toD(fee) <= 0) {
-      setState(() => _error = 'Kiraya sirf number mein likhein (0 se zyada).');
+      setState(() => _error = 'Enter the fare as a number only (greater than 0).');
       return;
     }
     _post({
@@ -107,8 +107,8 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
       'note': _note.text.trim(),
       if (_driverId != null) 'driver_id': _driverId,
     },
-        confirmTitle: 'Kiraya bhejein?',
-        confirmMsg: 'Customer ko Rs $fee ka kiraya jayega. Wo manzoor karein to hi order aage chalega.');
+        confirmTitle: 'Send fare?',
+        confirmMsg: 'A fare of Rs $fee will be sent to the customer. The order proceeds only if they approve it.');
   }
 
   Widget _card(String title, List<Widget> children, {Color? color}) => Card(
@@ -124,17 +124,17 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
       );
 
   String _stateLabel(String st) => switch (st) {
-        'proposed' => 'Customer ki manzoori ka intezar',
-        'approved' => 'Customer ne manzoor kar liya',
-        'declined' => 'Customer ne radd kiya',
-        _ => 'Abhi koi kiraya nahi bheja',
+        'proposed' => 'Waiting for customer approval',
+        'approved' => 'Customer approved',
+        'declined' => 'Customer declined',
+        _ => 'No fare sent yet',
       };
 
-  String _driverState(String v) => v == 'accepted' ? 'job qubool' : (v == 'pending' ? 'jawab ka intezar' : v);
+  String _driverState(String v) => v == 'accepted' ? 'job accepted' : (v == 'pending' ? 'awaiting response' : v);
 
   Widget _driverPicker(List<Map<String, dynamic>> drivers) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Gari chunein (optional)', style: TextStyle(fontWeight: FontWeight.w700)),
+      const Text('Choose a vehicle (optional)', style: TextStyle(fontWeight: FontWeight.w700)),
       const SizedBox(height: 4),
       RadioListTile<int?>(
         contentPadding: EdgeInsets.zero,
@@ -142,7 +142,7 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
         value: null,
         groupValue: _driverId,
         onChanged: _busy ? null : (v) => setState(() => _driverId = null),
-        title: const Text('Apni gari (manual)'),
+        title: const Text('Own vehicle (manual)'),
       ),
       for (final dr in drivers)
         RadioListTile<int?>(
@@ -159,7 +159,7 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
           title: Text('${s(dr['name'])}  -  ${s(dr['vehicle'])}'),
           subtitle: Text([
             dr['live'] == true ? 'Online' : 'Offline',
-            if (dr['full'] == true) 'Bhari hui' else if (toI(dr['busy']) > 0) '${toI(dr['busy'])} job',
+            if (dr['full'] == true) 'Full' else if (toI(dr['busy']) > 0) '${toI(dr['busy'])} job(s)',
             if (dr['dist_km'] != null) '${dr['dist_km']} km',
             if (dr['rating'] != null) 'Rating ${dr['rating']}',
           ].join(' - ')),
@@ -175,7 +175,7 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text('Bari gari #${widget.orderNo}')),
+        appBar: AppBar(title: Text('Large vehicle #${widget.orderNo}')),
         body: LoadView<Map<String, dynamic>>(
           key: _key,
           loader: () => Api.bigVehicle(widget.orderId),
@@ -190,7 +190,7 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
               children: [
-                _card('Halat', [
+                _card('Status', [
                   Text(_stateLabel(state), style: TextStyle(fontWeight: FontWeight.w800, color: state == 'approved' ? kOk : null)),
                   if (state == 'proposed' || state == 'approved') ...[
                     const SizedBox(height: 4),
@@ -198,9 +198,9 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
                     if (s(bv['note']).isNotEmpty) Text(s(bv['note']), style: const TextStyle(color: kMuted)),
                   ],
                   if (state == 'proposed' && s(bv['deadline']).isNotEmpty)
-                    Text('Jawab ki aakhri waqt: ${dateTimeText(s(bv['deadline']))}', style: const TextStyle(color: kWarn, fontSize: 12)),
+                    Text('Respond by: ${dateTimeText(s(bv['deadline']))}', style: const TextStyle(color: kWarn, fontSize: 12)),
                   if (drv != null) Text('Driver: ${s(drv['name'])} (${s(drv['phone'])}) - ${_driverState(s(drv['state']))}'),
-                  Text('Kiraya bheje: ${toI(bv['offers_used'])} / ${toI(bv['offers_max'])}',
+                  Text('Fares sent: ${toI(bv['offers_used'])} / ${toI(bv['offers_max'])}',
                       style: const TextStyle(color: kMuted, fontSize: 12)),
                 ]),
                 if (_error != null)
@@ -210,19 +210,19 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
                   ),
                 if (bv['can_propose'] == true) ...[
                   const SizedBox(height: 8),
-                  _card(state == 'proposed' ? 'Naya kiraya bhejein' : 'Kiraya customer ko bhejein', [
+                  _card(state == 'proposed' ? 'Send new fare' : 'Send fare to customer', [
                     if (drivers.isNotEmpty) _driverPicker(drivers),
                     TextField(
                       controller: _type,
                       enabled: !_busy,
                       maxLength: 60,
-                      decoration: const InputDecoration(labelText: 'Gari ki qism (Suzuki, Pickup, Loader)'),
+                      decoration: const InputDecoration(labelText: 'Vehicle type (Suzuki, Pickup, Loader)'),
                     ),
                     TextField(
                       controller: _fee,
                       enabled: !_busy,
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: 'Kiraya (Rs)', helperText: 'Zyada se zyada ${rs(bv['max_fee'])}'),
+                      decoration: InputDecoration(labelText: 'Fare (Rs)', helperText: 'Maximum ${rs(bv['max_fee'])}'),
                     ),
                     TextField(
                       controller: _note,
@@ -236,13 +236,13 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
                       icon: _busy
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.local_shipping_outlined),
-                      label: const Text('Kiraya bhejein'),
+                      label: const Text('Send fare'),
                     ),
                   ]),
                 ] else if (state != 'approved' && state != 'proposed')
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
-                    child: Text('Kiraya sirf order qubool karne ke baad bheja ja sakta hai (aur hadd se zyada nahi).',
+                    child: Text('A fare can be sent only after accepting the order (and not above the limit).',
                         style: TextStyle(color: kMuted, fontSize: 13)),
                   ),
                 if (bv['can_withdraw'] == true) ...[
@@ -251,42 +251,42 @@ class _BigVehicleScreenState extends State<BigVehicleScreen> {
                     onPressed: _busy
                         ? null
                         : () => _post({'intent': 'rider'},
-                            confirmTitle: 'Rider se bhejein?',
-                            confirmMsg: 'Gari ka kiraya wapas ho jayega. Phir order "Tayyar" karne par normal rider le jayega.'),
+                            confirmTitle: 'Send with a rider?',
+                            confirmMsg: 'The vehicle fare will be withdrawn. When you mark the order "Ready", a regular rider will take it.'),
                     icon: const Icon(Icons.two_wheeler),
-                    label: const Text('Gari nahi, rider se bhejein'),
+                    label: const Text('No vehicle, send with a rider'),
                   ),
                 ],
                 if (bv['can_assign_driver'] == true && drivers.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  _card('Gari badlein', [
+                  _card('Change vehicle', [
                     _driverPicker(drivers),
                     FilledButton(
                       onPressed: _busy ? null : () => _post({'intent': 'driver', 'driver_id': _driverId ?? ''}),
-                      child: const Text('Ye gari lagayein'),
+                      child: const Text('Assign this vehicle'),
                     ),
                   ]),
                 ],
                 if (bv['can_details'] == true) ...[
                   const SizedBox(height: 8),
-                  _card('Gari ki tafseel', [
-                    TextField(controller: _vno, enabled: !_busy, decoration: const InputDecoration(labelText: 'Gari ka number')),
+                  _card('Vehicle details', [
+                    TextField(controller: _vno, enabled: !_busy, decoration: const InputDecoration(labelText: 'Vehicle number')),
                     TextField(
                       controller: _dphone,
                       enabled: !_busy,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(labelText: 'Driver ka phone'),
+                      decoration: const InputDecoration(labelText: 'Driver phone'),
                     ),
                     const SizedBox(height: 6),
                     FilledButton(
                       onPressed: _busy ? null : () => _post({'intent': 'details', 'vehicle_no': _vno.text.trim(), 'driver_phone': _dphone.text.trim()}),
-                      child: const Text('Tafseel save karein'),
+                      child: const Text('Save details'),
                     ),
                   ]),
                 ],
                 if (history.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  _card('Pehle ke kiraye', [
+                  _card('Previous fares', [
                     for (final h in history)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),

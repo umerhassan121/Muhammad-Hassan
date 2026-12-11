@@ -113,16 +113,16 @@ def _store_minutes(d, key, current, label, errors):
     if raw is None or raw == '':
         return current
     if isinstance(raw, bool) or not isinstance(raw, (int, str)):
-        errors.append(f'{label} minutes mein likhein.')
+        errors.append(f'Enter {label} in minutes.')
         return current
     try:
         v = int(str(raw).strip())
     except ValueError:
-        errors.append(f'{label} minutes mein likhein.')
+        errors.append(f'Enter {label} in minutes.')
         return current
     lo, hi = DELIVERY_MINUTES
     if not lo <= v <= hi:
-        errors.append(f'{label} {lo} se {hi} minute ke beech likhein.')
+        errors.append(f'Enter {label} between {lo} and {hi} minutes.')
         return current
     return v
 
@@ -132,7 +132,7 @@ def _store_money(d, key, current, label, errors):
         return current
     text = _store_text(d.get(key))
     if text is None:
-        errors.append(f'{label} sahi likhein')
+        errors.append(f'Enter a valid {label}')
         return current
     return _parse_money(text, label, errors, maximum=STORE_MONEY_MAX)
 
@@ -142,7 +142,7 @@ def _apply_basic(profile, d, request, errors):
     if 'status' in d:
         status = _store_text(d.get('status'))
         if status not in STORE_STATUSES:
-            errors.append('Store status open, busy ya closed hona chahiye.')
+            errors.append('Store status must be open, busy or closed.')
         else:
             profile.store_status = status
             fields.append('store_status')
@@ -150,9 +150,9 @@ def _apply_basic(profile, d, request, errors):
         text = d.get('description')
         text = '' if text is None else text
         if not isinstance(text, str):
-            errors.append('Store ki tafseel sirf text ho sakti hai.')
+            errors.append('The store description must be text only.')
         elif len(text.strip()) > STORE_DESC_MAX:
-            errors.append(f'Store ki tafseel zyada se zyada {STORE_DESC_MAX} akshar ki ho sakti hai (abhi {len(text.strip())}).')
+            errors.append(f'The store description can be at most {STORE_DESC_MAX} characters (currently {len(text.strip())}).')
         else:
             profile.store_description = text.strip()
             fields.append('store_description')
@@ -164,7 +164,7 @@ def _apply_basic(profile, d, request, errors):
         else:
             cat = StoreCategory.objects.filter(pk=raw, is_active=True).first() if raw and raw.isdigit() else None
             if cat is None:
-                errors.append('Store category sahi chunein.')
+                errors.append('Choose a valid store category.')
             else:
                 profile.store_category = cat
                 fields.append('store_category')
@@ -174,15 +174,15 @@ def _apply_basic(profile, d, request, errors):
 def _apply_timing(profile, d, request, errors):
     opens_raw, closes_raw = _store_text(d.get('opens_at')), _store_text(d.get('closes_at'))
     if opens_raw is None or closes_raw is None:
-        errors.append('Opening/closing time sahi likhein.')
+        errors.append('Enter valid opening/closing times.')
         return []
     try:
         opens_at, closes_at = _parse_time(opens_raw), _parse_time(closes_raw)
     except (ValueError, TypeError):
-        errors.append('Opening/closing time sahi likhein (jaise 09:00).')
+        errors.append('Enter valid opening/closing times (e.g. 09:00).')
         return []
     if bool(opens_at) != bool(closes_at):
-        errors.append('Opening aur closing dono time likhein (ya dono khali chhoden).')
+        errors.append('Enter both opening and closing times (or leave both empty).')
         return []
     profile.opens_at, profile.closes_at = opens_at, closes_at
     return ['opens_at', 'closes_at']
@@ -192,16 +192,16 @@ def _apply_delivery(profile, d, request, errors):
     fields = []
     min_order = _store_money(d, 'min_order_amount', profile.min_order_amount, 'Minimum order', errors)
     fee = _store_money(d, 'delivery_fee', profile.delivery_fee, 'Delivery fee', errors)
-    t_min = _store_minutes(d, 'delivery_time_min', profile.delivery_time_min, 'Delivery time (kam se kam)', errors)
-    t_max = _store_minutes(d, 'delivery_time_max', profile.delivery_time_max, 'Delivery time (zyada se zyada)', errors)
+    t_min = _store_minutes(d, 'delivery_time_min', profile.delivery_time_min, 'Delivery time (minimum)', errors)
+    t_max = _store_minutes(d, 'delivery_time_max', profile.delivery_time_max, 'Delivery time (maximum)', errors)
     if t_min > t_max:
-        errors.append('Delivery time: kam se kam, zyada se zyada se chhota ya barabar hona chahiye.')
+        errors.append('Delivery time: the minimum must be less than or equal to the maximum.')
     if 'areas' in d or 'areas_extra' in d:
         picks, extra = d.get('areas'), d.get('areas_extra')
         picks = [] if picks is None else picks
         extra = '' if extra is None else extra
         if not isinstance(picks, list) or not all(isinstance(a, str) for a in picks) or not isinstance(extra, str):
-            errors.append('Delivery areas ki list sahi nahi.')
+            errors.append('Invalid delivery areas list.')
         else:
             q = QueryDict(mutable=True)
             q['areas_mode'] = 'pick'
@@ -210,7 +210,7 @@ def _apply_delivery(profile, d, request, errors):
             raw_areas = _areas_from_post(q)           # sirf admin ki list wale + vendor ke apne likhe areas (web jaisa)
             too_many = len([x for x in raw_areas.replace('\n', ',').replace(';', ',').split(',') if x.strip()])
             if too_many > VendorProfile.MAX_AREAS:
-                errors.append(f'Zyada se zyada {VendorProfile.MAX_AREAS} areas likh sakte hain.')
+                errors.append(f'You can add at most {VendorProfile.MAX_AREAS} areas.')
             else:
                 profile.delivery_areas = ', '.join(VendorProfile.clean_areas(raw_areas))
                 fields.append('delivery_areas')
@@ -245,17 +245,17 @@ def _apply_branding(profile, d, request, errors):
         profile.cover_image = None
         fields.append('cover_image')
     if not fields:
-        errors.append('Koi nayi photo chunein ya hatane ka nishan lagayein.')
+        errors.append('Choose a new photo or mark it for removal.')
     return fields
 
 
 _STORE_APPLY = {'basic': _apply_basic, 'timing': _apply_timing, 'delivery': _apply_delivery, 'branding': _apply_branding}
 
 _STORE_DONE = {
-    'basic': 'Store ki bunyadi maloomat save ho gayin.',
-    'timing': 'Store ka waqt save ho gaya.',
-    'delivery': 'Delivery ki settings save ho gayin.',
-    'branding': 'Logo / banner save ho gaya.',
+    'basic': 'Basic store information saved.',
+    'timing': 'Store hours saved.',
+    'delivery': 'Delivery settings saved.',
+    'branding': 'Logo / banner saved.',
 }
 
 
@@ -290,7 +290,7 @@ def api_store(request, profile):
     d = _data(request)
     section = _store_text(d.get('section')) if hasattr(d, 'get') else ''
     if section not in STORE_SECTIONS:
-        return _err('Section sahi nahi (basic, timing, delivery ya branding).', 400, code='validation')
+        return _err('Invalid section (basic, timing, delivery or branding).', 400, code='validation')
     errors = []
     with transaction.atomic():
         locked = VendorProfile.objects.select_for_update().select_related('user', 'vendor', 'store_category').get(pk=profile.pk)
@@ -313,13 +313,13 @@ def api_store_location(request, profile):
     d = _data(request)
     consent = d.get('consent') if hasattr(d, 'get') else None
     if str(consent).strip().lower() not in ('1', 'true', 'yes', 'on'):
-        return _err('Location lene se pehle aap ka ittefaq (agree) zaroori hai.', 400, code='consent')
+        return _err('You must agree before the location can be captured.', 400, code='consent')
     lat, lng, acc, err = parse_coords(request)
     if err:
         return _err(err, 400, code='validation')
     if acc is not None and acc > max_accuracy_m():
-        return _err('Location sahi tarah nahi aayi (ghalti %d meter). Store ke andar phone ka GPS/Location on kar '
-                    'ke dobara koshish karein.' % acc, 400, code='accuracy')
+        return _err('Location was not accurate (error %d meters). Turn on the phone GPS/Location inside the store '
+                    'and try again.' % acc, 400, code='accuracy')
     with transaction.atomic():
         locked = VendorProfile.objects.select_for_update().select_related('user', 'vendor', 'store_category').get(pk=profile.pk)
         locked.latitude, locked.longitude, locked.location_accuracy_m = lat, lng, acc
@@ -329,7 +329,7 @@ def api_store_location(request, profile):
         locked.save(update_fields=['latitude', 'longitude', 'location_accuracy_m', 'location_consent_at',
                                    'location_verified', 'location_verified_at'])
         logger.info('Vendor %s store location verified (app)', locked.pk)
-    return _store_response(locked, 'Aap ke store ki location verify ho gayi. Ab store naam ke saath blue tick nazar aayega.')
+    return _store_response(locked, 'Your store location is verified. A blue tick will now appear next to the store name.')
 
 
 

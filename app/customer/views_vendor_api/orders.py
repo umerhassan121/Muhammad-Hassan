@@ -161,9 +161,9 @@ def _parse_prep(raw):
         else:
             prep = int(raw)
     except (TypeError, ValueError, OverflowError):
-        raise store_orders.OrderActionError('Tayyari ka time minutes mein likhein.')
+        raise store_orders.OrderActionError('Enter the preparation time in minutes.')
     if not 1 <= prep <= 600:
-        raise store_orders.OrderActionError('Tayyari ka time 1 se 600 minute ke beech likhein.')
+        raise store_orders.OrderActionError('Enter a preparation time between 1 and 600 minutes.')
     return prep
 
 
@@ -176,13 +176,13 @@ def api_order_action(request, profile, pk, action):
     doosre ko 409 + saaf message (aur order ki taza haalat). Doosre vendor ka order -> 404.
     """
     if action not in store_orders.ACTIONS:
-        return _err('Ghalat action.', 400, code='bad_action')
+        return _err('Invalid action.', 400, code='bad_action')
     d = _data(request)
     try:
         with transaction.atomic():
             order = SaleOrder.objects.select_for_update().filter(pk=pk, vendor=profile.vendor).first()
             if order is None:
-                return _err('Order nahi mila.', 404, code='not_found')
+                return _err('Order not found.', 404, code='not_found')
             prep = _parse_prep(d.get('prep_minutes')) if action == 'accept' else None
             store_orders.apply_vendor_action(
                 order, action, user=profile.user, prep_minutes=prep,
@@ -196,10 +196,10 @@ def api_order_action(request, profile, pk, action):
         return JsonResponse(out, status=409)
 
     done = {
-        'accept': f'Order #{order.order_no} qubool kar liya.',
-        'reject': f'Order #{order.order_no} reject kar diya. Customer ko wajah bata di gayi.',
-        'ready': f'Order #{order.order_no} tayyar hai.',
-        'delivered': f'Order #{order.order_no} deliver ho gaya.',
+        'accept': f'Order #{order.order_no} accepted.',
+        'reject': f'Order #{order.order_no} rejected. The customer has been told the reason.',
+        'ready': f'Order #{order.order_no} is ready.',
+        'delivered': f'Order #{order.order_no} delivered.',
     }[action]
     order = (SaleOrder.objects.filter(pk=order.pk).select_related('customer', 'delivery_info__rider')
              .prefetch_related('items__product').first())

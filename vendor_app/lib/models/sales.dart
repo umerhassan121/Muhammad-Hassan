@@ -5,10 +5,10 @@ import '../utils.dart';
 /// Sales tab ki muddat: today / week / month / custom.
 const List<String> kSalesPeriods = ['today', 'week', 'month', 'custom'];
 const Map<String, String> kSalesPeriodLabels = {
-  'today': 'Aaj',
-  'week': '7 din',
-  'month': '30 din',
-  'custom': 'Tareekh chunein',
+  'today': 'Today',
+  'week': '7 days',
+  'month': '30 days',
+  'custom': 'Choose dates',
 };
 
 /// Server ko bheji jane wali muddat (custom mein from / to bhi).

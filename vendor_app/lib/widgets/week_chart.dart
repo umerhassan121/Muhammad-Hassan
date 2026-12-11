@@ -14,7 +14,7 @@ class WeekChart extends StatelessWidget {
     if (days.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(16),
-        child: Text('Abhi data nahi.', style: TextStyle(color: Colors.black54)),
+        child: Text('No data yet.', style: TextStyle(color: Colors.black54)),
       );
     }
     final maxV = days.map((d) => d.sales).fold<double>(0, (a, b) => b > a ? b : a);

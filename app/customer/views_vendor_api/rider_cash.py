@@ -89,10 +89,10 @@ def api_rider_cash_action(request, profile, pk, action):
     Doosre vendor ka / admin ka handover -> 404. Pehle hi confirm / reject ho chuka -> 409 `handover`."""
     from ..rider_cash_service import HandoverError, confirm_handover, reject_handover
     if action not in CASH_ACTIONS:
-        return _err('Ghalat action.', 400, code='bad_action')
+        return _err('Invalid action.', 400, code='bad_action')
     vendor = profile.vendor
     if not RiderCashHandover.objects.filter(pk=pk, receiver='vendor', vendor=vendor).exists():
-        return _err('Handover nahi mila.', 404, code='not_found')
+        return _err('Handover not found.', 404, code='not_found')
     d = _data(request)
 
     raw_amt = d.get('amount')
@@ -100,21 +100,21 @@ def api_rider_cash_action(request, profile, pk, action):
         try:
             seen = Decimal(str(raw_amt).strip().replace(',', '')).quantize(CENT, ROUND_HALF_UP)
         except Exception:
-            return _err('Raqam sahi nahi.', 400, code='validation')
+            return _err('Invalid amount.', 400, code='validation')
         cur = RiderCashHandover.objects.filter(pk=pk).values_list('amount', flat=True).first()
         if cur is None or seen != Decimal(cur).quantize(CENT, ROUND_HALF_UP):
-            return _err('Raqam badal chuki hai. List taza karke dobara dekhein.', 409, code='changed')
+            return _err('The amount has changed. Refresh the list and check again.', 409, code='changed')
 
     try:
         if action == 'confirm':
             done = confirm_handover(pk, profile.user, vendor=vendor)
-            msg = f'Rider {done.rider.name} se Rs. {done.amount:,.0f} cash mil gaya (confirm).'
+            msg = f'Received Rs. {done.amount:,.0f} cash from rider {done.rider.name} (confirmed).'
         else:
             reason = str(d.get('reason') or '').strip()
             if not reason:
-                return _err('Reject karne ki wajah likhein.', 400, code='validation')
+                return _err('Enter a reason for rejecting.', 400, code='validation')
             done = reject_handover(pk, profile.user, reason, vendor=vendor)
-            msg = f'Handover reject kar diya. Rider {done.rider.name} ko wajah bhej di.'
+            msg = f'Handover rejected. The reason was sent to rider {done.rider.name}.'
     except HandoverError as exc:
         return _err(str(exc), 409, code='handover')
 

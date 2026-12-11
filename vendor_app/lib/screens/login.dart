@@ -29,7 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (_busy) return; // double tap se do dafa login nahi
     if (_phone.text.trim().isEmpty || _pass.text.isEmpty) {
-      setState(() => _error = 'Phone aur password dono likhein');
+      setState(() => _error = 'Enter both phone and password');
       return;
     }
     setState(() {

@@ -18,7 +18,7 @@ class SalesLineChart extends StatelessWidget {
     if (days.isEmpty) {
       return SizedBox(
         height: height,
-        child: const Center(child: Text('Abhi data nahi.', style: TextStyle(color: Colors.black54))),
+        child: const Center(child: Text('No data yet.', style: TextStyle(color: Colors.black54))),
       );
     }
     final maxV = days.map((d) => d.sales).fold<double>(0, math.max);
@@ -34,7 +34,7 @@ class SalesLineChart extends StatelessWidget {
         const SizedBox(height: 4),
         Align(
           alignment: Alignment.centerLeft,
-          child: Text(maxV > 0 ? 'Sab se zyada: ${rs(maxV)}' : 'Is muddat mein koi bikri nahi.',
+          child: Text(maxV > 0 ? 'Highest: ${rs(maxV)}' : 'No sales in this period.',
               style: const TextStyle(fontSize: 11, color: Colors.black54)),
         ),
       ],

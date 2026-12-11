@@ -105,7 +105,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
       if (!mounted || seq != _seq) return;
       setState(() {
         _loading = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -142,7 +142,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
   Future<void> _openForm([Coupon? c]) async {
     final page = _page;
     if (c == null && page != null && page.coupons.length >= page.summary.max) {
-      _snack('Zyada se zyada ${page.summary.max} coupons ho sakte hain. Purane delete karein.');
+      _snack('You can have at most ${page.summary.max} coupons. Please delete old ones.');
       return;
     }
     final state = AppScope.read(context);
@@ -154,7 +154,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
       _page = r.page;
       _stale = false;
     });
-    _snack(r.message.isEmpty ? 'Coupon save ho gaya.' : r.message);
+    _snack(r.message.isEmpty ? 'Coupon saved.' : r.message);
   }
 
   Future<void> _toggle(Coupon c, bool on) async {
@@ -177,7 +177,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
       _snack(e.message);
       if (e.code == 'not_found') _load();
     } catch (_) {
-      if (mounted) _snack('Kuch masla aa gaya. Dobara koshish karein.');
+      if (mounted) _snack('Something went wrong. Please try again.');
     } finally {
       _busy.remove(c.id);
       if (mounted) setState(() {});
@@ -189,16 +189,16 @@ class _CouponsScreenState extends State<CouponsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${c.code} delete karein?'),
+        title: Text('Delete ${c.code}?'),
         content: Text(c.used > 0
-            ? 'Yeh coupon ${c.used} dafa istemal ho chuka hai, is liye delete nahi hoga - sirf band ho jayega. Purane orders ka hisaab wahi rahega.'
-            : 'Yeh coupon hamesha ke liye hat jayega.'),
+            ? 'This coupon has been used ${c.used} times, so it will not be deleted - it will only be paused. Past orders are not affected.'
+            : 'This coupon will be permanently removed.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(100, 44), backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(c.used > 0 ? 'Band karein' : 'Delete'),
+            child: Text(c.used > 0 ? 'Pause' : 'Delete'),
           ),
         ],
       ),
@@ -223,7 +223,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
       _snack(e.message);
       if (e.code == 'not_found') _load();
     } catch (_) {
-      if (mounted) _snack('Kuch masla aa gaya. Dobara koshish karein.');
+      if (mounted) _snack('Something went wrong. Please try again.');
     } finally {
       _busy.remove(c.id);
       if (mounted) setState(() {});
@@ -232,7 +232,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
 
   Future<void> _copy(Coupon c) async {
     await Clipboard.setData(ClipboardData(text: c.code));
-    _snack('Code ${c.code} copy ho gaya.');
+    _snack('Code ${c.code} copied.');
   }
 
   Future<void> _whatsapp(Coupon c) async {
@@ -242,7 +242,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
       try {
         await Share.share(text);
       } catch (_) {
-        _snack('Share nahi ho saka.');
+        _snack('Could not share.');
       }
     }
   }
@@ -251,10 +251,10 @@ class _CouponsScreenState extends State<CouponsScreen> {
 
   Widget _chips() {
     const items = <List<String>>[
-      ['all', 'Sab'],
-      ['live', 'Chalu'],
-      ['expired', 'Expire'],
-      ['paused', 'Band'],
+      ['all', 'All'],
+      ['live', 'Active'],
+      ['expired', 'Expired'],
+      ['paused', 'Paused'],
     ];
     return SizedBox(
       height: 42,
@@ -283,9 +283,9 @@ class _CouponsScreenState extends State<CouponsScreen> {
           level: NoticeLevel.warn,
           icon: Icons.cloud_off_outlined,
           text: _stale
-              ? 'Net nahi chal raha. Purani list dikh rahi hai.'
-              : 'Taza data nahi aaya. Purana data dikh raha hai.',
-          actionLabel: 'Dobara',
+              ? 'No internet. Showing the saved list.'
+              : 'Could not fetch fresh data. Showing saved data.',
+          actionLabel: 'Retry',
           onAction: _load,
         ))
         ..add(const SizedBox(height: 10));
@@ -294,9 +294,9 @@ class _CouponsScreenState extends State<CouponsScreen> {
       children: [
         Expanded(
           child: _SumCard(
-            label: 'Chalu coupons',
+            label: 'Active coupons',
             value: '${page.summary.active}',
-            sub: '${page.summary.total} / ${page.summary.max} bane hain',
+            sub: '${page.summary.total} / ${page.summary.max} created',
             color: kTeal,
             bg: kTeal.withValues(alpha: 0.08),
           ),
@@ -304,9 +304,9 @@ class _CouponsScreenState extends State<CouponsScreen> {
         const SizedBox(width: 10),
         Expanded(
           child: _SumCard(
-            label: 'Ab tak chhoot di',
+            label: 'Total discount given',
             value: rs(page.summary.givenTotal),
-            sub: '${page.summary.usedTotal} dafa istemal',
+            sub: '${page.summary.usedTotal} times used',
             color: Colors.amber.shade900,
             bg: Colors.amber.shade50,
           ),
@@ -322,7 +322,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
     if (shown.isEmpty) {
       out.add(const Padding(
         padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: Text('Is filter mein koi coupon nahi.', style: TextStyle(color: Colors.black54))),
+        child: Center(child: Text('No coupons match this filter.', style: TextStyle(color: Colors.black54))),
       ));
     }
     for (final c in shown) {
@@ -351,12 +351,12 @@ class _CouponsScreenState extends State<CouponsScreen> {
     } else if (page == null) {
       body = EmptyState(
         icon: Icons.wifi_off_rounded,
-        title: 'Load nahi ho saka',
-        message: _error ?? 'Internet / VPN check karein.',
+        title: 'Could not load',
+        message: _error ?? 'Please check your internet / VPN.',
         action: FilledButton.icon(
           onPressed: _load,
           icon: const Icon(Icons.refresh),
-          label: const Text('Dobara koshish karein'),
+          label: const Text('Try again'),
         ),
       );
     } else if (page.coupons.isEmpty && _error == null) {
@@ -368,12 +368,12 @@ class _CouponsScreenState extends State<CouponsScreen> {
             const SizedBox(height: 80),
             EmptyState(
               icon: Icons.local_offer_outlined,
-              title: 'Abhi koi coupon nahi',
-              message: 'Pehla coupon banayein - customers ko chhoot dein aur orders barhayein.',
+              title: 'No coupons yet',
+              message: 'Create your first coupon - give customers a discount and get more orders.',
               action: FilledButton.icon(
                 onPressed: () => _openForm(),
                 icon: const Icon(Icons.add),
-                label: const Text('Naya coupon'),
+                label: const Text('New coupon'),
               ),
             ),
           ],
@@ -397,7 +397,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
           : FloatingActionButton.extended(
               onPressed: () => _openForm(),
               icon: const Icon(Icons.add),
-              label: const Text('Naya coupon'),
+              label: const Text('New coupon'),
             ),
       body: body,
     );
@@ -450,15 +450,15 @@ Color _statusColor(String status) {
 
 /// "5 Dec 2026 tak (3 din baqi)" / "5 Dec 2026 ko expire hua" / "1 Dec 2026 se shuru".
 String _validityText(Coupon c) {
-  if (c.status == 'scheduled' && c.validFrom.isNotEmpty) return '${dateText(c.validFrom)} se shuru';
-  if (c.validUntil.isEmpty) return c.validFrom.isEmpty ? 'Koi tareekh ki hadd nahi' : '${dateText(c.validFrom)} se';
+  if (c.status == 'scheduled' && c.validFrom.isNotEmpty) return 'Starts ${dateText(c.validFrom)}';
+  if (c.validUntil.isEmpty) return c.validFrom.isEmpty ? 'No date limit' : 'From ${dateText(c.validFrom)}';
   final until = DateTime.tryParse(c.validUntil);
   if (until == null) return '';
-  if (c.status == 'expired') return '${dateText(c.validUntil)} ko expire hua';
+  if (c.status == 'expired') return 'Expired on ${dateText(c.validUntil)}';
   final now = DateTime.now();
   final left = DateTime(until.year, until.month, until.day).difference(DateTime(now.year, now.month, now.day)).inDays;
-  final tail = left <= 0 ? 'aaj aakhri din' : '$left din baqi';
-  return '${dateText(c.validUntil)} tak ($tail)';
+  final tail = left <= 0 ? 'last day today' : '$left days left';
+  return 'Until ${dateText(c.validUntil)} ($tail)';
 }
 
 class _CouponCard extends StatelessWidget {
@@ -485,9 +485,9 @@ class _CouponCard extends StatelessWidget {
     final color = _statusColor(c.status);
     final frac = c.usageFraction;
     final rules = <String>[
-      if (c.minOrder > 0) 'Kam az kam ${rs(c.minOrder)}',
-      if (c.firstOrderOnly) 'Sirf pehla order',
-      if (c.perCustomerLimit == 0) 'Customer be-had' else 'Har customer ${c.perCustomerLimit} dafa',
+      if (c.minOrder > 0) 'Minimum ${rs(c.minOrder)}',
+      if (c.firstOrderOnly) 'First order only',
+      if (c.perCustomerLimit == 0) 'Unlimited per customer' else '${c.perCustomerLimit} per customer',
     ];
     return Opacity(
       opacity: c.isFinished ? 0.75 : 1,
@@ -523,7 +523,7 @@ class _CouponCard extends StatelessWidget {
                     enabled: !busy,
                     onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
                     itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Badlein')),
+                      PopupMenuItem(value: 'edit', child: Text('Edit')),
                       PopupMenuItem(value: 'delete', child: Text('Delete')),
                     ],
                   ),
@@ -552,26 +552,26 @@ class _CouponCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text('${c.used} / ${c.usageLimit} istemal  •  ${c.remaining ?? 0} baqi',
+                Text('${c.used} / ${c.usageLimit} used  •  ${c.remaining ?? 0} left',
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
               ] else
-                Text('${c.used} dafa istemal  •  be-had', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                Text('${c.used} times used  •  unlimited', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
               if (c.given > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Text('Ab tak ${rs(c.given)} ki chhoot di',
+                  child: Text('${rs(c.given)} discount given so far',
                       style: TextStyle(fontSize: 12.5, color: Colors.amber.shade900, fontWeight: FontWeight.w700)),
                 ),
               const SizedBox(height: 4),
               Row(
                 children: [
                   Switch(value: c.isActive, onChanged: busy ? null : onToggle),
-                  Text(c.isActive ? 'Chalu' : 'Band',
+                  Text(c.isActive ? 'Active' : 'Paused',
                       style: TextStyle(fontWeight: FontWeight.w700, color: c.isActive ? kTeal : Colors.black54)),
                   const Spacer(),
-                  IconButton(tooltip: 'Code copy', onPressed: onCopy, icon: const Icon(Icons.copy_rounded)),
+                  IconButton(tooltip: 'Copy code', onPressed: onCopy, icon: const Icon(Icons.copy_rounded)),
                   IconButton(
-                      tooltip: 'WhatsApp par bhejein',
+                      tooltip: 'Send on WhatsApp',
                       onPressed: onShare,
                       icon: const Icon(Icons.share_rounded, color: Color(0xFF25D366))),
                   if (busy)
@@ -678,36 +678,36 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
     final errs = <String>[];
     final code = _code.text.trim().toUpperCase();
     if (!_editing && !RegExp(r'^[A-Z0-9]{3,20}$').hasMatch(code)) {
-      errs.add('Code 3 se 20 harf/number ka ho (jaise WELCOME50), koi space ya nishan nahi');
+      errs.add('Code must be 3 to 20 letters/numbers (e.g. WELCOME50), no spaces or symbols');
     }
     if (_type != kCouponFreeDelivery && !_locked) {
       final v = _num(_value);
       if (v == null || v <= 0) {
-        errs.add('Discount ki miqdar likhein');
+        errs.add('Enter the discount amount');
       } else if (_type == kCouponPercent && v > _maxPercent) {
-        errs.add('Percent 1 se ${_maxPercent.toInt()} ke beech hona chahiye');
+        errs.add('Percent must be between 1 and ${_maxPercent.toInt()}');
       } else if (_type == kCouponFixed && v > _maxMoney) {
-        errs.add('Rs. discount ${rs(_maxMoney)} se zyada nahi ho sakta');
+        errs.add('Rs. discount cannot be more than ${rs(_maxMoney)}');
       }
       if (_type == kCouponPercent && _maxDiscount.text.trim().isNotEmpty) {
         final m = _num(_maxDiscount);
-        if (m == null || m < 1 || m > _maxMoney) errs.add('Max discount sahi likhein');
+        if (m == null || m < 1 || m > _maxMoney) errs.add('Enter a valid max discount');
       }
     }
     if (_minOrder.text.trim().isNotEmpty) {
       final m = _num(_minOrder);
-      if (m == null || m < 0) errs.add('Minimum order sahi likhein');
+      if (m == null || m < 0) errs.add('Enter a valid minimum order');
     }
     if (_usage.text.trim().isNotEmpty) {
       final u = int.tryParse(_usage.text.trim());
-      if (u == null || u < 1) errs.add('Kul istemal kam az kam 1 ho (ya khali chhorein)');
+      if (u == null || u < 1) errs.add('Total usage must be at least 1 (or leave blank)');
     }
     if (_perCustomer.text.trim().isNotEmpty) {
       final p = int.tryParse(_perCustomer.text.trim());
-      if (p == null || p < 0 || p > 100) errs.add('Har customer ki hadd 0 se 100 ke beech ho (0 = be-had)');
+      if (p == null || p < 0 || p > 100) errs.add('Per-customer limit must be between 0 and 100 (0 = unlimited)');
     }
     if (_from != null && _until != null && _until!.isBefore(_from!)) {
-      errs.add('Khatam ki tareekh shuru se pehle nahi ho sakti');
+      errs.add('The end date cannot be before the start date');
     }
     return errs;
   }
@@ -763,7 +763,7 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
       _toTop();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _errors = const ['Kuch masla aa gaya. Dobara koshish karein.']);
+      setState(() => _errors = const ['Something went wrong. Please try again.']);
       _toTop();
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -799,16 +799,16 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
     if (_type == kCouponFreeDelivery) {
       label = 'Free delivery';
     } else if (v <= 0) {
-      label = 'Discount likhein';
+      label = 'Enter discount';
     } else {
       label = couponLabel(type: _type, value: v, maxDiscount: mx);
     }
     final code = _code.text.trim().isEmpty ? 'CODE' : _code.text.trim().toUpperCase();
     final min = _num(_minOrder) ?? 0;
     final lines = <String>[
-      if (min > 0) 'Kam az kam ${rs(min)} ka order',
-      if (_firstOrder) 'Sirf pehle order par',
-      if (_until != null) '${dateText(ymdOf(_until!))} tak',
+      if (min > 0) 'Minimum order of ${rs(min)}',
+      if (_firstOrder) 'First order only',
+      if (_until != null) 'Until ${dateText(ymdOf(_until!))}',
     ];
     return Container(
       width: double.infinity,
@@ -858,7 +858,7 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
             suffixIcon: d == null
                 ? const Icon(Icons.calendar_month_outlined)
                 : IconButton(
-                    tooltip: 'Hataein',
+                    tooltip: 'Remove',
                     icon: const Icon(Icons.close),
                     onPressed: _saving
                         ? null
@@ -871,7 +871,7 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
                             }),
                   ),
           ),
-          child: Text(d == null ? 'Koi hadd nahi' : dateText(ymdOf(d)),
+          child: Text(d == null ? 'No limit' : dateText(ymdOf(d)),
               style: TextStyle(color: d == null ? Colors.black45 : Colors.black87)),
         ),
       ),
@@ -894,7 +894,7 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
     final decimal = const TextInputType.numberWithOptions(decimal: true);
     final decFmt = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))];
     return Scaffold(
-      appBar: AppBar(title: Text(_editing ? 'Coupon badlein' : 'Naya coupon')),
+      appBar: AppBar(title: Text(_editing ? 'Edit coupon' : 'New coupon')),
       body: ListView(
         controller: _scroll,
         padding: const EdgeInsets.all(16),
@@ -906,11 +906,11 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
           if (_locked) ...[
             const NoticeCard(
               icon: Icons.lock_outline,
-              text: 'Yeh coupon istemal ho chuka hai - code, qism aur discount badal nahi sakte. Baqi cheezein badal sakte hain.',
+              text: 'This coupon has already been used - the code, type and discount cannot be changed. Other details can be edited.',
             ),
             const SizedBox(height: 12),
           ],
-          const Text('Customer ko aise dikhega', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const Text('How customers will see it', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(height: 8),
           _preview(),
           const SizedBox(height: 18),
@@ -920,17 +920,17 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
             maxLength: 20,
             textCapitalization: TextCapitalization.characters,
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')), _UpperFormatter()],
-            decoration: _dec('Coupon code', hint: 'jaise WELCOME50', helper: _editing ? 'Code badal nahi sakta' : '3 se 20 harf / number'),
+            decoration: _dec('Coupon code', hint: 'e.g. WELCOME50', helper: _editing ? 'Code cannot be changed' : '3 to 20 letters / numbers'),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _title,
             enabled: !_saving,
             maxLength: 80,
-            decoration: _dec('Title (optional)', hint: 'jaise Pehle order par 20% off'),
+            decoration: _dec('Title (optional)', hint: 'e.g. 20% off your first order'),
           ),
           const SizedBox(height: 8),
-          const Text('Qism', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('Type', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           SegmentedButton<String>(
             showSelectedIcon: false,
@@ -950,8 +950,8 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
               keyboardType: decimal,
               inputFormatters: decFmt,
               decoration: _dec(
-                _type == kCouponPercent ? 'Kitne percent' : 'Kitne rupay',
-                helper: _type == kCouponPercent ? 'Zyada se zyada ${_maxPercent.toInt()}%' : null,
+                _type == kCouponPercent ? 'Percent amount' : 'Amount in rupees',
+                helper: _type == kCouponPercent ? 'Maximum ${_maxPercent.toInt()}%' : null,
                 suffix: _type == kCouponPercent ? '%' : null,
                 prefix: _type == kCouponFixed ? 'Rs ' : null,
               ),
@@ -963,13 +963,13 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
               enabled: !_saving && !_locked,
               keyboardType: decimal,
               inputFormatters: decFmt,
-              decoration: _dec('Zyada se zyada discount (optional)', prefix: 'Rs ', helper: 'Khali = koi hadd nahi'),
+              decoration: _dec('Maximum discount (optional)', prefix: 'Rs ', helper: 'Blank = no limit'),
             ),
           ],
           if (free)
             const Padding(
               padding: EdgeInsets.only(bottom: 4),
-              child: Text('Delivery ka kharcha maaf ho jayega (jab order par delivery fee ho).',
+              child: Text('The delivery charge will be waived (when the order has a delivery fee).',
                   style: TextStyle(color: Colors.black54)),
             ),
           const SizedBox(height: 12),
@@ -978,10 +978,10 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
             enabled: !_saving,
             keyboardType: decimal,
             inputFormatters: decFmt,
-            decoration: _dec('Kam az kam order (optional)', prefix: 'Rs ', helper: 'Delivery ke baghair items ka total'),
+            decoration: _dec('Minimum order (optional)', prefix: 'Rs ', helper: 'Items total, excluding delivery'),
           ),
           const SizedBox(height: 18),
-          const Text('Hadood', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const Text('Limits', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -992,7 +992,7 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
                   enabled: !_saving,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: _dec('Kul istemal', helper: 'Khali = be-had'),
+                  decoration: _dec('Total usage', helper: 'Blank = unlimited'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1002,7 +1002,7 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
                   enabled: !_saving,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: _dec('Har customer', helper: '0 = be-had'),
+                  decoration: _dec('Per customer', helper: '0 = unlimited'),
                 ),
               ),
             ],
@@ -1012,20 +1012,20 @@ class _CouponFormScreenState extends State<CouponFormScreen> {
             contentPadding: EdgeInsets.zero,
             value: _firstOrder,
             onChanged: _saving ? null : (v) => setState(() => _firstOrder = v),
-            title: const Text('Sirf pehle order ke liye', style: TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: const Text('Naye customer ke pehle order par hi chalega'),
+            title: const Text('First order only', style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: const Text('Works only on a new customer first order'),
           ),
           const SizedBox(height: 8),
-          const Text('Tareekh', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const Text('Dates', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(height: 8),
-          Row(children: [_dateTile('Shuru', _from, true), const SizedBox(width: 10), _dateTile('Khatam', _until, false)]),
+          Row(children: [_dateTile('Start', _from, true), const SizedBox(width: 10), _dateTile('End', _until, false)]),
           const SizedBox(height: 22),
           FilledButton.icon(
             onPressed: _saving ? null : _save,
             icon: _saving
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
                 : const Icon(Icons.check),
-            label: Text(_saving ? 'Save ho raha hai...' : (_editing ? 'Badlav save karein' : 'Coupon banayein')),
+            label: Text(_saving ? 'Saving...' : (_editing ? 'Save changes' : 'Create coupon')),
           ),
           const SizedBox(height: 24),
         ],

@@ -37,7 +37,7 @@ Future<void> openStoreLocationScreen(BuildContext context) {
   ));
 }
 
-String statusLabel(String status) => status == 'closed' ? 'Band' : (status == 'busy' ? 'Busy' : 'Khula');
+String statusLabel(String status) => status == 'closed' ? 'Closed' : (status == 'busy' ? 'Busy' : 'Open');
 
 mixin _StoreUi<T extends StatefulWidget> on State<T> {
   void snack(String msg) {
@@ -79,7 +79,7 @@ Future<bool> _confirm(BuildContext context, String title, String text, String ok
       title: Text(title),
       content: Text(text),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(80, 44)),
           onPressed: () => Navigator.pop(ctx, true),
@@ -169,7 +169,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> with _StoreUi
       if (!mounted || seq != _seq) return;
       setState(() {
         _loading = false;
-        if (_page == null) _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        if (_page == null) _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -195,9 +195,9 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> with _StoreUi
                       const SizedBox(height: 80),
                       EmptyState(
                         icon: Icons.cloud_off_outlined,
-                        title: 'Settings nahi aa sakin',
+                        title: 'Could not load settings',
                         message: _error,
-                        action: FilledButton(onPressed: _load, child: const Text('Dobara koshish')),
+                        action: FilledButton(onPressed: _load, child: const Text('Try again')),
                       ),
                     ],
                   )
@@ -217,7 +217,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> with _StoreUi
         if (_stale)
           const Padding(
             padding: EdgeInsets.only(bottom: 12),
-            child: NoticeCard(level: NoticeLevel.warn, text: 'Net nahi hai - purani settings dikh rahi hain.'),
+            child: NoticeCard(level: NoticeLevel.warn, text: 'No internet - showing saved settings.'),
           ),
         _Header(page: p),
         const SizedBox(height: 12),
@@ -227,14 +227,14 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> with _StoreUi
           subtitle: [
             statusLabel(st.status),
             if (st.category != null) st.category!.name,
-            if (st.description.isNotEmpty) 'tafseel likhi hai',
+            if (st.description.isNotEmpty) 'description added',
           ].join('  •  '),
           onTap: () => _open((p) => _BasicScreen(page: p)),
         ),
         _SectionTile(
           icon: Icons.schedule_outlined,
           title: 'Timing',
-          subtitle: st.hasHours ? '${st.opensAt} - ${st.closesAt}' : 'Hamesha khula (timing nahi lagi)',
+          subtitle: st.hasHours ? '${st.opensAt} - ${st.closesAt}' : 'Always open (no timing set)',
           onTap: () => _open((p) => _TimingScreen(page: p)),
         ),
         _SectionTile(
@@ -247,14 +247,14 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> with _StoreUi
         _SectionTile(
           icon: Icons.image_outlined,
           title: 'Branding (logo / banner)',
-          subtitle: '${st.logo != null ? 'Logo lagi hai' : 'Logo nahi'}  •  ${st.cover != null ? 'Banner laga hai' : 'Banner nahi'}',
+          subtitle: '${st.logo != null ? 'Logo added' : 'No logo'}  •  ${st.cover != null ? 'Banner added' : 'No banner'}',
           onTap: () => _open((p) => _BrandingScreen(page: p)),
         ),
         _SectionTile(
           icon: loc.verified ? Icons.verified : Icons.my_location_outlined,
           iconColor: loc.verified ? Colors.blue.shade600 : null,
-          title: 'Location verify',
-          subtitle: loc.verified ? 'Verify ho chuki - blue tick laga hai' : 'Verify nahi hui - blue tick nahi',
+          title: 'Verify location',
+          subtitle: loc.verified ? 'Verified - blue tick is shown' : 'Not verified - no blue tick',
           onTap: () => _open((p) => StoreLocationScreen(initial: p.settings.location)),
         ),
       ],
@@ -272,8 +272,8 @@ class _Header extends StatelessWidget {
     final open = page.isOpen;
     final color = open ? Colors.green.shade700 : Colors.red.shade700;
     final why = open
-        ? 'Customer abhi order de sakte hain'
-        : (st.status == 'closed' ? 'Store band hai (switch)' : (!page.withinHours ? 'Timing se bahar hai' : 'Abhi band dikh raha hai'));
+        ? 'Customers can order right now'
+        : (st.status == 'closed' ? 'Store is closed (switch)' : (!page.withinHours ? 'Outside store hours' : 'Currently showing as closed'));
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -323,7 +323,7 @@ class _Header extends StatelessWidget {
                           Icon(Icons.circle, size: 10, color: color),
                           const SizedBox(width: 5),
                           Flexible(
-                            child: Text('${open ? 'Khula' : 'Band'} - $why',
+                            child: Text('${open ? 'Open' : 'Closed'} - $why',
                                 style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w700)),
                           ),
                         ],
@@ -385,7 +385,7 @@ class _SectionScaffold extends StatelessWidget {
     required this.children,
     required this.saving,
     required this.onSave,
-    this.saveLabel = 'Save karein',
+    this.saveLabel = 'Save',
     this.progress,
   });
 
@@ -460,8 +460,8 @@ class _BasicScreenState extends State<_BasicScreen> with _StoreUi {
     if (_saving) return;
     final cur = widget.page.settings.status;
     if (_status == 'closed' && cur != 'closed') {
-      final ok = await _confirm(context, 'Store band karein?',
-          'Band karne par customer is store se order nahi de sakega. Kya aap store band karna chahte hain?', 'Band karein');
+      final ok = await _confirm(context, 'Close the store?',
+          'While closed, customers cannot order from this store. Do you want to close the store?', 'Close store');
       if (!ok || !mounted) return;
     }
     setState(() {
@@ -490,7 +490,7 @@ class _BasicScreenState extends State<_BasicScreen> with _StoreUi {
       if (mounted) {
         setState(() {
           _saving = false;
-          _errors = ['Kuch masla aa gaya. Dobara koshish karein.'];
+          _errors = ['Something went wrong. Please try again.'];
         });
       }
     }
@@ -507,14 +507,14 @@ class _BasicScreenState extends State<_BasicScreen> with _StoreUi {
       onSave: _save,
       children: [
         if (errorsCard(_errors) != null) errorsCard(_errors)!,
-        const Text('Store ki halat', style: TextStyle(fontWeight: FontWeight.w800)),
+        const Text('Store status', style: TextStyle(fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         SegmentedButton<String>(
           showSelectedIcon: false,
           segments: const [
-            ButtonSegment(value: 'open', label: Text('Khula')),
+            ButtonSegment(value: 'open', label: Text('Open')),
             ButtonSegment(value: 'busy', label: Text('Busy')),
-            ButtonSegment(value: 'closed', label: Text('Band')),
+            ButtonSegment(value: 'closed', label: Text('Closed')),
           ],
           selected: {_status},
           onSelectionChanged: (v) => setState(() => _status = v.first),
@@ -522,27 +522,27 @@ class _BasicScreenState extends State<_BasicScreen> with _StoreUi {
         const SizedBox(height: 6),
         Text(
           _status == 'closed'
-              ? 'Band: customer is store se order nahi de sakta.'
+              ? 'Closed: customers cannot order from this store.'
               : (_status == 'busy'
-                  ? 'Busy: orders milte hain, par customer ko der ka bataya jata hai.'
-                  : 'Khula: customer order de sakte hain (timing ke andar).'),
+                  ? 'Busy: orders are accepted, but customers are told about possible delays.'
+                  : 'Open: customers can order (within store hours).'),
           style: const TextStyle(color: Colors.black54, fontSize: 12.5),
         ),
         const SizedBox(height: 18),
-        const Text('Store ki category', style: TextStyle(fontWeight: FontWeight.w800)),
+        const Text('Store category', style: TextStyle(fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         DropdownButtonFormField<int?>(
           value: catValid ? _cat : null,
           isExpanded: true,
-          decoration: const InputDecoration(hintText: 'Category chunein'),
+          decoration: const InputDecoration(hintText: 'Select category'),
           items: [
-            const DropdownMenuItem<int?>(value: null, child: Text('Koi nahi')),
+            const DropdownMenuItem<int?>(value: null, child: Text('None')),
             ...cats.map((c) => DropdownMenuItem<int?>(value: c.id, child: Text(c.name))),
           ],
           onChanged: (v) => setState(() => _cat = v),
         ),
         const SizedBox(height: 18),
-        const Text('Store ki tafseel', style: TextStyle(fontWeight: FontWeight.w800)),
+        const Text('Store description', style: TextStyle(fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         TextField(
           controller: _desc,
@@ -550,7 +550,7 @@ class _BasicScreenState extends State<_BasicScreen> with _StoreUi {
           minLines: 3,
           maxLength: lim.descriptionMax,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Aap ka store kya bechta hai, khaas baatein...'),
+          decoration: const InputDecoration(hintText: 'What does your store sell? Any highlights...'),
         ),
       ],
     );
@@ -591,7 +591,7 @@ class _TimingScreenState extends State<_TimingScreen> with _StoreUi {
     final t = await showTimePicker(
       context: context,
       initialTime: opening ? _open : _close,
-      helpText: opening ? 'Store kab khulta hai' : 'Store kab band hota hai',
+      helpText: opening ? 'When does the store open?' : 'When does the store close?',
     );
     if (t == null || !mounted) return;
     setState(() {
@@ -630,7 +630,7 @@ class _TimingScreenState extends State<_TimingScreen> with _StoreUi {
       if (mounted) {
         setState(() {
           _saving = false;
-          _errors = ['Kuch masla aa gaya. Dobara koshish karein.'];
+          _errors = ['Something went wrong. Please try again.'];
         });
       }
     }
@@ -649,8 +649,8 @@ class _TimingScreenState extends State<_TimingScreen> with _StoreUi {
           child: SwitchListTile(
             value: _always,
             onChanged: (v) => setState(() => _always = v),
-            title: const Text('Hamesha khula (timing nahi)', style: TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: const Text('Sirf Khula / Band switch se chale', style: TextStyle(fontSize: 12.5)),
+            title: const Text('Always open (no timing)', style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: const Text('Controlled only by the Open / Closed switch', style: TextStyle(fontSize: 12.5)),
           ),
         ),
         if (!_always) ...[
@@ -660,14 +660,14 @@ class _TimingScreenState extends State<_TimingScreen> with _StoreUi {
               children: [
                 ListTile(
                   leading: const Icon(Icons.wb_sunny_outlined, color: kTeal),
-                  title: const Text('Store khulne ka waqt'),
+                  title: const Text('Opening time'),
                   trailing: Text(_open.format(context), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   onTap: () => _pick(true),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.nightlight_outlined, color: kTeal),
-                  title: const Text('Store band hone ka waqt'),
+                  title: const Text('Closing time'),
                   trailing: Text(_close.format(context), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   onTap: () => _pick(false),
                 ),
@@ -677,12 +677,12 @@ class _TimingScreenState extends State<_TimingScreen> with _StoreUi {
           if (overnight)
             const Padding(
               padding: EdgeInsets.only(top: 10),
-              child: NoticeCard(text: 'Band hone ka waqt agle din ka hoga (raat ko paar hone wala waqt, jaise 18:00 se 02:00).'),
+              child: NoticeCard(text: 'The closing time falls on the next day (a time past midnight, e.g. 18:00 to 02:00).'),
             ),
         ],
         const SizedBox(height: 12),
         const Text(
-          'Yeh waqt har din ke liye hai. Timing ke bahar customer ko store band dikhta hai aur naye orders nahi milte.',
+          'These hours apply to every day. Outside these hours the store shows as closed to customers and new orders are not accepted.',
           style: TextStyle(color: Colors.black54, fontSize: 12.5),
         ),
       ],
@@ -732,15 +732,15 @@ class _DeliveryScreenState extends State<_DeliveryScreen> with _StoreUi {
     final lim = widget.page.limits;
     final mn = double.tryParse(_min.text.trim().isEmpty ? '0' : _min.text.trim());
     final fee = double.tryParse(_fee.text.trim().isEmpty ? '0' : _fee.text.trim());
-    if (mn == null || mn < 0 || mn > lim.moneyMax) return 'Minimum order sahi likhein.';
-    if (fee == null || fee < 0 || fee > lim.moneyMax) return 'Delivery fee sahi likhein.';
+    if (mn == null || mn < 0 || mn > lim.moneyMax) return 'Enter a valid minimum order.';
+    if (fee == null || fee < 0 || fee > lim.moneyMax) return 'Enter a valid delivery fee.';
     final a = int.tryParse(_tMin.text.trim());
     final b = int.tryParse(_tMax.text.trim());
     if (a == null || b == null || a < lim.minutesMin || b < lim.minutesMin || a > lim.minutesMax || b > lim.minutesMax) {
-      return 'Delivery time ${lim.minutesMin} se ${lim.minutesMax} minute ke beech likhein.';
+      return 'Delivery time must be between ${lim.minutesMin} and ${lim.minutesMax} minutes.';
     }
-    if (a > b) return 'Delivery time: kam se kam, zyada se zyada se chhota hona chahiye.';
-    if (_sel.length + _extraCount > lim.maxAreas) return 'Zyada se zyada ${lim.maxAreas} areas chun sakte hain.';
+    if (a > b) return 'Delivery time: the minimum must be less than the maximum.';
+    if (_sel.length + _extraCount > lim.maxAreas) return 'You can select at most ${lim.maxAreas} areas.';
     return null;
   }
 
@@ -780,7 +780,7 @@ class _DeliveryScreenState extends State<_DeliveryScreen> with _StoreUi {
       if (mounted) {
         setState(() {
           _saving = false;
-          _errors = ['Kuch masla aa gaya. Dobara koshish karein.'];
+          _errors = ['Something went wrong. Please try again.'];
         });
       }
     }
@@ -817,7 +817,7 @@ class _DeliveryScreenState extends State<_DeliveryScreen> with _StoreUi {
               child: TextField(
                 controller: _tMin,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Delivery time (kam se kam)', suffixText: 'min'),
+                decoration: const InputDecoration(labelText: 'Delivery time (minimum)', suffixText: 'min'),
               ),
             ),
             const SizedBox(width: 12),
@@ -825,7 +825,7 @@ class _DeliveryScreenState extends State<_DeliveryScreen> with _StoreUi {
               child: TextField(
                 controller: _tMax,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Delivery time (zyada se zyada)', suffixText: 'min'),
+                decoration: const InputDecoration(labelText: 'Delivery time (maximum)', suffixText: 'min'),
               ),
             ),
           ],
@@ -833,13 +833,13 @@ class _DeliveryScreenState extends State<_DeliveryScreen> with _StoreUi {
         const SizedBox(height: 4),
         const Padding(
           padding: EdgeInsets.only(top: 6),
-          child: Text('Fee 0 ho to delivery free dikhegi. Customer ko "30-45 min" jaisa waqt dikhta hai.',
+          child: Text('If the fee is 0, delivery is shown as free. Customers see a time like "30-45 min".',
               style: TextStyle(color: Colors.black54, fontSize: 12.5)),
         ),
         const SizedBox(height: 20),
         Row(
           children: [
-            const Expanded(child: Text('Delivery ke areas', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+            const Expanded(child: Text('Delivery areas', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(color: kTeal.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
@@ -848,7 +848,7 @@ class _DeliveryScreenState extends State<_DeliveryScreen> with _StoreUi {
           ],
         ),
         const SizedBox(height: 4),
-        const Text('Khali chhodein to sirf store ke shehar mein delivery.', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+        const Text('Leave empty to deliver only within the store city.', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
         const SizedBox(height: 8),
         for (final g in groups)
           Padding(
@@ -860,7 +860,7 @@ class _DeliveryScreenState extends State<_DeliveryScreen> with _StoreUi {
                 shape: const Border(),
                 collapsedShape: const Border(),
                 title: Text(g.city, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text('${g.areas.where((a) => _sel.contains(a.label)).length} / ${g.areas.length} chune',
+                subtitle: Text('${g.areas.where((a) => _sel.contains(a.label)).length} / ${g.areas.length} selected',
                     style: const TextStyle(fontSize: 12)),
                 children: [
                   for (final a in g.areas)
@@ -881,8 +881,8 @@ class _DeliveryScreenState extends State<_DeliveryScreen> with _StoreUi {
           minLines: 2,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            labelText: groups.isEmpty ? 'Areas (comma se alag)' : 'Aur areas (list mein na hon to, comma se alag)',
-            hintText: 'jaise: Gulberg, DHA',
+            labelText: groups.isEmpty ? 'Areas (comma separated)' : 'More areas (if not in the list, comma separated)',
+            hintText: 'e.g. Gulberg, DHA',
           ),
         ),
       ],
@@ -924,12 +924,12 @@ class _BrandingScreenState extends State<_BrandingScreen> with _StoreUi {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Camera se photo lein'),
+              title: const Text('Take a photo with camera'),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Gallery se chunein'),
+              title: const Text('Choose from gallery'),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
           ],
@@ -958,15 +958,15 @@ class _BrandingScreenState extends State<_BrandingScreen> with _StoreUi {
     } on PhotoException catch (e) {
       snack(e.message);
     } catch (_) {
-      snack('Photo nahi chuni ja saki. Dobara koshish karein.');
+      snack('Could not select the photo. Please try again.');
     } finally {
       if (mounted) setState(() => _picking = false);
     }
   }
 
   Future<void> _remove(bool isLogo) async {
-    final ok = await _confirm(context, isLogo ? 'Logo hatayein?' : 'Banner hatayein?',
-        'Save karne par ${isLogo ? 'logo' : 'banner'} store se hat jayega.', 'Hatayein');
+    final ok = await _confirm(context, isLogo ? 'Remove logo?' : 'Remove banner?',
+        'On saving, the ${isLogo ? 'logo' : 'banner'} will be removed from the store.', 'Remove');
     if (!ok || !mounted) return;
     setState(() {
       if (isLogo) {
@@ -982,7 +982,7 @@ class _BrandingScreenState extends State<_BrandingScreen> with _StoreUi {
   Future<void> _save() async {
     if (_saving) return;
     if (!_dirty) {
-      setState(() => _errors = ['Pehle koi nayi photo chunein ya hatane ka nishan lagayein.']);
+      setState(() => _errors = ['First choose a new photo or mark one for removal.']);
       return;
     }
     setState(() {
@@ -1020,7 +1020,7 @@ class _BrandingScreenState extends State<_BrandingScreen> with _StoreUi {
         setState(() {
           _saving = false;
           _progress = null;
-          _errors = ['Kuch masla aa gaya. Dobara koshish karein.'];
+          _errors = ['Something went wrong. Please try again.'];
         });
       }
     }
@@ -1042,7 +1042,7 @@ class _BrandingScreenState extends State<_BrandingScreen> with _StoreUi {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(isLogo ? 'Logo' : 'Banner (upar ki badi tasveer)', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(isLogo ? 'Logo' : 'Banner (large image at the top)', style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             Center(
               child: ClipRRect(
@@ -1059,12 +1059,12 @@ class _BrandingScreenState extends State<_BrandingScreen> with _StoreUi {
             if (file != null)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('Nayi photo - Save karne par lagegi.', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+                child: Text('New photo - will be applied when you save.', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
               ),
             if (removed)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('Save karne par hat jayegi.', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+                child: Text('Will be removed when you save.', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
               ),
             const SizedBox(height: 10),
             Row(
@@ -1073,7 +1073,7 @@ class _BrandingScreenState extends State<_BrandingScreen> with _StoreUi {
                   child: OutlinedButton.icon(
                     onPressed: (_saving || _picking) ? null : () => _choose(isLogo),
                     icon: const Icon(Icons.add_a_photo_outlined),
-                    label: Text(has ? 'Badlein' : 'Photo lagayein'),
+                    label: Text(has ? 'Change' : 'Add photo'),
                   ),
                 ),
                 if (has) ...[
@@ -1095,7 +1095,7 @@ class _BrandingScreenState extends State<_BrandingScreen> with _StoreUi {
                             }
                           },
                     style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
-                    child: Text(file != null ? 'Radd' : 'Hatayein'),
+                    child: Text(file != null ? 'Cancel' : 'Remove'),
                   ),
                 ],
               ],
@@ -1114,14 +1114,14 @@ class _BrandingScreenState extends State<_BrandingScreen> with _StoreUi {
       saving: _saving,
       progress: _progress,
       onSave: _save,
-      saveLabel: 'Save karein',
+      saveLabel: 'Save',
       children: [
         if (errorsCard(_errors) != null) errorsCard(_errors)!,
         _preview(isLogo: true, file: _logo, removed: _rmLogo, url: st.logo),
         const SizedBox(height: 12),
         _preview(isLogo: false, file: _cover, removed: _rmCover, url: st.cover),
         const SizedBox(height: 12),
-        Text('Photo upload se pehle chhoti (compress) ho jati hai. Zyada se zyada ${widget.page.limits.imageMaxMb} MB, JPG / PNG / WEBP.',
+        Text('Photos are compressed before upload. Maximum ${widget.page.limits.imageMaxMb} MB, JPG / PNG / WEBP.',
             style: const TextStyle(color: Colors.black54, fontSize: 12.5)),
       ],
     );
@@ -1193,7 +1193,7 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
       if (mounted) {
         setState(() {
           _loadingInit = false;
-          _loadError = 'Kuch masla aa gaya. Dobara koshish karein.';
+          _loadError = 'Something went wrong. Please try again.';
         });
       }
     }
@@ -1214,7 +1214,7 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
       if (!await Geolocator.isLocationServiceEnabled()) {
         if (mounted) {
           setState(() {
-            _gpsError = 'Phone ki Location (GPS) band hai. Usay on karke dobara koshish karein.';
+            _gpsError = 'Your phone Location (GPS) is off. Turn it on and try again.';
             _needGps = true;
           });
         }
@@ -1223,13 +1223,13 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied) {
-        if (mounted) setState(() => _gpsError = 'Location ki ijazat nahi mili. Ijazat dein to hi store ki location le sakte hain.');
+        if (mounted) setState(() => _gpsError = 'Location permission was not granted. The store location can only be captured with permission.');
         return;
       }
       if (perm == LocationPermission.deniedForever) {
         if (mounted) {
           setState(() {
-            _gpsError = 'Location ki ijazat band hai. Phone ki Settings mein Location ki ijazat dein.';
+            _gpsError = 'Location permission is off. Please allow Location access in your phone Settings.';
             _needSettings = true;
           });
         }
@@ -1242,7 +1242,7 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
       setState(() => _fix = _Fix(pos.latitude, pos.longitude, pos.accuracy));
     } catch (_) {
       if (mounted) {
-        setState(() => _gpsError = 'Location nahi mil saki. Khuli jagah ya store ke andar GPS on karke dobara koshish karein.');
+        setState(() => _gpsError = 'Could not get the location. Turn on GPS in an open area or inside the store and try again.');
       }
     } finally {
       if (mounted) setState(() => _locating = false);
@@ -1253,8 +1253,8 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
     final f = _fix;
     if (f == null || _saving || !_consent) return;
     if (_loc?.verified == true) {
-      final ok = await _confirm(context, 'Location badlein?',
-          'Store ki purani verified location is nayi location se badal jayegi.', 'Badlein');
+      final ok = await _confirm(context, 'Change location?',
+          'Your previously verified store location will be replaced by this new location.', 'Change');
       if (!ok || !mounted) return;
     }
     setState(() => _saving = true);
@@ -1276,7 +1276,7 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
       if (mounted) {
         setState(() {
           _saving = false;
-          _gpsError = 'Kuch masla aa gaya. Dobara koshish karein.';
+          _gpsError = 'Something went wrong. Please try again.';
         });
       }
     }
@@ -1335,15 +1335,15 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
   Widget build(BuildContext context) {
     final loc = _loc;
     return Scaffold(
-      appBar: AppBar(title: const Text('Location verify')),
+      appBar: AppBar(title: const Text('Verify location')),
       body: loc == null
           ? (_loadingInit
               ? const Padding(padding: EdgeInsets.all(16), child: SkeletonList(count: 3, height: 110))
               : EmptyState(
                   icon: Icons.cloud_off_outlined,
-                  title: 'Location nahi aa saki',
+                  title: 'Could not get location',
                   message: _loadError,
-                  action: FilledButton(onPressed: _loadInit, child: const Text('Dobara koshish')),
+                  action: FilledButton(onPressed: _loadInit, child: const Text('Try again')),
                 ))
           : SafeArea(child: _body(loc)),
     );
@@ -1367,10 +1367,10 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
                 Expanded(
                   child: Text(
                     loc.verified
-                        ? 'Aap ke store ki location verify hai. Store naam ke saath blue tick nazar aata hai.'
+                        ? 'Your store location is verified. A blue tick is shown next to the store name.'
                             '${loc.verifiedAt.isNotEmpty ? '\nVerify: ${dateTimeText(loc.verifiedAt)}' : ''}'
-                        : 'Location verify nahi hui. Verify karne par store naam ke saath blue tick aata hai aur '
-                            'customer ko paas ka store aur doori dikhti hai.',
+                        : 'Location is not verified. Once verified, a blue tick is shown next to the store name and '
+                            'customers can see nearby stores and the distance.',
                     style: const TextStyle(fontSize: 13.5),
                   ),
                 ),
@@ -1382,20 +1382,20 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
         if (f != null) ...[
           _map(LatLng(f.lat, f.lng), accuracy: f.accuracy),
           const SizedBox(height: 8),
-          Text('Nayi location: GPS ki ghalti ${f.accuracy.round()} meter',
+          Text('New location: GPS accuracy ${f.accuracy.round()} meters',
               style: TextStyle(fontWeight: FontWeight.w700, color: _accOk ? Colors.green.shade800 : Colors.red.shade700)),
           if (!_accOk)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: NoticeCard(
                 level: NoticeLevel.warn,
-                text: 'GPS ki ghalti $_maxAcc meter se zyada hai. Store ke andar / khuli jagah par GPS on karke dobara location lein.',
+                text: 'GPS accuracy is worse than $_maxAcc meters. Turn on GPS inside the store or in an open area and capture the location again.',
               ),
             ),
         ] else if (savedPt != null) ...[
           _map(savedPt, accuracy: loc.accuracyM),
           const SizedBox(height: 8),
-          const Text('Abhi ki verified location', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
+          const Text('Current verified location', style: TextStyle(color: Colors.black54, fontSize: 12.5)),
         ],
         const SizedBox(height: 14),
         Card(
@@ -1404,12 +1404,12 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Hum location kyun lete hain?', style: TextStyle(fontWeight: FontWeight.w800)),
+                const Text('Why do we collect your location?', style: TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
                 const Text(
-                  'Store ki location sirf customer ko paas ka store dikhane aur doori batane ke liye li jati hai. '
-                  'Yeh sirf aap ke ittefaq se, aur sirf tab li jati hai jab aap button dabate hain. '
-                  'Location lete waqt aap store ke andar hon. Jab chahein dobara verify kar sakte hain.',
+                  'The store location is used only to show customers nearby stores and distances. '
+                  'It is collected only with your consent, and only when you tap the button. '
+                  'Please be inside the store when capturing the location. You can verify again at any time.',
                   style: TextStyle(fontSize: 13, color: Colors.black87),
                 ),
                 const SizedBox(height: 6),
@@ -1418,7 +1418,7 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
                   controlAffinity: ListTileControlAffinity.leading,
                   value: _consent,
                   onChanged: (_saving || _locating) ? null : (v) => setState(() => _consent = v == true),
-                  title: const Text('Main ittefaq karta hun ke mere store ki location li jaye.',
+                  title: const Text('I agree to share my store location.',
                       style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
                 ),
               ],
@@ -1430,7 +1430,7 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
           NoticeCard(
             level: NoticeLevel.error,
             text: _gpsError!,
-            actionLabel: _needSettings ? 'Settings kholein' : (_needGps ? 'Location on karein' : null),
+            actionLabel: _needSettings ? 'Open settings' : (_needGps ? 'Turn on location' : null),
             onAction: _needSettings
                 ? () => Geolocator.openAppSettings()
                 : (_needGps ? () => Geolocator.openLocationSettings() : null),
@@ -1442,7 +1442,7 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
           icon: _locating
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.my_location),
-          label: Text(_locating ? 'Location dhoondh rahe hain...' : (f == null ? 'Meri abhi ki location lein' : 'Dobara location lein')),
+          label: Text(_locating ? 'Finding location...' : (f == null ? 'Get my current location' : 'Get location again')),
         ),
         const SizedBox(height: 10),
         FilledButton.icon(
@@ -1450,7 +1450,7 @@ class _StoreLocationScreenState extends State<StoreLocationScreen> with _StoreUi
           icon: _saving
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
               : const Icon(Icons.verified_outlined),
-          label: Text(loc.verified ? 'Nayi location verify karein' : 'Verify karein'),
+          label: Text(loc.verified ? 'Verify new location' : 'Verify'),
         ),
       ],
     );

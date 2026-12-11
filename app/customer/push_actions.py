@@ -83,8 +83,8 @@ def _vendor_action(user, order_id, action):
     except store_orders.OrderActionError as exc:
         return _fail(str(exc))
     if action == 'accept':
-        return _ok('Order #%s qubool kar liya.' % order.order_no)
-    return _ok('Order #%s reject kar diya.' % order.order_no)
+        return _ok('Order #%s accepted.' % order.order_no)
+    return _ok('Order #%s rejected.' % order.order_no)
 
 
 # ---------------- rider ----------------

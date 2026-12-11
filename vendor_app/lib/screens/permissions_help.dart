@@ -72,8 +72,8 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(Push.registered
-            ? 'Is phone par alert chalu hain.'
-            : 'Abhi nahi juda. Internet check karein aur dobara koshish karein.'),
+            ? 'Alerts are on for this phone.'
+            : 'Not connected yet. Check your internet and try again.'),
       ));
   }
 
@@ -107,7 +107,7 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
                   Text(help, style: const TextStyle(fontSize: 13, color: Colors.black54)),
                   const SizedBox(height: 6),
                   if (ok == true)
-                    Text('Theek hai', style: TextStyle(color: c, fontWeight: FontWeight.w700))
+                    Text('OK', style: TextStyle(color: c, fontWeight: FontWeight.w700))
                   else
                     OutlinedButton(onPressed: onAction, child: Text(actionLabel)),
                 ],
@@ -123,7 +123,7 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
   Widget build(BuildContext context) {
     final pushOn = Push.ready;
     return Scaffold(
-      appBar: AppBar(title: const Text('Alerts madad')),
+      appBar: AppBar(title: const Text('Alerts help')),
       body: RefreshIndicator(
         onRefresh: _check,
         child: ListView(
@@ -133,7 +133,7 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
             const Padding(
               padding: EdgeInsets.all(4),
               child: Text(
-                'App band ya screen lock ho tab bhi naya order ka alert aaye, is ke liye ye cheezein on honi chahiye.',
+                'To get new order alerts even when the app is closed or the screen is locked, these settings must be on.',
                 style: TextStyle(color: Colors.black54),
               ),
             ),
@@ -141,18 +141,18 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
             _item(
               icon: Icons.notifications_none,
               title: 'Notifications',
-              help: 'Naye order, cancel, rider cash aur review ke alert ke liye.',
+              help: 'For alerts about new orders, cancellations, rider cash and reviews.',
               ok: _notif,
-              actionLabel: 'Ijazat dein',
+              actionLabel: 'Allow',
               onAction: () => _ask(Permission.notification.request),
             ),
             const SizedBox(height: 8),
             _item(
               icon: Icons.battery_saver_outlined,
               title: 'Battery: Unrestricted',
-              help: 'Warna phone background mein app band kar sakta hai aur alert late ya gayab ho sakta hai.',
+              help: 'Otherwise the phone may close the app in the background, and alerts may be late or missing.',
               ok: _battery,
-              actionLabel: 'Allow karein',
+              actionLabel: 'Allow',
               onAction: () => _ask(Permission.ignoreBatteryOptimizations.request),
             ),
             const SizedBox(height: 8),
@@ -173,21 +173,21 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Is phone ka alert', style: TextStyle(fontWeight: FontWeight.w800)),
+                          const Text('Alerts on this phone', style: TextStyle(fontWeight: FontWeight.w800)),
                           const SizedBox(height: 2),
                           Text(
                             !pushOn
-                                ? 'Is APK mein push setup nahi (Firebase). App khuli ho tab naye orders har 25 sec mein check hote hain.'
+                                ? 'Push is not set up in this APK (Firebase). While the app is open, new orders are checked every 25 seconds.'
                                 : (Push.registered
-                                    ? 'Server se juda hua hai.'
-                                    : 'Abhi server se nahi juda (internet ya approval).'),
+                                    ? 'Connected to the server.'
+                                    : 'Not connected to the server yet (internet or approval).'),
                             style: const TextStyle(fontSize: 13, color: Colors.black54),
                           ),
                           if (pushOn && !Push.registered) ...[
                             const SizedBox(height: 6),
                             OutlinedButton(
                               onPressed: _linking ? null : _relink,
-                              child: Text(_linking ? 'Jor raha hai...' : 'Dobara jorein'),
+                              child: Text(_linking ? 'Connecting...' : 'Reconnect'),
                             ),
                           ],
                         ],
@@ -197,14 +197,14 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
                 ),
               ),
             ),
-            const SectionTitle('Awaaz'),
+            const SectionTitle('Sound'),
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(14),
                 child: Text(
-                  'Naye order ki awaaz alag hai (do dafa "ding-dong"). Phone ki Silent / Do Not Disturb mode '
-                  'mein awaaz nahi aati - naye order ke waqt phone ko Silent par na rakhein. '
-                  'Awaaz ya vibration badalni ho to neeche "App ki settings" > Notifications > Naye orders.',
+                  'The new-order sound is distinct (a double "ding-dong"). In Silent / Do Not Disturb mode '
+                  'there is no sound, so do not keep the phone on Silent when expecting new orders. '
+                  'To change the sound or vibration, go to "App settings" below > Notifications > New orders.',
                   style: TextStyle(height: 1.5),
                 ),
               ),
@@ -215,9 +215,9 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
                 padding: const EdgeInsets.all(14),
                 child: Text(
                   '1. Settings > Apps > $kAppName > Battery > Unrestricted (No restrictions)\n'
-                  '2. "Autostart" / "Auto-launch" on karein\n'
-                  '3. Recent apps mein app ko lock (pin) karein\n'
-                  '4. Recent apps se swipe karke band na karein - minimize theek hai',
+                  '2. Turn on "Autostart" / "Auto-launch"\n'
+                  '3. Lock (pin) the app in Recent apps\n'
+                  '4. Do not swipe the app away from Recent apps - minimizing is fine',
                   style: const TextStyle(height: 1.5),
                 ),
               ),
@@ -228,7 +228,7 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
                 await openAppSettings();
               },
               icon: const Icon(Icons.settings_outlined),
-              label: const Text('App ki settings kholein'),
+              label: const Text('Open app settings'),
             ),
             const SizedBox(height: 30),
           ],

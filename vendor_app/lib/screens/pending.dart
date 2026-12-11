@@ -12,7 +12,7 @@ class PendingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Approval baqi')),
+      appBar: AppBar(title: const Text('Approval pending')),
       body: RefreshIndicator(
         onRefresh: state.refresh,
         child: LayoutBuilder(
@@ -22,16 +22,16 @@ class PendingScreen extends StatelessWidget {
               constraints: BoxConstraints(minHeight: c.maxHeight),
               child: EmptyState(
                 icon: Icons.hourglass_top_rounded,
-                title: state.vendor?.name.isNotEmpty == true ? state.vendor!.name : 'Aap ka account',
+                title: state.vendor?.name.isNotEmpty == true ? state.vendor!.name : 'Your account',
                 message: state.pendingMessage ??
-                    'Aap ke account ki approval baqi hai. Admin approve kar de to dobara check karein.',
+                    'Your account is awaiting approval. Check again once the admin approves it.',
                 action: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     FilledButton.icon(
                       onPressed: state.refresh,
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Dobara check karein'),
+                      label: const Text('Check again'),
                     ),
                     const SizedBox(height: 8),
                     TextButton(onPressed: onLogout, child: const Text('Logout')),

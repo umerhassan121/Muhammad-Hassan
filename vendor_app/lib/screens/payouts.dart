@@ -63,17 +63,17 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
   Future<void> _request(Map<String, dynamic> w) async {
     final amt = _amount.text.trim();
     if (toD(amt.replaceAll(',', '')) <= 0) {
-      setState(() => _error = 'Raqam sahi likhein.');
+      setState(() => _error = 'Enter a valid amount.');
       return;
     }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Request bhejein?'),
-        content: Text('Rs $amt nikalne ki request admin ko jayegi. Ek waqt mein sirf ek request ho sakti hai.'),
+        title: const Text('Send request?'),
+        content: Text('A request to withdraw Rs $amt will be sent to the admin. Only one request can be active at a time.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Bhejein')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
         ],
       ),
     );
@@ -85,11 +85,11 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Request cancel karein?'),
-        content: Text('${rs(r['amount'])} ki request wapas le li jayegi.'),
+        title: const Text('Cancel request?'),
+        content: Text('The request for ${rs(r['amount'])} will be withdrawn.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Haan')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes')),
         ],
       ),
     );
@@ -114,17 +114,17 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               DropdownButtonFormField<String>(
                 value: method,
-                decoration: const InputDecoration(labelText: 'Tareeqa'),
+                decoration: const InputDecoration(labelText: 'Method'),
                 items: [for (final m in methods) DropdownMenuItem(value: s(m['key']), child: Text(s(m['label'])))],
                 onChanged: (v) => setD(() => method = v ?? method),
               ),
-              TextField(controller: title, decoration: const InputDecoration(labelText: 'Account holder ka poora naam')),
+              TextField(controller: title, decoration: const InputDecoration(labelText: 'Account holder full name')),
               TextField(controller: number, decoration: InputDecoration(labelText: method == 'bank' ? 'Account / IBAN number' : 'Mobile number')),
-              TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Apna password (zaroori)')),
+              TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Your password (required)')),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
           ],
         ),
@@ -167,23 +167,23 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Abhi nikal sakte hain', style: TextStyle(color: kMuted)),
+                    const Text('Available to withdraw', style: TextStyle(color: kMuted)),
                     Text(rs(w['available']), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: kOk)),
                     const Divider(),
-                    _kv('Kul balance', rs(w['balance'])),
-                    if (toD(w['held_recent']) > 0) _kv('Naye orders ka roka hua (${toI(w['hold_days'])} din)', rs(w['held_recent'])),
-                    if (toD(w['held_cash']) > 0) _kv('Cash ka roka hua', rs(w['held_cash'])),
+                    _kv('Total balance', rs(w['balance'])),
+                    if (toD(w['held_recent']) > 0) _kv('Held for recent orders (${toI(w['hold_days'])} days)', rs(w['held_recent'])),
+                    if (toD(w['held_cash']) > 0) _kv('Held for cash', rs(w['held_cash'])),
                     if (toD(w['pending']) > 0) _kv('Pending request', rs(w['pending'])),
-                    _kv('Kam az kam request', rs(w['min_amount'])),
+                    _kv('Minimum request', rs(w['min_amount'])),
                   ]),
                 ),
               ),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.account_balance_wallet_outlined),
-                  title: Text(isSet ? '${s(acc['title'])}' : 'Payout account set nahi'),
-                  subtitle: Text(isSet ? '${s(acc['method']).toUpperCase()}  ${s(acc['number'])}' : 'Pehle account likhein, phir request bhejein.'),
-                  trailing: TextButton(onPressed: _busy ? null : _editAccount, child: Text(isSet ? 'Badlein' : 'Set karein')),
+                  title: Text(isSet ? '${s(acc['title'])}' : 'Payout account not set'),
+                  subtitle: Text(isSet ? '${s(acc['method']).toUpperCase()}  ${s(acc['number'])}' : 'Add your account first, then send a request.'),
+                  trailing: TextButton(onPressed: _busy ? null : _editAccount, child: Text(isSet ? 'Change' : 'Set up')),
                 ),
               ),
               if (_error != null)
@@ -195,11 +195,11 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Text('Nayi request', style: TextStyle(fontWeight: FontWeight.w800)),
+                    const Text('New request', style: TextStyle(fontWeight: FontWeight.w800)),
                     if (hasPending)
                       const Padding(
                         padding: EdgeInsets.only(top: 6),
-                        child: Text('Ek request pehle se pending hai. Us ke nipatne ka intezar karein ya cancel karein.',
+                        child: Text('A request is already pending. Wait for it to be processed or cancel it.',
                             style: TextStyle(color: kWarn, fontSize: 13)),
                       )
                     else ...[
@@ -207,15 +207,15 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
                         controller: _amount,
                         enabled: !_busy && isSet,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'Raqam (Rs)'),
+                        decoration: const InputDecoration(labelText: 'Amount (Rs)'),
                       ),
-                      TextField(controller: _note, enabled: !_busy && isSet, maxLength: 200, decoration: const InputDecoration(labelText: 'Paigham (optional)')),
+                      TextField(controller: _note, enabled: !_busy && isSet, maxLength: 200, decoration: const InputDecoration(labelText: 'Message (optional)')),
                       const SizedBox(height: 6),
                       FilledButton(
                         onPressed: (_busy || !isSet) ? null : () => _request(w),
                         child: _busy
                             ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Text('Request bhejein'),
+                            : const Text('Send request'),
                       ),
                     ],
                   ]),
@@ -223,17 +223,17 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
               ),
               const Padding(
                 padding: EdgeInsets.fromLTRB(2, 12, 2, 4),
-                child: Text('Requests ki history', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text('Request history', style: TextStyle(fontWeight: FontWeight.w800)),
               ),
               if (reqs.isEmpty)
-                const EmptyState(icon: Icons.account_balance_outlined, title: 'Abhi koi request nahi')
+                const EmptyState(icon: Icons.account_balance_outlined, title: 'No requests yet')
               else
                 for (final r in reqs)
                   Card(
                     child: ListTile(
                       title: Text(rs(r['amount']), style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text('${dateTimeText(s(r['requested_at']))}  -  ${s(r['method_label'])}'
-                          '${s(r['reject_reason']).isNotEmpty ? '\nWajah: ${s(r['reject_reason'])}' : ''}'),
+                          '${s(r['reject_reason']).isNotEmpty ? '\nReason: ${s(r['reject_reason'])}' : ''}'),
                       isThreeLine: s(r['reject_reason']).isNotEmpty,
                       trailing: s(r['status']) == 'pending'
                           ? TextButton(onPressed: _busy ? null : () => _cancel(r), child: const Text('Cancel'))

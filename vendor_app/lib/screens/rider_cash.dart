@@ -105,7 +105,7 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
       if (!mounted || seq != _seq) return;
       setState(() {
         _loading = false;
-        _error = 'Kuch masla aa gaya. Dobara koshish karein.';
+        _error = 'Something went wrong. Please try again.';
       });
     }
   }
@@ -144,27 +144,27 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cash mil gaya?'),
+        title: const Text('Cash received?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Rider ${h.rider.name} ne diya:'),
+            Text('Rider ${h.rider.name} handed over:'),
             const SizedBox(height: 6),
             Text(rs(h.amount), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: kTeal)),
             const SizedBox(height: 10),
             const Text(
-              'Raqam apne haath mein gin kar hi confirm karein. Confirm ke baad rider ka hisaab kam ho jata hai.',
+              'Confirm only after counting the amount in your hand. Once confirmed, the rider\'s balance is reduced.',
               style: TextStyle(color: Colors.black54),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(110, 44)),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Haan, mil gaya'),
+            child: const Text('Yes, received'),
           ),
         ],
       ),
@@ -197,7 +197,7 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
         _summary = r.summary;
       });
       AppScope.read(context).cashChanged(); // dashboard ka cash badge
-      _snack(r.message.isEmpty ? (action == 'confirm' ? 'Cash confirm ho gaya.' : 'Handover reject ho gaya.') : r.message);
+      _snack(r.message.isEmpty ? (action == 'confirm' ? 'Cash confirmed.' : 'Handover rejected.') : r.message);
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.authExpired) {
@@ -208,7 +208,7 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
       // raqam badal gayi / pehle hi confirm-reject ho chuka / handover nahi mila: list purani thi
       if (e.code == 'changed' || e.code == 'handover' || e.code == 'not_found') _load();
     } catch (_) {
-      if (mounted) _snack('Kuch masla aa gaya. Dobara koshish karein.');
+      if (mounted) _snack('Something went wrong. Please try again.');
     } finally {
       _busy.remove(h.id);
       if (mounted) setState(() {});
@@ -224,8 +224,8 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
         ..add(NoticeCard(
           level: NoticeLevel.warn,
           icon: Icons.cloud_off_outlined,
-          text: 'Taza data nahi aaya. Purana data dikh raha hai.',
-          actionLabel: 'Dobara',
+          text: 'Could not refresh. Showing older data.',
+          actionLabel: 'Retry',
           onAction: _load,
         ))
         ..add(const SizedBox(height: 10));
@@ -235,7 +235,7 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
         children: [
           Expanded(
             child: _SumCard(
-              label: 'Confirm baqi',
+              label: 'Pending confirmation',
               value: rs(_summary.pendingAmount),
               sub: '${_summary.pendingCount} handover',
               color: Colors.amber.shade900,
@@ -245,7 +245,7 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: _SumCard(
-              label: 'Ab tak mila',
+              label: 'Received so far',
               value: rs(_summary.confirmedTotal),
               sub: '${_summary.confirmedCount} handover',
               color: kTeal,
@@ -254,12 +254,12 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
           ),
         ],
       ))
-      ..add(const SectionTitle('Confirm karna baqi'));
+      ..add(const SectionTitle('Pending confirmation'));
 
     if (_pending.isEmpty) {
       out.add(const NoticeCard(
         icon: Icons.check_circle_outline,
-        text: 'Koi cash confirm karna baqi nahi.',
+        text: 'No cash is pending confirmation.',
       ));
     } else {
       for (final h in _pending) {
@@ -272,11 +272,11 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
       }
     }
 
-    out.add(const SectionTitle('Purani history'));
+    out.add(const SectionTitle('Past history'));
     if (_history.isEmpty) {
       out.add(const Padding(
         padding: EdgeInsets.symmetric(vertical: 12),
-        child: Text('Abhi koi confirm / reject hua handover nahi.', style: TextStyle(color: Colors.black54)),
+        child: Text('No confirmed or rejected handovers yet.', style: TextStyle(color: Colors.black54)),
       ));
     } else {
       for (final h in _history) {
@@ -301,12 +301,12 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
     } else if (!_loaded) {
       body = EmptyState(
         icon: Icons.wifi_off_rounded,
-        title: 'Load nahi ho saka',
-        message: _error ?? 'Internet check karein.',
+        title: 'Couldn\'t load',
+        message: _error ?? 'Check your internet connection.',
         action: FilledButton.icon(
           onPressed: _load,
           icon: const Icon(Icons.refresh),
-          label: const Text('Dobara koshish karein'),
+          label: const Text('Try again'),
         ),
       );
     } else if (_pending.isEmpty && _history.isEmpty && _error == null) {
@@ -318,8 +318,8 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
             SizedBox(height: 80),
             EmptyState(
               icon: Icons.payments_outlined,
-              title: 'Abhi koi cash handover nahi',
-              message: 'Rider COD ka cash dega to yahan confirm karne ke liye dikhega.',
+              title: 'No cash handovers yet',
+              message: 'When a rider hands over COD cash, it will appear here for you to confirm.',
             ),
           ],
         ),
@@ -336,7 +336,7 @@ class _RiderCashScreenState extends State<RiderCashScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Rider se cash')),
+      appBar: AppBar(title: const Text('Cash from riders')),
       body: body,
     );
   }
@@ -418,7 +418,7 @@ class _PendingCard extends StatelessWidget {
                 ),
                 if (h.rider.phone.isNotEmpty)
                   IconButton(
-                    tooltip: 'Rider ko call',
+                    tooltip: 'Call rider',
                     onPressed: () => openUrl('tel:${h.rider.phone}'),
                     icon: const Icon(Icons.call_outlined, color: kTeal),
                   ),
@@ -432,7 +432,7 @@ class _PendingCard extends StatelessWidget {
             ],
             if (shown.isNotEmpty) ...[
               const SizedBox(height: 10),
-              const Text('Kin orders ka cash:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+              const Text('Cash for orders:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               Wrap(
                 spacing: 6,
@@ -449,7 +449,7 @@ class _PendingCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(10)),
-                      child: Text('+$extra aur', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      child: Text('+$extra more', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                     ),
                 ],
               ),
@@ -511,7 +511,7 @@ class _HistoryTile extends StatelessWidget {
           [
             ok ? 'Confirm' : 'Reject',
             if (when.isNotEmpty) when,
-            if (!ok && h.rejectReason.isNotEmpty) 'Wajah: ${h.rejectReason}',
+            if (!ok && h.rejectReason.isNotEmpty) 'Reason: ${h.rejectReason}',
           ].join('  •  '),
           style: const TextStyle(fontSize: 12.5),
         ),
@@ -553,7 +553,7 @@ class _RejectSheetState extends State<_RejectSheet> {
   void _submit() {
     final t = _c.text.trim();
     if (t.isEmpty) {
-      setState(() => _err = 'Reject karne ki wajah likhein.');
+      setState(() => _err = 'Please enter a reason for rejecting.');
       return;
     }
     Navigator.pop(context, t);
@@ -572,7 +572,7 @@ class _RejectSheetState extends State<_RejectSheet> {
             Text('Reject: Rider ${h.rider.name} - ${rs(h.amount)}',
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            const Text('Raqam rider ke paas hi rahegi. Wajah rider ko bheji jayegi.',
+            const Text('The amount stays with the rider. The reason will be sent to the rider.',
                 style: TextStyle(color: Colors.black54)),
             const SizedBox(height: 12),
             Wrap(
@@ -592,7 +592,7 @@ class _RejectSheetState extends State<_RejectSheet> {
                 if (_err != null) setState(() => _err = null);
               },
               decoration: InputDecoration(
-                labelText: 'Wajah',
+                labelText: 'Reason',
                 errorText: _err,
                 border: const OutlineInputBorder(),
               ),
@@ -604,7 +604,7 @@ class _RejectSheetState extends State<_RejectSheet> {
                 minimumSize: const Size.fromHeight(48),
                 backgroundColor: Colors.red.shade700,
               ),
-              child: const Text('Reject karein'),
+              child: const Text('Reject'),
             ),
           ],
         ),

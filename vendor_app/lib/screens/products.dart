@@ -104,23 +104,23 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   ({String title, String message, IconData icon}) _emptyText(String filter, bool searching) {
     if (searching) {
-      return (title: 'Koi product nahi mila', message: 'Doosra naam ya barcode try karein.', icon: Icons.search_off);
+      return (title: 'No products found', message: 'Try a different name or barcode.', icon: Icons.search_off);
     }
     switch (filter) {
       case 'approved':
-        return (title: 'Koi approved product nahi', message: 'Admin approve karega to yahan nazar aayega.', icon: Icons.verified_outlined);
+        return (title: 'No approved products', message: 'Products will appear here once the admin approves them.', icon: Icons.verified_outlined);
       case 'pending':
-        return (title: 'Koi product approval ka muntazir nahi', message: 'Naya product bhejne par yahan dikhega.', icon: Icons.hourglass_empty);
+        return (title: 'No products awaiting approval', message: 'A newly submitted product will appear here.', icon: Icons.hourglass_empty);
       case 'rejected':
-        return (title: 'Koi product reject nahi hua', message: 'Reject hone par wajah yahan nazar aayegi.', icon: Icons.thumb_up_alt_outlined);
+        return (title: 'No rejected products', message: 'If a product is rejected, the reason will appear here.', icon: Icons.thumb_up_alt_outlined);
       case 'low':
-        return (title: 'Kisi ka stock kam nahi', message: 'Stock kam hone par yahan dikhega.', icon: Icons.inventory_2_outlined);
+        return (title: 'No products are low on stock', message: 'Products will appear here when stock runs low.', icon: Icons.inventory_2_outlined);
       case 'out':
-        return (title: 'Kisi ka stock khatam nahi', message: 'Shabash! Sab products ka stock maujood hai.', icon: Icons.check_circle_outline);
+        return (title: 'No products are out of stock', message: 'Great! All products are in stock.', icon: Icons.check_circle_outline);
       default:
         return (
-          title: 'Abhi koi product nahi',
-          message: 'Pehla product add karein. App se add karna jald aa raha hai - tab tak web portal use karein.',
+          title: 'No products yet',
+          message: 'Add your first product.',
           icon: Icons.inventory_2_outlined
         );
     }
@@ -150,7 +150,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
             level: NoticeLevel.error,
             icon: Icons.cloud_off,
             text: l.error!,
-            actionLabel: 'Dobara',
+            actionLabel: 'Retry',
             onAction: () => st.loadProducts(),
           ),
         ],
@@ -176,7 +176,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   ? FilledButton.icon(
                       onPressed: _addProduct,
                       icon: const Icon(Icons.add),
-                      label: const Text('Pehla product add karein'),
+                      label: const Text('Add your first product'),
                     )
                   : null,
             ),
@@ -195,8 +195,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 child: NoticeCard(
                   level: NoticeLevel.warn,
                   icon: Icons.wifi_off,
-                  text: 'Offline - purana data dikh raha hai.',
-                  actionLabel: 'Dobara',
+                  text: 'Offline - showing saved data.',
+                  actionLabel: 'Retry',
                   onAction: () => st.loadProducts(),
                 ),
               ),
@@ -234,7 +234,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                         child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))),
                   )
                 : l.hasMore
-                    ? TextButton(onPressed: () => st.loadMoreProducts(), child: const Text('Aur products dikhayein'))
+                    ? TextButton(onPressed: () => st.loadMoreProducts(), child: const Text('Show more products'))
                     : const SizedBox(height: 90),
           ),
         ],
@@ -254,7 +254,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   onChanged: _onSearch,
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'Product ka naam ya barcode',
+                    hintText: 'Product name or barcode',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _search.text.isEmpty
                         ? null
@@ -267,7 +267,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 ),
               ),
               IconButton(
-                tooltip: 'Stock (kam / khatam)',
+                tooltip: 'Stock (low / out)',
                 onPressed: () => openStockScreen(context),
                 icon: Badge(
                   isLabelVisible: ((st.productCounts?['low'] ?? 0) + (st.productCounts?['out'] ?? 0)) > 0,
@@ -276,7 +276,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 ),
               ),
               IconButton(
-                tooltip: _grid ? 'List dekhein' : 'Grid dekhein',
+                tooltip: _grid ? 'List view' : 'Grid view',
                 onPressed: () => _setGrid(!_grid),
                 icon: Icon(_grid ? Icons.view_list_rounded : Icons.grid_view_rounded),
               ),
@@ -332,7 +332,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
             backgroundColor: kTeal,
             foregroundColor: Colors.white,
             icon: const Icon(Icons.add),
-            label: const Text('Naya product', style: TextStyle(fontWeight: FontWeight.w800)),
+            label: const Text('New product', style: TextStyle(fontWeight: FontWeight.w800)),
           ),
         ),
       ],
@@ -356,9 +356,9 @@ Color _stockColor(String state) {
 String _stockLabel(VendorProduct p) {
   switch (p.stockState) {
     case 'out':
-      return 'Stock khatam';
+      return 'Out of stock';
     case 'low':
-      return 'Kam: ${numText(p.stock)}';
+      return 'Low: ${numText(p.stock)}';
     default:
       return 'Stock: ${numText(p.stock)}';
   }
@@ -470,14 +470,14 @@ class _Badges extends StatelessWidget {
         _Pill(text: _stockLabel(p), color: _stockColor(p.stockState), icon: Icons.inventory_2_outlined),
         if (p.needsPhoto)
           _Pill(
-            text: 'Photo lagayein',
+            text: 'Add photo',
             color: Colors.orange.shade800,
             icon: Icons.add_a_photo_outlined,
             onTap: () => _addPhoto(context, p),
           ),
-        if (p.isPending) _Pill(text: 'Approval baqi', color: Colors.blue.shade700, icon: Icons.hourglass_top),
-        if (p.isRejected) _Pill(text: 'Reject', color: Colors.red.shade700, icon: Icons.block),
-        if (p.isApproved && !p.isActive) _Pill(text: 'Shop se chhupa', color: Colors.grey.shade700, icon: Icons.visibility_off),
+        if (p.isPending) _Pill(text: 'Approval pending', color: Colors.blue.shade700, icon: Icons.hourglass_top),
+        if (p.isRejected) _Pill(text: 'Rejected', color: Colors.red.shade700, icon: Icons.block),
+        if (p.isApproved && !p.isActive) _Pill(text: 'Hidden from shop', color: Colors.grey.shade700, icon: Icons.visibility_off),
       ],
     );
   }
@@ -490,13 +490,13 @@ class _ReasonBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!p.isRejected) return const SizedBox.shrink();
-    final text = p.rejectionReason.isEmpty ? 'Admin ne is product ko reject kiya hai.' : p.rejectionReason;
+    final text = p.rejectionReason.isEmpty ? 'The admin has rejected this product.' : p.rejectionReason;
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(8),
       width: double.infinity,
       decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(10)),
-      child: Text('Wajah: $text', style: TextStyle(fontSize: 12.5, color: Colors.red.shade900)),
+      child: Text('Reason: $text', style: TextStyle(fontSize: 12.5, color: Colors.red.shade900)),
     );
   }
 }
@@ -619,7 +619,7 @@ class _ProductGridCard extends StatelessWidget {
                 children: [
                   if (p.isRejected)
                     Expanded(
-                      child: Text(p.rejectionReason.isEmpty ? 'Reject hua' : p.rejectionReason,
+                      child: Text(p.rejectionReason.isEmpty ? 'Rejected' : p.rejectionReason,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 11.5, color: Colors.red.shade800)),
@@ -726,22 +726,22 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
     final discount = _num(_discount);
     final add = _num(_add);
     if (price == null || price <= 0) {
-      setState(() => _error = 'Sahi rate likhein (0 se zyada).');
+      setState(() => _error = 'Enter a valid price (greater than 0).');
       return;
     }
     if (discount == null || discount < 0 || discount > 90) {
-      setState(() => _error = 'Discount 0 se 90 ke darmiyan hona chahiye.');
+      setState(() => _error = 'Discount must be between 0 and 90.');
       return;
     }
     if (add == null || add < 0 || add > 1000000) {
-      setState(() => _error = 'Naya stock sahi likhein (0 ya zyada).');
+      setState(() => _error = 'Enter a valid new stock (0 or more).');
       return;
     }
     final samePrice = (price - p.originalPrice).abs() < 0.005;
     final sameDiscount = (discount - p.discountPercent).abs() < 0.005;
     if (samePrice && sameDiscount && add == 0) {
       Navigator.of(context).pop();
-      AppScope.read(context).toast('Koi tabdeeli nahi mili.');
+      AppScope.read(context).toast('No changes found.');
       return;
     }
     setState(() {
@@ -814,7 +814,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
               keyboardType: kb,
               inputFormatters: [nf],
               onChanged: (_) => setState(() => _error = null),
-              decoration: _dec('Rate (discount se pehle)', prefix: 'Rs '),
+              decoration: _dec('Price (before discount)', prefix: 'Rs '),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -827,11 +827,11 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
             if (preview != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text('Customer ko rate: ${rs(double.parse(preview.toStringAsFixed(2)))}',
+                child: Text('Customer price: ${rs(double.parse(preview.toStringAsFixed(2)))}',
                     style: const TextStyle(fontWeight: FontWeight.w800, color: kTealDark)),
               ),
             const SizedBox(height: 16),
-            Text('Abhi stock: ${numText(p.stock)}${p.unit.isEmpty ? '' : ' ${p.unit}'}',
+            Text('Current stock: ${numText(p.stock)}${p.unit.isEmpty ? '' : ' ${p.unit}'}',
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             TextField(
@@ -839,7 +839,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
               keyboardType: kb,
               inputFormatters: [nf],
               onChanged: (_) => setState(() => _error = null),
-              decoration: _dec('Naya stock jama karein', hint: '0'),
+              decoration: _dec('Add new stock', hint: '0'),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -851,7 +851,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
             ),
             const Padding(
               padding: EdgeInsets.only(top: 6),
-              child: Text('Ye stock mein jama hoga (purana stock kam nahi hota).',
+              child: Text('This will be added to the current stock (existing stock is not reduced).',
                   style: TextStyle(fontSize: 12, color: Colors.black54)),
             ),
             if (_error != null) ...[
@@ -869,7 +869,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
               child: TextButton.icon(
                 onPressed: _saving ? null : _openFullEdit,
                 icon: const Icon(Icons.edit_note),
-                label: const Text('Poora edit (naam, category, tafseel...)'),
+                label: const Text('Full edit (name, category, description...)'),
               ),
             ),
             Align(
@@ -886,7 +886,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _saving ? null : () => Navigator.of(context).pop(),
-                    child: const Text('Band karein'),
+                    child: const Text('Close'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -899,7 +899,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                        : const Text('Save karein'),
+                        : const Text('Save'),
                   ),
                 ),
               ],

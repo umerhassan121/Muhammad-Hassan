@@ -89,22 +89,22 @@ class _PromoteScreenState extends State<PromoteScreen> {
                   padding: const EdgeInsets.all(14),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(
-                      running != null ? 'Aap ka store sponsored hai' : (pending != null ? 'Request intezar mein' : 'Store ko sab se upar layein'),
+                      running != null ? 'Your store is sponsored' : (pending != null ? 'Request pending' : 'Bring your store to the top'),
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 6),
                     if (running != null)
-                      Text('${s(running['starts_on'])} se ${s(running['ends_on'])} tak', style: const TextStyle(color: kOk, fontWeight: FontWeight.w700))
+                      Text('${s(running['starts_on'])} to ${s(running['ends_on'])}', style: const TextStyle(color: kOk, fontWeight: FontWeight.w700))
                     else if (pending != null)
-                      const Text('Payment shop ko bhejein. Confirm hote hi store upar aa jayega.', style: TextStyle(color: kWarn))
+                      const Text('Send the payment to the shop. Your store will move up as soon as it is confirmed.', style: TextStyle(color: kWarn))
                     else
-                      Text('${rs(cfg['price'])} mein ${toI(cfg['days'])} din. Customer ke click par kharch: ${rs(cfg['cpc'])}. '
-                          'Payment shop ko dene ke baad admin chalu karega.',
+                      Text('${rs(cfg['price'])} for ${toI(cfg['days'])} days. Cost per customer click: ${rs(cfg['cpc'])}. '
+                          'The admin will start it after you pay the shop.',
                           style: const TextStyle(color: kMuted, fontSize: 13)),
                     if (today != null) ...[
                       const SizedBox(height: 6),
-                      Text('Aaj ka kharch: ${rs(today['spent'])}${toD(today['budget']) > 0 ? ' / ${rs(today['budget'])}' : ''}'
-                          '${today['exhausted'] == true ? '  (hadd poori, aaj ke liye ruk gaya)' : ''}',
+                      Text('Today\'s spend: ${rs(today['spent'])}${toD(today['budget']) > 0 ? ' / ${rs(today['budget'])}' : ''}'
+                          '${today['exhausted'] == true ? '  (limit reached, paused for today)' : ''}',
                           style: TextStyle(fontWeight: FontWeight.w700, color: today['exhausted'] == true ? kBad : null)),
                     ],
                     const SizedBox(height: 10),
@@ -113,8 +113,8 @@ class _PromoteScreenState extends State<PromoteScreen> {
                       enabled: !_busy,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        labelText: 'Roz ka budget (Rs, khali = koi hadd nahi)',
-                        helperText: toD(cfg['min_budget']) > 0 ? 'Kam az kam ${rs(cfg['min_budget'])}' : null,
+                        labelText: 'Daily budget (Rs, empty = no limit)',
+                        helperText: toD(cfg['min_budget']) > 0 ? 'Minimum ${rs(cfg['min_budget'])}' : null,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -122,10 +122,10 @@ class _PromoteScreenState extends State<PromoteScreen> {
                       FilledButton.icon(
                         onPressed: _busy ? null : () => _act('request'),
                         icon: const Icon(Icons.campaign_outlined),
-                        label: Text('Promotion ki request bhejein (${rs(cfg['price'])})'),
+                        label: Text('Send promotion request (${rs(cfg['price'])})'),
                       )
                     else
-                      OutlinedButton(onPressed: _busy ? null : () => _act('budget'), child: const Text('Budget save karein')),
+                      OutlinedButton(onPressed: _busy ? null : () => _act('budget'), child: const Text('Save budget')),
                   ]),
                 ),
               ),
@@ -136,7 +136,7 @@ class _PromoteScreenState extends State<PromoteScreen> {
                   Padding(
                     padding: const EdgeInsets.only(left: 6),
                     child: ChoiceChip(
-                      label: Text('$n din'),
+                      label: Text('$n days'),
                       selected: _days == n,
                       onSelected: (_) {
                         setState(() => _days = n);
@@ -158,29 +158,29 @@ class _PromoteScreenState extends State<PromoteScreen> {
                     Row(children: [
                       _statCell('Orders', numText(toI(tot['orders']))),
                       _statCell('Order value', rs(tot['order_value'])),
-                      _statCell('Kharch', rs(tot['spend'])),
+                      _statCell('Spend', rs(tot['spend'])),
                     ]),
                     if (tot['cost_per_order'] != null) ...[
                       const SizedBox(height: 8),
-                      Text('Har order ki lagat: ${rs(tot['cost_per_order'])}', style: const TextStyle(color: kMuted, fontSize: 12)),
+                      Text('Cost per order: ${rs(tot['cost_per_order'])}', style: const TextStyle(color: kMuted, fontSize: 12)),
                     ],
                   ]),
                 ),
               ),
               if (rows.isEmpty)
-                const EmptyState(icon: Icons.bar_chart, title: 'Abhi report nahi', message: 'Promotion chalne par roz ka hisaab yahan aayega.')
+                const EmptyState(icon: Icons.bar_chart, title: 'No report yet', message: 'Daily figures will appear here once the promotion runs.')
               else
                 for (final r in rows)
                   ListTile(
                     dense: true,
                     title: Text(s(r['day'])),
-                    subtitle: Text('${toI(r['impressions'])} dekha, ${toI(r['clicks'])} click, ${toI(r['orders'])} order'),
+                    subtitle: Text('${toI(r['impressions'])} views, ${toI(r['clicks'])} clicks, ${toI(r['orders'])} orders'),
                     trailing: Text(rs(r['spend']), style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
               if (listOfMaps(d['history']).isNotEmpty) ...[
                 const Padding(
                   padding: EdgeInsets.fromLTRB(2, 12, 2, 4),
-                  child: Text('Pehli promotions', style: TextStyle(fontWeight: FontWeight.w800)),
+                  child: Text('Past promotions', style: TextStyle(fontWeight: FontWeight.w800)),
                 ),
                 for (final h in listOfMaps(d['history']))
                   ListTile(
