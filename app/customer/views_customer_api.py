@@ -61,10 +61,10 @@ OTP_RESEND_SECONDS = 60           # OTP dobara mangwane se pehle intezar
 OTP_VALID_SECONDS = 5 * 60        # CustomerOTP.generate_otp: 5 minute
 ORDER_VERIFIED_SECONDS = 30 * 60  # OTP verify ke baad itni der tak order ke liye verified
 
-BLOCKED_MSG = 'Aap ka account band hai. Support se rabta karein.'
-BAD_LOGIN_MSG = 'Phone ya password ghalat hai'
-GENERIC_RESET_MSG = ('Agar yeh phone registered hai to 6-digit code bhej diya gaya hai '
-                     '(WhatsApp ya email par, 5 minute valid). Spam folder bhi dekh lein.')
+BLOCKED_MSG = 'Your account has been disabled. Please contact support.'
+BAD_LOGIN_MSG = 'Incorrect phone number or password'
+GENERIC_RESET_MSG = ('If this phone number is registered, a 6-digit code has been sent '
+                     '(via WhatsApp or email, valid for 5 minutes). Please check your spam folder too.')
 
 
 # ---------------------------------------------------------------- helpers
@@ -159,10 +159,10 @@ def _run_view(view, request, profile, *args, **kwargs):
     try:
         return view(request, profile, *args, **kwargs)
     except Http404:
-        return _err('Yeh cheez nahi mili', 404, code='not_found')
+        return _err('Not found', 404, code='not_found')
     except Exception:
         logger.exception('customer api unexpected error (%s)', getattr(view, '__name__', 'view'))
-        return _err('Kuch masla ho gaya. Thori der baad dobara try karein.', 500, code='server_error')
+        return _err('Something went wrong. Please try again in a little while.', 500, code='server_error')
 
 
 def customer_api(methods):
@@ -180,10 +180,10 @@ def customer_api(methods):
         def wrapper(request, *args, **kwargs):
             profile = _profile_from_request(request)
             if profile is None:
-                return _secure(_err('Dobara login karein', 401, code='auth'))
+                return _secure(_err('Please log in again', 401, code='auth'))
             window = int(getattr(settings, 'CUSTOMER_API_RATE_WINDOW', 60) or 60)
             if _rate_hit(f'customer_api_rl:{profile.pk}', getattr(settings, 'CUSTOMER_API_RATE_LIMIT', 0), window):
-                resp = _err('Bohat zyada requests. Thori der ruk kar dobara try karein.', 429, code='rate_limited')
+                resp = _err('Too many requests. Please wait a moment and try again.', 429, code='rate_limited')
                 resp['Retry-After'] = str(window)
                 return _secure(resp)
             return _secure(_run_view(view, request, profile, *args, **kwargs))
@@ -208,12 +208,12 @@ def customer_api_optional(methods):
             if request.META.get('HTTP_AUTHORIZATION', '').strip():
                 profile = _profile_from_request(request)
                 if profile is None:
-                    return _secure(_err('Dobara login karein', 401, code='auth'))
+                    return _secure(_err('Please log in again', 401, code='auth'))
             window = int(getattr(settings, 'CUSTOMER_API_RATE_WINDOW', 60) or 60)
             who = f'c{profile.pk}' if profile else f'ip{get_client_ip(request) or ""}'
             limit = getattr(settings, 'CUSTOMER_API_RATE_LIMIT', 0)
             if _rate_hit(f'customer_api_rl:{who}', limit, window):
-                resp = _err('Bohat zyada requests. Thori der ruk kar dobara try karein.', 429, code='rate_limited')
+                resp = _err('Too many requests. Please wait a moment and try again.', 429, code='rate_limited')
                 resp['Retry-After'] = str(window)
                 return _secure(resp)
             return _secure(_run_view(view, request, profile, *args, **kwargs))
@@ -298,11 +298,11 @@ def api_register(request):
     d = _data(request)
     ip = get_client_ip(request) or ''
     if _rate_hit(f'customer_register_ip:{ip}', getattr(settings, 'CUSTOMER_REGISTER_IP_LIMIT', 20), 3600):
-        return _err('Bohat zyada koshishen. Thori der baad dobara try karein.', 429, code='rate_limited')
+        return _err('Too many attempts. Please try again in a little while.', 429, code='rate_limited')
 
     accept = d.get('accept_privacy')
     if accept not in (True, 'true', 'True', '1', 1, 'on'):
-        return _err('Account banane ke liye Privacy Policy qabool karein.', code='privacy')
+        return _err('Please accept the Privacy Policy to create an account.', code='privacy')
     full_name = _s(d, 'full_name', 100) or _s(d, 'name', 100)
     phone_raw = _s(d, 'phone', 20)
     email = _s(d, 'email', 100)
@@ -312,30 +312,30 @@ def api_register(request):
     confirm = d.get('confirm_password')
 
     if len(full_name) < 3:
-        return _err('Poora naam likhein', code='name')
+        return _err('Enter your full name', code='name')
     if not phone_raw or not is_valid_phone(phone_raw):
-        return _err('Sahi phone number likhein (03XXXXXXXXX)', code='phone')
+        return _err('Enter a valid phone number (03XXXXXXXXX)', code='phone')
     if not email:
-        return _err('Email zaroori hai (OTP ke liye)', code='email')
+        return _err('Email is required (for OTP)', code='email')
     try:
         validate_email(email)
     except ValidationError:
-        return _err('Sahi email likhein', code='email')
+        return _err('Enter a valid email address', code='email')
     if not city:
-        return _err('Shehar likhein', code='city')
+        return _err('Enter your city', code='city')
     if len(address) < 10:
-        return _err('Poora address likhein', code='address')
+        return _err('Enter your full address', code='address')
     if confirm is not None and confirm != password:
-        return _err('Dono password aik jaise likhein', code='password')
+        return _err('Both passwords must match', code='password')
 
     phone = normalize_phone(phone_raw)
     errors = password_errors(password, (full_name, phone, email))
     if errors:
         return _err(errors[0], code='password')
     if Customer.objects.filter(contact_number=phone).exists():
-        return _err('Yeh phone pehle se registered hai. Login karein.', 409, code='phone_exists')
+        return _err('This phone number is already registered. Please log in.', 409, code='phone_exists')
     if User.objects.filter(email__iexact=email).exists():
-        return _err('Yeh email pehle se registered hai.', 409, code='email_exists')
+        return _err('This email is already registered.', 409, code='email_exists')
 
     try:
         with transaction.atomic():
@@ -358,11 +358,11 @@ def api_register(request):
                 address_line_1=address, city=city, is_default=True)
     except IntegrityError:
         logger.warning('customer api register integrity error', exc_info=True)
-        return _err('Yeh phone ya email pehle se registered hai.', 409, code='phone_exists')
+        return _err('This phone number or email is already registered.', 409, code='phone_exists')
 
     profile = CustomerProfile.objects.select_related('user', 'customer').get(pk=profile.pk)
     return JsonResponse({'ok': True, 'token': _make_token(profile), 'customer': _customer_json(profile),
-                         'message': f'Khush aamdeed {customer.name}!'}, status=201)
+                         'message': f'Welcome, {customer.name}!'}, status=201)
 
 
 @csrf_exempt
@@ -373,18 +373,18 @@ def api_login(request):
     phone_raw = _s(d, 'phone', 20)
     password = d.get('password') or ''
     if not phone_raw or not password or not isinstance(password, str):
-        return _err('Phone aur password dono likhein')
+        return _err('Enter both phone number and password')
     if not is_valid_phone(phone_raw):
-        return _err('Sahi phone number likhein (03XXXXXXXXX)', code='phone')
+        return _err('Enter a valid phone number (03XXXXXXXXX)', code='phone')
 
     ip = get_client_ip(request) or ''
     if _rate_hit(f'customer_login_ip:{ip}', getattr(settings, 'CUSTOMER_LOGIN_IP_LIMIT', 60),
                  int(getattr(settings, 'CUSTOMER_LOGIN_IP_WINDOW', 300) or 300)):
-        return _err('Bohat zyada koshishen. Thori der baad dobara try karein.', 429, code='locked')
+        return _err('Too many attempts. Please try again in a little while.', 429, code='locked')
     phone = normalize_phone(phone_raw)
     key = _login_key(phone, ip)
     if cache.get(key, 0) >= LOGIN_MAX_ATTEMPTS:
-        return _err('Bohat zyada koshishen. 10 minute baad dobara try karein.', 429, code='locked')
+        return _err('Too many attempts. Please try again in 10 minutes.', 429, code='locked')
 
     profile = (CustomerProfile.objects.select_related('user', 'customer')
                .filter(customer__contact_number=phone).first())
@@ -435,7 +435,7 @@ def api_push_token(request, profile):
     raw = d.get('token')
     if not isinstance(raw, str) or raw.strip() != token or not (20 <= len(token) <= 255) \
             or any(c.isspace() for c in token):
-        return _err('Push token ghalat hai.', code='bad_token')
+        return _err('Invalid push token.', code='bad_token')
     platform = _s(d, 'platform', 20) or 'android'
     defaults = {'customer': profile.customer, 'platform': platform}
     device = _s(d, 'device', 100)
@@ -463,14 +463,14 @@ def api_otp_send(request, profile):
     customer = profile.customer
     phone = customer.contact_number
     if not phone:
-        return _err('Phone number nahi mila', code='no_phone')
+        return _err('Phone number not found', code='no_phone')
     if not customer.email:
-        return _err('Pehle apne account mein email add karein.', code='email_required', requires_email=True)
+        return _err('Please add an email to your account first.', code='email_required', requires_email=True)
     if not order_otp_required(profile):
-        return JsonResponse({'ok': True, 'skip_otp': True, 'message': 'Aap ko OTP ki zaroorat nahi.'})
+        return JsonResponse({'ok': True, 'skip_otp': True, 'message': 'You do not need an OTP.'})
 
     if not cache.add(f'customer_otp_cd:{profile.pk}', 1, OTP_RESEND_SECONDS):
-        return _err(f'{OTP_RESEND_SECONDS} second baad dobara mangwayein.', 429, code='wait',
+        return _err(f'Please wait {OTP_RESEND_SECONDS} seconds before requesting again.', 429, code='wait',
                     resend_after=OTP_RESEND_SECONDS)
     try:
         otp = CustomerOTP.generate_otp(
@@ -479,15 +479,15 @@ def api_otp_send(request, profile):
     except Exception as exc:          # 15 minute mein 3 se zyada request (model ki hadd) ya email ka masla
         cache.delete(f'customer_otp_cd:{profile.pk}')
         logger.warning('customer api otp not sent (customer %s): %s', customer.pk, exc)
-        return _err('Bohat zyada OTP request. 15 minute baad dobara try karein.', 429, code='otp_limit')
+        return _err('Too many OTP requests. Please try again in 15 minutes.', 429, code='otp_limit')
 
     out = {'ok': True, 'skip_otp': False, 'email': _mask_email(customer.email),
            'expires_in': OTP_VALID_SECONDS, 'resend_after': OTP_RESEND_SECONDS}
     if otp.is_sent_to_customer:
-        out['message'] = f"OTP {out['email']} par bhej diya gaya hai."
+        out['message'] = f"OTP sent to {out['email']}."
         out['email_sent'] = True
     else:
-        out['message'] = 'OTP ban gaya magar email nahi gayi. Support se rabta karein.'
+        out['message'] = 'The OTP was created but the email could not be sent. Please contact support.'
         out['email_sent'] = False
     return JsonResponse(out)
 
@@ -498,12 +498,12 @@ def api_otp_verify(request, profile):
     d = _data(request)
     code = _s(d, 'code', 6) or _s(d, 'otp_code', 6)
     if not (code.isdigit() and len(code) == 6):
-        return _err('6-digit OTP likhein', code='bad_code')
+        return _err('Enter the 6-digit OTP', code='bad_code')
     phone = profile.customer.contact_number
     if not phone:
-        return _err('Phone number nahi mila', code='no_phone')
+        return _err('Phone number not found', code='no_phone')
     if _rate_hit(f'customer_otp_ver:{profile.pk}', 20, 3600):
-        return _err('Bohat zyada koshishen. Thori der baad dobara try karein.', 429, code='rate_limited')
+        return _err('Too many attempts. Please try again in a little while.', 429, code='rate_limited')
 
     ok, _otp, msg = CustomerOTP.find_and_verify(phone=phone, code=code, purpose='order')
     if not ok:
@@ -524,11 +524,11 @@ def api_forgot_password(request):
     d = _data(request)
     phone_raw = _s(d, 'phone', 20)
     if not phone_raw or not is_valid_phone(phone_raw):
-        return _err('Sahi phone number likhein (03XXXXXXXXX)', code='phone')
+        return _err('Enter a valid phone number (03XXXXXXXXX)', code='phone')
     phone = normalize_phone(phone_raw)
     ip = get_client_ip(request) or ''
     if pr.too_many('fp_req_ip', ip, pr.REQ_PER_IP):
-        return _err('Bohat zyada koshishen. Thori der baad dobara try karein.', 429, code='rate_limited')
+        return _err('Too many attempts. Please try again in a little while.', 429, code='rate_limited')
     pr.bump(f'fp_req_ip:{ip}')
 
     account = pr.find_account(phone, ('customer',))      # sirf customer account (vendor ka number nahi)
@@ -545,11 +545,11 @@ def api_reset_password(request):
     d = _data(request)
     phone_raw = _s(d, 'phone', 20)
     if not phone_raw or not is_valid_phone(phone_raw):
-        return _err('Sahi phone number likhein (03XXXXXXXXX)', code='phone')
+        return _err('Enter a valid phone number (03XXXXXXXXX)', code='phone')
     phone = normalize_phone(phone_raw)
     ip = get_client_ip(request) or ''
     if pr.too_many('fp_ver_ip', ip, pr.VERIFY_PER_IP):
-        return _err('Bohat zyada koshishen. Thori der baad dobara try karein.', 429, code='rate_limited')
+        return _err('Too many attempts. Please try again in a little while.', 429, code='rate_limited')
     pr.bump(f'fp_ver_ip:{ip}')
 
     password = d.get('password') if isinstance(d.get('password'), str) else ''
@@ -557,7 +557,7 @@ def api_reset_password(request):
     confirm = confirm if isinstance(confirm, str) else password
     account = pr.find_account(phone, ('customer',))
     if not account:
-        return _err('Code ghalat ya expire ho chuka hai.', 400, code='bad_code')
+        return _err('The code is incorrect or has expired.', 400, code='bad_code')
     ok, msg = pr.complete_reset(account, _s(d, 'code', 6), password, confirm, ip)
     if not ok:
         return _err(msg, 400, code='bad_code')

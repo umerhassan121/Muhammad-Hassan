@@ -78,10 +78,10 @@ class _Guest extends StatelessWidget {
             children: [
               const Icon(Icons.account_circle_rounded, color: Colors.white, size: 46),
               const SizedBox(height: 10),
-              const Text('Apna account banayein',
+              const Text('Create your account',
                   style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
               const SizedBox(height: 4),
-              const Text('Order karne, track karne aur apne pate / pasandida save karne ke liye login karein.',
+              const Text('Log in to order, track orders, and save your addresses / favourites.',
                   style: TextStyle(color: Colors.white70, height: 1.35)),
               const SizedBox(height: 16),
               Row(
@@ -130,10 +130,10 @@ class _LoggedIn extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Logout karein?'),
-        content: const Text('Aap ko dobara login karna hoga.'),
+        title: const Text('Log out?'),
+        content: const Text('You\'ll need to log in again.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Nahi')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('No')),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
@@ -204,10 +204,10 @@ class _LoggedIn extends StatelessWidget {
                 runSpacing: 6,
                 children: [
                   _Chip(
-                    text: customer.phoneVerified ? 'Phone verify' : 'Phone verify nahi',
+                    text: customer.phoneVerified ? 'Phone verified' : 'Phone not verified',
                     good: customer.phoneVerified,
                   ),
-                  if (customer.emailVerified) const _Chip(text: 'Email verify', good: true),
+                  if (customer.emailVerified) const _Chip(text: 'Email verified', good: true),
                   if (since.isNotEmpty) _Chip(text: 'Member: $since', good: null),
                 ],
               ),
@@ -218,15 +218,15 @@ class _LoggedIn extends StatelessWidget {
         _Menu(children: [
           ListTile(
             leading: const Icon(Icons.person_outline, color: kOrange),
-            title: const Text('Profile badlein'),
-            subtitle: const Text('Naam, email, gender'),
+            title: const Text('Edit profile'),
+            subtitle: const Text('Name, email, gender'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
                 .push<bool>(MaterialPageRoute<bool>(builder: (_) => const ProfileScreen())),
           ),
           ListTile(
             leading: const Icon(Icons.lock_outline, color: kOrange),
-            title: const Text('Password badlein'),
+            title: const Text('Change password'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
                 .push<bool>(MaterialPageRoute<bool>(builder: (_) => const ChangePasswordScreen())),
@@ -234,14 +234,14 @@ class _LoggedIn extends StatelessWidget {
           if (!customer.phoneVerified)
             ListTile(
               leading: const Icon(Icons.verified_user_outlined, color: kOrange),
-              title: const Text('Phone verify karein'),
-              subtitle: const Text('Email par OTP aayega'),
+              title: const Text('Verify phone'),
+              subtitle: const Text('An OTP will be sent to your email'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _verifyPhone(context),
             ),
           ListTile(
             leading: const Icon(Icons.location_on_outlined, color: kOrange),
-            title: const Text('Mere pate'),
+            title: const Text('My addresses'),
             subtitle: const Text('Delivery addresses'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
@@ -249,16 +249,16 @@ class _LoggedIn extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.favorite_border, color: kOrange),
-            title: const Text('Pasandida'),
-            subtitle: const Text('Products aur stores'),
+            title: const Text('Favourites'),
+            subtitle: const Text('Products and stores'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
                 .push<void>(MaterialPageRoute<void>(builder: (_) => const FavoritesScreen())),
           ),
           ListTile(
             leading: const Icon(Icons.local_offer_outlined, color: kOrange),
-            title: const Text('Mere coupons'),
-            subtitle: const Text('Available, used aur expired'),
+            title: const Text('My coupons'),
+            subtitle: const Text('Available, used and expired'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
                 .push<void>(MaterialPageRoute<void>(builder: (_) => const CouponsScreen())),
@@ -266,7 +266,7 @@ class _LoggedIn extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.percent_rounded, color: kOrange),
             title: const Text('Offers'),
-            subtitle: const Text('Chal rahe offers aur discount'),
+            subtitle: const Text('Current offers and discounts'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
                 .push<void>(MaterialPageRoute<void>(builder: (_) => const OffersScreen())),
@@ -281,7 +281,7 @@ class _LoggedIn extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.account_balance_wallet_outlined),
-            title: const Text('Wallet aur Pro'),
+            title: const Text('Wallet and Pro'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
                 .push<void>(MaterialPageRoute<void>(builder: (_) => const WalletScreen())),
@@ -289,7 +289,7 @@ class _LoggedIn extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.settings_outlined, color: kOrange),
             title: const Text('Settings'),
-            subtitle: const Text('Alert ki pasand, zaban, version'),
+            subtitle: const Text('Alert preferences, language, version'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
                 .push<void>(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
@@ -306,7 +306,7 @@ class _LoggedIn extends StatelessWidget {
           ),
           ListTile(
             leading: Icon(Icons.delete_forever_outlined, color: Colors.red.shade700),
-            title: Text('Account hatayein', style: TextStyle(color: Colors.red.shade700)),
+            title: Text('Delete account', style: TextStyle(color: Colors.red.shade700)),
             onTap: () => Navigator.of(context)
                 .push<void>(MaterialPageRoute<void>(builder: (_) => const DeleteAccountScreen())),
           ),
@@ -357,8 +357,8 @@ class _HelpTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: const Icon(Icons.support_agent_rounded, color: kOrange),
-      title: const Text('Madad aur support'),
-      subtitle: const Text('WhatsApp, FAQ, alert ki madad'),
+      title: const Text('Help and support'),
+      subtitle: const Text('WhatsApp, FAQ, alert help'),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => Navigator.of(context)
           .push<void>(MaterialPageRoute<void>(builder: (_) => const HelpScreen())),
@@ -375,7 +375,7 @@ class _InboxTile extends StatelessWidget {
     return ListTile(
       leading: const Icon(Icons.notifications_none_rounded, color: kOrange),
       title: const Text('Notifications'),
-      subtitle: Text(unread > 0 ? '$unread nayi' : 'Order aur offers ki khabrein'),
+      subtitle: Text(unread > 0 ? '$unread new' : 'Order and offer updates'),
       trailing: unread > 0
           ? Badge(label: Text(unread > 99 ? '99+' : '$unread'), child: const Icon(Icons.chevron_right))
           : const Icon(Icons.chevron_right),
@@ -399,7 +399,7 @@ class _PolicyTile extends StatelessWidget {
         if (!ok && context.mounted) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('Link nahi khul saka.')));
+            ..showSnackBar(const SnackBar(content: Text('Could not open link.')));
         }
       },
     );

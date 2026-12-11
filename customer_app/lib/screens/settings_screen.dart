@@ -88,7 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = ApiException('Kuch masla aa gaya. Dobara koshish karein.', 0);
+        _error = ApiException('Something went wrong. Please try again.', 0);
         _loading = false;
       });
     }
@@ -117,7 +117,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       });
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'Save nahi ho saka. Dobara koshish karein.')));
+        ..showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'Could not save. Please try again.')));
     }
   }
 
@@ -138,20 +138,19 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               children: [
                 const SectionHeader(title: 'Notifications'),
                 _notificationsCard(state),
-                const SectionHeader(title: 'Zaban'),
+                const SectionHeader(title: 'Language'),
                 _card([
                   const ListTile(
                     leading: Icon(Icons.translate_rounded, color: kOrange),
-                    title: Text('App ki zaban'),
-                    subtitle: Text('Roman Urdu'),
-                    trailing: Text('English jald', style: TextStyle(color: kMuted, fontSize: 12)),
+                    title: Text('App language'),
+                    subtitle: Text('English'),
                   ),
                 ]),
                 const SectionHeader(title: 'App'),
                 _card([
                   ListTile(
                     leading: const Icon(Icons.help_outline_rounded, color: kOrange),
-                    title: const Text('Madad aur FAQ'),
+                    title: const Text('Help and FAQ'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context)
                         .push<void>(MaterialPageRoute<void>(builder: (_) => const HelpScreen())),
@@ -165,13 +164,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                       if (!ok && context.mounted) {
                         ScaffoldMessenger.of(context)
                           ..hideCurrentSnackBar()
-                          ..showSnackBar(const SnackBar(content: Text('Link nahi khul saka.')));
+                          ..showSnackBar(const SnackBar(content: Text('Could not open link.')));
                       }
                     },
                   ),
                   const ListTile(
                     leading: Icon(Icons.info_outline_rounded, color: kOrange),
-                    title: Text('App ka version'),
+                    title: Text('App version'),
                     trailing: Text(kAppVersion, style: TextStyle(color: kMuted)),
                   ),
                 ]),
@@ -202,7 +201,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         child: Card(
           margin: EdgeInsets.zero,
           child: EmptyStateInline(
-            text: 'Alert ki pasand badalne ke liye login karein.',
+            text: 'Log in to change your alert preferences.',
             action: FilledButton(
               onPressed: () => Navigator.of(context)
                   .push<bool>(MaterialPageRoute<bool>(builder: (_) => const LoginScreen())),
@@ -225,11 +224,11 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         child: Card(
           margin: EdgeInsets.zero,
           child: EmptyStateInline(
-            text: _error?.message ?? 'Pasand load nahi ho saki.',
+            text: _error?.message ?? 'Could not load your preferences.',
             action: OutlinedButton.icon(
               onPressed: _load,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Dobara koshish'),
+              label: const Text('Try again'),
             ),
           ),
         ),
@@ -246,9 +245,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               borderRadius: BorderRadius.circular(14),
               child: ListTile(
                 leading: Icon(Icons.notifications_off_rounded, color: Colors.red.shade600),
-                title: const Text('Phone mein notifications band hain',
+                title: const Text('Notifications are off on your phone',
                     style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text('Order ka alert tab bhi nahi aayega. Chalu karne ke liye dabayein.'),
+                subtitle: const Text('You won\'t get order alerts. Tap to turn them on.'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _openPhoneHelp,
               ),
@@ -258,23 +257,23 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           SwitchListTile(
             secondary: const Icon(Icons.receipt_long_outlined, color: kOrange),
             title: const Text('Order updates'),
-            subtitle: const Text('Qubool, tayyar, rider, raste mein, deliver. Band karne par bhi inbox mein entry rahegi.'),
+            subtitle: const Text('Accepted, being prepared, rider, on the way, delivered. Even if turned off, updates will still show in your inbox.'),
             value: p.orderUpdates,
             onChanged: _saving ? null : (v) => _set(orderUpdates: v),
           ),
           SwitchListTile(
             secondary: const Icon(Icons.local_offer_outlined, color: kOrange),
-            title: const Text('Offers aur coupons'),
+            title: const Text('Offers and coupons'),
             subtitle: Text(_phoneOffers == false
-                ? 'Phone ki settings mein "Offers" channel band hai.'
-                : 'Naye offer ya coupon ki khabar.'),
+                ? 'The "Offers" channel is off in your phone settings.'
+                : 'News about new offers and coupons.'),
             value: p.offers,
             onChanged: _saving ? null : (v) => _set(offers: v),
           ),
           ListTile(
             leading: const Icon(Icons.phonelink_setup_rounded, color: kOrange),
-            title: const Text('Is phone ke alert'),
-            subtitle: const Text('Ijazat, battery aur alert ka status'),
+            title: const Text('This phone\'s alerts'),
+            subtitle: const Text('Permission, battery and alert status'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _openPhoneHelp,
           ),

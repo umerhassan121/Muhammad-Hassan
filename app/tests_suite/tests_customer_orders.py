@@ -328,7 +328,7 @@ class OrderCancelTests(OrdersBase):
         r = self.act(CANCEL, o)
         self.assertEqual(r.status_code, 409)
         self.assertEqual(r.json()['code'], 'not_cancellable')
-        self.assertIn('store se rabta', r.json()['error'].lower())
+        self.assertIn('contact the store', r.json()['error'].lower())
         o.refresh_from_db()
         self.assertEqual(o.status, 'confirmed')
 
@@ -359,7 +359,7 @@ class OrderCancelTests(OrdersBase):
         self.assertTrue(self.detail(self.make_order()).json()['order']['can_cancel'])
         d = self.detail(self.make_order(status='confirmed')).json()['order']
         self.assertFalse(d['can_cancel'])
-        self.assertIn('rabta', d['cancel_hint'])
+        self.assertIn('contact', d['cancel_hint'].lower())
 
 
 class OrderReorderTests(OrdersBase):
@@ -393,7 +393,7 @@ class OrderReorderTests(OrdersBase):
         Inventory.objects.filter(product=self.p).update(stock=0)
         d = self.act(REORDER, o).json()
         self.assertEqual(d['added'], 1)
-        self.assertEqual(d['skipped'], [{'name': 'Cola', 'reason': 'Stock khatam'}])
+        self.assertEqual(d['skipped'], [{'name': 'Cola', 'reason': 'Out of stock'}])
         self.assertEqual(self.cart()['count'], 2)
 
     def test_inactive_product_skipped(self):

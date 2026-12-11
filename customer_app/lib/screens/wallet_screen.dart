@@ -46,14 +46,14 @@ class _WalletScreenState extends State<WalletScreen> {
         title: Text(title),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (action == 'topup' || action == 'gift') Text('Pehle payment bhejein:\n${_w?['payment']}'),
+            if (action == 'topup' || action == 'gift') Text('Send the payment first:\n${_w?['payment']}'),
             for (final f in fields.entries)
               TextField(controller: ctl[f.key], decoration: InputDecoration(labelText: f.value)),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Theek hai')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('OK')),
         ],
       ),
     );
@@ -70,38 +70,38 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     final w = _w;
-    const pay = {'amount': 'Raqam', 'method': 'jazzcash ya easypaisa', 'reference': 'Transaction ID'};
+    const pay = {'amount': 'Amount', 'method': 'JazzCash or Easypaisa', 'reference': 'Transaction ID'};
     return Scaffold(
-      appBar: AppBar(title: const Text('Wallet aur Pro')),
+      appBar: AppBar(title: const Text('Wallet and Pro')),
       body: RefreshIndicator(
         onRefresh: _send,
         child: ListView(padding: const EdgeInsets.all(16), children: [
           if (_busy) const LinearProgressIndicator(),
-          if (_error != null) ...[Text(_error!, style: const TextStyle(color: Colors.red)), _button('Dobara', _send)],
+          if (_error != null) ...[Text(_error!, style: const TextStyle(color: Colors.red)), _button('Try again', _send)],
           if (w != null) ...[
             if (w['wallet_on'] == true)
               Text('Balance: Rs. ${w['balance']}', style: Theme.of(context).textTheme.headlineSmall),
             if ('${w['referral']}'.isNotEmpty)
-              SelectableText('Aap ka referral code: ${w['referral']} (dost ko bhejein)'),
+              SelectableText('Your referral code: ${w['referral']} (share it with a friend)'),
             if (w['funds_on'] == true) ...[
               _button('Top-up request', () => _ask('Top-up', 'topup', pay)),
-              _button('Gift card kharidein',
-                  () => _ask('Gift card', 'gift', {...pay, 'recipient_name': 'Kis ke liye'})),
-              _button('Gift card redeem', () => _ask('Redeem', 'redeem', {'code': 'Code'})),
+              _button('Buy gift card',
+                  () => _ask('Gift card', 'gift', {...pay, 'recipient_name': 'Recipient\'s name'})),
+              _button('Redeem gift card', () => _ask('Redeem', 'redeem', {'code': 'Code'})),
             ],
             if (w['points'] != null)
-              _button('${w['points']} points wallet mein badlein', () => _ask('Sab points badlein?', 'points')),
+              _button('Convert ${w['points']} points to wallet credit', () => _ask('Convert all points?', 'points')),
             if (w['pro_on'] == true) ...[
               const Divider(height: 32),
               Text(w['pro_active'] == true
-                  ? 'Pro active hai'
-                  : 'Pro: Rs. ${w['pro_price']} / ${w['pro_days']} din'),
+                  ? 'Pro is active'
+                  : 'Pro: Rs. ${w['pro_price']} / ${w['pro_days']} days'),
               if (w['pro_active'] != true) ...[
-                _button('Wallet se Pro lein', () => _ask('Wallet se paisa katega. Theek?', 'pro_buy')),
+                _button('Get Pro with wallet', () => _ask('The amount will be deducted from your wallet. OK?', 'pro_buy')),
                 if (w['pro_pending'] == true)
-                  const Text('Pro request bheji hui hai.')
+                  const Text('Pro request already sent.')
                 else
-                  _button('Pro request bhejein', () => _ask('Request bhejein?', 'pro_request')),
+                  _button('Send Pro request', () => _ask('Send request?', 'pro_request')),
               ],
             ],
             const Divider(height: 32),

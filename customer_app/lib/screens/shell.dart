@@ -117,7 +117,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     HapticFeedback.mediumImpact();
     InAppBanner.show(
       context,
-      title: t.title.isEmpty ? (t.hasOrder ? 'Order ka naya update' : 'Naya alert') : t.title,
+      title: t.title.isEmpty ? (t.hasOrder ? 'New order update' : 'New alert') : t.title,
       body: t.body,
       highlight: !t.isOffer,
       onTap: () => _openTarget(t),

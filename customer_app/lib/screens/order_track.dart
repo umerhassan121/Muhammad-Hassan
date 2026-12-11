@@ -125,7 +125,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
 
   Future<void> _call(String phone) async {
     final ok = await openUrl('tel:$phone');
-    if (!ok && mounted) AppScope.read(context).say('Call nahi ho saki. Number: $phone');
+    if (!ok && mounted) AppScope.read(context).say('Could not place the call. Number: $phone');
   }
 
   @override
@@ -144,11 +144,11 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
       final notFound = e?.status == 404;
       return EmptyState(
         icon: notFound ? Icons.search_off_rounded : (e?.isNetwork == true ? Icons.wifi_off_rounded : Icons.error_outline_rounded),
-        title: notFound ? 'Yeh order nahi mila' : (e?.isNetwork == true ? 'Internet nahi hai' : 'Map nahi khul saka'),
+        title: notFound ? 'Order not found' : (e?.isNetwork == true ? 'No internet connection' : 'Could not open map'),
         message: e?.message,
         action: notFound
-            ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Wapas'))
-            : FilledButton(onPressed: _load, child: const Text('Dobara koshish karein')),
+            ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Back'))
+            : FilledButton(onPressed: _load, child: const Text('Try again')),
       );
     }
     if (!t.active) return _endState(t);
@@ -181,7 +181,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
             MarkerLayer(markers: [
               if (t.store != null)
                 _marker(LatLng(t.store!.lat, t.store!.lng), Icons.storefront_rounded, kOrangeDark, 'Store'),
-              if (t.dest != null) _marker(LatLng(t.dest!.lat, t.dest!.lng), Icons.home_rounded, kGreen, 'Aap'),
+              if (t.dest != null) _marker(LatLng(t.dest!.lat, t.dest!.lng), Icons.home_rounded, kGreen, 'You'),
               if (t.pos != null)
                 _marker(LatLng(t.pos!.lat, t.pos!.lng), Icons.two_wheeler_rounded, kOrange, 'Rider', big: true),
             ]),
@@ -196,7 +196,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
             top: 10,
             left: 12,
             right: 12,
-            child: NoticeCard(level: NoticeLevel.warn, text: 'Net ka masla - purani location dikh rahi hai'),
+            child: NoticeCard(level: NoticeLevel.warn, text: 'Connection problem - showing an older location'),
           ),
         if (!_autoFit)
           Positioned(
@@ -281,8 +281,8 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                             Text(
                               eta != null
-                                  ? 'Taqreeban $eta min${t.distanceText.isEmpty ? '' : '  •  ${t.distanceText} door'}'
-                                  : (t.pos == null ? 'Rider ki location abhi nahi mili' : 'Rider raste mein hai'),
+                                  ? 'About $eta min${t.distanceText.isEmpty ? '' : '  •  ${t.distanceText} away'}'
+                                  : (t.pos == null ? 'Rider\'s location isn\'t available yet' : 'Rider is on the way'),
                               style: const TextStyle(color: kMuted),
                             ),
                           ],
@@ -290,7 +290,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                       ),
                       if (r != null && r.phone.isNotEmpty)
                         IconButton.filled(
-                          tooltip: 'Rider ko call',
+                          tooltip: 'Call rider',
                           style: IconButton.styleFrom(backgroundColor: kGreen),
                           onPressed: () => _call(r.phone),
                           icon: const Icon(Icons.call_rounded),
@@ -299,11 +299,11 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                   ),
                   if (t.pos != null && t.stale) ...[
                     const SizedBox(height: 10),
-                    const NoticeCard(level: NoticeLevel.warn, text: 'Rider ki location kuch der se update nahi hui.'),
+                    const NoticeCard(level: NoticeLevel.warn, text: 'The rider\'s location hasn\'t updated for a while.'),
                   ],
                   if (t.dest == null) ...[
                     const SizedBox(height: 10),
-                    const Text('Aap ki location save nahi, is liye ETA nahi dikh sakta.',
+                    const Text('Your location isn\'t saved, so we can\'t show an ETA.',
                         style: TextStyle(color: kMuted, fontSize: 12.5)),
                   ],
                 ],
@@ -319,11 +319,11 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
     final delivered = t.status == 'delivered' || t.status == 'invoiced';
     return EmptyState(
       icon: delivered ? Icons.check_circle_outline_rounded : Icons.map_outlined,
-      title: delivered ? 'Order pohanch gaya' : 'Abhi live map nahi hai',
+      title: delivered ? 'Order delivered' : 'No live map right now',
       message: delivered
-          ? 'Map ki zaroorat nahi rahi. Shukriya!'
-          : 'Rider ke raste mein hone par map yahan nazar aayega.',
-      action: FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Order par wapas')),
+          ? 'The map is no longer needed. Thank you!'
+          : 'The map will appear here once the rider is on the way.',
+      action: FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Back to order')),
     );
   }
 }

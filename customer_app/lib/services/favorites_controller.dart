@@ -131,7 +131,7 @@ class FavoritesController extends ChangeNotifier {
     required Future<FavoriteToggleResult> Function(int, bool) call,
   }) async {
     if (busy.contains(id)) {
-      return FavoriteOutcome(ok: false, saved: local.contains(id), message: 'Thori dair ruk kar dobara dabayein.');
+      return FavoriteOutcome(ok: false, saved: local.contains(id), message: 'Please wait a moment and tap again.');
     }
     final before = local.contains(id);
     _seq++; // chalti hui refresh ka purana jawab is badlav ko na mitaye
@@ -147,7 +147,7 @@ class FavoritesController extends ChangeNotifier {
       return FavoriteOutcome(ok: false, saved: before, message: e.message);
     } catch (_) {
       _put(local, id, before);
-      return FavoriteOutcome(ok: false, saved: before, message: 'Kuch masla aa gaya. Dobara koshish karein.');
+      return FavoriteOutcome(ok: false, saved: before, message: 'Something went wrong. Please try again.');
     } finally {
       busy.remove(id);
       _notify();

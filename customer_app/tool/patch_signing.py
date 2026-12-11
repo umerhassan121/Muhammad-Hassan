@@ -1,11 +1,11 @@
-"""flutter create ke baad release signing lagata hai (Play Store ke liye signed AAB / APK).
+"""Adds release signing after flutter create (signed AAB / APK for the Play Store).
 
 Usage: python3 tool/patch_signing.py android/app
 
-- `build.gradle.kts` (ya purani `build.gradle`) mein `android/key.properties` padhne wali signingConfig 'release' jodta hai
-  aur release buildType ko usi se sign karwata hai (pehle debug key se hota tha).
-- key.properties / keystore is script ka kaam nahi: workflow GitHub Secrets se banata hai. Repo / zip mein kabhi nahi jate.
-- Dobara chalane par kuch nahi badalta (idempotent). Pattern na mile to saaf error (chupke ghalat sign nahi hota).
+- Adds a 'release' signingConfig that reads `android/key.properties` to `build.gradle.kts` (or the older `build.gradle`)
+  and signs the release buildType with it (previously it used the debug key).
+- key.properties / keystore are not this script's job: the workflow creates them from GitHub Secrets. They never go into the repo / zip.
+- Running it again changes nothing (idempotent). If a pattern is not found it fails with a clear error (it never signs wrongly in silence).
 """
 import os
 import re
@@ -61,31 +61,31 @@ for name in ('build.gradle.kts', 'build.gradle'):
         continue
     s = open(p, encoding='utf-8').read()
     if MARK in s:
-        print(f'{name}: signing pehle se laga hai')
+        print(f'{name}: signing is already applied')
         sys.exit(0)
     kts = name.endswith('.kts')
-    # 1) signingConfigs android { ke andar, buildTypes se pehle
+    # 1) signingConfigs inside android { , before buildTypes
     m = re.search(r'^([ \t]*)buildTypes\s*\{', s, re.M)
     if not m:
-        sys.exit(f'{name}: buildTypes nahi mila - signing nahi lag saka')
+        sys.exit(f'{name}: buildTypes not found - could not apply signing')
     s = s[:m.start()] + (KTS_CFG if kts else GROOVY_CFG) + s[m.start():]
-    # 2) release ko debug ki jagah release key se sign karo
+    # 2) sign release with the release key instead of debug
     if kts:
         s, n = re.subn(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)',
                        'signingConfig = signingConfigs.getByName("release")', s, count=1)
     else:
         s, n = re.subn(r'signingConfig\s+signingConfigs\.debug', 'signingConfig signingConfigs.release', s, count=1)
     if not n:
-        sys.exit(f'{name}: release signingConfig (debug) nahi mili - gradle file dekhein')
-    # plugins { } sabse pehle rehna chahiye: imports sabse upar, properties android { } se theek pehle
+        sys.exit(f'{name}: release signingConfig (debug) not found - check the gradle file')
+    # plugins { } must stay first: imports at the very top, properties right before android { }
     a = re.search(r'^android\s*\{', s, re.M)
     if not a:
-        sys.exit(f'{name}: android {{ block nahi mila - signing nahi lag saka')
+        sys.exit(f'{name}: android {{ block not found - could not apply signing')
     s = s[:a.start()] + (KTS_HEAD if kts else GROOVY_HEAD) + s[a.start():]
     if kts:
         s = KTS_IMPORTS + s
     open(p, 'w', encoding='utf-8').write(s)
-    print(f'{name}: release signing laga di')
+    print(f'{name}: release signing applied')
     break
 else:
-    sys.exit('build.gradle(.kts) nahi mila')
+    sys.exit('build.gradle(.kts) not found')

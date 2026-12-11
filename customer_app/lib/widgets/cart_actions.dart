@@ -35,14 +35,14 @@ Future<bool> addProductToCart(
     final replace = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Purana cart khali karein?'),
+        title: const Text('Clear your current cart?'),
         content: Text(
-          'Aap ke cart mein "${out.currentStore}" ka maal hai. Ek waqt mein ek hi store se order hota hai. '
-          '"${out.newStore.isEmpty ? card.storeName : out.newStore}" ka maal lene ke liye purana cart khali hoga.',
+          'Your cart has items from "${out.currentStore}". You can only order from one store at a time. '
+          'To add items from "${out.newStore.isEmpty ? card.storeName : out.newStore}", your current cart will be cleared.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Khali karke add karein')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Clear and add')),
         ],
       ),
     );
@@ -63,9 +63,9 @@ Future<bool> addProductToCart(
     return false;
   }
   messenger.showSnackBar(SnackBar(
-    content: Text('${card.name} cart mein add ho gaya.', maxLines: 2, overflow: TextOverflow.ellipsis),
+    content: Text('${card.name} added to your cart.', maxLines: 2, overflow: TextOverflow.ellipsis),
     action: SnackBarAction(
-      label: 'Cart dekhein',
+      label: 'View cart',
       textColor: kOrangeSoft,
       onPressed: () {
         navigator.popUntil((r) => r.isFirst);

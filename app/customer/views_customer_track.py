@@ -204,8 +204,8 @@ def _auto_reply(conv, profile, text):
     except Exception:
         logger.exception('Chat: AI reply error')
     if not reply:
-        reply = ('Shukriya! Aap ka paigham mil gaya. Hamari team abhi offline hai, aam taur par 1 ghante mein '
-                 'jawab milta hai.')
+        reply = ('Thank you! We have received your message. Our team is offline right now and usually replies '
+                 'within 1 hour.')
     try:
         ChatMessage.objects.create(conversation=conv, sender_type='system', message=reply)
         ChatConversation.objects.filter(pk=conv.pk).update(
@@ -222,11 +222,11 @@ def api_order_chat_send(request, profile, pk):
         return _not_found()
     text = _s(_data(request), 'message', CHAT_MAX_LEN + 1)
     if not text:
-        return _err('Paigham khali hai.', 400, code='empty')
+        return _err('Message is empty.', 400, code='empty')
     if len(text) > CHAT_MAX_LEN:
-        return _err(f'Paigham bohat lamba hai (zyada se zyada {CHAT_MAX_LEN} harf).', 400, code='too_long')
+        return _err(f'Message is too long (maximum {CHAT_MAX_LEN} characters).', 400, code='too_long')
     if _rate_hit(f'customer_chat_rl:{profile.pk}', CHAT_RATE_PER_MIN, 60):
-        return _err('Bohat zyada paigham. Ek minute ruk kar dobara bhejein.', 429, code='rate_limited')
+        return _err('Too many messages. Please wait a minute and try again.', 429, code='rate_limited')
 
     customer = profile.customer
     with transaction.atomic():

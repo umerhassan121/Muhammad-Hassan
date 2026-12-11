@@ -45,13 +45,13 @@ def api_order_extras(request, profile, pk):
             if action == 'tip':
                 rider = _rider(order)
                 if not (rider_tips.enabled() and order.status in REVIEWABLE and rider):
-                    return _err('Is order par tip nahi di ja sakti', 409)
+                    return _err('A tip cannot be given on this order', 409)
                 tip = rider_tips.give_tip(order, customer, rider, _s(d, 'amount', 12))
                 store_orders._notify(rider.user, f'Tip: Rs. {tip.amount:,.0f}',
                                      f'Order #{order.order_no} par tip mili.', '/shop/rider/earnings/', 'success')
             elif action == 'dispute':
                 if not shop_flag('customer_can_dispute_orders'):
-                    return _err('Shikayat abhi band hai', 409)
+                    return _err('Complaints are currently disabled', 409)
                 disputes.open_dispute(order, _s(d, 'reason', 30), _s(d, 'description', 2000))
                 order = SaleOrder.objects.get(pk=order.pk)
             elif action in ('approve', 'decline'):
@@ -61,7 +61,7 @@ def api_order_extras(request, profile, pk):
                             pk=order.pk, customer=customer, vendor__isnull=False)
                         store_orders.respond_big_vehicle(locked, approve=action == 'approve')
             else:
-                return _err('Ghalat action')
+                return _err('Invalid action')
         except (rider_tips.TipError, store_orders.OrderActionError, disputes.DisputeError) as exc:
             return _err(str(exc), 409)
     return _ok({'extras': _extras(order, customer)})

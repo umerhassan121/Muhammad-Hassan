@@ -76,7 +76,7 @@ class _StoreMini extends StatelessWidget {
     final chips = <String>[
       if (st.rating != null) '★ ${st.rating}',
       if (st.timeText.isNotEmpty) st.timeText,
-      st.freeDelivery ? 'Delivery free' : rs(st.deliveryFee),
+      st.freeDelivery ? 'Free delivery' : rs(st.deliveryFee),
     ].join('  •  ');
     return Card(
       margin: EdgeInsets.zero,
@@ -128,7 +128,7 @@ class _StoreMini extends StatelessWidget {
                                 fontWeight: FontWeight.w700,
                                 color: st.freeDelivery ? kGreen : kInk)),
                         if (closed)
-                          Text(st.closedMessage.isNotEmpty ? st.closedMessage : 'Abhi band hai',
+                          Text(st.closedMessage.isNotEmpty ? st.closedMessage : 'Closed now',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.red.shade700)),

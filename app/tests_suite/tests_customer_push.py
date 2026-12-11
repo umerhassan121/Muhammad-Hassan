@@ -303,7 +303,7 @@ class OrderEventTests(CustomerPushBase):
         o = self._order()
         self._change(o, 'confirmed', prep_minutes=25)
         title, body = self.assertOnePush('order_accepted', o)
-        self.assertIn('qubool', title)
+        self.assertIn('accepted', title)
         self.assertIn('Shop One', body)
         self.assertIn('25 minute', body)
 
@@ -311,7 +311,7 @@ class OrderEventTests(CustomerPushBase):
         o = self._order()
         self._change(o, 'cancelled', reject_reason='Stock khatam')
         title, body = self.assertOnePush('order_rejected', o)
-        self.assertIn('qubool nahi', title)
+        self.assertIn('not accepted', title)
         self.assertIn('Stock khatam', body)
 
     def test_cancel_without_reason(self):
@@ -324,21 +324,21 @@ class OrderEventTests(CustomerPushBase):
         o = self._order(status='confirmed')
         self._change(o, 'ready')
         title, body = self.assertOnePush('order_ready', o)
-        self.assertIn('tayyar', title)
-        self.assertIn('Rider', body)
+        self.assertIn('ready', title)
+        self.assertIn('rider', body)
 
     def test_ready_for_pickup(self):
         o = self._order(status='confirmed')
         DeliveryInfo.objects.create(sale_order=o, delivery_type='customer_pickup', status='pending')
         self._change(o, 'ready')
         _title, body = self.assertOnePush('order_ready', o)
-        self.assertIn('le jayein', body)
+        self.assertIn('Pick up', body)
 
     def test_delivered(self):
         o = self._order(status='ready')
         self._change(o, 'delivered')
         title, _body = self.assertOnePush('order_delivered', o)
-        self.assertIn('pahunch', title)
+        self.assertIn('delivered', title)
 
     def test_other_customer_gets_nothing(self):
         o = self._order(profile=self.b, status='pending')

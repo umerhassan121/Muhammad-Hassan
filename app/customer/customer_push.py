@@ -208,34 +208,34 @@ def _first_time(key, seconds=DEDUPE_SECONDS):
 # ---------------------------------------------------------------- order events
 
 def _messages(event, order, store, extra):
-    """(title, body) Roman Urdu mein. `store` khali ho sakta hai (shop ka apna order)."""
+    """(title, body) in English. `store` khali ho sakta hai (shop ka apna order)."""
     no = order.order_no
     shop = store or 'Store'
     if event == 'order_accepted':
         mins = getattr(order, 'prep_minutes', None)
-        body = f'{shop} ne aap ka order qubool kar liya.'
+        body = f'{shop} has accepted your order.'
         if mins:
-            body += f' Tayyar hone mein taqreeban {mins} minute.'
-        return f'✅ Order #{no} qubool ho gaya', body
+            body += f' It should be ready in about {mins} minutes.'
+        return f'✅ Order #{no} accepted', body
     if event == 'order_rejected':
         reason = (order.reject_reason or '').strip()
-        body = f'{shop} ye order qubool nahi kar saka.'
+        body = f'{shop} could not accept this order.'
         if reason:
-            body += f' Wajah: {reason}'
-        return f'❌ Order #{no} qubool nahi hua', body
+            body += f' Reason: {reason}'
+        return f'❌ Order #{no} not accepted', body
     if event == 'order_cancelled':
-        return f'❌ Order #{no} cancel ho gaya', 'Aap ka order cancel kar diya gaya hai.'
+        return f'❌ Order #{no} cancelled', 'Your order has been cancelled.'
     if event == 'order_ready':
         if extra.get('pickup'):
-            return f'📦 Order #{no} tayyar hai', f'{shop} se apna order le jayein.'
-        return f'📦 Order #{no} tayyar hai', f'{shop} ne order tayyar kar diya. Rider jald uthayega.'
+            return f'📦 Order #{no} is ready', f'Pick up your order from {shop}.'
+        return f'📦 Order #{no} is ready', f'{shop} has prepared your order. A rider will pick it up soon.'
     if event == 'rider_assigned':
         rider = extra.get('rider_name') or 'Rider'
-        return '🏍️ Rider mil gaya', f'{rider} aap ka Order #{no} lene aa rahe hain.'
+        return '🏍️ Rider assigned', f'{rider} is on the way to pick up your Order #{no}.'
     if event == 'order_on_the_way':
-        return '🛵 Order raste mein hai', f'Aap ka Order #{no} aap ki taraf aa raha hai. App mein track karein.'
+        return '🛵 Your order is on the way', f'Your Order #{no} is heading to you. Track it in the app.'
     if event == 'order_delivered':
-        return f'🎉 Order #{no} pahunch gaya', 'Order deliver ho gaya. Khareedari ka shukriya!'
+        return f'🎉 Order #{no} delivered', 'Your order has been delivered. Thank you for shopping with us!'
     return None
 
 

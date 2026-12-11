@@ -161,7 +161,7 @@ class DnsFallbackOverrides extends HttpOverrides {
         last = e;
       }
     }
-    throw last ?? SocketException('connect nahi hua: $host');
+    throw last ?? SocketException('Could not connect: $host');
   }
 
   // ------------------------------------------------------------------ DNS
@@ -189,7 +189,7 @@ class DnsFallbackOverrides extends HttpOverrides {
     }
     // Aakhri umeed: purana cache (expire ho chuka ho tab bhi).
     if (fresh != null) return fresh.addrs;
-    throw SocketException('DNS resolve nahi hua: $host');
+    throw SocketException('DNS lookup failed: $host');
   }
 
   static List<InternetAddress> _store(String host, List<InternetAddress> a) {

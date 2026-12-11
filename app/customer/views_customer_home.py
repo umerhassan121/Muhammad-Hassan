@@ -55,7 +55,7 @@ HOME_RECENT_LIMIT = 10
 HOME_COUPONS_LIMIT = 6
 NEARBY_KM = 40                  # GPS se area ka mashwara: itne km ke andar ka store hi madad karega
 
-STATUS_TEXT = {'open': 'Khula hai', 'busy': 'Busy hai', 'closed': 'Abhi band hai'}
+STATUS_TEXT = {'open': 'Open', 'busy': 'Busy', 'closed': 'Closed now'}
 
 
 # ---------------------------------------------------------------- chhote helpers
@@ -146,7 +146,7 @@ def resolve_area(request, profile):
 
 def _closed_message(st):
     """Band store ka paigham (web store_closed_message jaisa lafz)."""
-    return f'{st.business_name} abhi band hai, baad mein order karein.'
+    return f'{st.business_name} is closed right now. Please order later.'
 
 
 def _store_json(st):
@@ -481,5 +481,5 @@ def api_location(request, profile):
         suggested = (nearest.city or '').strip()
         near_store = {'id': nearest.pk, 'name': nearest.business_name, 'distance_text': format_distance(nearest_km)}
     return JsonResponse({'ok': True, 'saved': saved, 'suggested_area': suggested, 'nearest_store': near_store,
-                         'message': '' if suggested else 'Aap ki location ke nazdeek abhi koi store nahi mila. '
-                                                          'List se apna area chunein.'})
+                         'message': '' if suggested else 'No stores found near your location yet. '
+                                                          'Please choose your area from the list.'})

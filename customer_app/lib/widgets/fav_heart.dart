@@ -37,13 +37,13 @@ Future<void> toggleFavorite(
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Login zaroori hai'),
+        title: const Text('Login required'),
         content: Text(kind == FavKind.product
-            ? 'Pasandida products save karne ke liye pehle login karein.'
-            : 'Pasandida stores save karne ke liye pehle login karein.'),
+            ? 'Please log in to save favourite products.'
+            : 'Please log in to save favourite stores.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Baad mein')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Login karein')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Later')),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Log in')),
         ],
       ),
     );
@@ -69,7 +69,7 @@ Future<void> toggleFavorite(
     messenger.showSnackBar(SnackBar(
       content: Text(name.isEmpty ? out.message : '$name - ${out.message}', maxLines: 2, overflow: TextOverflow.ellipsis),
       action: SnackBarAction(
-        label: 'Wapas',
+        label: 'Undo',
         textColor: kOrangeSoft,
         onPressed: () async {
           final back = await apply(true);
@@ -106,7 +106,7 @@ class FavHeart extends StatelessWidget {
       size: style == FavStyle.badge ? 18 : 22,
       color: saved ? kHeart : (style == FavStyle.plain ? null : kInk),
     );
-    final tip = saved ? 'Pasandida se hatayein' : 'Pasandida mein daalein';
+    final tip = saved ? 'Remove from favourites' : 'Add to favourites';
     void tap() => toggleFavorite(context, kind: kind, id: id, name: name, onChanged: onChanged);
 
     switch (style) {

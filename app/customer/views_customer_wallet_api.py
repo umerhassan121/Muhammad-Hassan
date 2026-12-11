@@ -56,18 +56,18 @@ def _act(customer, action, d):
         with transaction.atomic():
             Customer.objects.select_for_update().get(pk=customer.pk)
             if offers.active_pro(customer):
-                return 'Pro pehle se active hai.'
+                return 'Pro is already active.'
             if offers.wallet_balance(customer) < cfg['price']:
-                return 'Wallet mein balance kam hai.'
+                return 'Not enough wallet balance.'
             member = (ProMembership.objects.filter(customer=customer, status='pending').first()
                       or ProMembership(customer=customer, status='pending'))
             member.amount = cfg['price']
-            member.note = 'Wallet se ada'
+            member.note = 'Paid from wallet'
             member.activate(cfg['days'])
             WalletTransaction.objects.create(customer=customer, amount=-cfg['price'], kind='pro',
-                                             note=f"Pro {cfg['days']} din")
+                                             note=f"Pro {cfg['days']} days")
         return ''
-    return 'Yeh abhi available nahi.'
+    return 'This is not available right now.'
 
 
 @customer_api(['GET', 'POST'])
@@ -77,7 +77,7 @@ def api_wallet(request, profile):
         d = _data(request)
         key = f"wallet:{customer.pk}:{_s(d, 'key', 40)}"
         if not _s(d, 'key', 40) or not cache.add(key, 1, 600):
-            return _err('Yeh request pehle hi bhej di gayi hai.', 409)
+            return _err('This request has already been submitted.', 409)
         error = _act(customer, _s(d, 'action', 20), d)
         if error:
             return _err(error, 409)

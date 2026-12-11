@@ -10,6 +10,7 @@ import '../widgets/section_title.dart';
 import 'alert_settings.dart';
 import 'busy_mode.dart';
 import 'coupons.dart';
+import 'customer_signup.dart';
 import 'deals.dart';
 import 'disputes.dart';
 import 'help.dart';
@@ -135,6 +136,7 @@ class MoreScreen extends StatelessWidget {
                   ),
                   ('vendor_branches', Icons.store_mall_directory_outlined, 'Branches', () => openBranchesScreen(context)),
                   ('vendor_staff', Icons.group_outlined, 'Staff', () => openStaffScreen(context)),
+                  ('vendor_customer_signup', Icons.person_add_alt_1_outlined, 'Create customer account', () => openCustomerSignupScreen(context)),
                   ('vendor_documents', Icons.folder_outlined, 'Documents', () => openDocumentsScreen(context)),
                 ]),
                 group('Help', [

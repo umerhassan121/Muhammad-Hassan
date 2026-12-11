@@ -22,16 +22,16 @@ class CouponTile extends StatelessWidget {
   Future<void> _copy(BuildContext context) async {
     HapticFeedback.selectionClick();
     await Clipboard.setData(ClipboardData(text: coupon.code));
-    if (context.mounted) AppScope.read(context).say('Code "${coupon.code}" copy ho gaya.');
+    if (context.mounted) AppScope.read(context).say('Code "${coupon.code}" copied.');
   }
 
   String _expiry() {
     final u = coupon.validUntil;
-    if (u == null) return 'Koi expiry nahi';
+    if (u == null) return 'No expiry';
     final left = u.difference(DateTime.now());
     final date = dateText('${u.year.toString().padLeft(4, '0')}-${u.month.toString().padLeft(2, '0')}-${u.day.toString().padLeft(2, '0')}');
-    if (left.inSeconds <= 0) return 'Expire: $date';
-    return left.inDays < 3 ? '${timeLeftText(left)} ($date tak)' : '$date tak';
+    if (left.inSeconds <= 0) return 'Expired: $date';
+    return left.inDays < 3 ? '${timeLeftText(left)} (until $date)' : 'Until $date';
   }
 
   @override
@@ -151,8 +151,8 @@ class CouponTile extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      'Istemal: ${dateTimeText(c.usedAt)}${c.orderNo.isNotEmpty ? ' - Order #${c.orderNo}' : ''}'
-                      '${c.cancelled || c.saving <= 0 ? '' : ' - bachat ${rs(c.saving)}'}',
+                      'Used: ${dateTimeText(c.usedAt)}${c.orderNo.isNotEmpty ? ' - Order #${c.orderNo}' : ''}'
+                      '${c.cancelled || c.saving <= 0 ? '' : ' - saved ${rs(c.saving)}'}',
                       style: const TextStyle(color: kMuted, fontSize: 12.5),
                     ),
                   ),
@@ -166,7 +166,7 @@ class CouponTile extends StatelessWidget {
                 if (c.usable == true && c.saving > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text('Is cart par ${rs(c.saving)} ki bachat',
+                    child: Text('Save ${rs(c.saving)} on this cart',
                         style: const TextStyle(color: kGreen, fontWeight: FontWeight.w800, fontSize: 13)),
                   ),
                 if (blocked && c.reason.isNotEmpty)

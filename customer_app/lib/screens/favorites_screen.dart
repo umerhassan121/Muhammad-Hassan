@@ -29,7 +29,7 @@ class FavoritesScreen extends StatelessWidget {
       initialIndex: initialTab.clamp(0, 1).toInt(),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Pasandida'),
+          title: const Text('Favourites'),
           bottom: const TabBar(
             labelColor: kOrangeDark,
             indicatorColor: kOrange,
@@ -40,9 +40,9 @@ class FavoritesScreen extends StatelessWidget {
         body: !state.loggedIn
             ? EmptyState(
                 icon: Icons.favorite_border_rounded,
-                title: 'Login karein',
-                message: 'Pasandida dekhne ke liye apne account mein login karein.',
-                action: OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Wapas')),
+                title: 'Please log in',
+                message: 'Log in to your account to see your favourites.',
+                action: OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Back')),
               )
             : const TabBarView(children: [_WishlistTab(), _FavoriteStoresTab()]),
       ),
@@ -88,7 +88,7 @@ class _WishlistTabState extends State<_WishlistTab> with AutomaticKeepAliveClien
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Kuch masla aa gaya. Dobara koshish karein.', 0);
+      err = ApiException('Something went wrong. Please try again.', 0);
     }
     if (!mounted || seq != _seq) return;
     setState(() {
@@ -125,23 +125,23 @@ class _WishlistTabState extends State<_WishlistTab> with AutomaticKeepAliveClien
       final e = _error!;
       body = EmptyState(
         icon: e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: 'Pasandida nahi aa saka',
+        title: 'Could not load favourites',
         message: e.message,
-        action: FilledButton(onPressed: _load, child: const Text('Dobara koshish karein')),
+        action: FilledButton(onPressed: _load, child: const Text('Try again')),
       );
     } else if (_items.isEmpty) {
       body = EmptyState(
         icon: Icons.favorite_border_rounded,
-        title: 'Abhi koi pasandida product nahi',
+        title: 'No favourite products yet',
         message: _hidden > 0
-            ? 'Aap ke $_hidden pasandida products abhi available nahi hain.'
-            : 'Kisi bhi product ke dil par dabayein, woh yahan save ho jayega.',
+            ? '$_hidden of your favourite products are currently unavailable.'
+            : 'Tap the heart on any product to save it here.',
         action: FilledButton(
           onPressed: () {
             Navigator.of(context).popUntil((r) => r.isFirst);
             state.goTab(1);
           },
-          child: const Text('Stores dekhein'),
+          child: const Text('Browse stores'),
         ),
       );
     } else {
@@ -153,7 +153,7 @@ class _WishlistTabState extends State<_WishlistTab> with AutomaticKeepAliveClien
           if (i == _items.length) {
             return Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('$_hidden aur pasandida products abhi available nahi (store ne hata diye).',
+              child: Text('$_hidden more favourites are unavailable (removed by the store).',
                   textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 12.5)),
             );
           }
@@ -214,7 +214,7 @@ class _FavoriteStoresTabState extends State<_FavoriteStoresTab> with AutomaticKe
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Kuch masla aa gaya. Dobara koshish karein.', 0);
+      err = ApiException('Something went wrong. Please try again.', 0);
     }
     if (!mounted || seq != _seq) return;
     setState(() {
@@ -250,21 +250,21 @@ class _FavoriteStoresTabState extends State<_FavoriteStoresTab> with AutomaticKe
       final e = _error!;
       body = EmptyState(
         icon: e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: 'Pasandida stores nahi aa sake',
+        title: 'Could not load favourite stores',
         message: e.message,
-        action: FilledButton(onPressed: _load, child: const Text('Dobara koshish karein')),
+        action: FilledButton(onPressed: _load, child: const Text('Try again')),
       );
     } else if (_stores.isEmpty) {
       body = EmptyState(
         icon: Icons.storefront_outlined,
-        title: 'Abhi koi pasandida store nahi',
-        message: 'Kisi bhi store ke dil par dabayein, woh yahan save ho jayega.',
+        title: 'No favourite stores yet',
+        message: 'Tap the heart on any store to save it here.',
         action: FilledButton(
           onPressed: () {
             Navigator.of(context).popUntil((r) => r.isFirst);
             state.openStores();
           },
-          child: const Text('Stores dekhein'),
+          child: const Text('Browse stores'),
         ),
       );
     } else {

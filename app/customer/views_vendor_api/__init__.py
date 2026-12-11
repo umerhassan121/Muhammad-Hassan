@@ -128,4 +128,5 @@ from .marketing import (  # noqa: F401
 from .support import api_support, api_support_detail  # noqa: F401
 from .documents import api_document_file, api_documents  # noqa: F401
 from .staff import api_staff  # noqa: F401
+from .customers import api_customer_create  # noqa: F401
 from .branches import api_branches  # noqa: F401

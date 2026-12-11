@@ -65,18 +65,18 @@ def _terms(c):
     """Coupon ki shartein Roman Urdu mein, chhoti chhoti lines."""
     out = []
     if c.min_order and c.min_order > 0:
-        out.append(f'Kam az kam Rs. {c.min_order:,.0f} ka order')
+        out.append(f'Minimum order Rs. {c.min_order:,.0f}')
     if c.discount_type == Coupon.TYPE_PERCENT and c.max_discount:
-        out.append(f'Zyada se zyada Rs. {c.max_discount:,.0f} ki bachat')
+        out.append(f'Maximum saving Rs. {c.max_discount:,.0f}')
     if c.first_order_only:
-        out.append('Sirf pehle order par')
+        out.append('First order only')
     if c.per_customer_limit:
-        out.append('Ek dafa istemal ho sakta hai' if c.per_customer_limit == 1
-                   else f'Har customer {c.per_customer_limit} dafa istemal kar sakta hai')
+        out.append('Can be used once' if c.per_customer_limit == 1
+                   else f'Each customer can use it {c.per_customer_limit} times')
     if c.store_id:
-        out.append(f'Sirf {c.store.business_name} ke order par')
+        out.append(f'Only on orders from {c.store.business_name}')
     else:
-        out.append('Har store ke order par')
+        out.append('On orders from any store')
     return out
 
 
@@ -206,7 +206,7 @@ def api_coupons(request, profile):
                 'order_no': r.order.order_no,
                 'saving': _f(r.amount),
                 'cancelled': cancelled,
-                'note': 'Order cancel hua, coupon wapis mil gaya.' if cancelled else '',
+                'note': 'Order cancelled, coupon returned.' if cancelled else '',
             })
             items.append(j)
         out.update({'items': items, 'has_more': start + COUPON_PAGE_SIZE < total, 'total': total})
@@ -216,7 +216,7 @@ def api_coupons(request, profile):
         for c, reason in chunk:
             j = _coupon_json(c)
             j['reason'] = reason
-            j['note'] = 'Yeh coupon expire ho chuka hai.' if reason == 'expired' else 'Yeh coupon poora istemal ho chuka hai.'
+            j['note'] = 'This coupon has expired.' if reason == 'expired' else 'This coupon has been fully used.'
             items.append(j)
         out.update({'items': items, 'has_more': more, 'total': len(expired)})
     return JsonResponse(out)

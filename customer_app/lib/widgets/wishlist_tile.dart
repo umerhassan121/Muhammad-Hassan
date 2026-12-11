@@ -19,7 +19,7 @@ class WishlistTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = item.card;
     final unavailable = !item.canAdd;
-    final note = !p.storeOpen ? 'Store abhi band hai' : (!p.inStock ? 'Abhi available nahi' : '');
+    final note = !p.storeOpen ? 'Store is closed' : (!p.inStock ? 'Currently unavailable' : '');
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -111,7 +111,7 @@ class WishlistTile extends StatelessWidget {
                         else
                           IconButton.filled(
                             onPressed: onAdd,
-                            tooltip: 'Cart mein dalein',
+                            tooltip: 'Add to cart',
                             style: IconButton.styleFrom(
                               backgroundColor: kOrange,
                               foregroundColor: Colors.white,

@@ -144,7 +144,7 @@ class StoreListTests(StoresBase):
         stores = self.get(LIST).json()['stores']
         self.assertEqual([s['name'] for s in stores], ['Zzz Open', 'Aaa Closed'])
         self.assertFalse(stores[1]['is_open'])
-        self.assertIn('abhi band hai', stores[1]['closed_message'])
+        self.assertIn('is closed right now', stores[1]['closed_message'])
 
     def test_sort_fee_and_fastest(self):
         a, _ = make_store('A Shop', fee=D('90'))
@@ -284,7 +284,7 @@ class StoreDetailTests(StoresBase):
         vp, _ = make_store('Closed Shop', status='closed')
         d = self.detail(vp.pk).json()
         self.assertFalse(d['store']['is_open'])
-        self.assertIn('abhi band hai', d['store']['closed_message'])
+        self.assertIn('is closed right now', d['store']['closed_message'])
         self.assertTrue(d['products'])
         self.assertTrue(all(p['can_add'] is False for p in d['products']))
 

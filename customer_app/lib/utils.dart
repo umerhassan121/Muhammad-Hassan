@@ -69,18 +69,18 @@ String dateTimeText(DateTime? t) {
   final h12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
   final mm = t.minute.toString().padLeft(2, '0');
   final clock = '$h12:$mm ${t.hour >= 12 ? 'PM' : 'AM'}';
-  if (t.year == n.year && t.month == n.month && t.day == n.day) return 'Aaj, $clock';
+  if (t.year == n.year && t.month == n.month && t.day == n.day) return 'Today, $clock';
   final y = t.year == n.year ? '' : ' ${t.year}';
   return '${t.day} ${_months[t.month - 1]}$y, $clock';
 }
 
 /// Baqi waqt: "3 din baqi" / "5 ghante baqi" / "20 minute baqi". Khatam ho chuka ho to "Khatam".
 String timeLeftText(Duration d) {
-  if (d.inSeconds <= 0) return 'Khatam';
-  if (d.inDays >= 1) return '${d.inDays} din baqi';
-  if (d.inHours >= 1) return '${d.inHours} ghante baqi';
-  if (d.inMinutes >= 1) return '${d.inMinutes} minute baqi';
-  return '1 minute se kam baqi';
+  if (d.inSeconds <= 0) return 'Expired';
+  if (d.inDays >= 1) return '${d.inDays} ${d.inDays == 1 ? 'day' : 'days'} left';
+  if (d.inHours >= 1) return '${d.inHours} ${d.inHours == 1 ? 'hour' : 'hours'} left';
+  if (d.inMinutes >= 1) return '${d.inMinutes} ${d.inMinutes == 1 ? 'minute' : 'minutes'} left';
+  return 'Less than 1 minute left';
 }
 
 // ------------------------------------------------------------------ form check (server jaisa hi rule)
@@ -97,16 +97,16 @@ const int kMinPassword = 8;
 /// Password ki pehli kami (khali = theek). Server mein is se zyada sakht check bhi hai (aam passwords); wahan ka
 /// message app mein saaf dikhta hai.
 String? passwordProblem(String pw, List<String> hints) {
-  if (pw.length < kMinPassword) return 'Password kam az kam $kMinPassword characters ka ho.';
-  if (pw.length > 128) return 'Password 128 characters se lamba na ho.';
+  if (pw.length < kMinPassword) return 'Password must be at least $kMinPassword characters.';
+  if (pw.length > 128) return 'Password must be 128 characters or fewer.';
   if (!RegExp(r'[A-Za-z]').hasMatch(pw) || !RegExp(r'\d').hasMatch(pw)) {
-    return 'Password mein kam az kam ek harf aur ek number ho.';
+    return 'Password must include at least one letter and one number.';
   }
-  if (pw.split('').toSet().length <= 2) return 'Password mein sirf ek-do characters dohraye na hon.';
+  if (pw.split('').toSet().length <= 2) return 'Password can\'t be made of just one or two repeated characters.';
   final low = pw.toLowerCase();
   for (final h in hints) {
     final t = h.trim().toLowerCase();
-    if (t.length >= 4 && low.contains(t)) return 'Password mein apna naam, phone ya username na ho.';
+    if (t.length >= 4 && low.contains(t)) return 'Password can\'t contain your name, phone or username.';
   }
   return null;
 }

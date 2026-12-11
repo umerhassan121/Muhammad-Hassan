@@ -265,12 +265,12 @@ def _detail_json(st, loc, area, profile, ratings_summary):
         'status_text': STATUS_TEXT.get(st.status, ''),
         'is_new': _is_new(st),
         'serves_area': serves,
-        'area_message': '' if serves else f'{st.business_name} {area} mein deliver nahi karta.',
+        'area_message': '' if serves else f'{st.business_name} does not deliver to {area}.',
         'is_favorite': favorite,
         'coupons': coupons,
         'currency': CURRENCY,
         'share_path': f'/shop/stores/{st.pk}/',
-        'share_text': f'{st.business_name} par order karein',
+        'share_text': f'Order from {st.business_name}',
     })
     return j
 
@@ -281,7 +281,7 @@ def api_store_detail(request, profile, pk):
     store = (VendorProfile.objects.select_related('vendor', 'store_category')
              .filter(pk=pk, is_approved=True).first())
     if store is None:
-        return _err('Yeh store nahi mila.', 404, code='not_found')
+        return _err('Store not found.', 404, code='not_found')
 
     area, _src = resolve_area(request, profile)
     loc = _customer_location(request, profile)

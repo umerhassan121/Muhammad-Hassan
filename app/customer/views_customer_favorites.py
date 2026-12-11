@@ -123,7 +123,7 @@ def api_wishlist(request, profile):
     body = _data(request)
     pid = _int(body.get('product_id'))
     if not pid or pid < 1:
-        return _err('Product theek nahi.', 400, code='bad_product')
+        return _err('Invalid product.', 400, code='bad_product')
     want = _saved_param(body)
 
     with transaction.atomic():
@@ -134,9 +134,9 @@ def api_wishlist(request, profile):
         if target and not has:
             product = _live_catalog().filter(pk=pid).first()
             if product is None:
-                return _err('Yeh product nahi mila.', 404, code='not_found')
+                return _err('Product not found.', 404, code='not_found')
             if WishlistItem.objects.filter(customer=customer).count() >= MAX_WISHLIST:
-                return _err(f'Pasandida mein {MAX_WISHLIST} se zyada products nahi ho sakte.', 409, code='limit')
+                return _err(f'You can have at most {MAX_WISHLIST} favourite products.', 409, code='limit')
             try:
                 with transaction.atomic():
                     WishlistItem.objects.create(customer=customer, product=product)
@@ -150,7 +150,7 @@ def api_wishlist(request, profile):
         'product_id': pid,
         'saved': bool(target),
         'count': count,
-        'message': 'Pasandida mein shamil.' if target else 'Pasandida se hata diya.',
+        'message': 'Added to favourites.' if target else 'Removed from favourites.',
     })
 
 
@@ -184,7 +184,7 @@ def api_favorite_stores(request, profile):
     body = _data(request)
     sid = _int(body.get('store_id'))
     if not sid or sid < 1:
-        return _err('Store theek nahi.', 400, code='bad_store')
+        return _err('Invalid store.', 400, code='bad_store')
     want = _saved_param(body)
 
     with transaction.atomic():
@@ -195,9 +195,9 @@ def api_favorite_stores(request, profile):
         if target and not has:
             store = VendorProfile.objects.filter(pk=sid, is_approved=True).first()
             if store is None:
-                return _err('Yeh store nahi mila.', 404, code='not_found')
+                return _err('Store not found.', 404, code='not_found')
             if FavoriteStore.objects.filter(customer=customer).count() >= MAX_FAVORITE_STORES:
-                return _err(f'{MAX_FAVORITE_STORES} se zyada pasandida stores nahi ho sakte.', 409, code='limit')
+                return _err(f'You can have at most {MAX_FAVORITE_STORES} favourite stores.', 409, code='limit')
             try:
                 with transaction.atomic():
                     FavoriteStore.objects.create(customer=customer, store=store)
@@ -211,5 +211,5 @@ def api_favorite_stores(request, profile):
         'store_id': sid,
         'saved': bool(target),
         'count': count,
-        'message': 'Pasandida stores mein shamil.' if target else 'Pasandida stores se hata diya.',
+        'message': 'Added to favourite stores.' if target else 'Removed from favourite stores.',
     })

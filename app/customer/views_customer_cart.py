@@ -58,9 +58,9 @@ ZERO = Decimal('0.00')
 CENT = Decimal('0.01')
 
 ISSUE_TEXT = {
-    'unavailable': 'Yeh product ab available nahi. Hata dein.',
-    'out_of_stock': 'Stock khatam ho gaya hai.',
-    'store_closed': 'Store abhi band hai.',
+    'unavailable': 'This product is no longer available. Please remove it.',
+    'out_of_stock': 'Out of stock.',
+    'store_closed': 'Store is closed right now.',
 }
 
 
@@ -202,9 +202,9 @@ def build_cart(items, customer=None):
         elif stock <= 0:
             issue, issue_msg = 'out_of_stock', ISSUE_TEXT['out_of_stock']
         elif qty > stock:
-            issue, issue_msg = 'low_stock', f'Sirf {stock} bache hain. Quantity kam karein.'
+            issue, issue_msg = 'low_stock', f'Only {stock} left. Please reduce the quantity.'
         if opt_error and not issue:
-            issue, issue_msg = 'options', f'{opt_error}. Item hata kar dobara chunein.'
+            issue, issue_msg = 'options', f'{opt_error}. Please remove the item and choose again.'
         if issue:
             has_issues = True
         changed = bool(was)
@@ -252,9 +252,9 @@ def build_cart(items, customer=None):
     if calc_cart:
         message = store_orders.validate_cart_for_order(calc_cart, subtotal) or ''
     notices = []
-    issue_notice = 'Kuch items abhi order nahi ho sakte. Un ko theek ya hata dein.'
+    issue_notice = 'Some items cannot be ordered right now. Please fix or remove them.'
     if price_changed:
-        notices.append('Kuch items ki qeemat badal gayi hai. Naya total dekh lein.')
+        notices.append('Some item prices have changed. Please check the new total.')
     if has_issues:
         notices.append(issue_notice)
     can_checkout = bool(calc_cart) and not has_issues and not message
@@ -367,26 +367,26 @@ def api_cart_add(request, profile):
     body = _data(request)
     pid = _int(body.get('product_id'))
     if not pid or pid < 1:
-        return _err('Product theek nahi.', 400, code='bad_product')
+        return _err('Invalid product.', 400, code='bad_product')
     qty = _int(body.get('quantity', 1))             # na bheja to 1; ghalat (abc, 1.5) to error
     if qty is None or qty < 1:
-        return _err('Quantity kam az kam 1 honi chahiye.', 400, code='bad_qty')
+        return _err('Quantity must be at least 1.', 400, code='bad_qty')
     if qty > MAX_QTY:
-        return _err(f'Quantity bohat zyada hai (zyada se zyada {MAX_QTY}).', 400, code='bad_qty')
+        return _err(f'Quantity is too high (maximum {MAX_QTY}).', 400, code='bad_qty')
     replace = str(body.get('replace_cart', '')).lower() in ('1', 'true', 'yes')
 
     product = _load_products([pid]).get(pid)
     if product is None:
-        return _err('Yeh product nahi mila.', 404, code='not_found')
+        return _err('Product not found.', 404, code='not_found')
     vp = product.vendor.portal_profile
     if not vp.is_open_now:
-        return _err(f'{vp.business_name} abhi band hai, baad mein order karein.', 409, code='store_closed')
+        return _err(f'{vp.business_name} is closed right now. Please order later.', 409, code='store_closed')
     area = _area_for(request, profile, body)
     if area and not store_serves_area(vp.city, area, vp.delivery_areas):
-        return _err(f'{vp.business_name} {area} mein deliver nahi karta.', 409, code='not_served')
+        return _err(f'{vp.business_name} does not deliver to {area}.', 409, code='not_served')
     stock = _stock_of(product)
     if stock <= 0:
-        return _err('Yeh product abhi available nahi (stock khatam).', 409, code='out_of_stock')
+        return _err('This product is not available right now (out of stock).', 409, code='out_of_stock')
 
     with transaction.atomic():
         cart = _locked_cart(profile.customer)
@@ -397,8 +397,8 @@ def api_cart_add(request, profile):
         if items and current is not None and current != new_store:
             if not replace:
                 cur_name, new_name = store_orders.store_name(current), store_orders.store_name(new_store)
-                return _err(f'Aap ke cart mein "{cur_name}" ka maal hai. Purana cart khali karke "{new_name}" '
-                            f'ka maal lein?', 409, code='cart_conflict', current_store=cur_name, new_store=new_name)
+                return _err(f'Your cart has items from "{cur_name}". Clear it and add items from "{new_name}" '
+                            f'instead?', 409, code='cart_conflict', current_store=cur_name, new_store=new_name)
             items = {}
 
         key = str(pid)
@@ -406,11 +406,11 @@ def api_cart_add(request, profile):
         new_qty = existing + qty
         if new_qty > stock:
             left = max(stock - existing, 0)
-            msg = (f'Sirf {stock} units available hain.' if not existing else
-                   f'Sirf {stock} units available hain (cart mein {existing} hain).')
+            msg = (f'Only {stock} units available.' if not existing else
+                   f'Only {stock} units available ({existing} already in your cart).')
             return _err(msg, 409, code='stock', max_qty=stock, in_cart=existing, can_add_more=left)
         if key not in items and len(items) >= MAX_LINES:
-            return _err('Cart mein is se zyada alag items nahi aa sakte.', 400, code='cart_full')
+            return _err('Your cart cannot hold more different items.', 400, code='cart_full')
 
         ids = cart_options.parse_option_ids(body.get('options'))
         if not ids and key in items:
@@ -420,7 +420,7 @@ def api_cart_add(request, profile):
             return _err(opt_error, 400, code='needs_options')
         items[key] = {**_item_for(product, new_qty), 'option_ids': [o.id for o in chosen]}
         payload = _save(cart, items, profile.customer)
-    return _reply(payload, f'{product.name} cart mein add ho gaya.', added={'product_id': pid, 'quantity': qty})
+    return _reply(payload, f'{product.name} added to your cart.', added={'product_id': pid, 'quantity': qty})
 
 
 # ---------------------------------------------------------------- POST cart/update/ , remove/ , clear/ , ack/
@@ -431,18 +431,18 @@ def api_cart_update(request, profile):
     pid = _int(body.get('product_id'))
     qty = _int(body.get('quantity'))
     if not pid or pid < 1:
-        return _err('Product theek nahi.', 400, code='bad_product')
+        return _err('Invalid product.', 400, code='bad_product')
     if qty is None or qty < 0:
-        return _err('Quantity theek nahi.', 400, code='bad_qty')
+        return _err('Invalid quantity.', 400, code='bad_qty')
     if qty > MAX_QTY:
-        return _err(f'Quantity bohat zyada hai (zyada se zyada {MAX_QTY}).', 400, code='bad_qty')
+        return _err(f'Quantity is too high (maximum {MAX_QTY}).', 400, code='bad_qty')
 
     with transaction.atomic():
         cart = _locked_cart(profile.customer)
         items = _clean_items(cart.items)
         key = str(pid)
         if key not in items:
-            return _err('Yeh item aap ke cart mein nahi hai.', 404, code='not_in_cart')
+            return _err('This item is not in your cart.', 404, code='not_in_cart')
         if qty == 0:
             del items[key]
             return _reply(_save(cart, items, profile.customer))
@@ -450,10 +450,10 @@ def api_cart_update(request, profile):
         product = _load_products([pid]).get(pid)
         if qty > current:               # barhane par hi stock dekhte hain (kam karna hamesha ho sakta hai)
             if product is None:
-                return _err('Yeh product ab available nahi. Hata dein.', 409, code='unavailable')
+                return _err('This product is no longer available. Please remove it.', 409, code='unavailable')
             stock = _stock_of(product)
             if qty > stock:
-                return _err(f'Sirf {stock} units available hain.', 409, code='stock', max_qty=stock, in_cart=current)
+                return _err(f'Only {stock} units available.', 409, code='stock', max_qty=stock, in_cart=current)
         if product is not None:
             items[key] = {**_item_for(product, qty), 'option_ids': items[key].get('option_ids') or []}  # taza qeemat, price_was saaf
         else:
@@ -467,7 +467,7 @@ def api_cart_remove(request, profile):
     body = _data(request)
     pid = _int(body.get('product_id'))
     if not pid or pid < 1:
-        return _err('Product theek nahi.', 400, code='bad_product')
+        return _err('Invalid product.', 400, code='bad_product')
     with transaction.atomic():
         cart = _locked_cart(profile.customer)
         items = _clean_items(cart.items)
@@ -506,7 +506,7 @@ def api_cart_merge(request, profile):
     body = _data(request)
     wanted = _read_qty_items(body.get('items'))
     if wanted is None:
-        return _err('Cart ki list theek nahi.', 400, code='bad_items')
+        return _err('Invalid cart list.', 400, code='bad_items')
 
     products = _load_products([pid for pid, _q in wanted])
     skipped = []
@@ -541,7 +541,7 @@ def api_cart_merge(request, profile):
 
     msg = ''
     if skipped:
-        msg = 'Kuch items cart mein nahi aa sake (khatam ya doosre store ke).'
+        msg = 'Some items could not be added to your cart (out of stock or from another store).'
     return _reply(payload, msg, merged=merged, skipped=skipped)
 
 
@@ -553,7 +553,7 @@ def api_cart_preview(request, profile):
     body = _data(request)
     wanted = _read_qty_items(body.get('items'))
     if wanted is None:
-        return _err('Cart ki list theek nahi.', 400, code='bad_items')
+        return _err('Invalid cart list.', 400, code='bad_items')
 
     products = _load_products([pid for pid, _q in wanted])
     items = {}

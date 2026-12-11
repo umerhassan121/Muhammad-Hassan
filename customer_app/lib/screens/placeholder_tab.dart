@@ -12,7 +12,7 @@ class PlaceholderTab extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    this.message = 'Yeh hissa jald aa raha hai.',
+    this.message = 'This section is coming soon.',
     this.action,
   });
 

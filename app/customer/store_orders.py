@@ -146,7 +146,7 @@ def cart_store_rules(cart, subtotal):
         'time_text': prof.eff_time_text,
     })
     if not prof.is_open_now:
-        rules['closed_message'] = f'{prof.business_name} abhi band hai, baad mein order karein.'
+        rules['closed_message'] = f'{prof.business_name} is closed right now. Please order later.'
     return rules
 
 
@@ -222,7 +222,7 @@ def schedule_error(cart, when, subtotal=0):
     prof = rules.get('profile')
     if rules.get('is_vendor_store') and prof:
         if prof.store_status == 'closed':
-            return f"{rules['name']} abhi band hai, schedule order nahi ho sakta."
+            return f"{rules['name']} is closed right now, so a scheduled order is not possible."
         local_when = timezone.localtime(when)
         if not _within_hours_at(prof, local_when):
             day = prof.DAY_NAMES[local_when.weekday()]

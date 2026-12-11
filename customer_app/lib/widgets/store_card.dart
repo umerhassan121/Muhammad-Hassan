@@ -6,7 +6,7 @@ import '../utils.dart';
 import 'fav_heart.dart';
 import 'net_image.dart';
 
-/// Store ka card (logo, naam, rating, time, fee, faasla). Band store dhundla + 'abhi band hai' paigham.
+/// Store ka card (logo, naam, rating, time, fee, faasla). Band store dhundla + 'is closed right now' message.
 class StoreCardTile extends StatelessWidget {
   final StoreCard store;
   final VoidCallback? onTap;
@@ -61,7 +61,7 @@ class StoreCardTile extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(color: kOrangeSoft, borderRadius: BorderRadius.circular(6)),
-                            child: const Text('Naya',
+                            child: const Text('New',
                                 style: TextStyle(color: kOrangeDark, fontSize: 11, fontWeight: FontWeight.w900)),
                           ),
                         ],
@@ -88,7 +88,7 @@ class StoreCardTile extends StatelessWidget {
                         if (st.rating != null) _Chip(icon: Icons.star_rounded, text: '${st.rating} (${st.ratingCount})', color: const Color(0xFFB45309)),
                         if (st.timeText.isNotEmpty) _Chip(icon: Icons.schedule_rounded, text: st.timeText),
                         st.freeDelivery
-                            ? const _Chip(icon: Icons.delivery_dining_rounded, text: 'Delivery free', color: kGreen)
+                            ? const _Chip(icon: Icons.delivery_dining_rounded, text: 'Free delivery', color: kGreen)
                             : _Chip(icon: Icons.delivery_dining_rounded, text: rs(st.deliveryFee)),
                         if (st.distanceText.isNotEmpty) _Chip(icon: Icons.near_me_rounded, text: st.distanceText),
                       ],
@@ -98,8 +98,8 @@ class StoreCardTile extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
                           closed
-                              ? (st.closedMessage.isNotEmpty ? st.closedMessage : 'Abhi band hai')
-                              : 'Abhi busy hai - delivery mein der ho sakti hai',
+                              ? (st.closedMessage.isNotEmpty ? st.closedMessage : 'Closed now')
+                              : 'Busy right now - delivery may be delayed',
                           style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,

@@ -149,7 +149,7 @@ class ProductListTests(ProductsBase):
         item = self.get(LIST).json()['products'][0]
         self.assertFalse(item['store_open'])
         self.assertFalse(item['can_add'])
-        self.assertIn('abhi band hai', item['closed_message'])
+        self.assertIn('is closed right now', item['closed_message'])
 
     def test_price_includes_product_discount(self):
         vp, _ = make_store('Shop')
@@ -268,7 +268,7 @@ class ProductDetailTests(ProductsBase):
         self.assertTrue(a['low_stock'])
         self.assertIn('3', a['stock_text'])
         self.assertFalse(b['low_stock'])
-        self.assertEqual(b['stock_text'], 'Stock mein hai')
+        self.assertEqual(b['stock_text'], 'In stock')
 
     def test_out_of_stock_cannot_be_added(self):
         vp, p = make_store('Shop')
@@ -276,14 +276,14 @@ class ProductDetailTests(ProductsBase):
         self.assertFalse(d['in_stock'])
         self.assertFalse(d['can_add'])
         self.assertEqual(d['max_qty'], 0)
-        self.assertEqual(d['stock_text'], 'Abhi available nahi')
+        self.assertEqual(d['stock_text'], 'Currently unavailable')
 
     def test_closed_store_blocks_add(self):
         vp, p = make_store('Closed Shop', status='closed')
         Inventory.objects.create(product=p, warehouse=Warehouse.objects.create(name='Main'), stock=5)
         d = self.detail(p.pk).json()['product']
         self.assertFalse(d['store']['is_open'])
-        self.assertIn('abhi band hai', d['store']['closed_message'])
+        self.assertIn('is closed right now', d['store']['closed_message'])
         self.assertFalse(d['can_add'])
 
     def test_serves_area_flag_instead_of_404(self):

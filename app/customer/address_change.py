@@ -64,10 +64,10 @@ def distance_plan(order, new_addr, coords):
     if not (per_km > 0 or max_km):
         return None, ''
     if not coords:
-        return None, 'Is store ki fee doori ke hisab se hai. "Pin my current location" dabayen, phir address update karein.'
+        return None, 'This store charges delivery by distance. Tap "Pin my current location", then update the address.'
     km = round(haversine_km(prof.lat, prof.lng, coords[0], coords[1]), 1)
     if max_km and Decimal(str(km)) > Decimal(max_km):
-        return None, f'{prof.business_name} sirf {max_km} km tak deliver karta hai (aap {km} km door hain).'
+        return None, f'{prof.business_name} delivers only up to {max_km} km (you are {km} km away).'
     if Decimal(order.delivery_fee or 0) <= 0 or Decimal(getattr(order, 'pro_delivery_waived', 0) or 0) > 0:
         return Decimal(order.delivery_fee or 0), ''
     extra = area_extra_for_text(new_addr, _areas())[0]

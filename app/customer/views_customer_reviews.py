@@ -85,11 +85,11 @@ def _form_json(order, review, rider):
     delivered = order.status in REVIEWABLE
     can_rate = delivered and review is None and (bool(order.vendor_id) or rider is not None)
     if review is not None:
-        message = 'Aap is order ki rating de chuke hain.'
+        message = 'You have already rated this order.'
     elif not delivered:
-        message = 'Rating sirf deliver hone ke baad de sakte hain.'
+        message = 'You can rate an order only after it is delivered.'
     elif not can_rate:
-        message = 'Is order par rating nahi di ja sakti.'
+        message = 'This order cannot be rated.'
     else:
         message = ''
     return {
@@ -112,7 +112,7 @@ def api_order_rate(request, profile, pk):
     """GET: rating ka form / apni rating. POST: rating do (delivered order, ek dafa)."""
     order = SaleOrder.objects.filter(pk=pk, customer=profile.customer).first()
     if order is None:
-        return _err('Yeh order nahi mila.', 404, code='not_found')
+        return _err('Order not found.', 404, code='not_found')
     review = OrderReview.objects.filter(sale_order=order).first()
     rider = _delivered_rider(order)
 
@@ -120,16 +120,16 @@ def api_order_rate(request, profile, pk):
         return JsonResponse(_form_json(order, review, rider))
 
     if order.status not in REVIEWABLE:
-        return _err('Rating sirf deliver hone ke baad de sakte hain.', 409, code='not_delivered')
+        return _err('You can rate an order only after it is delivered.', 409, code='not_delivered')
     if review is not None:
-        return _err('Aap is order ki rating de chuke hain.', 409, code='already_rated',
+        return _err('You have already rated this order.', 409, code='already_rated',
                     review=_my_review_json(review))
 
     d = _data(request)
     vendor_stars = _stars(d.get('vendor_rating')) if order.vendor_id else None
     rider_stars = _stars(d.get('rider_rating')) if rider is not None else None
     if not vendor_stars and not rider_stars:
-        return _err('Kam az kam ek rating (stars) chunein.', 400, code='no_rating')
+        return _err('Please select at least one star rating.', 400, code='no_rating')
     vendor_comment = _comment(d, 'vendor_comment') if vendor_stars else ''
     rider_comment = _comment(d, 'rider_comment') if rider_stars else ''
 
@@ -141,12 +141,12 @@ def api_order_rate(request, profile, pk):
                 rider_rating=rider_stars, rider_comment=rider_comment)
     except IntegrityError:
         existing = OrderReview.objects.filter(sale_order=order).first()
-        return _err('Aap is order ki rating de chuke hain.', 409, code='already_rated',
+        return _err('You have already rated this order.', 409, code='already_rated',
                     review=_my_review_json(existing) if existing else None)
 
     notify_review(order, vendor_stars, vendor_comment, rider, rider_stars, rider_comment)
     out = _form_json(order, review, rider)
-    out['message'] = 'Rating dene ka shukriya!'
+    out['message'] = 'Thank you for your rating!'
     return JsonResponse(out)
 
 
@@ -157,7 +157,7 @@ def api_store_reviews(request, profile, pk):
     """Store ki rating aur reviews (naye pehle), vendor ka jawab ke sath. Approved na ho / na mile to 404."""
     store = VendorProfile.objects.select_related('vendor').filter(pk=pk, is_approved=True).first()
     if store is None:
-        return _err('Yeh store nahi mila.', 404, code='not_found')
+        return _err('Store not found.', 404, code='not_found')
 
     qs = OrderReview.objects.filter(vendor=store.vendor, vendor_rating__isnull=False)
     summary = rating_summary(qs, 'vendor_rating')

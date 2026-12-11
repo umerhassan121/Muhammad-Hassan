@@ -82,14 +82,14 @@ class _HomeOrderBlockState extends State<HomeOrderBlock> {
         final replace = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Cart mein pehle se maal hai'),
-            content: const Text('Purana cart hata kar is order ka maal cart mein daalein?'),
+            title: const Text('Your cart already has items'),
+            content: const Text('Remove the current cart and add items from this order?'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(90, 44)),
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Haan, badlein'),
+                child: const Text('Yes, replace'),
               ),
             ],
           ),
@@ -104,26 +104,26 @@ class _HomeOrderBlockState extends State<HomeOrderBlock> {
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: Text('${r.added} item cart mein aa gaye'),
+            title: Text('${r.added} ${r.added == 1 ? 'item was' : 'items were'} added to your cart'),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Kuch cheezen kam ya available nahi thin:', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const Text('Some items were low in stock or unavailable:', style: TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   for (final line in [...r.skipped, ...r.reduced])
                     Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('• $line')),
                   const SizedBox(height: 6),
-                  const Text('Qeemat aaj ki hai.', style: TextStyle(color: kMuted)),
+                  const Text('Prices are as of today.', style: TextStyle(color: kMuted)),
                 ],
               ),
             ),
-            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Theek hai'))],
+            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
           ),
         );
       } else {
-        state.say(r.message.isNotEmpty ? r.message : 'Cart mein daal diya.');
+        state.say(r.message.isNotEmpty ? r.message : 'Added to your cart.');
       }
       if (mounted) state.goTab(2);
     } on ApiException catch (e) {
@@ -149,7 +149,7 @@ class _HomeOrderBlockState extends State<HomeOrderBlock> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (_again.isNotEmpty) ...[
-          const SectionHeader(title: 'Dobara order karein'),
+          const SectionHeader(title: 'Reorder'),
           SizedBox(
             height: 176,
             child: ListView.separated(
@@ -224,7 +224,7 @@ class _HomeOrderBlockState extends State<HomeOrderBlock> {
                 style: FilledButton.styleFrom(minimumSize: const Size(64, 42)),
                 onPressed: _busy ? null : () => _reorder(o),
                 icon: const Icon(Icons.bolt_rounded, size: 18),
-                label: const Text('1 tap mein dobara order'),
+                label: const Text('Reorder in 1 tap'),
               ),
             ),
           ],
@@ -260,7 +260,7 @@ class _HomeOrderBlockState extends State<HomeOrderBlock> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(o.statusLabel.isNotEmpty ? o.statusLabel : 'Order chal raha hai',
+                    Text(o.statusLabel.isNotEmpty ? o.statusLabel : 'Order in progress',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w800, color: kInk)),

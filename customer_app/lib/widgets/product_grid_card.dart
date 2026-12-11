@@ -43,7 +43,7 @@ class ProductGridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = item.card;
     final unavailable = !item.canAdd;
-    final badge = !p.storeOpen ? 'Store band' : (!p.inStock ? 'Khatam' : '');
+    final badge = !p.storeOpen ? 'Store closed' : (!p.inStock ? 'Out of stock' : '');
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -123,7 +123,7 @@ class ProductGridCard extends StatelessWidget {
                         height: 36,
                         child: IconButton.filled(
                           onPressed: onAdd,
-                          tooltip: 'Cart mein dalein',
+                          tooltip: 'Add to cart',
                           padding: EdgeInsets.zero,
                           style: IconButton.styleFrom(backgroundColor: kOrange, foregroundColor: Colors.white),
                           icon: const Icon(Icons.add_rounded, size: 22),

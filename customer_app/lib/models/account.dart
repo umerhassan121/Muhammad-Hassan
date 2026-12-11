@@ -73,7 +73,7 @@ class SavedAddress {
         fullAddress: s(j['full_address']),
       );
 
-  String get typeLabel => type == 'office' ? 'Office' : (type == 'other' ? 'Doosra' : 'Ghar');
+  String get typeLabel => type == 'office' ? 'Office' : (type == 'other' ? 'Other' : 'Home');
 }
 
 class AddressListData {

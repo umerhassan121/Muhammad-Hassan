@@ -61,7 +61,7 @@ class CheckoutSummaryTests(CheckoutBase):
     def test_empty_cart(self):
         c = self.checkout().json()['checkout']
         self.assertFalse(c['can_place'])
-        self.assertEqual(c['message'], 'Cart khali hai')
+        self.assertEqual(c['message'], 'Your cart is empty')
         self.assertEqual(c['bill']['total'], 0)
 
     def test_summary_shape_and_total(self):

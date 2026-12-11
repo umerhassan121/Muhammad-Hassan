@@ -58,11 +58,11 @@ RECENT_KEEP = 20                # RecentlyViewed: web jitna
 SEARCH_LOG_SECONDS = 30         # ek hi lafz ka dobara log is se pehle nahi
 
 SORTS = {
-    'relevance': 'Sab se munasib',
-    'newest': 'Naye pehle',
-    'popular': 'Sab se zyada dekhe gaye',
-    'price_low': 'Qeemat: kam se zyada',
-    'price_high': 'Qeemat: zyada se kam',
+    'relevance': 'Most relevant',
+    'newest': 'Newest first',
+    'popular': 'Most viewed',
+    'price_low': 'Price: low to high',
+    'price_high': 'Price: high to low',
     'name': 'Naam (A-Z)',
 }
 
@@ -391,10 +391,10 @@ def api_product_detail(request, profile, pk):
     product = (_with_stock(_live_catalog().filter(pk=pk))
                .select_related('category', 'brand', 'unit', 'vendor__portal_profile').first())
     if product is None:
-        return _err('Yeh product nahi mila.', 404, code='not_found')
+        return _err('Product not found.', 404, code='not_found')
     vp = getattr(product.vendor, 'portal_profile', None)
     if vp is None:
-        return _err('Yeh product nahi mila.', 404, code='not_found')
+        return _err('Product not found.', 404, code='not_found')
 
     area, _src = resolve_area(request, profile)
     vendors = _serving_vendor_ids(area)
@@ -425,11 +425,11 @@ def api_product_detail(request, profile, pk):
         'description': (product.description or '').strip(),
         'images': _gallery(product),
         'serves_area': serves,
-        'area_message': '' if serves else f'{vp.business_name} {area} mein deliver nahi karta.',
+        'area_message': '' if serves else f'{vp.business_name} does not deliver to {area}.',
         'can_add': bool(j['store_open'] and stock > 0 and serves),
         'max_qty': stock if stock > 0 else 0,
         'low_stock': low,
-        'stock_text': ('Sirf %d bache hain' % stock) if low else ('Stock mein hai' if stock > 0 else 'Abhi available nahi'),
+        'stock_text': ('Only %d left' % stock) if low else ('In stock' if stock > 0 else 'Currently unavailable'),
         'has_offer': bool(offer_pct),
         'offer_percent': _f(offer_pct, 0) if offer_pct else None,
         'offer_ends_at': _iso(offer_ends),
@@ -437,7 +437,7 @@ def api_product_detail(request, profile, pk):
         'related': _related(product, area, vendors),
         'currency': CURRENCY,
         'share_path': f'/shop/product/{product.pk}/',
-        'share_text': f'{product.name} - {vp.business_name} se mangwayein',
+        'share_text': f'{product.name} - order from {vp.business_name}',
     })
     return JsonResponse({'ok': True, 'product': j, 'logged_in': profile is not None})
 

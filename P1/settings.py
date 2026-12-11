@@ -482,3 +482,7 @@ CUSTOMER_API_RATE_WINDOW = int(os.environ.get('CUSTOMER_API_RATE_WINDOW', '60'))
 CUSTOMER_LOGIN_IP_LIMIT = 0 if 'test' in sys.argv else int(os.environ.get('CUSTOMER_LOGIN_IP_LIMIT', '60'))
 CUSTOMER_LOGIN_IP_WINDOW = int(os.environ.get('CUSTOMER_LOGIN_IP_WINDOW', '300'))     # seconds
 CUSTOMER_REGISTER_IP_LIMIT = 0 if 'test' in sys.argv else int(os.environ.get('CUSTOMER_REGISTER_IP_LIMIT', '20'))  # ek ghante mein
+# Link sent to a new customer in the WhatsApp message that the vendor app prepares when it creates an account.
+# Default = the shop website (PWA: opens in the browser, can be installed from the "Install" bar). You can also set
+# a Play Store / APK link through the environment. Set it to an empty value to skip the link.
+CUSTOMER_APP_DOWNLOAD_URL = os.environ.get('CUSTOMER_APP_DOWNLOAD_URL', 'https://kwl.uqn88.store/shop/').strip()

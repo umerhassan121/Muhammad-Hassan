@@ -19,7 +19,7 @@ class StoreProductTile extends StatelessWidget {
     final sp = product;
     final p = sp.card;
     final unavailable = !sp.canAdd;
-    final note = !p.storeOpen ? 'Store band hai' : (!p.inStock ? 'Abhi available nahi' : '');
+    final note = !p.storeOpen ? 'Store is closed' : (!p.inStock ? 'Currently unavailable' : '');
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -99,7 +99,7 @@ class StoreProductTile extends StatelessWidget {
                         else
                           IconButton.filled(
                             onPressed: onAdd,
-                            tooltip: 'Cart mein dalein',
+                            tooltip: 'Add to cart',
                             style: IconButton.styleFrom(
                               backgroundColor: kOrange,
                               foregroundColor: Colors.white,

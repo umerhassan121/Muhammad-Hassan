@@ -58,7 +58,7 @@ class Customer {
   /// Pehla naam ("Ali Raza" -> "Ali"); naam khali ho to "Dost".
   String get firstName {
     final parts = name.trim().split(RegExp(r'\s+'));
-    return parts.isEmpty || parts.first.isEmpty ? 'Dost' : parts.first;
+    return parts.isEmpty || parts.first.isEmpty ? 'Friend' : parts.first;
   }
 
   /// Avatar ka pehla harf.

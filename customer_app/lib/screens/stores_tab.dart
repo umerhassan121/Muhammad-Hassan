@@ -129,7 +129,7 @@ class _StoresTabState extends State<StoresTab> {
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Kuch masla aa gaya. Dobara koshish karein.', 0);
+      err = ApiException('Something went wrong. Please try again.', 0);
     }
     if (!mounted || seq != _seq) return;
     StoreListData? shown = fresh;
@@ -233,7 +233,7 @@ class _StoresTabState extends State<StoresTab> {
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Tarteeb', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+              child: Text('Sort by', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
             ),
             Flexible(
               child: ListView(
@@ -280,7 +280,7 @@ class _StoresTabState extends State<StoresTab> {
                 shrinkWrap: true,
                 children: [
                   ListTile(
-                    title: const Text('Sab categories', style: TextStyle(fontWeight: FontWeight.w700)),
+                    title: const Text('All categories', style: TextStyle(fontWeight: FontWeight.w700)),
                     trailing: _query.category == null ? const Icon(Icons.check_circle_rounded, color: kOrange) : null,
                     onTap: () => Navigator.pop(ctx, -1),
                   ),
@@ -307,11 +307,11 @@ class _StoresTabState extends State<StoresTab> {
 
   String _sortLabel() {
     final meta = _meta;
-    if (meta == null) return 'Tarteeb';
+    if (meta == null) return 'Sort';
     for (final o in meta.sorts) {
       if (o.key == meta.sort) return o.label;
     }
-    return 'Tarteeb';
+    return 'Sort';
   }
 
   String _categoryLabel() {
@@ -380,7 +380,7 @@ class _StoresTabState extends State<StoresTab> {
     final state = AppScope.of(context);
     final meta = _meta;
     final area = meta?.area.isNotEmpty == true ? meta!.area : state.area;
-    final areaLabel = area.isNotEmpty ? area : (state.areaChosen ? 'Sab areas' : 'Area chunein');
+    final areaLabel = area.isNotEmpty ? area : (state.areaChosen ? 'All areas' : 'Choose area');
     final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.3).toDouble();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,7 +402,7 @@ class _StoresTabState extends State<StoresTab> {
                 ),
                 const Padding(
                   padding: EdgeInsets.only(right: 8),
-                  child: Text('Badlein', style: TextStyle(color: kOrangeDark, fontWeight: FontWeight.w800, fontSize: 13)),
+                  child: Text('Change', style: TextStyle(color: kOrangeDark, fontWeight: FontWeight.w800, fontSize: 13)),
                 ),
               ],
             ),
@@ -420,13 +420,13 @@ class _StoresTabState extends State<StoresTab> {
             },
             onSubmitted: _submitSearch,
             decoration: InputDecoration(
-              hintText: 'Dukan ya cheez dhoondhein',
+              hintText: 'Search stores or items',
               prefixIcon: const Icon(Icons.search_rounded, color: kMuted),
               suffixIcon: _searchCtl.text.isEmpty
                   ? null
                   : IconButton(
                       icon: const Icon(Icons.close_rounded),
-                      tooltip: 'Saaf karein',
+                      tooltip: 'Clear',
                       onPressed: () {
                         _searchCtl.clear();
                         _submitSearch('');
@@ -442,10 +442,10 @@ class _StoresTabState extends State<StoresTab> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             children: [
-              _filterChip('Khula hai', _query.open, () => _apply(_query.copyWith(open: !_query.open))),
+              _filterChip('Open', _query.open, () => _apply(_query.copyWith(open: !_query.open))),
               _filterChip('Top rated', _query.top, () => _apply(_query.copyWith(top: !_query.top))),
               _filterChip('Free delivery', _query.free, () => _apply(_query.copyWith(free: !_query.free))),
-              _filterChip('Naye', _query.isNew, () => _apply(_query.copyWith(isNew: !_query.isNew))),
+              _filterChip('New', _query.isNew, () => _apply(_query.copyWith(isNew: !_query.isNew))),
               if (meta != null && meta.categories.isNotEmpty)
                 _filterChip(_categoryLabel(), _query.category != null, _pickCategory, icon: Icons.arrow_drop_down_rounded),
               if (meta != null && meta.sorts.isNotEmpty)
@@ -460,7 +460,7 @@ class _StoresTabState extends State<StoresTab> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
-                _typeChip('Sab', _query.type == null, () {
+                _typeChip('All', _query.type == null, () {
                   if (_query.type != null) _apply(_query.copyWith(clearType: true));
                 }),
                 for (final t in meta.storeTypes)
@@ -513,7 +513,7 @@ class _StoresTabState extends State<StoresTab> {
     if (meta == null || _loading && _items.isEmpty) return const SizedBox(height: 6);
     final parts = <String>[
       if (_items.isNotEmpty || meta.total > 0) '${meta.total} store${meta.total == 1 ? '' : 's'}',
-      if (meta.outsideCount > 0) '${meta.outsideCount} aur doosre areas mein',
+      if (meta.outsideCount > 0) '${meta.outsideCount} more in other areas',
     ];
     if (parts.isEmpty) return const SizedBox(height: 6);
     return Padding(
@@ -528,9 +528,9 @@ class _StoresTabState extends State<StoresTab> {
       height: 320,
       child: EmptyState(
         icon: e != null && e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: 'Stores nahi khul sake',
-        message: e?.message ?? 'Dobara koshish karein.',
-        action: FilledButton(onPressed: _load, child: const Text('Dobara koshish karein')),
+        title: 'Could not open stores',
+        message: e?.message ?? 'Please try again.',
+        action: FilledButton(onPressed: _load, child: const Text('Try again')),
       ),
     );
   }
@@ -543,13 +543,13 @@ class _StoresTabState extends State<StoresTab> {
       height: 340,
       child: EmptyState(
         icon: filtered ? Icons.search_off_rounded : Icons.storefront_outlined,
-        title: filtered ? 'Koi store nahi mila' : 'Is area mein abhi koi store nahi',
+        title: filtered ? 'No stores found' : 'No stores in this area yet',
         message: filtered
-            ? 'Search ya filters badal kar dekhein.'
-            : (area.isNotEmpty ? '$area mein abhi koi store deliver nahi karta. Doosra area chun kar dekhein.' : 'Thori dair baad dobara dekhein.'),
+            ? 'Try changing your search or filters.'
+            : (area.isNotEmpty ? 'No store delivers to $area yet. Try another area.' : 'Please check again later.'),
         action: filtered
-            ? OutlinedButton(onPressed: _clearAll, child: const Text('Filters hatayein'))
-            : OutlinedButton(onPressed: () => showAreaPicker(context), child: const Text('Area badlein')),
+            ? OutlinedButton(onPressed: _clearAll, child: const Text('Clear filters'))
+            : OutlinedButton(onPressed: () => showAreaPicker(context), child: const Text('Change area')),
       ),
     );
   }
@@ -568,14 +568,14 @@ class _StoresTabState extends State<StoresTab> {
           child: TextButton.icon(
             onPressed: _loadMore,
             icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Aur stores nahi aa sake - dobara'),
+            label: const Text('Could not load more - retry'),
           ),
         ),
       );
     }
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: 16),
-      child: Center(child: Text('Sab stores dikha diye', style: TextStyle(color: kMuted, fontSize: 13))),
+      child: Center(child: Text('You have seen all stores', style: TextStyle(color: kMuted, fontSize: 13))),
     );
   }
 }

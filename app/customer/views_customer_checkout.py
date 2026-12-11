@@ -113,7 +113,7 @@ def _pick_address(customer, raw_id):
     pk = _int(raw_id)
     addr = CustomerAddress.objects.filter(pk=pk, customer=customer).first() if pk else None
     if addr is None:
-        return None, _err('Yeh address nahi mila', 404, code='address_not_found')
+        return None, _err('Address not found', 404, code='address_not_found')
     return addr, None
 
 
@@ -240,14 +240,14 @@ def _can_place(profile, c, addr):
     """(ok, message): checkout ka button chalega ya nahi."""
     payload = c['payload']
     if not c['calc']:
-        return False, 'Cart khali hai'
+        return False, 'Your cart is empty'
     if not payload['can_checkout']:
-        return False, payload['checkout_message'] or 'Cart mein masla hai'
+        return False, payload['checkout_message'] or 'There is a problem with your cart'
     res = c['coupon_res']
     if res is not None and not res.ok:
         return False, f'Coupon: {res.message}'
     if addr is None and c['delivery_type'] != 'pickup':
-        return False, 'Pehle delivery address add karein'
+        return False, 'Please add a delivery address first'
     return True, ''
 
 
@@ -328,19 +328,19 @@ def _coupon_inputs(profile, d):
 def api_coupon_apply(request, profile):
     d = _data(request)
     if _throttled(profile.user_id):
-        return _err('Bohat zyada koshishein. Kuch minute baad dobara try karein.', 429, code='rate_limited')
+        return _err('Too many attempts. Please try again in a few minutes.', 429, code='rate_limited')
     code = coupon_engine.normalize_code(_s(d, 'code', 60))
     if not code:
-        return _err('Coupon code likhein', code='coupon_invalid')
+        return _err('Enter a coupon code', code='coupon_invalid')
     addr, dt, bad = _coupon_inputs(profile, d)
     if bad:
         return bad
     c = _compute(profile, dt, code, addr)
     if not c['calc']:
-        return _err('Cart khali hai', 409, code='empty_cart')
+        return _err('Your cart is empty', 409, code='empty_cart')
     res = c['coupon_res']
     if res is None or not res.ok:
-        return _err(res.message if res else 'Coupon nahi lag saka', code='coupon_invalid')
+        return _err(res.message if res else 'Coupon could not be applied', code='coupon_invalid')
     return JsonResponse({'ok': True, 'message': res.message, 'coupon': _coupon_json(res, code),
                          'bill': _bill(c)})
 
@@ -352,7 +352,7 @@ def api_coupon_remove(request, profile):
     if bad:
         return bad
     c = _compute(profile, dt, '', addr)
-    return JsonResponse({'ok': True, 'message': 'Coupon hata diya', 'coupon': _coupon_json(None, ''),
+    return JsonResponse({'ok': True, 'message': 'Coupon removed', 'coupon': _coupon_json(None, ''),
                          'bill': _bill(c)})
 
 
@@ -402,7 +402,7 @@ def api_place_order(request, profile):
 
     key = _s(d, 'idempotency_key', 80)
     if not KEY_RE.match(key):
-        return _err('Order ki key sahi nahi (8-64 haroof/ginti)', code='bad_key')
+        return _err('Invalid order key (8-64 letters/numbers)', code='bad_key')
 
     dt = _s(d, 'delivery_type', 20) or 'standard'
     if dt not in VALID_DELIVERY:
@@ -413,14 +413,14 @@ def api_place_order(request, profile):
     allowed = [m['value'] for m in methods]
     payment = _s(d, 'payment_method', 20) or 'cod'
     if payment not in allowed:
-        return _err('Yeh payment tareeqa abhi available nahi', code='bad_payment')
+        return _err('This payment method is not available right now', code='bad_payment')
 
     expected = None
     if d.get('expected_total') not in (None, ''):
         try:
             expected = Decimal(str(d.get('expected_total'))).quantize(Decimal('0.01'))
         except Exception:
-            return _err('expected_total sahi nahi', code='bad_total')
+            return _err('Invalid expected total', code='bad_total')
 
     try:
         with transaction.atomic():
@@ -432,56 +432,56 @@ def api_place_order(request, profile):
             prev = CustomerOrderKey.objects.select_related('order').filter(customer=customer, key=key).first()
             if prev is not None:
                 if prev.order_id is None:
-                    raise _Fail(_err('Yeh order ab nahi mil raha. Dobara order karein.', 409, code='key_used'))
-                return JsonResponse({'ok': True, 'duplicate': True, 'message': 'Yeh order pehle hi ho chuka hai.',
+                    raise _Fail(_err('This order could not be found. Please place it again.', 409, code='key_used'))
+                return JsonResponse({'ok': True, 'duplicate': True, 'message': 'This order has already been placed.',
                                      'order': _order_json(prev.order)})
 
             # 2b) suspend account (web place_order jaisa)
             if getattr(locked_profile, 'is_suspended', False):
-                raise _Fail(_err('Aap ka account suspend hai, order nahi ho sakta.', 403, code='suspended'))
+                raise _Fail(_err('Your account is suspended, so you cannot place an order.', 403, code='suspended'))
 
             # 3) OTP (web wala rule)
             if not is_order_verified(locked_profile):
-                raise _Fail(_err('Pehle OTP verify karein', 403, code='otp_required'))
+                raise _Fail(_err('Please verify the OTP first', 403, code='otp_required'))
 
             # 4) address
             addr, bad = _pick_address(customer, d.get('address_id'))
             if bad:
                 raise _Fail(bad)
             if addr is None and dt != 'pickup':
-                raise _Fail(_err('Pehle delivery address add karein', 400, code='no_address'))
+                raise _Fail(_err('Please add a delivery address first', 400, code='no_address'))
 
             # 5) cart (row lock) + hisaab
             cart_row = _locked_cart(customer)
             c = _compute(locked_profile, dt, code, addr, cart_row=cart_row, lock=True)
             if not c['calc']:
-                raise _Fail(_err('Cart khali hai', 409, code='empty_cart'))
+                raise _Fail(_err('Your cart is empty', 409, code='empty_cart'))
             payload = c['payload']
             if not payload['can_checkout']:
-                raise _Fail(_err(payload['checkout_message'] or 'Cart mein masla hai', 409, code='cart_invalid',
+                raise _Fail(_err(payload['checkout_message'] or 'There is a problem with your cart', 409, code='cart_invalid',
                                  cart=payload))
             calc = c['calc']
             subtotal = c['subtotal']
             try:
                 when = store_orders.parse_schedule(_s(d, 'scheduled_for', 40))
             except (ValueError, TypeError):
-                raise _Fail(_err('Schedule ka waqt sahi nahi', code='bad_schedule'))
+                raise _Fail(_err('Invalid schedule time', code='bad_schedule'))
             store_error = store_orders.validate_cart_for_order(calc, subtotal, when)
             if store_error:
                 raise _Fail(_err(store_error, 409, code='cart_invalid', cart=payload))
 
             res = c['coupon_res']
             if code and (res is None or not res.ok):
-                raise _Fail(_err(f"Coupon: {res.message if res else 'nahi lag saka'}", 409, code='coupon_invalid'))
+                raise _Fail(_err(f"Coupon: {res.message if res else 'could not be applied'}", 409, code='coupon_invalid'))
 
             if expected is not None and abs(expected - c['total']) >= Decimal('0.01'):
-                raise _Fail(_err('Qeemat badal gayi hai. Naya total dekh kar dobara order karein.', 409,
+                raise _Fail(_err('Prices have changed. Please check the new total and place the order again.', 409,
                                  code='price_changed', checkout=_summary(locked_profile, c, addr, _addresses(customer))))
 
             # 6) stock (web jaisa: store_orders.check_and_lock_stock - reserved + khule orders gin kar, rows lock)
             warehouse = get_default_warehouse()
             if warehouse is None:
-                raise _Fail(_err('Abhi order nahi ho sakta. Thori der baad try karein.', 503, code='no_warehouse'))
+                raise _Fail(_err('Your order cannot be placed right now. Please try again in a little while.', 503, code='no_warehouse'))
             need, names = {}, {}
             for it in calc.values():
                 pid = _int(it['product_id'])
@@ -499,7 +499,7 @@ def api_place_order(request, profile):
             recent = SaleOrder.objects.filter(customer=customer, status='pending',
                                               created_at__gte=now() - DUPLICATE_WINDOW).first()
             if recent is not None:
-                raise _Fail(_err(f'Aap ka order #{recent.order_no} abhi abhi ho chuka hai.', 409,
+                raise _Fail(_err(f'Your order #{recent.order_no} was just placed.', 409,
                                  code='duplicate_recent', order=_order_json(recent)))
 
             # 8) order banao (web place_order jaisi fields)
@@ -546,7 +546,7 @@ def api_place_order(request, profile):
                     res, order, customer, c['delivery'])
                 if not applied:
                     # web ki tarah: coupon ki hadd beech mein poori ho gayi -> order nahi, customer naya total dekhe
-                    raise _Fail(_err('Coupon: yeh coupon ki hadd poori ho gayi. Naya total dekh kar dobara order karein.',
+                    raise _Fail(_err('Coupon: this coupon has reached its usage limit. Please check the new total and place the order again.',
                                      409, code='coupon_invalid'))
             if c['deals']:
                 deals_logic.record(order, {'deals': c['deals']})
@@ -566,7 +566,7 @@ def api_place_order(request, profile):
                 with transaction.atomic():
                     CustomerOrderKey.objects.create(customer=customer, key=key, order=order)
             except IntegrityError:
-                raise _Fail(_err('Yeh order pehle hi ho chuka hai.', 409, code='key_used'))
+                raise _Fail(_err('This order has already been placed.', 409, code='key_used'))
             cart_row.items = {}
             cart_row.save(update_fields=['items', 'updated_at'])
             locked_profile.record_successful_order()
@@ -577,5 +577,5 @@ def api_place_order(request, profile):
         return f.response
 
     order = SaleOrder.objects.get(pk=order.pk)
-    return JsonResponse({'ok': True, 'duplicate': False, 'message': 'Aap ka order mil gaya!',
+    return JsonResponse({'ok': True, 'duplicate': False, 'message': 'Your order has been received!',
                          'order': _order_json(order)}, status=201)

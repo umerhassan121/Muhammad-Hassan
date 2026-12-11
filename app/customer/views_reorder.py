@@ -34,17 +34,17 @@ def build_cart_from_order(order):
         p = it.product
         label = p.name
         if not p.is_active or store_closed_message(p):
-            skipped.append(f'{label} (abhi available nahi)')
+            skipped.append(f'{label} (no longer available)')
             continue
 
         stock = Inventory.objects.filter(product=p).aggregate(t=Sum('stock'))['t'] or 0
         if stock <= 0:
-            skipped.append(f'{label} (stock khatam)')
+            skipped.append(f'{label} (out of stock)')
             continue
 
         chosen, extras, err = resolve_selection(p, _option_ids_from_key(it.options_key))
         if err:
-            skipped.append(f'{label} (option badal gaya)')
+            skipped.append(f'{label} (option changed)')
             continue
 
         qty = max(1, int(round(it.qty or 1)))
@@ -52,11 +52,11 @@ def build_cart_from_order(order):
         already = cart_options.units_in_cart(cart, p.id)
         allowed = int(stock) - already
         if allowed <= 0:
-            skipped.append(f'{label} (stock khatam)')
+            skipped.append(f'{label} (out of stock)')
             continue
         if qty > allowed:
             qty = allowed
-            skipped.append(f'{label} (sirf {allowed} mojood)')
+            skipped.append(f'{label} (only {allowed} available)')
 
         price = Decimal(str(get_product_final_price(p))) + extras
         if key in cart:

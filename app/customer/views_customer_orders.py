@@ -50,15 +50,15 @@ DONE_STATUSES = ('delivered', 'invoiced')
 DELIVERY_ACTIVE = ('assigned', 'picked_up', 'in_transit')   # rider ka phone / live location in mein hi
 
 STAGE_LABEL = {
-    'placed': 'Store ke jawab ka intezar',
-    'accepted': 'Store ne order qubool kar liya',
-    'preparing': 'Order tayyar ho raha hai',
-    'ready': 'Order tayyar hai',
-    'rider_assigned': 'Rider assign ho gaya',
-    'on_way': 'Rider raste mein hai',
-    'delivered': 'Deliver ho gaya',
-    'cancelled': 'Cancel ho gaya',
-    'rejected': 'Store ne qubool nahi kiya',
+    'placed': 'Waiting for the store to respond',
+    'accepted': 'Store accepted your order',
+    'preparing': 'Order is being prepared',
+    'ready': 'Order is ready',
+    'rider_assigned': 'Rider assigned',
+    'on_way': 'Rider is on the way',
+    'delivered': 'Delivered',
+    'cancelled': 'Cancelled',
+    'rejected': 'Store did not accept your order',
 }
 # Timeline mein kitne qadam poore: stage -> qadam ka number (delivery wale order)
 STAGE_RANK = {'placed': 0, 'accepted': 1, 'preparing': 1, 'ready': 2, 'rider_assigned': 2, 'on_way': 3, 'delivered': 4}
@@ -91,7 +91,7 @@ def _chat_unread(order):
 
 
 def _not_found():
-    return _err('Yeh order nahi mila.', 404, code='not_found')
+    return _err('Order not found.', 404, code='not_found')
 
 
 def _iso(dt):
@@ -172,8 +172,8 @@ def _cancel_hint(order):
     if _can_cancel(order) or order.status in ('cancelled',) + DONE_STATUSES:
         return ''
     if order.vendor_id and order.status == 'confirmed':
-        return 'Store order qubool kar chuka hai. Cancel ke liye store se rabta karein.'
-    return 'Is waqt order cancel nahi ho sakta. Store se rabta karein.'
+        return 'The store has already accepted this order. Please contact the store to cancel.'
+    return 'This order cannot be cancelled right now. Please contact the store.'
 
 
 def _payment_labels():
@@ -249,7 +249,7 @@ def _list_row(order):
 def api_orders(request, profile):
     tab = (request.GET.get('tab') or 'active').strip().lower()
     if tab not in ('active', 'past'):
-        return _err('Tab sirf active ya past ho sakta hai.', 400, code='bad_tab')
+        return _err('Tab can only be active or past.', 400, code='bad_tab')
     page = _int(request.GET.get('page'), 1)
     if page is None or page < 1:
         page = 1
@@ -272,11 +272,11 @@ def api_orders(request, profile):
 # ---------------------------------------------------------------- GET orders/{id}/
 
 def _timeline(order, di, stage, prof):
-    """Status ke qadam. Cancel ho to: 'Order mil gaya' -> 'Cancel / Reject'."""
+    """Status ke qadam. Cancel ho to: 'Order received' -> 'Cancel / Reject'."""
     placed_at = order.created_at or order.order_date
     if stage in ('cancelled', 'rejected'):
         return [
-            {'key': 'placed', 'label': 'Order mil gaya', 'time': _iso(placed_at), 'done': True, 'current': False},
+            {'key': 'placed', 'label': 'Order received', 'time': _iso(placed_at), 'done': True, 'current': False},
             {'key': stage, 'label': STAGE_LABEL[stage], 'time': _iso(order.vendor_responded_at or order.updated_at),
              'done': True, 'current': True},
         ], 1
@@ -284,13 +284,13 @@ def _timeline(order, di, stage, prof):
     pickup = _delivery_type(order, di) == 'pickup'
     rank = STAGE_RANK.get(stage, 0)
     steps = [
-        ('placed', 'Order mil gaya', placed_at),
-        ('accepted', 'Store ne qubool kiya', order.vendor_responded_at),
-        ('ready', 'Pickup ke liye tayyar' if pickup else 'Order tayyar', None),
+        ('placed', 'Order received', placed_at),
+        ('accepted', 'Store accepted', order.vendor_responded_at),
+        ('ready', 'Ready for pickup' if pickup else 'Order ready', None),
     ]
     if not pickup:
-        steps.append(('on_way', 'Rider raste mein', di.picked_up_at if di else None))
-    steps.append(('delivered', 'Le liya' if pickup else 'Pohanch gaya',
+        steps.append(('on_way', 'Rider on the way', di.picked_up_at if di else None))
+    steps.append(('delivered', 'Picked up' if pickup else 'Delivered',
                   (di.delivered_at if di else None) or (order.updated_at if stage == 'delivered' else None)))
     out = []
     for key, label, at in steps:
@@ -390,12 +390,12 @@ def api_order_cancel(request, profile, pk):
         if order is None:
             return _not_found()
         if order.status == 'cancelled':
-            return _err('Yeh order pehle hi cancel ho chuka hai.', 409, code='already_cancelled')
+            return _err('This order has already been cancelled.', 409, code='already_cancelled')
         if not _can_cancel(order):
             if order.vendor_id and order.status == 'confirmed':
-                return _err('Store order qubool kar chuka hai. Cancel ke liye store se rabta karein.', 409,
+                return _err('The store has already accepted this order. Please contact the store to cancel.', 409,
                             code='not_cancellable')
-            return _err(f'Is order ko cancel nahi kiya ja sakta (status: {order.get_status_display()}).', 409,
+            return _err(f'This order cannot be cancelled (status: {order.get_status_display()}).', 409,
                         code='not_cancellable')
 
         order.status = 'cancelled'
@@ -425,7 +425,7 @@ def api_order_cancel(request, profile, pk):
     fresh = (SaleOrder.objects.filter(pk=order.pk)
              .select_related('vendor__portal_profile', 'delivery_info__rider')
              .prefetch_related('items__product').first())
-    return _ok({'message': f'Order #{order.order_no} cancel ho gaya.', 'order': _detail(fresh)})
+    return _ok({'message': f'Order #{order.order_no} has been cancelled.', 'order': _detail(fresh)})
 
 
 # ---------------------------------------------------------------- POST orders/{id}/reorder/
@@ -439,7 +439,7 @@ def api_order_reorder(request, profile, pk):
         return _not_found()
     lines = list(order.items.select_related('product'))
     if not lines:
-        return _err('Is order mein koi item nahi.', 409, code='nothing_available')
+        return _err('This order has no items.', 409, code='nothing_available')
 
     products = _load_products([ln.product_id for ln in lines])
     new_items, skipped, reduced = {}, [], []
@@ -447,22 +447,22 @@ def api_order_reorder(request, profile, pk):
         p = products.get(ln.product_id)
         name = ln.product.name
         if p is None:
-            skipped.append({'name': name, 'reason': 'Ab available nahi'})
+            skipped.append({'name': name, 'reason': 'No longer available'})
             continue
         if not _is_open(p):
-            skipped.append({'name': name, 'reason': 'Store abhi band hai'})
+            skipped.append({'name': name, 'reason': 'Store is closed right now'})
             continue
         stock = _stock_of(p)
         want = max(int(_qty(ln.qty)), 1)
         got = min(want, stock)
         if got < 1:
-            skipped.append({'name': name, 'reason': 'Stock khatam'})
+            skipped.append({'name': name, 'reason': 'Out of stock'})
             continue
         if got < want:
             reduced.append({'name': name, 'wanted': want, 'got': got})
         new_items[str(p.pk)] = _item_for(p, got)
     if not new_items:
-        return _err('Is order ka koi product abhi available nahi.', 409, code='nothing_available', skipped=skipped)
+        return _err('None of the products in this order are available right now.', 409, code='nothing_available', skipped=skipped)
     if len(new_items) > MAX_LINES:
         new_items = dict(list(new_items.items())[:MAX_LINES])
 
@@ -470,14 +470,14 @@ def api_order_reorder(request, profile, pk):
         cart = _locked_cart(profile.customer)
         if cart.items and not replace:
             count = sum(_int(it.get('quantity'), 0) or 0 for it in cart.items.values() if isinstance(it, dict))
-            return _err('Aap ke cart mein pehle se maal hai. Usay hata kar is order ka maal lein?', 409,
+            return _err('Your cart already has items. Remove them and add the items from this order?', 409,
                         code='cart_not_empty', cart_count=count)
         payload = _save(cart, new_items, profile.customer)
 
     added = len(new_items)
-    msg = f'{added} item cart mein daal diye. Qeemat aaj ki hai.'
+    msg = f'{added} item(s) added to your cart. Prices are as of today.'
     if skipped or reduced:
-        msg += ' Kuch items kam ya available nahi the.'
+        msg += ' Some items were low in stock or unavailable.'
     return _ok({'message': msg, 'added': added, 'skipped': skipped, 'reduced': reduced, 'cart': payload})
 
 
@@ -488,7 +488,7 @@ def api_order_address(request, profile, pk):
     body = _data(request)
     addr_id = _int(body.get('address_id'))
     if not addr_id:
-        return _err('Address chunein.', 400, code='bad_address')
+        return _err('Please choose an address.', 400, code='bad_address')
     customer = profile.customer
     with transaction.atomic():
         order = SaleOrder.objects.select_for_update().filter(pk=pk, customer=customer).first()
@@ -496,13 +496,13 @@ def api_order_address(request, profile, pk):
             return _not_found()
         di = _delivery_of(order)
         if _delivery_type(order, di) == 'pickup':
-            return _err('Pickup order mein address nahi hota.', 409, code='pickup_order')
+            return _err('A pickup order has no delivery address.', 409, code='pickup_order')
         if order.status != 'pending':
-            return _err('Store order qubool kar chuka hai, ab address nahi badal sakta. Store se rabta karein.', 409,
+            return _err('The store has already accepted this order, so the address cannot be changed. Please contact the store.', 409,
                         code='not_editable')
         addr = CustomerAddress.objects.filter(pk=addr_id, customer=customer).first()
         if addr is None:
-            return _err('Yeh address nahi mila', 404, code='address_not_found')
+            return _err('Address not found', 404, code='address_not_found')
 
         text = _address_text(addr)
         # web update_delivery_address jaisa: customer.address + default address (vendor / rider yahi dekhte hain)
@@ -524,4 +524,4 @@ def api_order_address(request, profile, pk):
     fresh = (SaleOrder.objects.filter(pk=order.pk)
              .select_related('vendor__portal_profile', 'delivery_info__rider')
              .prefetch_related('items__product').first())
-    return _ok({'message': 'Delivery address badal gaya.', 'order': _detail(fresh)})
+    return _ok({'message': 'Delivery address updated.', 'order': _detail(fresh)})

@@ -37,28 +37,28 @@ PAGE_SIZE = 20
 MAX_READ_IDS = 100
 
 FAQ = [
-    ('Order kaise karein?',
-     'Store ya product chunein, cart mein dalein, phir Cart se checkout karein: pata, delivery aur payment chun kar '
-     '"Order karein" dabayein.'),
-    ('Order kahan tak pahuncha, kaise dekhein?',
-     'Orders tab mein apna order kholein. Rider raste mein ho to live map aur chat wahin milta hai.'),
-    ('Order cancel kaise karein?',
-     'Orders tab mein order kholein aur "Cancel" dabayein. Cancel sirf tab hota hai jab tak order ka status '
-     'cancel hone ki ijazat de; warna store se rabta karein.'),
-    ('Payment kaise hogi?',
-     'Checkout par jo payment ke tareeqe dikhte hain wahi chalte hain (aam taur par Cash on Delivery).'),
-    ('Delivery charges kitne hain?',
-     'Har store ke charges alag ho sakte hain. Cart aur checkout par bill mein delivery charges saaf likhe hote hain, '
-     'aur free delivery ki hadd bhi.'),
-    ('Coupon kaise lagayein?',
-     'Checkout par coupon code likhein ya "Mere coupons" se chunein. Min order aur expiry ki shart coupon par likhi hoti hai.'),
-    ('Notification nahi aa rahi',
-     'Account > Settings mein "Order updates" on hon, phone ki Settings mein is app ki notification ijazat on ho, '
-     'aur battery saver app ko band na kare. "Notification madad" screen mein poori tafseel hai.'),
-    ('Password bhool gaya',
-     'Login screen par "Password bhool gaye" dabayein; 6-digit code WhatsApp ya email par aayega.'),
-    ('Account kaise hataun?',
-     'Account tab > "Account hatayein". Koi order chal raha ho to pehle wo mukammal hona chahiye.'),
+    ('How do I place an order?',
+     'Choose a store or product, add it to your cart, then go to checkout from the Cart: choose your address, delivery and payment, '
+     'then tap "Place order".'),
+    ('How do I track my order?',
+     'Open your order in the Orders tab. When the rider is on the way, you will find the live map and chat there.'),
+    ('How do I cancel an order?',
+     'Open the order in the Orders tab and tap "Cancel". You can only cancel while the order status '
+     'allows it; otherwise please contact the store.'),
+    ('How do I pay?',
+     'You can use the payment methods shown at checkout (usually Cash on Delivery).'),
+    ('How much is the delivery fee?',
+     'Each store can charge differently. The bill on the Cart and checkout screens clearly shows the delivery fee, '
+     'and the free-delivery limit.'),
+    ('How do I apply a coupon?',
+     'At checkout, enter a coupon code or pick one from "My coupons". The minimum order and expiry are written on the coupon.'),
+    ('I am not getting notifications',
+     'Make sure "Order updates" is on in Account > Settings, notifications are allowed for this app in your phone Settings, '
+     'and battery saver is not blocking the app. The "Notification help" screen has full details.'),
+    ('I forgot my password',
+     'Tap "Forgot password" on the login screen; a 6-digit code will arrive on WhatsApp or email.'),
+    ('How do I delete my account?',
+     'Go to the Account tab > "Delete account". If an order is in progress, it must be completed first.'),
 ]
 
 
@@ -127,7 +127,7 @@ def api_notifications_read(request, profile):
         except (TypeError, ValueError):
             continue
     if not ids:
-        return _err('Kaun si notification? id bhejein.', code='bad_id')
+        return _err('Which notification? Please send an id.', code='bad_id')
     CustomerNotification.objects.filter(customer=profile.customer, pk__in=ids, is_read=False).update(is_read=True)
     return JsonResponse({'ok': True, 'unread': _unread(profile.customer)})
 
@@ -151,7 +151,7 @@ def api_notification_prefs(request, profile):
     for key in ('order_updates', 'offers'):
         if key in d:
             if not isinstance(d.get(key), bool):
-                return _err('Sirf on / off (true / false) bhejein.', code='bad_value')
+                return _err('Send only on / off (true / false).', code='bad_value')
             changes[key] = d[key]
     if changes:
         CustomerNotificationPrefs.objects.update_or_create(customer=customer, defaults=changes)

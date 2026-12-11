@@ -29,12 +29,12 @@ Future<bool> chooseOptions(BuildContext context, int productId) async {
       ].fold<num>(0, (a, b) => a + b);
       return ListView(shrinkWrap: true, padding: const EdgeInsets.all(12), children: [
         for (final g in shown) ...[
-          Text('${g['name']}${g['required'] == true ? ' (lazmi)' : ''}',
+          Text('${g['name']}${g['required'] == true ? ' (required)' : ''}',
               style: const TextStyle(fontWeight: FontWeight.w700)),
           for (final o in g['options'] as List)
             CheckboxListTile(
               title: Text('${o['name']}'),
-              subtitle: Text(o['available'] == true ? '+ Rs. ${o['price']}' : 'Khatam'),
+              subtitle: Text(o['available'] == true ? '+ Rs. ${o['price']}' : 'Out of stock'),
               value: picked.contains(o['id']),
               onChanged: o['available'] != true
                   ? null
@@ -53,7 +53,7 @@ Future<bool> chooseOptions(BuildContext context, int productId) async {
         ],
         FilledButton(
             onPressed: ready ? () => Navigator.pop(ctx, true) : null,
-            child: Text('Add karein (extra Rs. $extra)')),
+            child: Text('Add (extra Rs. $extra)')),
       ]);
     }),
   );

@@ -139,7 +139,7 @@ class _HomeTabState extends State<HomeTab> {
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Kuch masla aa gaya. Dobara koshish karein.', 0);
+      err = ApiException('Something went wrong. Please try again.', 0);
     }
     if (!mounted || seq != _seq) return;
     HomeData? shown = fresh ?? _data;
@@ -194,7 +194,7 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> _copy(String code) async {
     await Clipboard.setData(ClipboardData(text: code));
-    if (mounted) AppScope.read(context).say('Code "$code" copy ho gaya.');
+    if (mounted) AppScope.read(context).say('Code "$code" copied.');
   }
 
   @override
@@ -207,9 +207,9 @@ class _HomeTabState extends State<HomeTab> {
     } else if (d == null) {
       body = EmptyState(
         icon: _error != null && _error!.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: 'Home nahi khul saka',
-        message: _error?.message ?? 'Dobara koshish karein.',
-        action: FilledButton(onPressed: _load, child: const Text('Dobara koshish karein')),
+        title: 'Could not open home',
+        message: _error?.message ?? 'Please try again.',
+        action: FilledButton(onPressed: _load, child: const Text('Try again')),
       );
     } else {
       body = _content(context, state, d);
@@ -248,7 +248,7 @@ class _HomeTabState extends State<HomeTab> {
               ),
               HomeOrderBlock(refreshToken: identityHashCode(d)),
               if (d.storeTypes.isNotEmpty) ...[
-                const SectionHeader(title: 'Dukan ki qism'),
+                const SectionHeader(title: 'Store types'),
                 SizedBox(
                   height: 44 * scale,
                   child: ListView.separated(
@@ -259,7 +259,7 @@ class _HomeTabState extends State<HomeTab> {
                     itemBuilder: (_, i) {
                       if (i == 0) {
                         return ActionChip(
-                          label: const Text('\u{1F3EC} Sab stores'),
+                          label: const Text('\u{1F3EC} All stores'),
                           backgroundColor: Colors.white,
                           side: const BorderSide(color: kBorder),
                           labelStyle: const TextStyle(fontWeight: FontWeight.w700, color: kInk),
@@ -292,7 +292,7 @@ class _HomeTabState extends State<HomeTab> {
                         TextButton.icon(
                           onPressed: () => _openMaster(null),
                           icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                          label: const Text('Sab categories'),
+                          label: const Text('All categories'),
                         ),
                         Expanded(
                           child: Text(d.selectedMasterName,
@@ -328,8 +328,8 @@ class _HomeTabState extends State<HomeTab> {
                   child: _FreeDeliveryStrip(threshold: d.delivery.freeThreshold),
                 ),
               SectionHeader(
-                title: d.hasLocation ? 'Aap ke nazdeek stores' : 'Stores',
-                action: d.stores.isEmpty ? null : 'Sab dekhein',
+                title: d.hasLocation ? 'Stores near you' : 'Stores',
+                action: d.stores.isEmpty ? null : 'See all',
                 onAction: () => state.openStores(),
               ),
               if (d.stores.isEmpty)
@@ -340,15 +340,15 @@ class _HomeTabState extends State<HomeTab> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                   child: Text(
-                    '${d.storesOutsideCount} aur stores doosre areas mein hain.',
+                    '${d.storesOutsideCount} more stores in other areas.',
                     style: const TextStyle(color: kMuted, fontSize: 13),
                   ),
                 ),
               FavoriteStoresStrip(refreshToken: identityHashCode(d)),
               if (d.offers.isNotEmpty) ...[
                 SectionHeader(
-                  title: 'Aaj ke offers',
-                  action: 'Sab dekhein',
+                  title: 'Today\'s offers',
+                  action: 'See all',
                   onAction: () => Navigator.of(context)
                       .push<void>(MaterialPageRoute<void>(builder: (_) => const OffersScreen())),
                 ),
@@ -356,8 +356,8 @@ class _HomeTabState extends State<HomeTab> {
               ],
               if (d.coupons.isNotEmpty) ...[
                 SectionHeader(
-                  title: 'Aap ke liye coupons',
-                  action: 'Sab dekhein',
+                  title: 'Coupons for you',
+                  action: 'See all',
                   onAction: () => Navigator.of(context)
                       .push<void>(MaterialPageRoute<void>(builder: (_) => const CouponsScreen())),
                 ),
@@ -373,7 +373,7 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               ],
               if (d.recentlyViewed.isNotEmpty) ...[
-                const SectionHeader(title: 'Haal hi mein dekhe'),
+                const SectionHeader(title: 'Recently viewed'),
                 _ProductRow(items: d.recentlyViewed, onTap: _openProduct),
               ],
               _productsSection(context),
@@ -390,7 +390,7 @@ class _HomeTabState extends State<HomeTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: 'Sab se zyada dekhe gaye'),
+        const SectionHeader(title: 'Most viewed'),
         if (_products.isEmpty && _prodLoading)
           const _ProductsSkeleton()
         else if (_products.isEmpty && _prodFailed)
@@ -398,8 +398,8 @@ class _HomeTabState extends State<HomeTab> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                const Expanded(child: Text('Products nahi aa sake.', style: TextStyle(color: kMuted))),
-                TextButton(onPressed: () => _loadMoreProducts(reset: true), child: const Text('Dobara koshish karein')),
+                const Expanded(child: Text('Could not load products.', style: TextStyle(color: kMuted))),
+                TextButton(onPressed: () => _loadMoreProducts(reset: true), child: const Text('Try again')),
               ],
             ),
           )
@@ -443,14 +443,14 @@ class _HomeTabState extends State<HomeTab> {
                 if (_prodFailed)
                   const Padding(
                     padding: EdgeInsets.only(bottom: 6),
-                    child: Text('Products nahi aa sake. Dobara koshish karein.', style: TextStyle(color: kMuted, fontSize: 13)),
+                    child: Text('Could not load products. Please try again.', style: TextStyle(color: kMuted, fontSize: 13)),
                   ),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: _loadMoreProducts,
                     icon: const Icon(Icons.expand_more_rounded),
-                    label: const Text('Aur products dekhein'),
+                    label: const Text('See more products'),
                   ),
                 ),
               ],
@@ -496,7 +496,7 @@ class _LocationHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = area.isNotEmpty ? area : (chosen ? 'Sab areas' : 'Area chunein');
+    final label = area.isNotEmpty ? area : (chosen ? 'All areas' : 'Choose area');
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       child: Column(
@@ -559,7 +559,7 @@ class _SearchBar extends StatelessWidget {
               Icon(Icons.search_rounded, color: kMuted),
               SizedBox(width: 10),
               Expanded(
-                child: Text('Dukan ya cheez dhoondhein',
+                child: Text('Search stores or items',
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: kMuted, fontSize: 15)),
               ),
             ],
@@ -584,7 +584,7 @@ class _FreeDeliveryStrip extends StatelessWidget {
           const Icon(Icons.delivery_dining_rounded, color: kGreen),
           const SizedBox(width: 8),
           Expanded(
-            child: Text('${rs(threshold)} se upar order par delivery free',
+            child: Text('Free delivery on orders above ${rs(threshold)}',
                 style: const TextStyle(color: kGreen, fontWeight: FontWeight.w800, fontSize: 13.5)),
           ),
         ],
@@ -649,10 +649,10 @@ class _CouponCard extends StatelessWidget {
     final c = coupon;
     final until = c.validUntil.length >= 10 ? dateText(c.validUntil.substring(0, 10)) : '';
     final rule = [
-      if (c.minOrder > 0) '${rs(c.minOrder)} se upar',
-      if (c.firstOrderOnly) 'pehle order par',
+      if (c.minOrder > 0) 'above ${rs(c.minOrder)}',
+      if (c.firstOrderOnly) 'on first order',
       if (c.storeName.isNotEmpty) c.storeName,
-      if (until.isNotEmpty) '$until tak',
+      if (until.isNotEmpty) 'until $until',
     ].join(' - ');
     return Container(
       width: 232,
@@ -747,19 +747,19 @@ class _NoStores extends StatelessWidget {
                 backgroundColor: kOrangeSoft,
                 child: Icon(Icons.storefront_outlined, size: 30, color: kOrange)),
             const SizedBox(height: 12),
-            Text(hasArea ? 'Is area mein abhi koi store nahi' : 'Abhi koi store nahi',
+            Text(hasArea ? 'No stores in this area yet' : 'No stores yet',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: kInk)),
             const SizedBox(height: 4),
             Text(
               data.storesOutsideCount > 0
-                  ? 'Doosre areas mein ${data.storesOutsideCount} stores hain. Area badal kar dekhein.'
-                  : 'Thori der baad dobara dekhein.',
+                  ? 'There are ${data.storesOutsideCount} stores in other areas. Try changing your area.'
+                  : 'Please check again later.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: kMuted),
             ),
             const SizedBox(height: 14),
-            OutlinedButton(onPressed: onChangeArea, child: const Text('Area badlein')),
+            OutlinedButton(onPressed: onChangeArea, child: const Text('Change area')),
           ],
         ),
       ),

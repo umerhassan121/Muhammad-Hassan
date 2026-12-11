@@ -94,7 +94,7 @@ class Push {
       await Firebase.initializeApp();
       ready = true;
     } catch (e) {
-      debugPrint('Push band (Firebase config nahi): $e');
+      debugPrint('Push disabled (no Firebase config): $e');
       return;
     }
     try {
@@ -108,17 +108,17 @@ class Push {
       await android?.createNotificationChannel(const AndroidNotificationChannel(
         orderChannel,
         'Order updates',
-        description: 'Order qubool, tayyar, rider, raste mein aur deliver hone ke alert',
+        description: 'Alerts when your order is accepted, being prepared, with a rider, on the way, or delivered',
         importance: Importance.high,
       ));
       await android?.createNotificationChannel(const AndroidNotificationChannel(
         offersChannel,
         'Offers',
-        description: 'Naye coupon aur offers (ye alert aap band kar sakte hain)',
+        description: 'New coupons and offers (you can turn these alerts off)',
         importance: Importance.defaultImportance,
       ));
     } catch (e) {
-      debugPrint('Push channel nahi bane: $e');
+      debugPrint('Could not create push channels: $e');
     }
   }
 
@@ -172,7 +172,7 @@ class Push {
       }
     } catch (e) {
       _started = false;
-      debugPrint('Push start nahi hua: $e');
+      debugPrint('Could not start push: $e');
     }
   }
 

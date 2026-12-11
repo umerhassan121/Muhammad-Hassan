@@ -125,7 +125,7 @@ class HomeTests(HomeBase):
         self.assertEqual([s['name'] for s in stores], ['Zzz Open', 'Aaa Closed'])
         closed = stores[1]
         self.assertFalse(closed['is_open'])
-        self.assertIn('abhi band hai', closed['closed_message'])
+        self.assertIn('is closed right now', closed['closed_message'])
         self.assertEqual(stores[0]['closed_message'], '')
 
     def test_distance_only_with_location_and_no_coordinates_leak(self):

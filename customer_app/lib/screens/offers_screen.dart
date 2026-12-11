@@ -96,7 +96,7 @@ class _OffersScreenState extends State<OffersScreen> {
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Kuch masla aa gaya. Dobara koshish karein.', 0);
+      err = ApiException('Something went wrong. Please try again.', 0);
     }
     if (!mounted || seq != _seq) return;
     setState(() {
@@ -181,7 +181,7 @@ class _OffersScreenState extends State<OffersScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
-              label: const Text('Sab stores'),
+              label: const Text('All stores'),
               selected: _store == null,
               onSelected: (_) => _pickStore(null),
               selectedColor: kOrangeSoft,
@@ -229,9 +229,9 @@ class _OffersScreenState extends State<OffersScreen> {
       final e = _error!;
       return EmptyState(
         icon: e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: 'Offers nahi aa sake',
+        title: 'Could not load offers',
         message: e.message,
-        action: FilledButton(onPressed: _load, child: const Text('Dobara koshish karein')),
+        action: FilledButton(onPressed: _load, child: const Text('Try again')),
       );
     }
     if (_items.isEmpty) {
@@ -245,21 +245,21 @@ class _OffersScreenState extends State<OffersScreen> {
               height: 420,
               child: EmptyState(
               icon: Icons.local_offer_outlined,
-              title: _store == null ? 'Abhi koi offer nahi' : 'Is store par abhi koi offer nahi',
+              title: _store == null ? 'No offers right now' : 'No offers from this store right now',
               message: _store == null
                   ? (Api.area.isNotEmpty
-                      ? '${Api.area} mein abhi koi offer nahi chal raha. Baad mein dobara dekhein.'
-                      : 'Naye offers aate hi yahan nazar aayenge.')
-                  : 'Doosre stores ke offers dekhein.',
+                      ? 'No offers running in ${Api.area} right now. Check back later.'
+                      : 'New offers will show up here as soon as they\'re available.')
+                  : 'Check offers from other stores.',
               action: _store == null
                   ? FilledButton(
                       onPressed: () {
                         Navigator.of(context).popUntil((r) => r.isFirst);
                         state.openStores();
                       },
-                      child: const Text('Stores dekhein'),
+                      child: const Text('Browse stores'),
                     )
-                  : OutlinedButton(onPressed: () => _pickStore(null), child: const Text('Sab stores')),
+                  : OutlinedButton(onPressed: () => _pickStore(null), child: const Text('All stores')),
             ),
             ),
           ),
@@ -274,7 +274,7 @@ class _OffersScreenState extends State<OffersScreen> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Text('$_total offers chal rahe hain',
+            child: Text('$_total offers available',
                 style: const TextStyle(color: kMuted, fontSize: 12.5, fontWeight: FontWeight.w600)),
           ),
         ),
@@ -321,7 +321,7 @@ class _OffersScreenState extends State<OffersScreen> {
           child: TextButton.icon(
             onPressed: _loadMore,
             icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Aur offers nahi aa sake - dobara'),
+            label: const Text('Could not load more offers - try again'),
           ),
         ),
       );

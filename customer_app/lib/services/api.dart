@@ -191,7 +191,7 @@ class Api {
         if (_gateway(e.status)) {
           if (i < attempts - 1) { await Future.delayed(Duration(seconds: i + 1)); continue; }
           offline.value = true;
-          throw ApiException('Server tak raasta nahi ban raha. Thori dair baad dobara koshish karein.', e.status, code: 'network');
+          throw ApiException('Can\'t reach the server. Please try again in a moment.', e.status, code: 'network');
         }
         if (offline.value) offline.value = false; // server ne jawab diya = net chal raha hai
         // Is token se request gayi aur server ne kaha "dobara login": session khatam
@@ -209,8 +209,8 @@ class Api {
     offline.value = true;
     throw ApiException(
       timedOut
-          ? 'Server se jawab bohat dair se aa raha hai. Net / VPN check karke dobara koshish karein.'
-          : 'Internet ya server se rabta nahi ho raha. Net / VPN check karein.',
+          ? 'The server is taking too long to respond. Check your internet / VPN and try again.'
+          : 'Could not connect to the internet or server. Check your internet / VPN.',
       0,
       code: 'network',
     );
@@ -226,7 +226,7 @@ class Api {
     if (r.statusCode >= 400 || data['ok'] == false) {
       final msg = s(data['message'] ?? data['error']);
       throw ApiException(
-        msg.isEmpty ? 'Kuch masla aa gaya (${r.statusCode}). Dobara koshish karein.' : msg,
+        msg.isEmpty ? 'Something went wrong (${r.statusCode}). Please try again.' : msg,
         r.statusCode,
         code: s(data['code']).isEmpty ? 'error' : s(data['code']),
         data: data,
@@ -237,13 +237,13 @@ class Api {
 
   static Customer _customerOf(Map<String, dynamic> d) {
     final c = d['customer'];
-    if (c is! Map) throw ApiException('Server ka jawab theek nahi aaya. Dobara koshish karein.', 500);
+    if (c is! Map) throw ApiException('Unexpected response from the server. Please try again.', 500);
     return Customer.fromJson(Map<String, dynamic>.from(c));
   }
 
   static AuthResult _authResult(Map<String, dynamic> d) {
     final tok = s(d['token']);
-    if (tok.isEmpty) throw ApiException('Server ka jawab theek nahi aaya. Dobara koshish karein.', 500);
+    if (tok.isEmpty) throw ApiException('Unexpected response from the server. Please try again.', 500);
     final c = _customerOf(d);
     unawaited(_saveSession(tok, c)); // token / customer foran set hota hai, phone mein save peeche chalta hai
     return AuthResult(c, s(d['message']));

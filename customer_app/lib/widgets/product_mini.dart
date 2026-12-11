@@ -60,7 +60,7 @@ class ProductMiniCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
-                        child: Text(!p.storeOpen ? 'Store band' : 'Khatam',
+                        child: Text(!p.storeOpen ? 'Store closed' : 'Out of stock',
                             style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                       ),
                     ),

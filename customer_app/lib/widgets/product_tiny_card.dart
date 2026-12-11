@@ -27,7 +27,7 @@ class ProductTinyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = item.card;
     final unavailable = !item.canAdd;
-    final badge = !p.storeOpen ? 'Band' : (!p.inStock ? 'Khatam' : '');
+    final badge = !p.storeOpen ? 'Closed' : (!p.inStock ? 'Out of stock' : '');
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
@@ -76,7 +76,7 @@ class ProductTinyCard extends StatelessWidget {
                         height: 28,
                         child: IconButton.filled(
                           onPressed: onAdd,
-                          tooltip: 'Cart mein dalein',
+                          tooltip: 'Add to cart',
                           padding: EdgeInsets.zero,
                           style: IconButton.styleFrom(backgroundColor: kOrange, foregroundColor: Colors.white),
                           icon: const Icon(Icons.add_rounded, size: 18),

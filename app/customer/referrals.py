@@ -271,7 +271,7 @@ def _grant(referral, order, cfg):
     ref_amt = cfg['referrer_reward'].quantize(CENT)
     new_amt = cfg['referee_reward'].quantize(CENT)
     _credit(referral.referrer, ref_amt, 'referral', order,
-            f'Referral: dost (customer #{referral.referee_id}) ka pehla order #{order.order_no}')
+            f'Referral: first order #{order.order_no} by your friend (customer #{referral.referee_id})')
     _credit(referral.referee, new_amt, 'refbonus', order,
             f'Referral welcome bonus: order #{order.order_no}')
     referral.status = 'rewarded'
@@ -331,10 +331,10 @@ def whatsapp_url(link, company_name, referee_reward=ZERO, min_order=ZERO):
     """wa.me share link, pehle se likhe hue paigham ke sath (paigham me link aur, agar ho, welcome bonus)."""
     from urllib.parse import quote
     name = (company_name or 'our shop').strip() or 'our shop'
-    text = f'Assalam o Alaikum! {name} se online order karen'
+    text = f'Hi! Order online from {name}'
     if referee_reward and referee_reward > 0:
-        text += f' aur apne pehle order (Rs. {min_order:,.0f} ya zyada) par Rs. {referee_reward:,.0f} ka welcome bonus payen'
-    text += f'. Mera link: {link}'
+        text += f' and get a Rs. {referee_reward:,.0f} welcome bonus on your first order (Rs. {min_order:,.0f} or more)'
+    text += f'. My link: {link}'
     return 'https://wa.me/?text=' + quote(text, safe='')
 
 

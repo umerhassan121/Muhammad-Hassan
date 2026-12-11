@@ -15,24 +15,24 @@ def api_repeat(request, profile):
         action = _s(d, 'action', 10)
         ident = str(d.get('id') or '')
         if not ident.isdigit():
-            return _err('Ghalat id')
+            return _err('Invalid id')
         if action == 'create':
             order = SaleOrder.objects.filter(pk=ident, customer=customer).first()
             if order is None:
-                return _err('Order nahi mila', 404)
+                return _err('Order not found', 404)
             freq = 'weekly' if _s(d, 'frequency', 10) == 'weekly' else 'daily'
             try:
                 day = min(max(int(d.get('weekday') or 0), 0), 6)
                 at = repeat_plans.parse_time(_s(d, 'time', 5))
             except (ValueError, TypeError):
-                return _err('Waqt sahi nahi')
+                return _err('Invalid time')
             with transaction.atomic():
                 Customer.objects.select_for_update().get(pk=customer.pk)
                 mine = RepeatOrderPlan.objects.filter(customer=customer, is_active=True)
                 if mine.filter(source_order=order).exists():
-                    return _err('Is order ka repeat pehle se hai', 409)
+                    return _err('A repeat already exists for this order', 409)
                 if mine.count() >= repeat_plans.MAX_PLANS_PER_CUSTOMER:
-                    return _err('Repeat orders ki hadd poori ho gayi', 409)
+                    return _err('Repeat order limit reached', 409)
                 names = [i.product.name for i in order.items.select_related('product')[:2]]
                 RepeatOrderPlan.objects.create(
                     customer=customer, source_order=order,
@@ -42,7 +42,7 @@ def api_repeat(request, profile):
         else:
             plan = RepeatOrderPlan.objects.filter(pk=ident, customer=customer).first()
             if plan is None:
-                return _err('Plan nahi mila', 404)
+                return _err('Plan not found', 404)
             if action == 'delete':
                 plan.delete()
             elif action in ('on', 'off'):

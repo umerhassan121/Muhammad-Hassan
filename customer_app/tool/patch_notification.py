@@ -1,13 +1,13 @@
-"""flutter create ke baad notification ka rang lagata hai (Customer app, narangi).
+"""Applies the notification colour after flutter create (Customer app, orange).
 
 Usage: python3 tool/patch_notification.py android
 
-Kya karta hai:
-  1. res/values/customer_notification.xml: notification ka narangi rang.
-  2. AndroidManifest.xml mein FCM ka default notification rang.
-Customer app ki alert awaaz Android ki default hai (alag .wav nahi - vendor app wali "naye order" awaaz sirf vendor ke liye hai).
+What it does:
+  1. res/values/customer_notification.xml: the orange notification colour.
+  2. The default FCM notification colour in AndroidManifest.xml.
+The customer app's alert sound is Android's default (no separate .wav - the vendor app's "new order" sound is only for vendors).
 
-Koi cheez na mile to build ko ghalat karne ke bajaye saaf error deta hai.
+If anything is missing it fails with a clear error instead of silently breaking the build.
 """
 import os
 import sys
@@ -17,7 +17,7 @@ res = os.path.join(android_dir, 'app', 'src', 'main', 'res')
 manifest = os.path.join(android_dir, 'app', 'src', 'main', 'AndroidManifest.xml')
 
 if not os.path.exists(manifest):
-    sys.exit('AndroidManifest.xml nahi mila: ' + manifest)
+    sys.exit('AndroidManifest.xml not found: ' + manifest)
 
 values = os.path.join(res, 'values')
 os.makedirs(values, exist_ok=True)
@@ -32,8 +32,8 @@ META = ('<meta-data android:name="com.google.firebase.messaging.default_notifica
         'android:resource="@color/customer_notification_color"/>')
 if 'default_notification_color' not in s:
     if '</application>' not in s:
-        sys.exit('AndroidManifest.xml mein </application> nahi mila')
+        sys.exit('</application> not found in AndroidManifest.xml')
     s = s.replace('</application>', '        ' + META + '\n    </application>', 1)
     open(manifest, 'w', encoding='utf-8').write(s)
 
-print('notification rang laga diya')
+print('notification colour applied')

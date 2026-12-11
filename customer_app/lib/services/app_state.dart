@@ -177,7 +177,7 @@ class AppState extends ChangeNotifier {
     favorites.reset();
     await cart.reset();
     notifyListeners();
-    say('Aap logout ho gaye.');
+    say('You\'ve been logged out.');
   }
 
   /// Account server par hat gaya (C15): token pehle hi mit chuka; phone ki baqi cheezen bhi saaf.
@@ -197,7 +197,7 @@ class AppState extends ChangeNotifier {
     favorites.reset();
     unawaited(cart.reset());
     notifyListeners();
-    say('Aap ka session khatam ho gaya. Dobara login karein.');
+    say('Your session has expired. Please log in again.');
   }
 
   /// Area chuno (khali = sab areas): phone mein save, Home dobara load.
@@ -249,14 +249,14 @@ class AppScope extends InheritedNotifier<AppState> {
 
   static AppState of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
-    assert(scope != null, 'AppScope nahi mila');
+    assert(scope != null, 'AppScope not found');
     return scope!.notifier!;
   }
 
   /// Bina sunne (rebuild ke baghair) AppState: button dabane jaise kaam ke liye.
   static AppState read(BuildContext context) {
     final el = context.getElementForInheritedWidgetOfExactType<AppScope>();
-    assert(el != null, 'AppScope nahi mila');
+    assert(el != null, 'AppScope not found');
     return (el!.widget as AppScope).notifier!;
   }
 }

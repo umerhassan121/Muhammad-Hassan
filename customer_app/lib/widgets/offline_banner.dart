@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/api.dart';
 
 /// Internet / server se rabta na ho to screen ke upar patti (purana data dikhta rehta hai).
-/// `Api.offline` kisi bhi kamyab request par khud band ho jata hai; 'Dobara' dabane par [onRetry] chalta hai.
+/// `Api.offline` kisi bhi kamyab request par khud band ho jata hai; 'Retry' dabane par [onRetry] chalta hai.
 class OfflineBanner extends StatelessWidget {
   final VoidCallback? onRetry;
   const OfflineBanner({super.key, this.onRetry});
@@ -23,7 +23,7 @@ class OfflineBanner extends StatelessWidget {
                 const Icon(Icons.wifi_off_rounded, size: 18, color: Color(0xFF92400E)),
                 const SizedBox(width: 8),
                 const Expanded(
-                  child: Text('Internet nahi hai - purana data dikh raha hai',
+                  child: Text('No internet connection - showing older data',
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF92400E))),
                 ),
                 if (onRetry != null)
@@ -34,7 +34,7 @@ class OfflineBanner extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       foregroundColor: const Color(0xFF92400E),
                     ),
-                    child: const Text('Dobara', style: TextStyle(fontWeight: FontWeight.w800)),
+                    child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.w800)),
                   ),
               ],
             ),

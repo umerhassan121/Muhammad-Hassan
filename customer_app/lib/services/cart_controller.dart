@@ -123,9 +123,9 @@ class CartController extends ChangeNotifier {
         _count = r.cart.count;
         error = null;
         if (r.skipped > 0) {
-          message = 'Kuch items cart mein nahi aa sake (khatam ya doosre store ke).';
+          message = 'Some items couldn\'t be added to your cart (out of stock or from another store).';
         } else if (r.merged > 0) {
-          message = 'Aap ka cart mehfooz hai.';
+          message = 'Your cart has been saved.';
         }
         _notify();
         return message;
@@ -170,7 +170,7 @@ class CartController extends ChangeNotifier {
       error = e;
     } catch (_) {
       if (my != _seq) return;
-      error = ApiException('Cart load nahi ho saka. Dobara koshish karein.', 0, code: 'network');
+      error = ApiException('Could not load cart. Please try again.', 0, code: 'network');
     }
     loading = false;
     _notify();
@@ -187,7 +187,7 @@ class CartController extends ChangeNotifier {
     int maxQty = 0,
     bool replace = false,
   }) async {
-    if (qty < 1) return const CartAddOutcome(ok: false, message: 'Quantity kam az kam 1 honi chahiye.');
+    if (qty < 1) return const CartAddOutcome(ok: false, message: 'Quantity must be at least 1.');
     if (_loggedIn) {
       try {
         final r = await Api.cartAdd(productId, qty, replace: replace);
@@ -196,7 +196,7 @@ class CartController extends ChangeNotifier {
         _count = r.cart.count;
         error = null;
         _notify();
-        return CartAddOutcome(ok: true, message: r.message.isNotEmpty ? r.message : 'Cart mein add ho gaya.');
+        return CartAddOutcome(ok: true, message: r.message.isNotEmpty ? r.message : 'Added to cart.');
       } on ApiException catch (e) {
         if (e.code == 'cart_conflict') {
           return CartAddOutcome(
@@ -209,7 +209,7 @@ class CartController extends ChangeNotifier {
         }
         return CartAddOutcome(ok: false, message: e.message);
       } catch (_) {
-        return const CartAddOutcome(ok: false, message: 'Cart mein add nahi ho saka. Dobara koshish karein.');
+        return const CartAddOutcome(ok: false, message: 'Could not add to cart. Please try again.');
       }
     }
     return _addGuest(productId, storeId, storeName, qty, maxQty, replace);
@@ -223,7 +223,7 @@ class CartController extends ChangeNotifier {
         return CartAddOutcome(
           ok: false,
           conflict: true,
-          message: 'Aap ke cart mein "${lines.first.storeName}" ka maal hai. Purana cart khali karein?',
+          message: 'Your cart has items from "${lines.first.storeName}". Clear the old cart?',
           currentStore: lines.first.storeName,
           newStore: storeName,
         );
@@ -234,16 +234,16 @@ class CartController extends ChangeNotifier {
     final have = idx >= 0 ? lines[idx].qty : 0;
     final want = have + qty;
     if (want > _maxQty) {
-      return const CartAddOutcome(ok: false, message: 'Itna zyada ek dafa mein nahi mangwa sakte.');
+      return const CartAddOutcome(ok: false, message: 'You can\'t order that much at once.');
     }
     if (maxQty > 0 && want > maxQty) {
-      return CartAddOutcome(ok: false, message: 'Itni quantity available nahi.');
+      return CartAddOutcome(ok: false, message: 'That quantity isn\'t available.');
     }
     if (idx >= 0) {
       lines[idx] = lines[idx].withQty(want);
     } else {
       if (lines.length >= 100) {
-        return const CartAddOutcome(ok: false, message: 'Cart mein is se zyada alag items nahi aa sakte.');
+        return const CartAddOutcome(ok: false, message: 'You can\'t add more different items to your cart.');
       }
       lines.add(GuestLine(productId: productId, qty: want, storeId: storeId, storeName: storeName));
     }
@@ -252,7 +252,7 @@ class CartController extends ChangeNotifier {
     await _saveGuest();
     _notify();
     unawaited(refresh(silent: true));
-    return const CartAddOutcome(ok: true, message: 'Cart mein add ho gaya.');
+    return const CartAddOutcome(ok: true, message: 'Added to cart.');
   }
 
   // ------------------------------------------------------------------ quantity / remove / clear / ack
@@ -286,7 +286,7 @@ class CartController extends ChangeNotifier {
       }
       return e.message;
     } catch (_) {
-      return 'Quantity badal nahi saki. Dobara koshish karein.';
+      return 'Could not change quantity. Please try again.';
     } finally {
       busy.remove(productId);
       _notify();
@@ -325,7 +325,7 @@ class CartController extends ChangeNotifier {
       data = before;
       _count = before?.count ?? _count;
       _notify();
-      return 'Item hata nahi saka. Dobara koshish karein.';
+      return 'Could not remove item. Please try again.';
     }
   }
 
@@ -349,7 +349,7 @@ class CartController extends ChangeNotifier {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Cart khali nahi ho saka. Dobara koshish karein.';
+      return 'Could not clear cart. Please try again.';
     }
   }
 

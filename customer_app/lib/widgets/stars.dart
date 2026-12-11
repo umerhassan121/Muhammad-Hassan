@@ -34,17 +34,17 @@ class StarPicker extends StatelessWidget {
   static String labelFor(int v) {
     switch (v) {
       case 1:
-        return 'Bohat bura';
+        return 'Very bad';
       case 2:
-        return 'Theek nahi';
+        return 'Poor';
       case 3:
-        return 'Theek thaak';
+        return 'Okay';
       case 4:
-        return 'Acha';
+        return 'Good';
       case 5:
-        return 'Bohat acha';
+        return 'Excellent';
       default:
-        return 'Sitare dabayein';
+        return 'Tap a star to rate';
     }
   }
 
@@ -58,7 +58,7 @@ class StarPicker extends StatelessWidget {
             for (var i = 1; i <= 5; i++)
               Semantics(
                 button: true,
-                label: '$i sitare',
+                label: '$i ${i == 1 ? 'star' : 'stars'}',
                 child: InkResponse(
                   radius: 26,
                   onTap: enabled

@@ -925,6 +925,7 @@ class Api {
 
   static Future<Map<String, dynamic>> staff() => _req('GET', '/api/vendor/staff/');
   static Future<Map<String, dynamic>> staffAction(Map<String, dynamic> body) => _req('POST', '/api/vendor/staff/', body: body);
+  static Future<Map<String, dynamic>> createCustomer(Map<String, dynamic> body) => _req('POST', '/api/vendor/customers/create/', body: body);
   static Future<String> role() async => '${(await _req('GET', '/api/vendor/me/'))['role'] ?? 'owner'}';
 
   static Future<Map<String, dynamic>> payouts() => _req('GET', '/api/vendor/payouts/');

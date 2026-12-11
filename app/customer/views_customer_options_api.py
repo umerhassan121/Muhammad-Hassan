@@ -10,7 +10,7 @@ from .views_customer_cart import _load_products
 def api_product_options(request, profile, pk):
     product = _load_products([pk]).get(pk)
     if product is None:
-        return _err('Yeh product nahi mila.', 404)
+        return _err('Product not found.', 404)
     return JsonResponse({'ok': True, 'groups': [{
         'name': g.name, 'multiple': g.kind == 'multiple', 'required': g.is_required,
         'max': g.max_select, 'parent': g.parent_option_id,

@@ -44,7 +44,7 @@ class _RepeatScreenState extends State<RepeatScreen> {
           if (_error != null) ListTile(title: Text(_error!), trailing: const Icon(Icons.refresh), onTap: _send),
           if (plans == null && _error == null) const LinearProgressIndicator(),
           if (plans != null && plans.isEmpty)
-            const ListTile(title: Text('Koi repeat order nahi. Order detail se banayein.')),
+            const ListTile(title: Text('No repeat orders yet. Create one from an order\'s details.')),
           for (final p in plans ?? const <Map<String, dynamic>>[])
             ListTile(
               title: Text('${p['title']}'),

@@ -34,13 +34,13 @@ class _OrderExtrasCardState extends State<OrderExtrasCard> {
     if (time == null || !mounted) return;
     final freq = await showDialog<String>(
       context: context,
-      builder: (c) => SimpleDialog(title: const Text('Kitni dafa?'), children: [
-        SimpleDialogOption(onPressed: () => Navigator.pop(c, 'daily'), child: const Text('Rozana')),
-        SimpleDialogOption(onPressed: () => Navigator.pop(c, 'weekly'), child: const Text('Har hafte (aaj ke din)')),
+      builder: (c) => SimpleDialog(title: const Text('How often?'), children: [
+        SimpleDialogOption(onPressed: () => Navigator.pop(c, 'daily'), child: const Text('Daily')),
+        SimpleDialogOption(onPressed: () => Navigator.pop(c, 'weekly'), child: const Text('Weekly (on this day)')),
       ]),
     );
     if (freq == null || !mounted) return;
-    var msg = 'Repeat order save ho gaya. Yaad dihani aayegi.';
+    var msg = 'Repeat order saved. You will get a reminder.';
     try {
       await Api.repeatPlans({
         'action': 'create',
@@ -62,7 +62,7 @@ class _OrderExtrasCardState extends State<OrderExtrasCard> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
-          title: const Text('Shikayat'),
+          title: const Text('Complaint'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButton<String>(
               isExpanded: true,
@@ -70,11 +70,11 @@ class _OrderExtrasCardState extends State<OrderExtrasCard> {
               items: [for (final r in reasons) DropdownMenuItem(value: '${r[0]}', child: Text('${r[1]}'))],
               onChanged: (v) => set(() => reason = v!),
             ),
-            TextField(controller: text, maxLines: 3, decoration: const InputDecoration(labelText: 'Tafseel')),
+            TextField(controller: text, maxLines: 3, decoration: const InputDecoration(labelText: 'Details')),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Nahi')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Bhejein')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Submit')),
           ],
         ),
       ),
@@ -104,8 +104,8 @@ class _OrderExtrasCardState extends State<OrderExtrasCard> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(content: Text(text), actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Nahi')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Haan')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes')),
       ]),
     );
     if (ok == true && mounted) await _run(action: action, amount: amount);
@@ -118,32 +118,32 @@ class _OrderExtrasCardState extends State<OrderExtrasCard> {
     final tipped = (x['tipped'] as num?) ?? 0;
     final children = <Widget>[
       if (x['fare_pending'] == true) ...[
-        Text('Bari gari ka kiraya: Rs. ${x['fare']}'),
+        Text('Large vehicle fare: Rs. ${x['fare']}'),
         Wrap(spacing: 8, children: [
           FilledButton(
-              onPressed: _busy ? null : () => _confirm('Kiraya manzoor karein?', 'approve'),
-              child: const Text('Manzoor')),
+              onPressed: _busy ? null : () => _confirm('Approve the fare?', 'approve'),
+              child: const Text('Approve')),
           OutlinedButton(
-              onPressed: _busy ? null : () => _confirm('Radd karne se order cancel ho jayega.', 'decline'),
-              child: const Text('Radd karein')),
+              onPressed: _busy ? null : () => _confirm('Declining will cancel the order.', 'decline'),
+              child: const Text('Decline')),
         ]),
       ],
       if (x['can_tip'] == true) ...[
-        Text('Rider ko tip (wallet: Rs. ${x['wallet']})'),
+        Text('Tip your rider (wallet: Rs. ${x['wallet']})'),
         Wrap(spacing: 8, children: [
           for (final p in (x['presets'] as List))
             OutlinedButton(
-                onPressed: _busy ? null : () => _confirm('Rs. $p tip bhejein?', 'tip', (p as num).toInt()),
+                onPressed: _busy ? null : () => _confirm('Send a Rs. $p tip?', 'tip', (p as num).toInt()),
                 child: Text('Rs. $p')),
         ]),
       ],
       if (x['can_dispute'] == true)
         TextButton(
             onPressed: _busy ? null : () => _complain(x['reasons'] as List),
-            child: const Text('Masla report karein')),
-      if ('${x['dispute']}'.isNotEmpty) Text('Shikayat: ${x['dispute']}'),
-      TextButton(onPressed: _repeat, child: const Text('Is order ko repeat karein')),
-      if (tipped > 0) Text('Aap ne Rs. $tipped tip di. Shukriya!'),
+            child: const Text('Report a problem')),
+      if ('${x['dispute']}'.isNotEmpty) Text('Complaint: ${x['dispute']}'),
+      TextButton(onPressed: _repeat, child: const Text('Repeat this order')),
+      if (tipped > 0) Text('You tipped Rs. $tipped. Thank you!'),
     ];
     if (children.isEmpty) return const SizedBox.shrink();
     return Padding(
