@@ -15,7 +15,10 @@
   .lp-allow { background: #d9480f; color: #fff; }
   .lp-later { background: #eef0f6; color: #444; }
   .lp-err { display: none; margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: #fff3cd; color: #856404; font-size: 15px; }
+  .lp-fab { position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 1040; background: #fff; color: #9a3412;
+            border: 1.5px solid #1c1917; box-shadow: 3px 3px 0 #1c1917; border-radius: 999px; padding: 9px 14px; font-weight: 700; font-size: 14px; }
 </style>
+<button type="button" class="lp-fab" id="lpOpen"><i class="bi bi-geo-alt-fill"></i> میری لوکیشن</button>
 <div class="lp-ov" id="lpOv" role="dialog" aria-modal="true" aria-labelledby="lpTitle">
   <div class="lp-box lp-ur">
     <div class="lp-ico"><i class="bi bi-geo-alt-fill"></i></div>
@@ -37,12 +40,17 @@
   function snooze(days) { try { localStorage.setItem(KEY, String(Date.now() + days * 86400000)); } catch (e) {} }
   function snoozed() { try { return Number(localStorage.getItem(KEY) || 0) > Date.now(); } catch (e) { return false; } }
   function close() { ov.classList.remove('show'); }
-  if (!('geolocation' in navigator) || snoozed() || /[?&]pick_area=1/.test(window.location.search)) return;
+  var fab = document.getElementById('lpOpen');
+  if (!('geolocation' in navigator)) { fab.style.display = 'none'; return; }
 
   function tokenVal() { var el = document.querySelector('input[name=csrfmiddlewaretoken]'); return el ? el.value : ''; }
   function showErr(t) { err.textContent = t; err.style.display = 'block'; }
 
-  setTimeout(function () { ov.classList.add('show'); }, 1200);
+  // button se kisi bhi waqt dobara poocha ja sakta hai (app ke "Use my location" jaisa)
+  fab.addEventListener('click', function () {
+    err.style.display = 'none'; document.getElementById('lpAllow').disabled = false; ov.classList.add('show');
+  });
+  if (!snoozed() && !/[?&]pick_area=1/.test(window.location.search)) setTimeout(function () { ov.classList.add('show'); }, 1200);
 
   document.getElementById('lpLater').addEventListener('click', function () { snooze(3); close(); });
   document.getElementById('lpAllow').addEventListener('click', function () {
@@ -57,7 +65,10 @@
         else { showErr('لوکیشن محفوظ نہیں ہو سکی، دوبارہ کوشش کریں۔'); btn.disabled = false; }
       }).catch(function () { showErr('انٹرنیٹ کا مسئلہ ہے، دوبارہ کوشش کریں۔'); btn.disabled = false; });
     }, function (e) {
-      if (e && e.code === 1) { snooze(7); close(); }       // customer ne mana kar diya: 7 din tak dobara nahi poochna
+      if (e && e.code === 1) {   // mana kiya: 7 din khud popup nahi, magar tareeqa batayein
+        snooze(7); btn.disabled = false;
+        showErr('لوکیشن کی اجازت بند ہے۔ براؤزر میں ایڈریس کے ساتھ تالے کے نشان پر دبائیں، Location کو Allow کریں، پھر دوبارہ کوشش کریں۔');
+      }
       else { showErr('لوکیشن حاصل نہیں ہو سکی۔ فون کا GPS آن کر کے دوبارہ کوشش کریں۔'); btn.disabled = false; }
     }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
   });

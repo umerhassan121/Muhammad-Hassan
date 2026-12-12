@@ -13,7 +13,7 @@ class OrderStepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = bad ? const Color(0xFFB91C1C) : (step.done ? kGreen : kBorder);
+    final Color color = bad ? kDanger : (step.done ? kGreen : kBorder);
     final dot = Container(
       width: 24,
       height: 24,

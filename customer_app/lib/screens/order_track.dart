@@ -12,6 +12,7 @@ import '../utils.dart';
 import '../widgets/content_width.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/notice_card.dart';
+import '../l10n/strings.dart';
 
 /// Live map (Phase C10): store, ghar aur rider ka marker (OpenStreetMap). Har 10-15 second mein rider ki
 /// location taza hoti hai; deliver / cancel hote hi map khud hat jata hai ("Order ab raste mein nahi").
@@ -144,11 +145,11 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
       final notFound = e?.status == 404;
       return EmptyState(
         icon: notFound ? Icons.search_off_rounded : (e?.isNetwork == true ? Icons.wifi_off_rounded : Icons.error_outline_rounded),
-        title: notFound ? 'Order not found' : (e?.isNetwork == true ? 'No internet connection' : 'Could not open map'),
+        title: notFound ? trx('Order not found') : (e?.isNetwork == true ? trx('No internet connection') : 'Could not open map'),
         message: e?.message,
         action: notFound
-            ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Back'))
-            : FilledButton(onPressed: _load, child: const Text('Try again')),
+            ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(trx('Back')))
+            : FilledButton(onPressed: _load, child: Text(trx('Try again'))),
       );
     }
     if (!t.active) return _endState(t);
@@ -282,7 +283,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                             Text(
                               eta != null
                                   ? 'About $eta min${t.distanceText.isEmpty ? '' : '  •  ${t.distanceText} away'}'
-                                  : (t.pos == null ? 'Rider\'s location isn\'t available yet' : 'Rider is on the way'),
+                                  : (t.pos == null ? 'Rider\'s location isn\'t available yet' : trx('Rider is on the way')),
                               style: const TextStyle(color: kMuted),
                             ),
                           ],
@@ -290,7 +291,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                       ),
                       if (r != null && r.phone.isNotEmpty)
                         IconButton.filled(
-                          tooltip: 'Call rider',
+                          tooltip: trx('Call rider'),
                           style: IconButton.styleFrom(backgroundColor: kGreen),
                           onPressed: () => _call(r.phone),
                           icon: const Icon(Icons.call_rounded),
@@ -319,11 +320,10 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
     final delivered = t.status == 'delivered' || t.status == 'invoiced';
     return EmptyState(
       icon: delivered ? Icons.check_circle_outline_rounded : Icons.map_outlined,
-      title: delivered ? 'Order delivered' : 'No live map right now',
+      title: delivered ? trx('Order delivered') : 'No live map right now',
       message: delivered
-          ? 'The map is no longer needed. Thank you!'
-          : 'The map will appear here once the rider is on the way.',
-      action: FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Back to order')),
+          ? 'The map is no longer needed. Thank you!' : 'The map will appear here once the rider is on the way.',
+      action: FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(trx('Back to order'))),
     );
   }
 }

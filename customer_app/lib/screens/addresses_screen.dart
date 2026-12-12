@@ -11,6 +11,7 @@ import '../widgets/content_width.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/skeleton.dart';
 import 'address_form_screen.dart';
+import '../l10n/strings.dart';
 
 /// Phase C15: mere pate. Add / edit / delete / default. GPS wala "meri location" button profile ki delivery
 /// location set karta hai (addresses ke saath coordinates save nahi hote).
@@ -67,7 +68,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
     if (r != null && mounted) {
       _changed = true;
       setState(() => _data = r);
-      _toast(r.message.isNotEmpty ? r.message : 'Address saved.');
+      _toast(r.message.isNotEmpty ? r.message : trx('Address saved.'));
     }
   }
 
@@ -88,14 +89,14 @@ class _AddressesScreenState extends State<AddressesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remove this address?'),
+        title: Text(trx('Remove this address?')),
         content: Text(a.fullAddress),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('No')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(trx('No'))),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
-            child: const Text('Remove'),
+            style: TextButton.styleFrom(foregroundColor: kDanger),
+            child: Text(trx('Remove')),
           ),
         ],
       ),
@@ -107,7 +108,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
       if (!mounted) return;
       _changed = true;
       setState(() => _data = r);
-      _toast('Address removed.');
+      _toast(trx('Address removed.'));
     } on ApiException catch (e) {
       _toast(e.message);
     }
@@ -128,7 +129,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
           msg = 'Location permission denied. Turn it on in phone Settings > App > Permissions.';
         } else {
           final pos = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 15)),
+            locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)),
           );
           await Api.saveLocationLocal(pos.latitude, pos.longitude);
           await Api.sendLocation(pos.latitude, pos.longitude);
@@ -157,14 +158,14 @@ class _AddressesScreenState extends State<AddressesScreen> {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(widget.pickMode ? 'Choose address' : 'My addresses')),
+        appBar: AppBar(title: Text(widget.pickMode ? 'Choose address' : trx('My addresses'))),
         floatingActionButton: (d != null && d.canAdd)
             ? FloatingActionButton.extended(
                 backgroundColor: kOrange,
                 foregroundColor: Colors.white,
                 onPressed: () => _openForm(),
                 icon: const Icon(Icons.add_location_alt_outlined),
-                label: const Text('New address'),
+                label: Text(trx('New address')),
               )
             : null,
         body: SafeArea(
@@ -175,7 +176,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                       icon: Icons.cloud_off_rounded,
                       title: 'Could not open addresses',
                       message: _error,
-                      action: FilledButton(onPressed: _load, child: const Text('Try again')),
+                      action: FilledButton(onPressed: _load, child: Text(trx('Try again'))),
                     )
                   : RefreshIndicator(color: kOrange, onRefresh: _load, child: _list(d)),
         ),
@@ -197,15 +198,15 @@ class _AddressesScreenState extends State<AddressesScreen> {
                 icon: _gpsBusy
                     ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.my_location_rounded),
-                label: const Text('Use my current location'),
+                label: Text(trx('Use my current location')),
               ),
               const SizedBox(height: 12),
               if (d.addresses.isEmpty)
-                const SizedBox(
+                SizedBox(
                   height: 320,
                   child: EmptyState(
                     icon: Icons.location_off_outlined,
-                    title: 'No saved address',
+                    title: trx('No saved address'),
                     message: 'To order, tap "New address" and add yours.',
                   ),
                 )
@@ -256,7 +257,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: kOrangeSoft, borderRadius: BorderRadius.circular(20)),
-                      child: const Text('Default',
+                      child: Text(trx('Default'),
                           style: TextStyle(color: kOrangeDark, fontSize: 11, fontWeight: FontWeight.w800)),
                     ),
                 ],
@@ -270,20 +271,20 @@ class _AddressesScreenState extends State<AddressesScreen> {
                 Row(
                   children: [
                     if (!a.isDefault)
-                      TextButton(onPressed: busy ? null : () => _makeDefault(a), child: const Text('Set as default')),
+                      TextButton(onPressed: busy ? null : () => _makeDefault(a), child: Text(trx('Set as default'))),
                     const Spacer(),
                     if (busy)
                       const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     else ...[
                       IconButton(
-                        tooltip: 'Edit',
+                        tooltip: trx('Edit'),
                         onPressed: () => _openForm(a),
                         icon: const Icon(Icons.edit_outlined, size: 20),
                       ),
                       IconButton(
-                        tooltip: 'Remove',
+                        tooltip: trx('Remove'),
                         onPressed: () => _delete(a),
-                        icon: Icon(Icons.delete_outline, size: 20, color: Colors.red.shade700),
+                        icon: Icon(Icons.delete_outline, size: 20, color: kDanger),
                       ),
                     ],
                   ],

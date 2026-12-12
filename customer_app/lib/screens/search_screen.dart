@@ -16,6 +16,7 @@ import '../widgets/product_grid_card.dart';
 import '../widgets/skeleton.dart';
 import 'product_detail.dart';
 import 'store_detail.dart';
+import '../l10n/strings.dart';
 
 /// Search screen kholo (Home ki search bar se). `initial` mein lafz / filter ho to seedha nateeje khulte hain.
 Future<void> openSearch(BuildContext context, {ProductQuery initial = const ProductQuery()}) {
@@ -63,11 +64,11 @@ class _SearchScreenState extends State<SearchScreen> {
   ApiException? _error;
   int _seq = 0;
 
-  static const List<SortOption> _fallbackSorts = [
-    SortOption(key: 'newest', label: 'Newest first'),
-    SortOption(key: 'price_low', label: 'Price: low to high'),
-    SortOption(key: 'price_high', label: 'Price: high to low'),
-    SortOption(key: 'name', label: 'Name (A-Z)'),
+  static List<SortOption> get _fallbackSorts => [
+    SortOption(key: 'newest', label: trx('Newest first')),
+    SortOption(key: 'price_low', label: trx('Price: low to high')),
+    SortOption(key: 'price_high', label: trx('Price: high to low')),
+    SortOption(key: 'name', label: trx('Name (A-Z)')),
   ];
 
   @override
@@ -210,7 +211,7 @@ class _SearchScreenState extends State<SearchScreen> {
     } catch (_) {
       if (!mounted || my != _seq) return;
       setState(() {
-        _error = ApiException('Something went wrong. Please try again.', 0);
+        _error = ApiException(trx('Something went wrong. Please try again.'), 0);
         _loading = false;
       });
     }
@@ -268,9 +269,9 @@ class _SearchScreenState extends State<SearchScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Sort by', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+              child: Text(trx('Sort by'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
             ),
             for (final o in options)
               ListTile(
@@ -329,7 +330,7 @@ class _SearchScreenState extends State<SearchScreen> {
           onChanged: _onChanged,
           onSubmitted: _submit,
           decoration: InputDecoration(
-            hintText: 'Search products, stores or categories',
+            hintText: trx('Search products, stores or categories'),
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
@@ -338,7 +339,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 ? null
                 : IconButton(
                     icon: const Icon(Icons.close_rounded),
-                    tooltip: 'Clear',
+                    tooltip: trx('Clear'),
                     onPressed: () {
                       _ctl.clear();
                       _onChanged('');
@@ -382,16 +383,15 @@ class _SearchScreenState extends State<SearchScreen> {
           padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
           child: Row(
             children: [
-              const Expanded(
-                child: Text('Recent searches',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: kInk)),
+              Expanded(
+                child: Text(trx('Recent searches'), style: headingStyle(size: 17)),
               ),
               TextButton(
                 onPressed: () async {
                   await Api.clearRecentSearches();
                   if (mounted) setState(() => _recent = []);
                 },
-                child: const Text('Clear'),
+                child: Text(trx('Clear')),
               ),
             ],
           ),
@@ -402,7 +402,7 @@ class _SearchScreenState extends State<SearchScreen> {
             title: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: IconButton(
               icon: const Icon(Icons.close_rounded, size: 20, color: kMuted),
-              tooltip: 'Remove',
+              tooltip: trx('Remove'),
               onPressed: () async {
                 await Api.removeRecentSearch(t);
                 await _loadRecent();
@@ -429,7 +429,7 @@ class _SearchScreenState extends State<SearchScreen> {
         if (_suggestLoading) const LinearProgressIndicator(minHeight: 2, color: kOrange),
         ListTile(
           leading: const Icon(Icons.search_rounded, color: kOrange),
-          title: Text('Search "$text"', style: const TextStyle(fontWeight: FontWeight.w800)),
+          title: Text(trx('Search "{0}"', [text]), style: const TextStyle(fontWeight: FontWeight.w800)),
           onTap: () => _submit(text),
         ),
         if (d != null && d.didYouMean.isNotEmpty)
@@ -528,7 +528,7 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     if (_query.inStock) {
       chips.add(_FilterChipTag(
-          label: 'In stock only',
+          label: trx('In stock only'),
           onRemove: () {
             _query = _query.copyWith(inStock: false);
             _afterFilterRemoved();
@@ -573,7 +573,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   backgroundColor: kOrange,
                   child: const Icon(Icons.tune_rounded, size: 20),
                 ),
-                label: const Text('Filter'),
+                label: Text(trx('Filter')),
               ),
             ],
           ),
@@ -622,9 +622,9 @@ class _SearchScreenState extends State<SearchScreen> {
             height: 320,
             child: EmptyState(
               icon: e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-              title: 'Could not load products',
+              title: trx('Could not load products'),
               message: e.message,
-              action: FilledButton(onPressed: _runQuery, child: const Text('Try again')),
+              action: FilledButton(onPressed: _runQuery, child: Text(trx('Try again'))),
             ),
           ),
         ),
@@ -638,12 +638,11 @@ class _SearchScreenState extends State<SearchScreen> {
             height: 320,
             child: EmptyState(
               icon: Icons.search_off_rounded,
-              title: 'No products found',
+              title: trx('No products found'),
               message: hasText
-                  ? 'No product matching "${_query.q}" in this area. Try another word.'
-                  : 'No products in this category / filter yet.',
+                  ? 'No product matching "${_query.q}" in this area. Try another word.' : 'No products in this category / filter yet.',
               action: _query.hasFilters
-                  ? OutlinedButton(onPressed: _clearFilters, child: const Text('Clear filters'))
+                  ? OutlinedButton(onPressed: _clearFilters, child: Text(trx('Clear filters')))
                   : null,
             ),
           ),
@@ -800,10 +799,10 @@ class _FilterSheetState extends State<_FilterSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Filter', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+              Text(trx('Filter'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
               const SizedBox(height: 14),
               if (widget.categories.isNotEmpty) ...[
-                const Text('Category', style: TextStyle(fontWeight: FontWeight.w800, color: kInk)),
+                Text(trx('Category'), style: TextStyle(fontWeight: FontWeight.w800, color: kInk)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -820,7 +819,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 ),
                 const SizedBox(height: 16),
               ],
-              const Text('Price (Rs)', style: TextStyle(fontWeight: FontWeight.w800, color: kInk)),
+              Text(trx('Price (Rs)'), style: TextStyle(fontWeight: FontWeight.w800, color: kInk)),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -836,7 +835,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     child: TextField(
                       controller: _max,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Maximum'),
+                      decoration: InputDecoration(labelText: trx('Maximum')),
                     ),
                   ),
                 ],
@@ -846,15 +845,15 @@ class _FilterSheetState extends State<_FilterSheet> {
                 contentPadding: EdgeInsets.zero,
                 value: _inStock,
                 activeColor: kOrange,
-                title: const Text('In stock only', style: TextStyle(fontWeight: FontWeight.w700)),
+                title: Text(trx('In stock only'), style: TextStyle(fontWeight: FontWeight.w700)),
                 onChanged: (v) => setState(() => _inStock = v),
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Expanded(child: OutlinedButton(onPressed: _reset, child: const Text('Reset'))),
+                  Expanded(child: OutlinedButton(onPressed: _reset, child: Text(trx('Reset')))),
                   const SizedBox(width: 12),
-                  Expanded(flex: 2, child: FilledButton(onPressed: _apply, child: const Text('Apply'))),
+                  Expanded(flex: 2, child: FilledButton(onPressed: _apply, child: Text(trx('Apply')))),
                 ],
               ),
             ],

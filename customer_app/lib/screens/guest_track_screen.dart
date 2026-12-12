@@ -14,6 +14,8 @@ import '../utils.dart';
 import '../widgets/content_width.dart';
 import '../widgets/notice_card.dart';
 import '../widgets/order_steps.dart';
+import '../widgets/app_card.dart';
+import '../l10n/strings.dart';
 
 /// Bina login order ki tracking: timeline, status, andaza waqt, store, rider (naam + "Call rider" jab server phone de),
 /// total aur Cash on Delivery. Server: GET /api/customer/guest/track/<token>/.
@@ -98,7 +100,7 @@ class _GuestTrackScreenState extends State<GuestTrackScreen> {
       setState(() {
         _loading = false;
         _offline = true;
-        if (_t == null) _error = 'Could not load your order. Please try again.';
+        if (_t == null) _error = trx('Could not load your order. Please try again.');
       });
     }
     if (mounted && seq == _seq) _schedule();
@@ -117,7 +119,7 @@ class _GuestTrackScreenState extends State<GuestTrackScreen> {
       await Share.share('Track my order #${widget.order.orderNo}: $url');
     } catch (_) {
       await Clipboard.setData(ClipboardData(text: url));
-      if (mounted) AppScope.read(context).say('Tracking link copied.');
+      if (mounted) AppScope.read(context).say(trx('Tracking link copied.'));
     }
   }
 
@@ -127,10 +129,10 @@ class _GuestTrackScreenState extends State<GuestTrackScreen> {
     final no = t?.orderNo.isNotEmpty == true ? t!.orderNo : widget.order.orderNo;
     return Scaffold(
       appBar: AppBar(
-        title: Text(no.isEmpty ? 'Your order' : 'Order #$no'),
+        title: Text(no.isEmpty ? trx('Your order') : trx('Order #{0}', [no])),
         actions: [
           if (widget.order.trackingUrl.isNotEmpty)
-            IconButton(tooltip: 'Share tracking link', onPressed: _share, icon: const Icon(Icons.share_outlined)),
+            IconButton(tooltip: trx('Share tracking link'), onPressed: _share, icon: const Icon(Icons.share_outlined)),
         ],
       ),
       body: SafeArea(child: _body(t)),
@@ -150,12 +152,12 @@ class _GuestTrackScreenState extends State<GuestTrackScreen> {
             children: [
               Icon(_expired ? Icons.link_off_rounded : Icons.wifi_off_rounded, size: 48, color: kMuted),
               const SizedBox(height: 12),
-              Text(_error ?? 'Could not load your order.', textAlign: TextAlign.center, style: const TextStyle(color: kMuted)),
+              Text(_error ?? trx('Could not load your order.'), textAlign: TextAlign.center, style: const TextStyle(color: kMuted)),
               const SizedBox(height: 16),
               if (_expired)
-                OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Back'))
+                OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(trx('Back')))
               else
-                FilledButton(onPressed: _load, child: const Text('Try again')),
+                FilledButton(onPressed: _load, child: Text(trx('Try again'))),
             ],
           ),
         ),
@@ -197,12 +199,12 @@ class _GuestTrackScreenState extends State<GuestTrackScreen> {
                   OutlinedButton.icon(
                     onPressed: _share,
                     icon: const Icon(Icons.share_outlined),
-                    label: const Text('Share tracking link'),
+                    label: Text(trx('Share tracking link')),
                   ),
                 if (t.active)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 12),
-                    child: Text('This screen refreshes automatically. Keep it open to see updates.',
+                    child: Text(trx('This screen refreshes automatically. Keep it open to see updates.'),
                         textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 12.5)),
                   ),
               ],
@@ -215,16 +217,16 @@ class _GuestTrackScreenState extends State<GuestTrackScreen> {
 
   Widget _statusCard(GuestTrackData t) {
     final bad = t.ended;
-    return Card(
+    return AppCard(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             CircleAvatar(
               radius: 24,
-              backgroundColor: bad ? Colors.red.shade50 : kGreenSoft,
+              backgroundColor: bad ? kDangerSoft : kGreenSoft,
               child: Icon(bad ? Icons.cancel_outlined : Icons.local_shipping_outlined,
-                  color: bad ? Colors.red.shade700 : kGreen),
+                  color: bad ? kDanger : kGreen),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -232,11 +234,11 @@ class _GuestTrackScreenState extends State<GuestTrackScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(t.stageLabel.isEmpty ? t.status : t.stageLabel,
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+                      style: headingStyle(size: 19)),
                   if (t.active && t.eta.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text('Estimated time: ${t.eta}', style: const TextStyle(color: kMuted)),
+                      child: Text(trx('Estimated time: {0}', [t.eta]), style: const TextStyle(color: kMuted)),
                     ),
                   if (t.storeName.isNotEmpty)
                     Padding(
@@ -255,13 +257,13 @@ class _GuestTrackScreenState extends State<GuestTrackScreen> {
   Widget _timelineCard(GuestTrackData t) {
     final steps = t.timeline;
     if (steps.isEmpty) return const SizedBox.shrink();
-    return Card(
+    return AppCard(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Order progress', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: kInk)),
+            Text(trx('Order progress'), style: headingStyle(size: 17)),
             const SizedBox(height: 10),
             for (var i = 0; i < steps.length; i++)
               OrderStepRow(step: steps[i], last: i == steps.length - 1, bad: t.ended && steps[i].current),
@@ -272,16 +274,16 @@ class _GuestTrackScreenState extends State<GuestTrackScreen> {
   }
 
   Widget _riderCard(GuestTrackData t) {
-    return Card(
+    return AppCard(
       child: ListTile(
         leading: const CircleAvatar(backgroundColor: kOrangeSoft, child: Icon(Icons.two_wheeler_rounded, color: kOrange)),
         title: Text(t.riderName, style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: const Text('Your rider'),
+        subtitle: Text(trx('Your rider')),
         // phone sirf tab jab server de (order raste mein ho)
         trailing: t.riderPhone.isEmpty
             ? null
             : IconButton.filled(
-                tooltip: 'Call rider',
+                tooltip: trx('Call rider'),
                 style: IconButton.styleFrom(backgroundColor: kGreen),
                 onPressed: () => _call(t.riderPhone),
                 icon: const Icon(Icons.call_rounded),
@@ -291,13 +293,13 @@ class _GuestTrackScreenState extends State<GuestTrackScreen> {
   }
 
   Widget _summaryCard(GuestTrackData t) {
-    return Card(
+    return AppCard(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
             _line('Items', '${t.itemsCount}'),
-            _line('Payment', 'Cash on Delivery'),
+            _line('Payment', trx('Cash on Delivery')),
             const Divider(height: 18),
             _line('Total', rs(t.total), big: true),
           ],

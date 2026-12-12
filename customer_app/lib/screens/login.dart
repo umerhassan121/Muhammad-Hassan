@@ -9,6 +9,7 @@ import '../widgets/busy_button.dart';
 import '../widgets/notice_card.dart';
 import 'forgot.dart';
 import 'register.dart';
+import '../l10n/strings.dart';
 
 /// Login zaroori ho (checkout, orders...) to yeh chalayein: login screen kholta hai, kamyab hone par true.
 /// Pehle se login ho to seedha true.
@@ -55,7 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final r = await Api.login(_phone.text.trim(), _pass.text);
       if (!mounted) return;
       AppScope.read(context)
-          .onAuthenticated(r.customer, message: 'Welcome, ${r.customer.firstName}!');
+          .onAuthenticated(r.customer, message: trx('Welcome, {0}!', [r.customer.firstName]));
       Navigator.of(context).pop(true);
       return; // screen band ho chuki hai
     } on ApiException catch (e) {
@@ -87,7 +88,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return AuthScaffold(
       appBarTitle: 'Login',
       title: kAppName,
-      subtitle: 'Log in to your account',
+      subtitle: trx('Log in to your account'),
       children: [
         Form(
           key: _form,
@@ -100,12 +101,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.telephoneNumber],
-                  decoration: const InputDecoration(
-                      labelText: 'Phone (03xx...)', prefixIcon: Icon(Icons.phone_outlined)),
+                  decoration: InputDecoration(
+                      labelText: trx('Phone (03xx...)'), prefixIcon: Icon(Icons.phone_outlined)),
                   validator: (v) {
                     final t = (v ?? '').trim();
-                    if (t.isEmpty) return 'Enter your phone number';
-                    if (!isValidPhone(t)) return 'Enter a valid phone number (03XXXXXXXXX)';
+                    if (t.isEmpty) return trx('Enter your phone number');
+                    if (!isValidPhone(t)) return trx('Enter a valid phone number (03XXXXXXXXX)');
                     return null;
                   },
                 ),
@@ -116,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   autofillHints: const [AutofillHints.password],
                   textInputAction: TextInputAction.done,
                   decoration: InputDecoration(
-                    labelText: 'Password',
+                    labelText: trx('Password'),
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
                       tooltip: _hide ? 'Show password' : 'Hide password',
@@ -133,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton(onPressed: _busy ? null : _forgot, child: const Text('Forgot password?')),
+          child: TextButton(onPressed: _busy ? null : _forgot, child: Text(trx('Forgot password?'))),
         ),
         if (_info != null) ...[
           NoticeCard(text: _info!, level: NoticeLevel.success),
@@ -143,24 +144,24 @@ class _LoginScreenState extends State<LoginScreen> {
           NoticeCard(text: _error!, level: NoticeLevel.error),
           const SizedBox(height: 12),
         ],
-        BusyButton(label: 'Login', busy: _busy, onPressed: _submit),
+        BusyButton(label: trx('Login'), busy: _busy, onPressed: _submit),
         const SizedBox(height: 22),
         Row(
-          children: const [
+          children: [
             Expanded(child: Divider(color: kBorder)),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Text('or', style: TextStyle(color: kMuted)),
+              child: Text(trx('or'), style: TextStyle(color: kMuted)),
             ),
             Expanded(child: Divider(color: kBorder)),
           ],
         ),
         const SizedBox(height: 14),
-        OutlinedButton(onPressed: _busy ? null : _register, child: const Text('Create a new account')),
+        OutlinedButton(onPressed: _busy ? null : _register, child: Text(trx('Create a new account'))),
         const SizedBox(height: 6),
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Not now, just browsing'),
+          child: Text(trx('Not now, just browsing')),
         ),
       ],
     );

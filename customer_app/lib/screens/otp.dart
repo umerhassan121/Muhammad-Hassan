@@ -10,6 +10,7 @@ import '../utils.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/busy_button.dart';
 import '../widgets/notice_card.dart';
+import '../l10n/strings.dart';
 
 /// Phone / order verify: server email par 6-digit OTP bhejta hai (5 minute valid), yahan likhein.
 /// Register ke baad (`skippable: true`, "Baad mein" ka button) aur checkout (Phase C8) mein yahi screen chalegi.
@@ -101,7 +102,7 @@ class _OtpScreenState extends State<OtpScreen> {
     if (_verifying) return;
     final code = _code.text.trim();
     if (code.length != 6) {
-      setState(() => _error = 'Enter the 6-digit OTP');
+      setState(() => _error = trx('Enter the 6-digit OTP'));
       return;
     }
     FocusScope.of(context).unfocus();
@@ -131,13 +132,13 @@ class _OtpScreenState extends State<OtpScreen> {
     return AuthScaffold(
       appBarTitle: 'Verify',
       showLogo: false,
-      title: finished ? 'All set' : 'Enter OTP',
+      title: finished ? 'All set' : trx('Enter OTP'),
       subtitle: finished ? null : 'A 6-digit code has been sent to your email (valid for 5 minutes)',
       children: [
         if (_sending && !finished) ...[
           const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator())),
           const SizedBox(height: 8),
-          const Text('Sending OTP...', textAlign: TextAlign.center, style: TextStyle(color: kMuted)),
+          Text(trx('Sending OTP...'), textAlign: TextAlign.center, style: TextStyle(color: kMuted)),
         ] else if (finished) ...[
           Center(
             child: CircleAvatar(
@@ -149,7 +150,7 @@ class _OtpScreenState extends State<OtpScreen> {
           const SizedBox(height: 16),
           if (_info != null) NoticeCard(text: _info!, level: NoticeLevel.success),
           const SizedBox(height: 18),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Continue')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(trx('Continue'))),
         ] else ...[
           if (_info != null) ...[
             NoticeCard(text: _info!, level: NoticeLevel.info),
@@ -175,16 +176,16 @@ class _OtpScreenState extends State<OtpScreen> {
             NoticeCard(text: _error!, level: NoticeLevel.error),
             const SizedBox(height: 12),
           ],
-          BusyButton(label: 'Verify', busy: _verifying, onPressed: _verify),
+          BusyButton(label: trx('Verify'), busy: _verifying, onPressed: _verify),
           const SizedBox(height: 8),
           TextButton(
             onPressed: (_cooldown > 0 || _verifying) ? null : _send,
-            child: Text(_cooldown > 0 ? 'Resend code ($_cooldown sec)' : 'Resend code'),
+            child: Text(_cooldown > 0 ? 'Resend code ($_cooldown sec)' : trx('Resend code')),
           ),
           if (widget.skippable)
             TextButton(
               onPressed: _verifying ? null : () => Navigator.of(context).pop(false),
-              child: const Text('Later'),
+              child: Text(trx('Later')),
             ),
         ],
       ],

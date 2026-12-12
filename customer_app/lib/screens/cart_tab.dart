@@ -14,6 +14,7 @@ import 'checkout_screen.dart';
 import 'guest_checkout_screen.dart';
 import 'login.dart';
 import 'product_detail.dart';
+import '../l10n/strings.dart';
 
 /// Phase C7: Cart tab. Login customer ka server cart, guest ka phone wala cart - dono ek jaisa.
 /// Item card (qty stepper, swipe se hatao), subtotal, delivery fee, minimum order warning, free-delivery bar,
@@ -67,9 +68,9 @@ class _CartTabState extends State<CartTab> {
     }
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
-      content: Text('${l.name} removed.', maxLines: 1, overflow: TextOverflow.ellipsis),
+      content: Text(trx('{0} removed.', [l.name]), maxLines: 1, overflow: TextOverflow.ellipsis),
       action: SnackBarAction(
-        label: 'Undo',
+        label: trx('Undo'),
         textColor: kOrangeSoft,
         onPressed: () async {
           final out = await state.cart.add(
@@ -89,11 +90,11 @@ class _CartTabState extends State<CartTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Clear cart?'),
-        content: const Text('All items will be removed from your cart.'),
+        title: Text(trx('Clear cart?')),
+        content: Text(trx('All items will be removed from your cart.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('No')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Clear')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(trx('No'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(trx('Clear'))),
         ],
       ),
     );
@@ -114,22 +115,22 @@ class _CartTabState extends State<CartTab> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('How would you like to order?',
+              Text(trx('How would you like to order?'),
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: kInk)),
               const SizedBox(height: 14),
               FilledButton.icon(
                 onPressed: () => Navigator.of(ctx).pop('login'),
                 icon: const Icon(Icons.login_rounded),
-                label: const Text('Log in'),
+                label: Text(trx('Log in')),
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: () => Navigator.of(ctx).pop('guest'),
                 icon: const Icon(Icons.shopping_bag_outlined),
-                label: const Text('Order without login'),
+                label: Text(trx('Order without login')),
               ),
               const SizedBox(height: 8),
-              const Text('Without login: Cash on Delivery only.',
+              Text(trx('Without login: Cash on Delivery only.'),
                   textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 13)),
             ],
           ),
@@ -147,7 +148,7 @@ class _CartTabState extends State<CartTab> {
       if (choice == 'guest') {
         final cur = state.cart.data ?? d;
         if (!cur.canCheckout) {
-          _toast(cur.checkoutMessage.isNotEmpty ? cur.checkoutMessage : 'Please fix your cart and try again.');
+          _toast(cur.checkoutMessage.isNotEmpty ? cur.checkoutMessage : trx('Please fix your cart and try again.'));
           return;
         }
         await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const GuestCheckoutScreen()));
@@ -159,7 +160,7 @@ class _CartTabState extends State<CartTab> {
     }
     final fresh = state.cart.data ?? d;
     if (!fresh.canCheckout) {
-      _toast(fresh.checkoutMessage.isNotEmpty ? fresh.checkoutMessage : 'Please fix your cart and try again.');
+      _toast(fresh.checkoutMessage.isNotEmpty ? fresh.checkoutMessage : trx('Please fix your cart and try again.'));
       return;
     }
     await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const CheckoutScreen()));
@@ -176,9 +177,9 @@ class _CartTabState extends State<CartTab> {
       if (cart.error != null && !cart.loading) {
         return EmptyState(
           icon: cart.error!.isNetwork ? Icons.wifi_off_rounded : Icons.shopping_cart_outlined,
-          title: 'Could not open cart',
+          title: trx('Could not open cart'),
           message: cart.error!.message,
-          action: FilledButton(onPressed: () => cart.refresh(), child: const Text('Try again')),
+          action: FilledButton(onPressed: () => cart.refresh(), child: Text(trx('Try again'))),
         );
       }
       return const _CartSkeleton();
@@ -190,9 +191,9 @@ class _CartTabState extends State<CartTab> {
         onRefresh: () => cart.refresh(silent: true),
         child: EmptyState(
           icon: Icons.shopping_cart_outlined,
-          title: 'Your cart is empty',
+          title: trx('Your cart is empty'),
           message: 'Add products you like to your cart and place an order.',
-          action: FilledButton(onPressed: () => state.openStores(), child: const Text('Browse stores')),
+          action: FilledButton(onPressed: () => state.openStores(), child: Text(trx('Browse stores'))),
         ),
       );
     }
@@ -218,8 +219,7 @@ class _CartTabState extends State<CartTab> {
                           child: NoticeCard(
                             level: NoticeLevel.warn,
                             text: cart.error!.isNetwork
-                                ? 'No internet. Showing your saved cart.'
-                                : 'Could not refresh cart. Showing the old one.',
+                                ? 'No internet. Showing your saved cart.' : 'Could not refresh cart. Showing the old one.',
                             actionLabel: 'Retry',
                             onAction: () => cart.refresh(silent: true),
                           ),
@@ -230,7 +230,7 @@ class _CartTabState extends State<CartTab> {
                           padding: const EdgeInsets.only(top: 10),
                           child: NoticeCard(
                             level: NoticeLevel.warn,
-                            text: 'Some prices have changed. The new total is below.',
+                            text: trx('Some prices have changed. The new total is below.'),
                             actionLabel: 'OK',
                             onAction: cart.acknowledgePrices,
                           ),
@@ -242,7 +242,7 @@ class _CartTabState extends State<CartTab> {
                             level: NoticeLevel.error,
                             text: data.store!.closedMessage.isNotEmpty
                                 ? data.store!.closedMessage
-                                : 'Store is closed right now.',
+                                : trx('Store is closed right now.'),
                           ),
                         ),
                       const SizedBox(height: 10),
@@ -256,7 +256,7 @@ class _CartTabState extends State<CartTab> {
                           onPlus: () {
                             final limit = l.maxQty > 0 ? l.maxQty : 1000;
                             if (l.quantity >= limit) {
-                              _toast(l.maxQty > 0 ? 'That quantity is not available.' : 'You cannot add more.');
+                              _toast(l.maxQty > 0 ? trx('That quantity is not available.') : trx('You cannot add more.'));
                             } else {
                               _setQty(l, l.quantity + 1);
                             }
@@ -272,8 +272,8 @@ class _CartTabState extends State<CartTab> {
                         child: TextButton.icon(
                           onPressed: _confirmClear,
                           icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                          label: const Text('Clear cart'),
-                          style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+                          label: Text(trx('Clear cart')),
+                          style: TextButton.styleFrom(foregroundColor: kDanger),
                         ),
                       ),
                     ],
@@ -326,7 +326,7 @@ class _StoreHeader extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: kInk)),
                 if (time.isNotEmpty)
-                  Text('Delivery: $time', style: const TextStyle(fontSize: 12.5, color: kMuted)),
+                  Text(trx('Delivery: {0}', [time]), style: const TextStyle(fontSize: 12.5, color: kMuted)),
               ],
             ),
           ),
@@ -369,7 +369,7 @@ class _CartLineCard extends StatelessWidget {
         background: Container(
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 22),
-          decoration: BoxDecoration(color: Colors.red.shade600, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: kDanger, borderRadius: BorderRadius.circular(16)),
           child: const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 28),
         ),
         child: Container(
@@ -377,7 +377,7 @@ class _CartLineCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: l.hasIssue ? Colors.red.shade200 : kBorder),
+            border: Border.all(color: l.hasIssue ? kDanger.withValues(alpha: 0.35) : kBorder),
             boxShadow: kSoftShadow,
           ),
           child: Column(
@@ -434,8 +434,8 @@ class _CartLineCard extends StatelessWidget {
                   child: _Chip(
                     icon: Icons.price_change_outlined,
                     text: 'Price changed: ${rs(l.priceWas)} to ${rs(l.price)}',
-                    color: Colors.amber.shade900,
-                    bg: Colors.amber.shade50,
+                    color: kWarn,
+                    bg: kWarnSoft,
                   ),
                 ),
               if (l.hasIssue)
@@ -443,9 +443,9 @@ class _CartLineCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 8),
                   child: _Chip(
                     icon: Icons.error_outline_rounded,
-                    text: l.issueMessage.isNotEmpty ? l.issueMessage : 'This item cannot be ordered right now.',
-                    color: Colors.red.shade800,
-                    bg: Colors.red.shade50,
+                    text: l.issueMessage.isNotEmpty ? l.issueMessage : trx('This item cannot be ordered right now.'),
+                    color: kDanger,
+                    bg: kDangerSoft,
                   ),
                 ),
               const SizedBox(height: 8),
@@ -455,8 +455,8 @@ class _CartLineCard extends StatelessWidget {
                     TextButton.icon(
                       onPressed: onDismissed,
                       icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                      label: const Text('Remove'),
-                      style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+                      label: Text(trx('Remove')),
+                      style: TextButton.styleFrom(foregroundColor: kDanger),
                     )
                   else
                     _Stepper(
@@ -525,8 +525,7 @@ class _Stepper extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: quantity <= 1 ? 'Remove' : 'Decrease',
-            visualDensity: VisualDensity.compact,
+            tooltip: quantity <= 1 ? trx('Remove') : trx('Decrease'),
             onPressed: busy ? null : onMinus,
             icon: Icon(quantity <= 1 ? Icons.delete_outline_rounded : Icons.remove_rounded),
           ),
@@ -540,8 +539,7 @@ class _Stepper extends StatelessWidget {
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: kInk)),
           ),
           IconButton(
-            tooltip: 'Increase',
-            visualDensity: VisualDensity.compact,
+            tooltip: trx('Increase'),
             onPressed: busy ? null : onPlus,
             icon: const Icon(Icons.add_rounded),
           ),
@@ -578,8 +576,7 @@ class _FreeDeliveryBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   unlocked
-                      ? 'Great! You get free delivery.'
-                      : 'Add ${rs(info.remaining)} more for free delivery',
+                      ? trx('Great! You get free delivery.') : trx('Add {0} more for free delivery', [rs(info.remaining)]),
                   style: TextStyle(fontWeight: FontWeight.w800, color: unlocked ? kGreen : kInk),
                 ),
               ),
@@ -617,7 +614,7 @@ class _MinOrderCard extends StatelessWidget {
       child: NoticeCard(
         level: NoticeLevel.warn,
         icon: Icons.shopping_basket_outlined,
-        text: 'Minimum order is ${rs(data.minOrder)}. Add ${rs(data.shortBy)} more.',
+        text: trx('Minimum order is {0}. Add {1} more.', [rs(data.minOrder), rs(data.shortBy)]),
       ),
     );
   }
@@ -639,15 +636,15 @@ class _BillCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _BillRow(label: 'Items (${data.count})', value: rs(data.subtotal)),
+          _BillRow(label: trx('Items ({0})', [data.count]), value: rs(data.subtotal)),
           const SizedBox(height: 8),
           _BillRow(
-            label: 'Delivery',
+            label: trx('Delivery'),
             value: data.deliveryIsFree ? 'Free' : rs(data.deliveryFee),
             valueColor: data.deliveryIsFree ? kGreen : null,
           ),
           const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: kBorder)),
-          _BillRow(label: 'Total', value: rs(data.total), bold: true),
+          _BillRow(label: trx('Total'), value: rs(data.total), bold: true),
         ],
       ),
     );
@@ -689,7 +686,8 @@ class _CheckoutBar extends StatelessWidget {
     final blocked = !data.canCheckout && data.checkoutMessage.isNotEmpty;
     return Material(
       color: Colors.white,
-      elevation: 8,
+      elevation: 0,
+      shape: const Border(top: BorderSide(color: kBorder)),
       child: SafeArea(
         top: false,
         child: ContentWidth(
@@ -704,7 +702,7 @@ class _CheckoutBar extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(data.checkoutMessage,
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.red.shade700)),
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kDanger)),
                   ),
                 Row(
                   children: [
@@ -712,9 +710,9 @@ class _CheckoutBar extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('Total', style: TextStyle(fontSize: 12, color: kMuted)),
+                        Text(trx('Total'), style: TextStyle(fontSize: 12, color: kMuted)),
                         Text(rs(data.total),
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+                            style: headingStyle(size: 20)),
                       ],
                     ),
                     const SizedBox(width: 16),
@@ -722,7 +720,7 @@ class _CheckoutBar extends StatelessWidget {
                       child: FilledButton(
                         onPressed: data.canCheckout ? onCheckout : null,
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                        child: const Text('Checkout', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        child: Text(trx('Checkout'), maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
                     ),
                   ],

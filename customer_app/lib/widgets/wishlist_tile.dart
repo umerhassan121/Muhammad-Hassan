@@ -5,6 +5,8 @@ import '../theme.dart';
 import '../utils.dart';
 import 'fav_heart.dart';
 import 'net_image.dart';
+import 'app_card.dart';
+import '../l10n/strings.dart';
 
 /// Pasandida screen ka product (tasveer, naam, unit, qeemat, store, 'Cart mein' button).
 /// Khatam stock / band store par button ki jagah saaf nishan; dil se list se hatta hai (undo ke sath).
@@ -19,12 +21,8 @@ class WishlistTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = item.card;
     final unavailable = !item.canAdd;
-    final note = !p.storeOpen ? 'Store is closed' : (!p.inStock ? 'Currently unavailable' : '');
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
+    final note = !p.storeOpen ? trx('Store is closed') : (!p.inStock ? trx('Currently unavailable') : '');
+    return AppCard(onTap: onTap, child: Padding(
           padding: const EdgeInsets.all(10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -43,7 +41,7 @@ class WishlistTile extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(6)),
-                        child: Text('${p.discountPercent}% off',
+                        child: Text(trx('{0}% off', [p.discountPercent]),
                             style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
                       ),
                     ),
@@ -111,7 +109,7 @@ class WishlistTile extends StatelessWidget {
                         else
                           IconButton.filled(
                             onPressed: onAdd,
-                            tooltip: 'Add to cart',
+                            tooltip: trx('Add to cart'),
                             style: IconButton.styleFrom(
                               backgroundColor: kOrange,
                               foregroundColor: Colors.white,
@@ -125,15 +123,13 @@ class WishlistTile extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(note,
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.red.shade700)),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kDanger)),
                       ),
                   ],
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
+        ));
   }
 }

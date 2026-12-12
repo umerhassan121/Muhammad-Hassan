@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'motion.dart';
 
 import '../models/products.dart';
 import '../theme.dart';
 import '../utils.dart';
 import 'fav_heart.dart';
 import 'net_image.dart';
+import 'app_card.dart';
+import '../l10n/strings.dart';
 
 /// Grid ke columns aur har card ki unchai (chhote / bare phone aur text scale ke hisab se, taake kabhi overflow na ho).
 class GridMetrics {
@@ -40,15 +43,13 @@ class ProductGridCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FadeIn(child: _content(context));
+
+  Widget _content(BuildContext context) {
     final p = item.card;
     final unavailable = !item.canAdd;
-    final badge = !p.storeOpen ? 'Store closed' : (!p.inStock ? 'Out of stock' : '');
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
+    final badge = !p.storeOpen ? 'Store closed' : (!p.inStock ? trx('Out of stock') : '');
+    return AppCard(onTap: onTap, child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AspectRatio(
@@ -67,7 +68,7 @@ class ProductGridCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(8)),
-                        child: Text('${p.discountPercent}% off',
+                        child: Text(trx('{0}% off', [p.discountPercent]),
                             style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
                       ),
                     ),
@@ -123,7 +124,7 @@ class ProductGridCard extends StatelessWidget {
                         height: 36,
                         child: IconButton.filled(
                           onPressed: onAdd,
-                          tooltip: 'Add to cart',
+                          tooltip: trx('Add to cart'),
                           padding: EdgeInsets.zero,
                           style: IconButton.styleFrom(backgroundColor: kOrange, foregroundColor: Colors.white),
                           icon: const Icon(Icons.add_rounded, size: 22),
@@ -170,8 +171,6 @@ class ProductGridCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
+        ));
   }
 }

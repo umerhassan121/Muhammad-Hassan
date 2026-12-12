@@ -10,6 +10,7 @@ import '../widgets/content_width.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/notice_card.dart';
 import '../widgets/skeleton.dart';
+import '../l10n/strings.dart';
 
 /// Phase C15: profile edit. Phone badla nahi ja sakta; email badli to dobara verify hoga.
 class ProfileScreen extends StatefulWidget {
@@ -124,7 +125,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My profile')),
+      appBar: AppBar(title: Text(trx('My profile'))),
       body: SafeArea(
         child: _loading
             ? const Padding(padding: EdgeInsets.all(16), child: SkeletonList(count: 4, height: 64))
@@ -133,7 +134,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: Icons.cloud_off_rounded,
                     title: 'Could not open profile',
                     message: _loadError,
-                    action: FilledButton(onPressed: _load, child: const Text('Try again')),
+                    action: FilledButton(onPressed: _load, child: Text(trx('Try again'))),
                   )
                 : _form(),
       ),
@@ -155,7 +156,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 textInputAction: TextInputAction.next,
                 maxLength: 100,
                 decoration: InputDecoration(
-                  labelText: 'Full name',
+                  labelText: trx('Full name'),
                   counterText: '',
                   prefixIcon: const Icon(Icons.person_outline),
                   errorText: _errorCode == 'name' ? _error : null,
@@ -165,8 +166,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               TextFormField(
                 initialValue: c.phone,
                 enabled: false,
-                decoration: const InputDecoration(
-                  labelText: 'Phone (can\'t be changed)',
+                decoration: InputDecoration(
+                  labelText: trx('Phone (can\'t be changed)'),
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
               ),
@@ -176,7 +177,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
-                  labelText: 'Email',
+                  labelText: trx('Email'),
                   prefixIcon: const Icon(Icons.mail_outline),
                   helperText: 'If you change your email, you\'ll need to verify it again.',
                   errorText: (_errorCode == 'email' || _errorCode == 'email_exists') ? _error : null,
@@ -213,7 +214,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 NoticeCard(level: NoticeLevel.error, text: _error!),
               ],
               const SizedBox(height: 20),
-              BusyButton(label: 'Save', busy: _saving, onPressed: _save, icon: Icons.check_rounded),
+              BusyButton(label: trx('Save'), busy: _saving, onPressed: _save, icon: Icons.check_rounded),
             ],
           ),
         ),

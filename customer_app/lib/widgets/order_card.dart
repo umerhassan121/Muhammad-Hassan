@@ -4,6 +4,7 @@ import '../models/orders.dart';
 import '../theme.dart';
 import '../utils.dart';
 import 'net_image.dart';
+import 'app_card.dart';
 
 /// Order ki halat ka rang: (background, text) - deliver = hara, cancel / reject = laal, baqi narangi.
 ({Color bg, Color fg}) stageColors(String stage) {
@@ -12,7 +13,7 @@ import 'net_image.dart';
       return (bg: kGreenSoft, fg: kGreen);
     case OrderStage.cancelled:
     case OrderStage.rejected:
-      return (bg: const Color(0xFFFEE2E2), fg: const Color(0xFFB91C1C));
+      return (bg: kDangerSoft, fg: kDanger);
     default:
       return (bg: kOrangeSoft, fg: kOrangeDark);
   }
@@ -78,11 +79,7 @@ class OrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final o = order;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
+    return AppCard(onTap: onTap, child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,8 +127,6 @@ class OrderCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
+        ));
   }
 }

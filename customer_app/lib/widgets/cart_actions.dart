@@ -5,6 +5,7 @@ import 'options_sheet.dart';
 import '../models/home.dart';
 import '../services/app_state.dart';
 import '../theme.dart';
+import '../l10n/strings.dart';
 
 /// Product ko cart mein daalo - Search, Store page aur Product page sab yahi use karte hain.
 /// Guest ke liye phone mein, login customer ke liye server par. Doosre store ka maal ho to poochta hai
@@ -41,7 +42,7 @@ Future<bool> addProductToCart(
           'To add items from "${out.newStore.isEmpty ? card.storeName : out.newStore}", your current cart will be cleared.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(trx('Cancel'))),
           FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Clear and add')),
         ],
       ),
@@ -63,9 +64,9 @@ Future<bool> addProductToCart(
     return false;
   }
   messenger.showSnackBar(SnackBar(
-    content: Text('${card.name} added to your cart.', maxLines: 2, overflow: TextOverflow.ellipsis),
+    content: Text(trx('{0} added to your cart.', [card.name]), maxLines: 2, overflow: TextOverflow.ellipsis),
     action: SnackBarAction(
-      label: 'View cart',
+      label: trx('View cart'),
       textColor: kOrangeSoft,
       onPressed: () {
         navigator.popUntil((r) => r.isFirst);

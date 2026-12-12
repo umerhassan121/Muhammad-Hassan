@@ -6,6 +6,8 @@ import '../theme.dart';
 import '../utils.dart';
 import '../widgets/content_width.dart';
 import '../widgets/section_header.dart';
+import '../widgets/app_card.dart';
+import '../l10n/strings.dart';
 
 /// Alerts ki madad: notification ki ijazat, "Battery unrestricted" aur is phone ke alert ka status + seedha button.
 /// Account tab se khulta hai (aur ijazat wale screen se "Battery setting dekhein" par).
@@ -78,8 +80,7 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(Push.registered
-            ? 'Alerts are on for this phone.'
-            : 'Not connected yet. Check your internet and try again.'),
+            ? 'Alerts are on for this phone.' : 'Not connected yet. Check your internet and try again.'),
       ));
   }
 
@@ -92,8 +93,8 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
     required VoidCallback onAction,
     String okLabel = 'All good',
   }) {
-    final c = ok == null ? Colors.grey : (ok ? kGreen : Colors.red.shade600);
-    return Card(
+    final c = ok == null ? kMuted : (ok ? kGreen : kDanger);
+    return AppCard(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(
@@ -148,7 +149,7 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
               const SizedBox(height: 8),
               _item(
                 icon: Icons.notifications_none,
-                title: 'Notifications',
+                title: trx('Notifications'),
                 help: 'For alerts when your order is accepted, being prepared, with a rider, or delivered.',
                 ok: _notif,
                 actionLabel: 'Allow',
@@ -164,7 +165,7 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
                 onAction: () => _ask(Permission.ignoreBatteryOptimizations.request),
               ),
               const SizedBox(height: 8),
-              Card(
+              AppCard(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Row(
@@ -172,24 +173,23 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
                     children: [
                       CircleAvatar(
                         radius: 20,
-                        backgroundColor: (pushOn ? kGreen : Colors.orange.shade700).withValues(alpha: 0.13),
+                        backgroundColor: (pushOn ? kGreen : kWarn).withValues(alpha: 0.13),
                         child: Icon(pushOn ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
-                            color: pushOn ? kGreen : Colors.orange.shade700),
+                            color: pushOn ? kGreen : kWarn),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('This phone\'s alerts',
+                            Text(trx('This phone\'s alerts'),
                                 style: TextStyle(fontWeight: FontWeight.w800, color: kInk)),
                             const SizedBox(height: 2),
                             Text(
                               !pushOn
                                   ? 'Push alerts aren\'t set up in this app. Your order status refreshes by itself while the app is open.'
                                   : (Push.registered
-                                      ? 'Connected to the server.'
-                                      : 'Not connected to the server yet (internet or login).'),
+                                      ? 'Connected to the server.' : 'Not connected to the server yet (internet or login).'),
                               style: const TextStyle(fontSize: 13, color: kMuted),
                             ),
                             if (pushOn && !Push.registered) ...[
@@ -218,7 +218,7 @@ class _PermissionsHelpScreenState extends State<PermissionsHelpScreen> with Widg
                 onAction: () => openAppSettings(),
               ),
               const SectionHeader(title: 'Xiaomi / Oppo / Vivo / Huawei / Samsung'),
-              Card(
+              AppCard(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Text(

@@ -11,6 +11,7 @@ import '../widgets/busy_button.dart';
 import '../widgets/notice_card.dart';
 import 'guest_otp_screen.dart';
 import 'otp.dart';
+import '../l10n/strings.dart';
 
 /// Naya account (server `api/customer/register/` ke qaide). Kamyab hone par login ho jata hai,
 /// phir (chahein to) phone verify ka screen, aur `Navigator.pop(true)`.
@@ -159,7 +160,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return AuthScaffold(
       appBarTitle: 'New account',
       showLogo: false,
-      title: 'Create your account',
+      title: trx('Create your account'),
       subtitle: 'A few details, then start ordering',
       children: [
         Form(
@@ -173,8 +174,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.name],
-                  decoration: const InputDecoration(
-                      labelText: 'Full name', prefixIcon: Icon(Icons.person_outline)),
+                  decoration: InputDecoration(
+                      labelText: trx('Full name'), prefixIcon: Icon(Icons.person_outline)),
                   validator: (v) => (v ?? '').trim().length < 3 ? 'Enter your full name' : null,
                 ),
                 const SizedBox(height: 12),
@@ -184,12 +185,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.telephoneNumber],
-                  decoration: const InputDecoration(
-                      labelText: 'Phone (03xx...)', prefixIcon: Icon(Icons.phone_outlined)),
+                  decoration: InputDecoration(
+                      labelText: trx('Phone (03xx...)'), prefixIcon: Icon(Icons.phone_outlined)),
                   validator: (v) {
                     final t = (v ?? '').trim();
-                    if (t.isEmpty) return 'Enter your phone number';
-                    if (!isValidPhone(t)) return 'Enter a valid phone number (03XXXXXXXXX)';
+                    if (t.isEmpty) return trx('Enter your phone number');
+                    if (!isValidPhone(t)) return trx('Enter a valid phone number (03XXXXXXXXX)');
                     return null;
                   },
                 ),
@@ -214,8 +215,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.addressCity],
-                  decoration: const InputDecoration(
-                      labelText: 'City', prefixIcon: Icon(Icons.location_city_outlined)),
+                  decoration: InputDecoration(
+                      labelText: trx('City'), prefixIcon: Icon(Icons.location_city_outlined)),
                   validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your city' : null,
                 ),
                 const SizedBox(height: 12),
@@ -226,8 +227,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.fullStreetAddress],
-                  decoration: const InputDecoration(
-                      labelText: 'Full address (house / street / area)',
+                  decoration: InputDecoration(
+                      labelText: trx('Full address (house / street / area)'),
                       prefixIcon: Icon(Icons.home_outlined)),
                   validator: (v) => (v ?? '').trim().length < 10 ? 'Enter your full address' : null,
                 ),
@@ -243,7 +244,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.newPassword],
                   decoration: InputDecoration(
-                    labelText: 'Password',
+                    labelText: trx('Password'),
                     helperText: 'At least $kMinPassword characters, with letters and numbers',
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
@@ -260,9 +261,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   obscureText: _hide,
                   textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.newPassword],
-                  decoration: const InputDecoration(
-                      labelText: 'Re-enter password', prefixIcon: Icon(Icons.lock_outline)),
-                  validator: (v) => v != _pass.text ? 'Both passwords must match' : null,
+                  decoration: InputDecoration(
+                      labelText: trx('Re-enter password'), prefixIcon: Icon(Icons.lock_outline)),
+                  validator: (v) => v != _pass.text ? trx('Both passwords must match') : null,
                   onFieldSubmitted: (_) => _submit(),
                 ),
               ],
@@ -291,7 +292,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           NoticeCard(text: _error!, level: NoticeLevel.error),
           const SizedBox(height: 12),
         ],
-        BusyButton(label: 'Create account', busy: _busy, onPressed: _submit),
+        BusyButton(label: trx('Create account'), busy: _busy, onPressed: _submit),
       ],
     );
   }

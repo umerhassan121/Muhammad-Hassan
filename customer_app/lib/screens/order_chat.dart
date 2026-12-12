@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../utils.dart';
 import '../widgets/content_width.dart';
 import '../widgets/empty_state.dart';
+import '../l10n/strings.dart';
 
 /// Paigham jo bheja ja raha hai (ya fail ho gaya) - server ki list mein aane se pehle.
 class _Pending {
@@ -174,8 +175,8 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Chat with support', style: TextStyle(fontSize: 18)),
-            Text('Order #${widget.orderNo}', style: const TextStyle(fontSize: 12.5, color: kMuted, fontWeight: FontWeight.w600)),
+            Text(trx('Chat with support'), style: TextStyle(fontSize: 18)),
+            Text(trx('Order #{0}', [widget.orderNo]), style: const TextStyle(fontSize: 12.5, color: kMuted, fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -194,11 +195,11 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
       final e = _error!;
       return EmptyState(
         icon: e.status == 404 ? Icons.search_off_rounded : (e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded),
-        title: e.status == 404 ? 'Order not found' : (e.isNetwork ? 'No internet connection' : 'Could not open chat'),
+        title: e.status == 404 ? trx('Order not found') : (e.isNetwork ? trx('No internet connection') : 'Could not open chat'),
         message: e.message,
         action: e.status == 404
-            ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Back'))
-            : FilledButton(onPressed: () => _fetch(first: true), child: const Text('Try again')),
+            ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(trx('Back')))
+            : FilledButton(onPressed: () => _fetch(first: true), child: Text(trx('Try again'))),
       );
     }
     final empty = _msgs.isEmpty && _pending.isEmpty;
@@ -210,10 +211,10 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
           if (_closed)
             Container(
               width: double.infinity,
-              color: const Color(0xFFFEF3C7),
+              color: kWarnSoft,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: const Text('The previous chat has ended. Sending a new message will start a new chat.',
-                  style: TextStyle(color: Color(0xFF92400E), fontWeight: FontWeight.w600, fontSize: 13)),
+                  style: TextStyle(color: kWarnDark, fontWeight: FontWeight.w600, fontSize: 13)),
             ),
           Expanded(
             child: empty
@@ -296,12 +297,12 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                     textCapitalization: TextCapitalization.sentences,
                     keyboardType: TextInputType.multiline,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(hintText: 'Type a message…', counterText: '', isDense: true),
+                    decoration: InputDecoration(hintText: trx('Type a message…'), counterText: '', isDense: true),
                   ),
                 ),
                 const SizedBox(width: 6),
                 IconButton.filled(
-                  tooltip: 'Send',
+                  tooltip: trx('Send'),
                   onPressed: _sending || _input.text.trim().isEmpty ? null : _send,
                   icon: const Icon(Icons.send_rounded),
                 ),
@@ -337,7 +338,7 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = mine ? (failed ? const Color(0xFFFEE2E2) : kOrange) : (bot ? kGreenSoft : Colors.white);
+    final bg = mine ? (failed ? kDangerSoft : kOrange) : (bot ? kGreenSoft : Colors.white);
     final fg = mine && !failed ? Colors.white : kInk;
     final maxW = MediaQuery.sizeOf(context).width * 0.78;
     return Align(
@@ -373,13 +374,13 @@ class _Bubble extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(errorText.isEmpty ? 'Not sent. Tap to resend.' : '$errorText  •  Resend',
-                      style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12, fontWeight: FontWeight.w700)),
+                      style: const TextStyle(color: kDanger, fontSize: 12, fontWeight: FontWeight.w700)),
                 ),
               )
             else if (bot || (!mine && !pending))
               Padding(
                 padding: const EdgeInsets.only(top: 2, left: 4),
-                child: Text('${bot ? 'Assistant' : 'Support'}  •  ${dateTimeText(time)}',
+                child: Text('${bot ? 'Assistant' : trx('Support')}  •  ${dateTimeText(time)}',
                     style: const TextStyle(color: kMuted, fontSize: 11.5)),
               )
             else if (!pending && time != null)

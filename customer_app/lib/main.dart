@@ -4,7 +4,9 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'l10n/strings.dart';
 import 'screens/shell.dart';
 import 'services/app_state.dart';
 import 'services/net_fix.dart';
@@ -31,6 +33,7 @@ Future<void> main() async {
     unawaited(Push.init()); // Firebase + notification channels (config na ho to khamoshi se band)
     final state = AppState();
     unawaited(state.init()); // token / save kiya hua customer padhna (splash tab tak dikhta hai)
+    await AppLang.load();
     runApp(CustomerApp(state: state));
   }, (error, stack) => debugPrint('Zone error: $error'));
 }
@@ -43,10 +46,16 @@ class CustomerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppScope(
       state: state,
-      child: MaterialApp(
+      child: ValueListenableBuilder<Locale>(
+        valueListenable: AppLang.locale,
+        builder: (_, locale, __) => MaterialApp(
+        key: ValueKey(locale.languageCode), // zubaan badalte hi sari screens dobara banein
         title: kAppName,
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
+        theme: buildTheme(urdu: locale.languageCode == 'ur'),
+        locale: locale,
+        supportedLocales: const [Locale('en'), Locale('ur')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         // Phone ka text size bohat bara ho tab bhi layout na toote (1.3 se zyada nahi barhta)
         builder: (context, child) => MediaQuery.withClampedTextScaling(
           minScaleFactor: 0.9,
@@ -54,6 +63,7 @@ class CustomerApp extends StatelessWidget {
           child: child ?? const SizedBox.shrink(),
         ),
         home: const _Gate(),
+      ),
       ),
     );
   }

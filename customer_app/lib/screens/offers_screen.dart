@@ -13,6 +13,8 @@ import '../widgets/empty_state.dart';
 import '../widgets/product_grid_card.dart';
 import '../widgets/skeleton.dart';
 import 'product_detail.dart';
+import '../widgets/app_chip.dart';
+import '../l10n/strings.dart';
 
 /// Offers (Phase C13): chal rahe offers ke products, store wise filter, "X% off" badge, khatam hone ka countdown.
 /// Guest bhi dekh sakta hai. Pull-to-refresh, skeleton, error + retry, scroll par agla page.
@@ -96,7 +98,7 @@ class _OffersScreenState extends State<OffersScreen> {
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Something went wrong. Please try again.', 0);
+      err = ApiException(trx('Something went wrong. Please try again.'), 0);
     }
     if (!mounted || seq != _seq) return;
     setState(() {
@@ -161,7 +163,7 @@ class _OffersScreenState extends State<OffersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Offers')),
+      appBar: AppBar(title: Text(trx('Offers'))),
       body: RefreshIndicator(
         color: kOrange,
         onRefresh: () => _load(silent: true),
@@ -173,33 +175,23 @@ class _OffersScreenState extends State<OffersScreen> {
   Widget _chips() {
     if (_stores.length < 2 && _store == null) return const SizedBox.shrink();
     return SizedBox(
-      height: 48,
+      height: 48 * MediaQuery.textScalerOf(context).scale(1),
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         children: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: const Text('All stores'),
-              selected: _store == null,
-              onSelected: (_) => _pickStore(null),
-              selectedColor: kOrangeSoft,
-              labelStyle: TextStyle(
-                  fontWeight: FontWeight.w700, color: _store == null ? kOrangeDark : kInk, fontSize: 13),
-            ),
+            child: AppChip(label: trx('All stores'), selected: _store == null, onTap: () => _pickStore(null), fontSize: 13),
           ),
           for (final st in _stores)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text('${st.name} (${st.count})'),
-                selected: _store == st.id,
-                onSelected: (_) => _pickStore(st.id),
-                selectedColor: kOrangeSoft,
-                labelStyle: TextStyle(
-                    fontWeight: FontWeight.w700, color: _store == st.id ? kOrangeDark : kInk, fontSize: 13),
-              ),
+              child: AppChip(
+                  label: '${st.name} (${st.count})',
+                  selected: _store == st.id,
+                  onTap: () => _pickStore(st.id),
+                  fontSize: 13),
             ),
         ],
       ),
@@ -231,7 +223,7 @@ class _OffersScreenState extends State<OffersScreen> {
         icon: e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
         title: 'Could not load offers',
         message: e.message,
-        action: FilledButton(onPressed: _load, child: const Text('Try again')),
+        action: FilledButton(onPressed: _load, child: Text(trx('Try again'))),
       );
     }
     if (_items.isEmpty) {
@@ -257,9 +249,9 @@ class _OffersScreenState extends State<OffersScreen> {
                         Navigator.of(context).popUntil((r) => r.isFirst);
                         state.openStores();
                       },
-                      child: const Text('Browse stores'),
+                      child: Text(trx('Browse stores')),
                     )
-                  : OutlinedButton(onPressed: () => _pickStore(null), child: const Text('All stores')),
+                  : OutlinedButton(onPressed: () => _pickStore(null), child: Text(trx('All stores'))),
             ),
             ),
           ),

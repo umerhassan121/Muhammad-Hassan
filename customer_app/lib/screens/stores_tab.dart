@@ -13,6 +13,8 @@ import '../widgets/skeleton.dart';
 import '../widgets/store_card.dart';
 import 'area_picker.dart';
 import 'store_detail.dart';
+import '../widgets/app_chip.dart';
+import '../l10n/strings.dart';
 
 /// Stores tab (Phase C5): search, filter chips (Khula / Top rated / Free delivery / Naye), dukan ki qism, category, sort,
 /// store card, aur neeche scroll karne par agla page.
@@ -129,7 +131,7 @@ class _StoresTabState extends State<StoresTab> {
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Something went wrong. Please try again.', 0);
+      err = ApiException(trx('Something went wrong. Please try again.'), 0);
     }
     if (!mounted || seq != _seq) return;
     StoreListData? shown = fresh;
@@ -231,9 +233,9 @@ class _StoresTabState extends State<StoresTab> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Sort by', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+              child: Text(trx('Sort by'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
             ),
             Flexible(
               child: ListView(
@@ -271,16 +273,16 @@ class _StoresTabState extends State<StoresTab> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Category', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+              child: Text(trx('Category'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
             ),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
                 children: [
                   ListTile(
-                    title: const Text('All categories', style: TextStyle(fontWeight: FontWeight.w700)),
+                    title: Text(trx('All categories'), style: TextStyle(fontWeight: FontWeight.w700)),
                     trailing: _query.category == null ? const Icon(Icons.check_circle_rounded, color: kOrange) : null,
                     onTap: () => Navigator.pop(ctx, -1),
                   ),
@@ -380,7 +382,7 @@ class _StoresTabState extends State<StoresTab> {
     final state = AppScope.of(context);
     final meta = _meta;
     final area = meta?.area.isNotEmpty == true ? meta!.area : state.area;
-    final areaLabel = area.isNotEmpty ? area : (state.areaChosen ? 'All areas' : 'Choose area');
+    final areaLabel = area.isNotEmpty ? area : (state.areaChosen ? trx('All areas') : trx('Choose area'));
     final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.3).toDouble();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,16 +395,16 @@ class _StoresTabState extends State<StoresTab> {
               children: [
                 const Icon(Icons.location_on_rounded, size: 18, color: kOrange),
                 const SizedBox(width: 6),
-                const Text('Deliver to: ', style: TextStyle(color: kMuted, fontSize: 13)),
+                Text(trx('Deliver to: '), style: TextStyle(color: kMuted, fontSize: 13)),
                 Expanded(
                   child: Text(areaLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w900, color: kInk, fontSize: 14)),
                 ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(right: 8),
-                  child: Text('Change', style: TextStyle(color: kOrangeDark, fontWeight: FontWeight.w800, fontSize: 13)),
+                  child: Text(trx('Change'), style: TextStyle(color: kOrangeDark, fontWeight: FontWeight.w800, fontSize: 13)),
                 ),
               ],
             ),
@@ -420,13 +422,13 @@ class _StoresTabState extends State<StoresTab> {
             },
             onSubmitted: _submitSearch,
             decoration: InputDecoration(
-              hintText: 'Search stores or items',
+              hintText: trx('Search stores or items'),
               prefixIcon: const Icon(Icons.search_rounded, color: kMuted),
               suffixIcon: _searchCtl.text.isEmpty
                   ? null
                   : IconButton(
                       icon: const Icon(Icons.close_rounded),
-                      tooltip: 'Clear',
+                      tooltip: trx('Clear'),
                       onPressed: () {
                         _searchCtl.clear();
                         _submitSearch('');
@@ -477,33 +479,14 @@ class _StoresTabState extends State<StoresTab> {
   Widget _filterChip(String label, bool selected, VoidCallback onTap, {IconData? icon}) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
-        selected: selected,
-        showCheckmark: false,
-        avatar: icon == null ? null : Icon(icon, size: 18, color: selected ? kOrangeDark : kMuted),
-        label: Text(label),
-        onSelected: (_) => onTap(),
-        backgroundColor: Colors.white,
-        selectedColor: kOrangeSoft,
-        side: BorderSide(color: selected ? kOrange : kBorder),
-        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: selected ? kOrangeDark : kInk),
-      ),
+      child: AppChip(label: label, selected: selected, onTap: onTap, icon: icon),
     );
   }
 
   Widget _typeChip(String label, bool selected, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        selected: selected,
-        showCheckmark: false,
-        label: Text(label),
-        onSelected: (_) => onTap(),
-        backgroundColor: Colors.white,
-        selectedColor: kOrange,
-        side: BorderSide(color: selected ? kOrange : kBorder),
-        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: selected ? Colors.white : kInk),
-      ),
+      child: AppChip(label: label, selected: selected, onTap: onTap, solid: true),
     );
   }
 
@@ -528,9 +511,9 @@ class _StoresTabState extends State<StoresTab> {
       height: 320,
       child: EmptyState(
         icon: e != null && e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: 'Could not open stores',
+        title: trx('Could not open stores'),
         message: e?.message ?? 'Please try again.',
-        action: FilledButton(onPressed: _load, child: const Text('Try again')),
+        action: FilledButton(onPressed: _load, child: Text(trx('Try again'))),
       ),
     );
   }
@@ -543,13 +526,13 @@ class _StoresTabState extends State<StoresTab> {
       height: 340,
       child: EmptyState(
         icon: filtered ? Icons.search_off_rounded : Icons.storefront_outlined,
-        title: filtered ? 'No stores found' : 'No stores in this area yet',
+        title: filtered ? trx('No stores found') : trx('No stores in this area yet'),
         message: filtered
             ? 'Try changing your search or filters.'
-            : (area.isNotEmpty ? 'No store delivers to $area yet. Try another area.' : 'Please check again later.'),
+            : (area.isNotEmpty ? 'No store delivers to $area yet. Try another area.' : trx('Please check again later.')),
         action: filtered
-            ? OutlinedButton(onPressed: _clearAll, child: const Text('Clear filters'))
-            : OutlinedButton(onPressed: () => showAreaPicker(context), child: const Text('Change area')),
+            ? OutlinedButton(onPressed: _clearAll, child: Text(trx('Clear filters')))
+            : OutlinedButton(onPressed: () => showAreaPicker(context), child: Text(trx('Change area'))),
       ),
     );
   }
@@ -573,9 +556,9 @@ class _StoresTabState extends State<StoresTab> {
         ),
       );
     }
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.symmetric(vertical: 16),
-      child: Center(child: Text('You have seen all stores', style: TextStyle(color: kMuted, fontSize: 13))),
+      child: Center(child: Text(trx('You have seen all stores'), style: TextStyle(color: kMuted, fontSize: 13))),
     );
   }
 }

@@ -5,6 +5,7 @@ import '../screens/login.dart';
 import '../services/app_state.dart';
 import '../services/favorites_controller.dart';
 import '../theme.dart';
+import '../l10n/strings.dart';
 
 enum FavKind { product, store }
 
@@ -37,13 +38,12 @@ Future<void> toggleFavorite(
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Login required'),
+        title: Text(trx('Login required')),
         content: Text(kind == FavKind.product
-            ? 'Please log in to save favourite products.'
-            : 'Please log in to save favourite stores.'),
+            ? 'Please log in to save favourite products.' : 'Please log in to save favourite stores.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Later')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Log in')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(trx('Later'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(trx('Log in'))),
         ],
       ),
     );
@@ -69,7 +69,7 @@ Future<void> toggleFavorite(
     messenger.showSnackBar(SnackBar(
       content: Text(name.isEmpty ? out.message : '$name - ${out.message}', maxLines: 2, overflow: TextOverflow.ellipsis),
       action: SnackBarAction(
-        label: 'Undo',
+        label: trx('Undo'),
         textColor: kOrangeSoft,
         onPressed: () async {
           final back = await apply(true);
@@ -106,7 +106,7 @@ class FavHeart extends StatelessWidget {
       size: style == FavStyle.badge ? 18 : 22,
       color: saved ? kHeart : (style == FavStyle.plain ? null : kInk),
     );
-    final tip = saved ? 'Remove from favourites' : 'Add to favourites';
+    final tip = saved ? trx('Remove from favourites') : 'Add to favourites';
     void tap() => toggleFavorite(context, kind: kind, id: id, name: name, onChanged: onChanged);
 
     switch (style) {

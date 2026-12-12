@@ -20,6 +20,9 @@ import '../widgets/skeleton.dart';
 import '../widgets/store_product_tile.dart';
 import 'product_detail.dart';
 import 'store_reviews_screen.dart';
+import '../widgets/app_card.dart';
+import '../widgets/app_chip.dart';
+import '../l10n/strings.dart';
 
 /// Kisi bhi jagah se store ka page kholo (Home, Stores tab, banner...). `preview` ho to load hote waqt naam dikhta hai.
 Future<void> openStore(BuildContext context, int storeId, {StoreCard? preview}) {
@@ -106,7 +109,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Something went wrong. Please try again.', 0);
+      err = ApiException(trx('Something went wrong. Please try again.'), 0);
     }
     if (!mounted || seq != _seq) return;
     setState(() {
@@ -245,11 +248,11 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
               )
             : EmptyState(
                 icon: _error != null && _error!.isNetwork ? Icons.wifi_off_rounded : Icons.storefront_outlined,
-                title: _error != null && _error!.status == 404 ? 'Store not found' : 'Could not open store',
+                title: _error != null && _error!.status == 404 ? 'Store not found' : trx('Could not open store'),
                 message: _error?.message ?? 'Please try again.',
                 action: _error != null && _error!.status == 404
-                    ? OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Back'))
-                    : FilledButton(onPressed: _load, child: const Text('Try again')),
+                    ? OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(trx('Back')))
+                    : FilledButton(onPressed: _load, child: Text(trx('Try again'))),
               ),
       );
     }
@@ -276,7 +279,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                       icon: Icons.storefront_outlined,
                       text: info.card.closedMessage.isNotEmpty
                           ? '${info.card.closedMessage} Ordering is unavailable right now.'
-                          : 'This store is closed. Ordering is unavailable right now.',
+                          : trx('This store is closed. Ordering is unavailable right now.'),
                     ),
                   ),
                 )
@@ -297,7 +300,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                     child: NoticeCard(
                       level: NoticeLevel.warn,
                       icon: Icons.location_off_outlined,
-                      text: info.areaMessage.isNotEmpty ? info.areaMessage : 'This store does not deliver to your area.',
+                      text: info.areaMessage.isNotEmpty ? info.areaMessage : trx('This store does not deliver to your area.'),
                     ),
                   ),
                 ),
@@ -325,10 +328,10 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                       onChanged: _onSearchChanged,
                       onSubmitted: (v) => _applySearch(v.trim()),
                       decoration: InputDecoration(
-                        hintText: 'Search in ${info.card.name}',
+                        hintText: trx('Search in {0}', [info.card.name]),
                         prefixIcon: const Icon(Icons.search_rounded, color: kMuted),
                         suffixIcon: IconButton(
-                            icon: const Icon(Icons.close_rounded), tooltip: 'Close', onPressed: _toggleSearch),
+                            icon: const Icon(Icons.close_rounded), tooltip: trx('Close'), onPressed: _toggleSearch),
                       ),
                     ),
                   ),
@@ -353,17 +356,17 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
       automaticallyImplyLeading: false,
       leading: Padding(
         padding: const EdgeInsets.all(6),
-        child: _RoundButton(icon: Icons.arrow_back_rounded, tooltip: 'Back', onTap: () => Navigator.of(context).maybePop()),
+        child: _RoundButton(icon: Icons.arrow_back_rounded, tooltip: trx('Back'), onTap: () => Navigator.of(context).maybePop()),
       ),
       actions: [
         _RoundButton(
             icon: _searching ? Icons.search_off_rounded : Icons.search_rounded,
-            tooltip: 'Search in store',
+            tooltip: trx('Search in store'),
             onTap: _toggleSearch),
         const SizedBox(width: 6),
         FavHeart(kind: FavKind.store, id: card.id, name: card.name, style: FavStyle.round),
         const SizedBox(width: 6),
-        _RoundButton(icon: Icons.share_rounded, tooltip: 'Share', onTap: _share),
+        _RoundButton(icon: Icons.share_rounded, tooltip: trx('Share'), onTap: _share),
         const SizedBox(width: 10),
       ],
       flexibleSpace: LayoutBuilder(
@@ -396,7 +399,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                     child: Text(card.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+                        style: headingStyle(size: 18)),
                   ),
                 ),
             ],
@@ -416,7 +419,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
             : '');
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Card(
+      child: AppCard(
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -437,11 +440,11 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                               child: Text(c.name,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: kInk)),
+                                  style: headingStyle(size: 22, height: 1.15)),
                             ),
                             if (c.verified) ...[
                               const SizedBox(width: 4),
-                              const Icon(Icons.verified_rounded, size: 18, color: Color(0xFF2563EB)),
+                              const Icon(Icons.verified_rounded, size: 18, color: kInfo),
                             ],
                           ],
                         ),
@@ -474,15 +477,15 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                       child: _Fact(
                           icon: Icons.star_rounded,
                           text: '${c.rating} (${c.ratingCount})',
-                          color: const Color(0xFFB45309)),
+                          color: kWarn),
                     )
                   else
-                    const _Fact(icon: Icons.star_outline_rounded, text: 'No ratings yet'),
+                    _Fact(icon: Icons.star_outline_rounded, text: trx('No ratings yet')),
                   if (c.timeText.isNotEmpty) _Fact(icon: Icons.schedule_rounded, text: c.timeText),
                   c.freeDelivery
-                      ? const _Fact(icon: Icons.delivery_dining_rounded, text: 'Delivery free', color: kGreen)
-                      : _Fact(icon: Icons.delivery_dining_rounded, text: 'Delivery ${rs(c.deliveryFee)}'),
-                  if (c.minOrder > 0) _Fact(icon: Icons.shopping_bag_outlined, text: 'Min. ${rs(c.minOrder)}'),
+                      ? _Fact(icon: Icons.delivery_dining_rounded, text: trx('Delivery free'), color: kGreen)
+                      : _Fact(icon: Icons.delivery_dining_rounded, text: trx('Delivery {0}', [rs(c.deliveryFee)])),
+                  if (c.minOrder > 0) _Fact(icon: Icons.shopping_bag_outlined, text: trx('Min. {0}', [rs(c.minOrder)])),
                   if (c.distanceText.isNotEmpty) _Fact(icon: Icons.near_me_rounded, text: c.distanceText),
                   if (info.hoursText.isNotEmpty) _Fact(icon: Icons.access_time_rounded, text: info.hoursText),
                 ],
@@ -580,9 +583,9 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
             height: 280,
             child: EmptyState(
               icon: e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-              title: 'Could not load products',
+              title: trx('Could not load products'),
               message: e.message,
-              action: FilledButton(onPressed: () => _load(full: false), child: const Text('Try again')),
+              action: FilledButton(onPressed: () => _load(full: false), child: Text(trx('Try again'))),
             ),
           ),
         ),
@@ -596,7 +599,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
             height: 280,
             child: EmptyState(
               icon: searching ? Icons.search_off_rounded : Icons.inventory_2_outlined,
-              title: searching ? 'No products found' : 'No products yet',
+              title: searching ? trx('No products found') : 'No products yet',
               message: searching
                   ? 'No product matching "$_q" in this store.'
                   : (_category != null ? 'No products in this category yet.' : 'This store has not added products yet.'),
@@ -621,7 +624,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                   Padding(
                     padding: EdgeInsets.fromLTRB(2, i == 0 ? 8 : 18, 0, 8),
                     child: Text(sp.categoryName.isEmpty ? 'Other' : sp.categoryName,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: kInk)),
+                        style: headingStyle(size: 18)),
                   ),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -699,18 +702,18 @@ class _StatusPill extends StatelessWidget {
     final Color bg;
     switch (status) {
       case 'closed':
-        fg = Colors.red.shade700;
-        bg = Colors.red.shade50;
+        fg = kDanger;
+        bg = kDangerSoft;
         break;
       case 'busy':
-        fg = const Color(0xFFB45309);
-        bg = const Color(0xFFFEF3C7);
+        fg = kWarn;
+        bg = kWarnSoft;
         break;
       default:
         fg = kGreen;
         bg = kGreenSoft;
     }
-    final label = text.isNotEmpty ? text : (status == 'closed' ? 'Closed now' : 'Open');
+    final label = text.isNotEmpty ? text : (status == 'closed' ? trx('Closed now') : trx('Open'));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
@@ -774,16 +777,7 @@ class _MenuTabsDelegate extends SliverPersistentHeaderDelegate {
   Widget _tab(String label, bool on, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        selected: on,
-        showCheckmark: false,
-        label: Text(label),
-        onSelected: (_) => onTap(),
-        backgroundColor: Colors.white,
-        selectedColor: kOrange,
-        side: BorderSide(color: on ? kOrange : kBorder),
-        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: on ? Colors.white : kInk),
-      ),
+      child: AppChip(label: label, selected: on, onTap: onTap, solid: true),
     );
   }
 
@@ -814,7 +808,7 @@ class _RatingSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.star_rounded, color: Color(0xFFB45309), size: 30),
+                const Icon(Icons.star_rounded, color: kWarn, size: 30),
                 const SizedBox(width: 6),
                 Text('${c.rating ?? '-'}',
                     style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: kInk)),
@@ -836,7 +830,7 @@ class _RatingSheet extends StatelessWidget {
                           value: (b.pct.clamp(0, 100)) / 100,
                           minHeight: 9,
                           backgroundColor: kOrangeSoft,
-                          color: const Color(0xFFF59E0B),
+                          color: kAmber,
                         ),
                       ),
                     ),
@@ -852,7 +846,7 @@ class _RatingSheet extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => _openReviews(context),
                     icon: const Icon(Icons.rate_review_outlined, size: 18),
-                    label: const Text('See all reviews'),
+                    label: Text(trx('See all reviews')),
                   ),
                 ),
               ),

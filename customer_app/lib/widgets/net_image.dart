@@ -38,7 +38,11 @@ class NetImage extends StatelessWidget {
     if (path.isEmpty) {
       inner = _box(Icon(fallbackIcon, color: kOrange.withValues(alpha: 0.5)));
     } else {
+      // Tasveer screen ke size tak hi decode ho (kam RAM)
+      final sides = [width, height].whereType<double>().where((v) => v.isFinite);
+      final side = sides.isEmpty ? MediaQuery.sizeOf(context).width : sides.reduce((a, b) => a > b ? a : b);
       inner = CachedNetworkImage(
+        memCacheWidth: (side * MediaQuery.devicePixelRatioOf(context) * 1.3).round(),
         imageUrl: Api.absUrl(path),
         width: width,
         height: height,

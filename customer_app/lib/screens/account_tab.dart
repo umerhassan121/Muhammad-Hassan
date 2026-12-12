@@ -22,6 +22,8 @@ import 'register.dart';
 import 'wallet_screen.dart';
 import 'repeat_screen.dart';
 import 'settings_screen.dart';
+import '../widgets/app_card.dart';
+import '../l10n/strings.dart';
 
 /// Account tab: guest ko Login / Register, login ho to profile card + menu + logout.
 /// Pasandida (C12), coupons / offers (C13), profile / pate / password / account hatana (C15),
@@ -78,7 +80,7 @@ class _Guest extends StatelessWidget {
             children: [
               const Icon(Icons.account_circle_rounded, color: Colors.white, size: 46),
               const SizedBox(height: 10),
-              const Text('Create your account',
+              Text(trx('Create your account'),
                   style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
               const SizedBox(height: 4),
               const Text('Log in to order, track orders, and save your addresses / favourites.',
@@ -91,7 +93,7 @@ class _Guest extends StatelessWidget {
                       style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: kOrangeDark),
                       onPressed: () => Navigator.of(context)
                           .push<bool>(MaterialPageRoute<bool>(builder: (_) => const LoginScreen())),
-                      child: const Text('Login'),
+                      child: Text(trx('Login')),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -103,7 +105,7 @@ class _Guest extends StatelessWidget {
                           minimumSize: const Size(64, 52)),
                       onPressed: () => Navigator.of(context)
                           .push<bool>(MaterialPageRoute<bool>(builder: (_) => const RegisterScreen())),
-                      child: const Text('Register'),
+                      child: Text(trx('Register')),
                     ),
                   ),
                 ],
@@ -130,14 +132,14 @@ class _LoggedIn extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text('You\'ll need to log in again.'),
+        title: Text(trx('Log out?')),
+        content: Text(trx('You\'ll need to log in again.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('No')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(trx('No'))),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
-            child: const Text('Logout'),
+            style: TextButton.styleFrom(foregroundColor: kDanger),
+            child: Text(trx('Logout')),
           ),
         ],
       ),
@@ -186,7 +188,7 @@ class _LoggedIn extends StatelessWidget {
                         Text(customer.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+                            style: headingStyle(size: 20)),
                         if (customer.phone.isNotEmpty)
                           Text(customer.phone,
                               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted)),
@@ -218,7 +220,7 @@ class _LoggedIn extends StatelessWidget {
         _Menu(children: [
           ListTile(
             leading: const Icon(Icons.person_outline, color: kOrange),
-            title: const Text('Edit profile'),
+            title: Text(trx('Edit profile')),
             subtitle: const Text('Name, email, gender'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
@@ -226,7 +228,7 @@ class _LoggedIn extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.lock_outline, color: kOrange),
-            title: const Text('Change password'),
+            title: Text(trx('Change password')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
                 .push<bool>(MaterialPageRoute<bool>(builder: (_) => const ChangePasswordScreen())),
@@ -234,22 +236,22 @@ class _LoggedIn extends StatelessWidget {
           if (!customer.phoneVerified)
             ListTile(
               leading: const Icon(Icons.verified_user_outlined, color: kOrange),
-              title: const Text('Verify phone'),
+              title: Text(trx('Verify phone')),
               subtitle: const Text('An OTP will be sent to your email'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _verifyPhone(context),
             ),
           ListTile(
             leading: const Icon(Icons.location_on_outlined, color: kOrange),
-            title: const Text('My addresses'),
-            subtitle: const Text('Delivery addresses'),
+            title: Text(trx('My addresses')),
+            subtitle: Text(trx('Delivery addresses')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
                 .push<bool>(MaterialPageRoute<bool>(builder: (_) => const AddressesScreen())),
           ),
           ListTile(
             leading: const Icon(Icons.favorite_border, color: kOrange),
-            title: const Text('Favourites'),
+            title: Text(trx('Favourites')),
             subtitle: const Text('Products and stores'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
@@ -257,7 +259,7 @@ class _LoggedIn extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.local_offer_outlined, color: kOrange),
-            title: const Text('My coupons'),
+            title: Text(trx('My coupons')),
             subtitle: const Text('Available, used and expired'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
@@ -265,7 +267,7 @@ class _LoggedIn extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.percent_rounded, color: kOrange),
-            title: const Text('Offers'),
+            title: Text(trx('Offers')),
             subtitle: const Text('Current offers and discounts'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
@@ -274,7 +276,7 @@ class _LoggedIn extends StatelessWidget {
           const _InboxTile(),
           ListTile(
             leading: const Icon(Icons.repeat),
-            title: const Text('Repeat orders'),
+            title: Text(trx('Repeat orders')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
                 .push<void>(MaterialPageRoute<void>(builder: (_) => const RepeatScreen())),
@@ -288,7 +290,7 @@ class _LoggedIn extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.settings_outlined, color: kOrange),
-            title: const Text('Settings'),
+            title: Text(trx('Settings')),
             subtitle: const Text('Alert preferences, language, version'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context)
@@ -300,13 +302,13 @@ class _LoggedIn extends StatelessWidget {
         const SizedBox(height: 12),
         _Menu(children: [
           ListTile(
-            leading: Icon(Icons.logout_rounded, color: Colors.red.shade700),
-            title: Text('Logout', style: TextStyle(color: Colors.red.shade700, fontWeight: FontWeight.w700)),
+            leading: Icon(Icons.logout_rounded, color: kDanger),
+            title: Text(trx('Logout'), style: TextStyle(color: kDanger, fontWeight: FontWeight.w700)),
             onTap: () => _logout(context),
           ),
           ListTile(
-            leading: Icon(Icons.delete_forever_outlined, color: Colors.red.shade700),
-            title: Text('Delete account', style: TextStyle(color: Colors.red.shade700)),
+            leading: Icon(Icons.delete_forever_outlined, color: kDanger),
+            title: Text(trx('Delete account'), style: TextStyle(color: kDanger)),
             onTap: () => Navigator.of(context)
                 .push<void>(MaterialPageRoute<void>(builder: (_) => const DeleteAccountScreen())),
           ),
@@ -325,7 +327,7 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color bg = good == null ? const Color(0xFFF3F4F6) : (good! ? kGreenSoft : kOrangeSoft);
+    final Color bg = good == null ? kNeutralSoft : (good! ? kGreenSoft : kOrangeSoft);
     final Color fg = good == null ? kMuted : (good! ? kGreen : kOrangeDark);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -346,7 +348,7 @@ class _Menu extends StatelessWidget {
       if (i > 0) rows.add(const Divider(height: 1, color: kBorder));
       rows.add(children[i]);
     }
-    return Card(clipBehavior: Clip.antiAlias, child: Column(children: rows));
+    return AppCard(child: Column(children: rows));
   }
 }
 
@@ -357,7 +359,7 @@ class _HelpTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: const Icon(Icons.support_agent_rounded, color: kOrange),
-      title: const Text('Help and support'),
+      title: Text(trx('Help and support')),
       subtitle: const Text('WhatsApp, FAQ, alert help'),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => Navigator.of(context)
@@ -374,7 +376,7 @@ class _InboxTile extends StatelessWidget {
     final unread = AppScope.of(context).unreadNotifications;
     return ListTile(
       leading: const Icon(Icons.notifications_none_rounded, color: kOrange),
-      title: const Text('Notifications'),
+      title: Text(trx('Notifications')),
       subtitle: Text(unread > 0 ? '$unread new' : 'Order and offer updates'),
       trailing: unread > 0
           ? Badge(label: Text(unread > 99 ? '99+' : '$unread'), child: const Icon(Icons.chevron_right))
@@ -392,14 +394,14 @@ class _PolicyTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: const Icon(Icons.privacy_tip_outlined, color: kOrange),
-      title: const Text('Privacy Policy'),
+      title: Text(trx('Privacy Policy')),
       trailing: const Icon(Icons.open_in_new, size: 18),
       onTap: () async {
         final ok = await openUrl(Api.absUrl('/privacy-policy/'));
         if (!ok && context.mounted) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('Could not open link.')));
+            ..showSnackBar(SnackBar(content: Text(trx('Could not open link.'))));
         }
       },
     );

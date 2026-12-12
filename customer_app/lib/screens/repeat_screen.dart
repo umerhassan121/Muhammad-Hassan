@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/api.dart';
 import 'order_detail.dart';
+import '../l10n/strings.dart';
 
 class RepeatScreen extends StatefulWidget {
   const RepeatScreen({super.key});
@@ -37,7 +38,7 @@ class _RepeatScreenState extends State<RepeatScreen> {
   Widget build(BuildContext context) {
     final plans = _plans;
     return Scaffold(
-      appBar: AppBar(title: const Text('Repeat orders')),
+      appBar: AppBar(title: Text(trx('Repeat orders'))),
       body: RefreshIndicator(
         onRefresh: _send,
         child: ListView(children: [
@@ -57,7 +58,7 @@ class _RepeatScreenState extends State<RepeatScreen> {
               leading: Switch(
                   value: p['active'] == true,
                   onChanged: (v) => _send({'action': v ? 'on' : 'off', 'id': p['id']})),
-              trailing: IconButton(
+              trailing: IconButton(tooltip: trx('Remove'), 
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => _send({'action': 'delete', 'id': p['id']})),
             ),

@@ -9,6 +9,8 @@ import '../utils.dart';
 import '../widgets/content_width.dart';
 import 'guest_track_screen.dart';
 import 'register.dart';
+import '../widgets/app_card.dart';
+import '../l10n/strings.dart';
 
 /// Phase C8-B: order ban gaya. Order number, andaza waqt, rakam, payment ka paigham.
 /// "Track karein" Orders tab kholta hai (order ki list / status; live map Phase C10 mein judega).
@@ -56,26 +58,26 @@ class OrderSuccessScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text('Order received!',
+                    Text(trx('Order received!'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: kInk)),
+                        style: headingStyle(size: 26)),
                     const SizedBox(height: 6),
                     Text(
                       result.duplicate
                           ? 'This order was already placed. No duplicate was created.'
-                          : (o.storeName.isEmpty ? 'Thank you!' : 'Your order has been sent to ${o.storeName}.'),
+                          : (o.storeName.isEmpty ? 'Thank you!' : trx('Your order has been sent to {0}.', [o.storeName])),
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: kMuted),
                     ),
                     const SizedBox(height: 20),
-                    Card(
+                    AppCard(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Column(
                           children: [
                             Row(
                               children: [
-                                const Expanded(child: Text('Order number', style: TextStyle(color: kMuted))),
+                                Expanded(child: Text(trx('Order number'), style: TextStyle(color: kMuted))),
                                 Flexible(
                                   child: Text(o.orderNo,
                                       maxLines: 1,
@@ -83,8 +85,7 @@ class OrderSuccessScreen extends StatelessWidget {
                                       style: const TextStyle(fontWeight: FontWeight.w900, color: kInk)),
                                 ),
                                 IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Copy',
+                                  tooltip: trx('Copy'),
                                   onPressed: () {
                                     Clipboard.setData(ClipboardData(text: o.orderNo));
                                     AppScope.read(context).say('Order number copied.');
@@ -96,11 +97,11 @@ class OrderSuccessScreen extends StatelessWidget {
                             const Divider(height: 18),
                             _Line('Items', '${o.itemsCount}'),
                             if (o.eta.isNotEmpty) _Line('Estimated time', o.eta),
-                            _Line('Payment', online ? o.paymentMethod : 'Cash on Delivery'),
+                            _Line('Payment', online ? o.paymentMethod : trx('Cash on Delivery')),
                             if (o.discount > 0) _Line('Coupon ${o.couponCode}', '- ${rs(o.discount)}', color: kGreen),
                             _Line('Delivery', o.deliveryFee <= 0 ? 'Free' : rs(o.deliveryFee)),
                             const Divider(height: 18),
-                            _Line('Order total', rs(o.total), big: true),
+                            _Line(trx('Order total'), rs(o.total), big: true),
                           ],
                         ),
                       ),
@@ -123,12 +124,12 @@ class OrderSuccessScreen extends StatelessWidget {
                     FilledButton.icon(
                       onPressed: () => _goTab(context, 3),
                       icon: const Icon(Icons.local_shipping_outlined),
-                      label: const Text('Track order'),
+                      label: Text(trx('Track order')),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton(
                       onPressed: () => _goTab(context, 0),
-                      child: const Text('Continue shopping'),
+                      child: Text(trx('Continue shopping')),
                     ),
                   ],
                 ),
@@ -206,26 +207,26 @@ class GuestOrderSuccessScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text('Order received!',
+                    Text(trx('Order received!'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: kInk)),
+                        style: headingStyle(size: 26)),
                     const SizedBox(height: 6),
                     Text(
                       result.duplicate
                           ? 'This order was already placed. No duplicate was created.'
-                          : (o.storeName.isEmpty ? 'Thank you!' : 'Your order has been sent to ${o.storeName}.'),
+                          : (o.storeName.isEmpty ? 'Thank you!' : trx('Your order has been sent to {0}.', [o.storeName])),
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: kMuted),
                     ),
                     const SizedBox(height: 20),
-                    Card(
+                    AppCard(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Column(
                           children: [
                             Row(
                               children: [
-                                const Expanded(child: Text('Order number', style: TextStyle(color: kMuted))),
+                                Expanded(child: Text(trx('Order number'), style: TextStyle(color: kMuted))),
                                 Flexible(
                                   child: Text(o.orderNo,
                                       maxLines: 1,
@@ -233,8 +234,7 @@ class GuestOrderSuccessScreen extends StatelessWidget {
                                       style: const TextStyle(fontWeight: FontWeight.w900, color: kInk)),
                                 ),
                                 IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Copy',
+                                  tooltip: trx('Copy'),
                                   onPressed: () {
                                     Clipboard.setData(ClipboardData(text: o.orderNo));
                                     AppScope.read(context).say('Order number copied.');
@@ -246,10 +246,10 @@ class GuestOrderSuccessScreen extends StatelessWidget {
                             const Divider(height: 18),
                             _Line('Items', '${o.itemsCount}'),
                             if (o.eta.isNotEmpty) _Line('Estimated time', o.eta),
-                            _Line('Payment', 'Cash on Delivery'),
+                            _Line('Payment', trx('Cash on Delivery')),
                             _Line('Delivery', o.deliveryFee <= 0 ? 'Free' : rs(o.deliveryFee)),
                             const Divider(height: 18),
-                            _Line('Order total', rs(o.total), big: true),
+                            _Line(trx('Order total'), rs(o.total), big: true),
                           ],
                         ),
                       ),
@@ -259,12 +259,12 @@ class GuestOrderSuccessScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(color: kOrangeSoft, borderRadius: BorderRadius.circular(14)),
-                        child: const Row(
+                        child: Row(
                           children: [
                             Icon(Icons.phone_in_talk_rounded, color: kOrangeDark),
                             SizedBox(width: 10),
                             Expanded(
-                              child: Text('We will call you to confirm your order.',
+                              child: Text(trx('We will call you to confirm your order.'),
                                   style: TextStyle(color: kOrangeDark, fontWeight: FontWeight.w700)),
                             ),
                           ],
@@ -276,7 +276,7 @@ class GuestOrderSuccessScreen extends StatelessWidget {
                       FilledButton.icon(
                         onPressed: () => _track(context),
                         icon: const Icon(Icons.local_shipping_outlined),
-                        label: const Text('Track order'),
+                        label: Text(trx('Track order')),
                       ),
                       const SizedBox(height: 10),
                     ],
@@ -288,7 +288,7 @@ class GuestOrderSuccessScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                     ],
-                    OutlinedButton(onPressed: () => _home(context), child: const Text('Home')),
+                    OutlinedButton(onPressed: () => _home(context), child: Text(trx('Home'))),
                   ],
                 ),
               ),

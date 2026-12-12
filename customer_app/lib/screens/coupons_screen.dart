@@ -10,6 +10,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/skeleton.dart';
 import 'login.dart';
 import 'order_detail.dart';
+import '../l10n/strings.dart';
 
 /// Mere coupons (Phase C13): teen tab - Available / Used / Expired. Account aur Home se khulta hai.
 /// Pull-to-refresh, skeleton, error + retry, khali halat, scroll par agla page. Guest ko login ka prompt.
@@ -39,15 +40,15 @@ class _CouponsScreenState extends State<CouponsScreen> {
     final state = AppScope.of(context);
     if (!state.loggedIn) {
       return Scaffold(
-        appBar: AppBar(title: const Text('My coupons')),
+        appBar: AppBar(title: Text(trx('My coupons'))),
         body: EmptyState(
           icon: Icons.local_offer_outlined,
-          title: 'Please log in',
+          title: trx('Please log in'),
           message: 'Log in to your account to see your coupons.',
           action: FilledButton(
             onPressed: () => Navigator.of(context)
                 .push<bool>(MaterialPageRoute<bool>(builder: (_) => const LoginScreen())),
-            child: const Text('Login'),
+            child: Text(trx('Login')),
           ),
         ),
       );
@@ -56,7 +57,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('My coupons'),
+          title: Text(trx('My coupons')),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(kTextTabBarHeight),
             child: ValueListenableBuilder<Map<String, int>>(
@@ -142,7 +143,7 @@ class _CouponTabState extends State<_CouponTab> with AutomaticKeepAliveClientMix
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Something went wrong. Please try again.', 0);
+      err = ApiException(trx('Something went wrong. Please try again.'), 0);
     }
     if (!mounted || seq != _seq) return;
     setState(() {
@@ -205,7 +206,7 @@ class _CouponTabState extends State<_CouponTab> with AutomaticKeepAliveClientMix
       default:
         return (
           icon: Icons.local_offer_outlined,
-          title: 'No coupons yet',
+          title: trx('No coupons yet'),
           message: 'New coupons will appear here. Do check the offers too.',
         );
     }
@@ -227,9 +228,9 @@ class _CouponTabState extends State<_CouponTab> with AutomaticKeepAliveClientMix
       final e = _error!;
       body = EmptyState(
         icon: e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: 'Could not load coupons',
+        title: trx('Could not load coupons'),
         message: e.message,
-        action: FilledButton(onPressed: _load, child: const Text('Try again')),
+        action: FilledButton(onPressed: _load, child: Text(trx('Try again'))),
       );
     } else if (_items.isEmpty) {
       final t = _emptyText();
@@ -250,8 +251,7 @@ class _CouponTabState extends State<_CouponTab> with AutomaticKeepAliveClientMix
                 isAvailable
                     ? 'Tap a code to copy it. At checkout, use "View my coupons" or type the code.'
                     : (isUsed
-                        ? 'Tap an order to see its details.'
-                        : 'These coupons can no longer be used.'),
+                        ? 'Tap an order to see its details.' : 'These coupons can no longer be used.'),
                 style: const TextStyle(color: kMuted, fontSize: 12.5, height: 1.3),
               ),
             );
@@ -367,7 +367,7 @@ class _CouponPickerSheetState extends State<_CouponPickerSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = ApiException('Something went wrong. Please try again.', 0);
+        _error = ApiException(trx('Something went wrong. Please try again.'), 0);
         _loading = false;
       });
     }
@@ -399,14 +399,14 @@ class _CouponPickerSheetState extends State<_CouponPickerSheet> {
     } else if (_error != null) {
       body = EmptyState(
         icon: _error!.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: 'Could not load coupons',
+        title: trx('Could not load coupons'),
         message: _error!.message,
-        action: FilledButton(onPressed: _load, child: const Text('Try again')),
+        action: FilledButton(onPressed: _load, child: Text(trx('Try again'))),
       );
     } else if (_items.isEmpty) {
-      body = const EmptyState(
+      body = EmptyState(
         icon: Icons.local_offer_outlined,
-        title: 'No coupons yet',
+        title: trx('No coupons yet'),
         message: 'If you have a code, you can type it at checkout.',
       );
     } else {
@@ -432,7 +432,7 @@ class _CouponPickerSheetState extends State<_CouponPickerSheet> {
               dim: !canUse,
               action: FilledButton(
                 onPressed: canUse ? () => Navigator.of(context).pop(c.code) : null,
-                child: const Text('Apply'),
+                child: Text(trx('Apply')),
               ),
             ),
           );
@@ -446,10 +446,9 @@ class _CouponPickerSheetState extends State<_CouponPickerSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: Text('My coupons',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Text(trx('My coupons'), style: headingStyle(size: 20)),
             ),
             if (!_loading && _error == null && _items.isNotEmpty && !_cartEmpty)
               const Padding(

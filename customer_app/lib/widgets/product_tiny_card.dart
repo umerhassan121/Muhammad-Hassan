@@ -4,6 +4,8 @@ import '../models/products.dart';
 import '../theme.dart';
 import '../utils.dart';
 import 'net_image.dart';
+import 'app_card.dart';
+import '../l10n/strings.dart';
 
 /// Home ke neeche wale products ka chhota card: ek row mein 3. Tasveer, naam, qeemat aur chhota "+" button.
 class ProductTinyCard extends StatelessWidget {
@@ -27,13 +29,8 @@ class ProductTinyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = item.card;
     final unavailable = !item.canAdd;
-    final badge = !p.storeOpen ? 'Closed' : (!p.inStock ? 'Out of stock' : '');
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
+    final badge = !p.storeOpen ? 'Closed' : (!p.inStock ? trx('Out of stock') : '');
+    return AppCard(onTap: onTap, child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AspectRatio(
@@ -76,7 +73,7 @@ class ProductTinyCard extends StatelessWidget {
                         height: 28,
                         child: IconButton.filled(
                           onPressed: onAdd,
-                          tooltip: 'Add to cart',
+                          tooltip: trx('Add to cart'),
                           padding: EdgeInsets.zero,
                           style: IconButton.styleFrom(backgroundColor: kOrange, foregroundColor: Colors.white),
                           icon: const Icon(Icons.add_rounded, size: 18),
@@ -108,8 +105,6 @@ class ProductTinyCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
+        ));
   }
 }

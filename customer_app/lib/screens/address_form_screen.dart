@@ -7,6 +7,7 @@ import '../utils.dart';
 import '../widgets/busy_button.dart';
 import '../widgets/content_width.dart';
 import '../widgets/notice_card.dart';
+import '../l10n/strings.dart';
 
 /// Phase C15: naya address ya purana badlo. Kamyab hone par `AddressListData` ke saath pop hota hai.
 class AddressFormScreen extends StatefulWidget {
@@ -64,13 +65,13 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
       });
 
   Future<void> _save() async {
-    if (_name.text.trim().length < 3) return _fail('name', 'Enter your full name.');
-    if (!isValidPhone(_phone.text)) return _fail('phone', 'Enter a valid phone number (03XXXXXXXXX).');
+    if (_name.text.trim().length < 3) return _fail('name', trx('Enter your full name.'));
+    if (!isValidPhone(_phone.text)) return _fail('phone', trx('Enter a valid phone number (03XXXXXXXXX).'));
     if (_alt.text.trim().isNotEmpty && !isValidPhone(_alt.text)) {
-      return _fail('alternate_phone', 'Enter a valid alternate phone number.');
+      return _fail('alternate_phone', trx('Enter a valid alternate phone number.'));
     }
-    if (_line1.text.trim().length < 5) return _fail('address', 'Enter your full address (house / street / area).');
-    if (_city.text.trim().isEmpty) return _fail('city', 'Enter your city.');
+    if (_line1.text.trim().length < 5) return _fail('address', trx('Enter your full address (house / street / area).'));
+    if (_city.text.trim().isEmpty) return _fail('city', trx('Enter your city.'));
     setState(() {
       _busy = true;
       _error = null;
@@ -112,7 +113,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     const fieldGap = SizedBox(height: 12);
     final shown = const ['name', 'phone', 'alternate_phone', 'address', 'city', 'postal_code'];
     return Scaffold(
-      appBar: AppBar(title: Text(_editing ? 'Edit address' : 'New address')),
+      appBar: AppBar(title: Text(_editing ? 'Edit address' : trx('New address'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -180,9 +181,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                   TextField(
                     controller: _landmark,
                     maxLength: 150,
-                    decoration: const InputDecoration(
-                      labelText: 'Landmark (optional)',
-                      hintText: 'Near a mosque / shop',
+                    decoration: InputDecoration(
+                      labelText: trx('Landmark (optional)'),
+                      hintText: trx('Near a mosque / shop'),
                       prefixIcon: Icon(Icons.flag_outlined),
                       counterText: '',
                     ),
@@ -190,7 +191,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     activeColor: kOrange,
-                    title: const Text('Make default address'),
+                    title: Text(trx('Make default address')),
                     subtitle: const Text('Shown first at checkout'),
                     value: _default,
                     onChanged: (widget.address?.isDefault ?? false) ? null : (v) => setState(() => _default = v),
@@ -199,7 +200,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                     NoticeCard(level: NoticeLevel.error, text: _error!),
                     const SizedBox(height: 12),
                   ],
-                  BusyButton(label: 'Save', busy: _busy, onPressed: _save, icon: Icons.check_rounded),
+                  BusyButton(label: trx('Save'), busy: _busy, onPressed: _save, icon: Icons.check_rounded),
                 ],
               ),
             ),

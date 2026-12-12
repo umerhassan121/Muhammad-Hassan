@@ -13,6 +13,7 @@ import '../widgets/store_card.dart';
 import '../widgets/wishlist_tile.dart';
 import 'product_detail.dart';
 import 'store_detail.dart';
+import '../l10n/strings.dart';
 
 /// Pasandida (Phase C12): do tab - Products (wishlist) aur Stores. Account tab se khulta hai.
 /// Pull-to-refresh, skeleton, error + retry, khali halat. Dil dabane se item foran hat jata hai ('Wapas' se undo).
@@ -29,20 +30,20 @@ class FavoritesScreen extends StatelessWidget {
       initialIndex: initialTab.clamp(0, 1).toInt(),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Favourites'),
-          bottom: const TabBar(
+          title: Text(trx('Favourites')),
+          bottom: TabBar(
             labelColor: kOrangeDark,
             indicatorColor: kOrange,
             unselectedLabelColor: kMuted,
-            tabs: [Tab(text: 'Products'), Tab(text: 'Stores')],
+            tabs: [Tab(text: trx('Products')), Tab(text: trx('Stores'))],
           ),
         ),
         body: !state.loggedIn
             ? EmptyState(
                 icon: Icons.favorite_border_rounded,
-                title: 'Please log in',
+                title: trx('Please log in'),
                 message: 'Log in to your account to see your favourites.',
-                action: OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Back')),
+                action: OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(trx('Back'))),
               )
             : const TabBarView(children: [_WishlistTab(), _FavoriteStoresTab()]),
       ),
@@ -88,7 +89,7 @@ class _WishlistTabState extends State<_WishlistTab> with AutomaticKeepAliveClien
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Something went wrong. Please try again.', 0);
+      err = ApiException(trx('Something went wrong. Please try again.'), 0);
     }
     if (!mounted || seq != _seq) return;
     setState(() {
@@ -127,7 +128,7 @@ class _WishlistTabState extends State<_WishlistTab> with AutomaticKeepAliveClien
         icon: e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
         title: 'Could not load favourites',
         message: e.message,
-        action: FilledButton(onPressed: _load, child: const Text('Try again')),
+        action: FilledButton(onPressed: _load, child: Text(trx('Try again'))),
       );
     } else if (_items.isEmpty) {
       body = EmptyState(
@@ -141,7 +142,7 @@ class _WishlistTabState extends State<_WishlistTab> with AutomaticKeepAliveClien
             Navigator.of(context).popUntil((r) => r.isFirst);
             state.goTab(1);
           },
-          child: const Text('Browse stores'),
+          child: Text(trx('Browse stores')),
         ),
       );
     } else {
@@ -214,7 +215,7 @@ class _FavoriteStoresTabState extends State<_FavoriteStoresTab> with AutomaticKe
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Something went wrong. Please try again.', 0);
+      err = ApiException(trx('Something went wrong. Please try again.'), 0);
     }
     if (!mounted || seq != _seq) return;
     setState(() {
@@ -252,19 +253,19 @@ class _FavoriteStoresTabState extends State<_FavoriteStoresTab> with AutomaticKe
         icon: e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
         title: 'Could not load favourite stores',
         message: e.message,
-        action: FilledButton(onPressed: _load, child: const Text('Try again')),
+        action: FilledButton(onPressed: _load, child: Text(trx('Try again'))),
       );
     } else if (_stores.isEmpty) {
       body = EmptyState(
         icon: Icons.storefront_outlined,
-        title: 'No favourite stores yet',
+        title: trx('No favourite stores yet'),
         message: 'Tap the heart on any store to save it here.',
         action: FilledButton(
           onPressed: () {
             Navigator.of(context).popUntil((r) => r.isFirst);
             state.openStores();
           },
-          child: const Text('Browse stores'),
+          child: Text(trx('Browse stores')),
         ),
       );
     } else {

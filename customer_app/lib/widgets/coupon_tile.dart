@@ -38,7 +38,7 @@ class CouponTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = coupon;
     final color = dim ? kMuted : kGreen;
-    final soft = dim ? const Color(0xFFF3F4F6) : kGreenSoft;
+    final soft = dim ? kNeutralSoft : kGreenSoft;
     final blocked = c.usable == false;
     final left = c.validUntil?.difference(DateTime.now());
     final urgent = !dim && left != null && left.inSeconds > 0 && left.inHours < 24;
@@ -134,7 +134,7 @@ class CouponTile extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Icon(Icons.schedule_rounded, size: 15, color: urgent ? Colors.red.shade700 : kMuted),
+                    Icon(Icons.schedule_rounded, size: 15, color: urgent ? kDanger : kMuted),
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(_expiry(),
@@ -143,7 +143,7 @@ class CouponTile extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: urgent ? FontWeight.w800 : FontWeight.w500,
-                              color: urgent ? Colors.red.shade700 : kMuted)),
+                              color: urgent ? kDanger : kMuted)),
                     ),
                   ],
                 ),
@@ -172,7 +172,7 @@ class CouponTile extends StatelessWidget {
                 if (blocked && c.reason.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text(c.reason, style: TextStyle(color: Colors.red.shade700, fontSize: 12.5, height: 1.25)),
+                    child: Text(c.reason, style: TextStyle(color: kDanger, fontSize: 12.5, height: 1.25)),
                   ),
                 if (action != null) ...[
                   const SizedBox(height: 10),

@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../utils.dart';
 import 'net_image.dart';
 import 'section_header.dart';
+import '../l10n/strings.dart';
 
 /// Phase 2 (web parity): web Home ke do hisse - "Order again" (1 tap reorder) aur chal raha order ki "Track" patti.
 /// Sirf login par dikhta hai. Orders na hon / net na ho / error aaye to chupchap kuch nahi dikhata (Home ko nahi rokta).
@@ -82,14 +83,14 @@ class _HomeOrderBlockState extends State<HomeOrderBlock> {
         final replace = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Your cart already has items'),
+            title: Text(trx('Your cart already has items')),
             content: const Text('Remove the current cart and add items from this order?'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(trx('Cancel'))),
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(90, 44)),
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Yes, replace'),
+                child: Text(trx('Yes, replace')),
               ),
             ],
           ),
@@ -119,11 +120,11 @@ class _HomeOrderBlockState extends State<HomeOrderBlock> {
                 ],
               ),
             ),
-            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(trx('OK')))],
           ),
         );
       } else {
-        state.say(r.message.isNotEmpty ? r.message : 'Added to your cart.');
+        state.say(r.message.isNotEmpty ? r.message : trx('Added to your cart.'));
       }
       if (mounted) state.goTab(2);
     } on ApiException catch (e) {
@@ -149,9 +150,9 @@ class _HomeOrderBlockState extends State<HomeOrderBlock> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (_again.isNotEmpty) ...[
-          const SectionHeader(title: 'Reorder'),
+          SectionHeader(title: trx('Reorder')),
           SizedBox(
-            height: 176,
+            height: 176 * MediaQuery.textScalerOf(context).scale(1),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -224,7 +225,7 @@ class _HomeOrderBlockState extends State<HomeOrderBlock> {
                 style: FilledButton.styleFrom(minimumSize: const Size(64, 42)),
                 onPressed: _busy ? null : () => _reorder(o),
                 icon: const Icon(Icons.bolt_rounded, size: 18),
-                label: const Text('Reorder in 1 tap'),
+                label: Text(trx('Reorder in 1 tap')),
               ),
             ),
           ],
@@ -268,7 +269,7 @@ class _HomeOrderBlockState extends State<HomeOrderBlock> {
                   ],
                 ),
               ),
-              const Text('Track', style: TextStyle(fontWeight: FontWeight.w800, color: kOrangeDark)),
+              Text(trx('Track'), style: TextStyle(fontWeight: FontWeight.w800, color: kOrangeDark)),
               const Icon(Icons.chevron_right_rounded, color: kOrangeDark),
             ],
           ),

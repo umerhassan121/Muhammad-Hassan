@@ -4,6 +4,7 @@ import '../models/notifications.dart';
 import '../services/api.dart';
 import '../services/app_state.dart';
 import '../services/push.dart';
+import '../l10n/strings.dart';
 import '../theme.dart';
 import '../utils.dart';
 import '../widgets/content_width.dart';
@@ -12,6 +13,7 @@ import '../widgets/skeleton.dart';
 import 'help_screen.dart';
 import 'login.dart';
 import 'permissions_help.dart';
+import '../widgets/app_card.dart';
 
 /// Settings (Phase C16): alert ki pasand (Order updates / Offers - server par), phone ke alert ka status,
 /// zaban, app ka version, privacy policy. Account tab se khulta hai.
@@ -88,7 +90,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = ApiException('Something went wrong. Please try again.', 0);
+        _error = ApiException(trx('Something went wrong. Please try again.'), 0);
         _loading = false;
       });
     }
@@ -117,7 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       });
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'Could not save. Please try again.')));
+        ..showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : context.tr('Could not save. Please try again.'))));
     }
   }
 
@@ -128,7 +130,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(context.tr('Settings'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
@@ -136,41 +138,45 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SectionHeader(title: 'Notifications'),
+                SectionHeader(title: context.tr('Notifications')),
                 _notificationsCard(state),
-                const SectionHeader(title: 'Language'),
+                SectionHeader(title: context.tr('Language')),
                 _card([
-                  const ListTile(
-                    leading: Icon(Icons.translate_rounded, color: kOrange),
-                    title: Text('App language'),
-                    subtitle: Text('English'),
-                  ),
+                  for (final (code, name) in const [('en', 'English'), ('ur', 'اردو')])
+                    ListTile(
+                      leading: const Icon(Icons.translate_rounded, color: kOrange),
+                      title: Text(name),
+                      trailing: (context.isUrdu ? 'ur' : 'en') == code
+                          ? const Icon(Icons.check_circle_rounded, color: kGreen)
+                          : null,
+                      onTap: () => AppLang.set(code),
+                    ),
                 ]),
-                const SectionHeader(title: 'App'),
+                SectionHeader(title: context.tr('App')),
                 _card([
                   ListTile(
                     leading: const Icon(Icons.help_outline_rounded, color: kOrange),
-                    title: const Text('Help and FAQ'),
+                    title: Text(context.tr('Help and FAQ')),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context)
                         .push<void>(MaterialPageRoute<void>(builder: (_) => const HelpScreen())),
                   ),
                   ListTile(
                     leading: const Icon(Icons.privacy_tip_outlined, color: kOrange),
-                    title: const Text('Privacy Policy'),
+                    title: Text(context.tr('Privacy Policy')),
                     trailing: const Icon(Icons.open_in_new, size: 18),
                     onTap: () async {
                       final ok = await openUrl(Api.absUrl('/privacy-policy/'));
                       if (!ok && context.mounted) {
                         ScaffoldMessenger.of(context)
                           ..hideCurrentSnackBar()
-                          ..showSnackBar(const SnackBar(content: Text('Could not open link.')));
+                          ..showSnackBar(SnackBar(content: Text(context.tr('Could not open link.'))));
                       }
                     },
                   ),
-                  const ListTile(
+                  ListTile(
                     leading: Icon(Icons.info_outline_rounded, color: kOrange),
-                    title: Text('App version'),
+                    title: Text(context.tr('App version')),
                     trailing: Text(kAppVersion, style: TextStyle(color: kMuted)),
                   ),
                 ]),
@@ -190,7 +196,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Card(margin: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: Column(children: out)),
+      child: AppCard(child: Column(children: out)),
     );
   }
 
@@ -198,14 +204,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     if (!state.loggedIn) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Card(
-          margin: EdgeInsets.zero,
+        child: AppCard(
           child: EmptyStateInline(
-            text: 'Log in to change your alert preferences.',
+            text: context.tr('Log in to change your alert preferences.'),
             action: FilledButton(
               onPressed: () => Navigator.of(context)
                   .push<bool>(MaterialPageRoute<bool>(builder: (_) => const LoginScreen())),
-              child: const Text('Login'),
+              child: Text(context.tr('Login')),
             ),
           ),
         ),
@@ -221,14 +226,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     if (p == null) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Card(
-          margin: EdgeInsets.zero,
+        child: AppCard(
           child: EmptyStateInline(
-            text: _error?.message ?? 'Could not load your preferences.',
+            text: context.tr(_error?.message ?? 'Could not load your preferences.'),
             action: OutlinedButton.icon(
               onPressed: _load,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Try again'),
+              label: Text(context.tr('Try again')),
             ),
           ),
         ),
@@ -241,13 +245,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: Material(
-              color: const Color(0xFFFEF2F2),
+              color: kDangerSoft,
               borderRadius: BorderRadius.circular(14),
               child: ListTile(
-                leading: Icon(Icons.notifications_off_rounded, color: Colors.red.shade600),
-                title: const Text('Notifications are off on your phone',
+                leading: Icon(Icons.notifications_off_rounded, color: kDanger),
+                title: Text(context.tr('Notifications are off on your phone'),
                     style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text('You won\'t get order alerts. Tap to turn them on.'),
+                subtitle: Text(context.tr('You won\'t get order alerts. Tap to turn them on.')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _openPhoneHelp,
               ),
@@ -256,24 +260,24 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         _card([
           SwitchListTile(
             secondary: const Icon(Icons.receipt_long_outlined, color: kOrange),
-            title: const Text('Order updates'),
-            subtitle: const Text('Accepted, being prepared, rider, on the way, delivered. Even if turned off, updates will still show in your inbox.'),
+            title: Text(context.tr('Order updates')),
+            subtitle: Text(context.tr('Accepted, being prepared, rider, on the way, delivered. Even if turned off, updates will still show in your inbox.')),
             value: p.orderUpdates,
             onChanged: _saving ? null : (v) => _set(orderUpdates: v),
           ),
           SwitchListTile(
             secondary: const Icon(Icons.local_offer_outlined, color: kOrange),
-            title: const Text('Offers and coupons'),
+            title: Text(context.tr('Offers and coupons')),
             subtitle: Text(_phoneOffers == false
-                ? 'The "Offers" channel is off in your phone settings.'
-                : 'News about new offers and coupons.'),
+                ? context.tr('The "Offers" channel is off in your phone settings.')
+                : context.tr('News about new offers and coupons.')),
             value: p.offers,
             onChanged: _saving ? null : (v) => _set(offers: v),
           ),
           ListTile(
             leading: const Icon(Icons.phonelink_setup_rounded, color: kOrange),
-            title: const Text('This phone\'s alerts'),
-            subtitle: const Text('Permission, battery and alert status'),
+            title: Text(context.tr('This phone\'s alerts')),
+            subtitle: Text(context.tr('Permission, battery and alert status')),
             trailing: const Icon(Icons.chevron_right),
             onTap: _openPhoneHelp,
           ),

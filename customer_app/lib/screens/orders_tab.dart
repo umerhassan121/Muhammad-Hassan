@@ -15,6 +15,8 @@ import '../widgets/skeleton.dart';
 import 'guest_track_screen.dart';
 import 'login.dart';
 import 'order_detail.dart';
+import '../widgets/app_card.dart';
+import '../l10n/strings.dart';
 
 /// Ek tab (Chal rahe / Purane) ki list ki halat.
 class _Pane {
@@ -189,7 +191,7 @@ class _OrdersTabState extends State<OrdersTab> {
       if (!mounted || seq != p.seq) return;
       setState(() {
         p.loading = false;
-        if (p.items.isEmpty) p.error = ApiException('Could not load orders. Please try again.', 0, code: 'network');
+        if (p.items.isEmpty) p.error = ApiException(trx('Could not load orders. Please try again.'), 0, code: 'network');
       });
     }
   }
@@ -255,17 +257,16 @@ class _OrdersTabState extends State<OrdersTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 10),
-                  child: Text('Your orders',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(trx('Your orders'), style: headingStyle(size: 19)),
                 ),
                 for (final o in _guestOrders)
-                  Card(
+                  AppCard(
                     child: ListTile(
                       leading: const CircleAvatar(
                           backgroundColor: kOrangeSoft, child: Icon(Icons.receipt_long_outlined, color: kOrange)),
-                      title: Text(o.orderNo.isEmpty ? 'Order' : 'Order #${o.orderNo}',
+                      title: Text(o.orderNo.isEmpty ? trx('Order') : trx('Order #{0}', [o.orderNo]),
                           style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text('${dateTimeText(o.placedAt)}  •  ${rs(o.total)}  •  Cash on Delivery'),
                       trailing: const Icon(Icons.chevron_right_rounded),
@@ -280,7 +281,7 @@ class _OrdersTabState extends State<OrdersTab> {
                 const Text('Orders placed without login are saved on this phone. Log in to see all your orders.',
                     textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 12.5)),
                 const SizedBox(height: 8),
-                TextButton(onPressed: () => ensureLoggedIn(context), child: const Text('Log in')),
+                TextButton(onPressed: () => ensureLoggedIn(context), child: Text(trx('Log in'))),
               ],
             ),
           ),
@@ -297,10 +298,10 @@ class _OrdersTabState extends State<OrdersTab> {
       return EmptyState(
         icon: Icons.receipt_long_outlined,
         title: 'View your orders',
-        message: 'Log in to view and track your orders.',
+        message: trx('Log in to view and track your orders.'),
         action: FilledButton(
           onPressed: () => ensureLoggedIn(context),
-          child: const Text('Log in'),
+          child: Text(trx('Log in')),
         ),
       );
     }
@@ -311,9 +312,9 @@ class _OrdersTabState extends State<OrdersTab> {
           child: ContentWidth(
             child: Row(
               children: [
-                Expanded(child: _Seg(label: 'Active', count: _activeCount, selected: _tab == 'active', onTap: () => _switchTab('active'))),
+                Expanded(child: _Seg(label: trx('Active'), count: _activeCount, selected: _tab == 'active', onTap: () => _switchTab('active'))),
                 const SizedBox(width: 10),
-                Expanded(child: _Seg(label: 'Past', count: _pastCount, selected: _tab == 'past', onTap: () => _switchTab('past'))),
+                Expanded(child: _Seg(label: trx('Past'), count: _pastCount, selected: _tab == 'past', onTap: () => _switchTab('past'))),
               ],
             ),
           ),
@@ -334,9 +335,9 @@ class _OrdersTabState extends State<OrdersTab> {
     if (p.error != null && p.items.isEmpty) {
       return EmptyState(
         icon: p.error!.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: p.error!.isNetwork ? 'No internet connection' : 'Could not open orders',
+        title: p.error!.isNetwork ? trx('No internet connection') : 'Could not open orders',
         message: p.error!.message,
-        action: FilledButton(onPressed: () => _load(_tab), child: const Text('Try again')),
+        action: FilledButton(onPressed: () => _load(_tab), child: Text(trx('Try again'))),
       );
     }
     if (p.items.isEmpty) {
@@ -346,10 +347,10 @@ class _OrdersTabState extends State<OrdersTab> {
         onRefresh: () => _load(_tab, silent: true),
         child: EmptyState(
           icon: Icons.receipt_long_outlined,
-          title: active ? 'No active orders' : 'No past orders yet',
+          title: active ? trx('No active orders') : trx('No past orders yet'),
           message: active ? 'Place an order and you\'ll see its live status here.' : 'Delivered or cancelled orders will show up here.',
           action: active
-              ? FilledButton(onPressed: () => state.goTab(0), child: const Text('Start shopping'))
+              ? FilledButton(onPressed: () => state.goTab(0), child: Text(trx('Start shopping')))
               : null,
         ),
       );
@@ -372,7 +373,7 @@ class _OrdersTabState extends State<OrdersTab> {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Center(
                   child: p.moreFailed
-                      ? TextButton(onPressed: () => _loadMore(_tab), child: const Text('Load more orders'))
+                      ? TextButton(onPressed: () => _loadMore(_tab), child: Text(trx('Load more orders')))
                       : const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4)),
                 ),
               );

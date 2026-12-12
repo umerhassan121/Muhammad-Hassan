@@ -17,6 +17,8 @@ import '../widgets/notice_card.dart';
 import '../widgets/product_mini.dart';
 import '../widgets/skeleton.dart';
 import 'store_detail.dart';
+import '../widgets/app_card.dart';
+import '../l10n/strings.dart';
 
 /// Kisi bhi jagah se product ka page kholo (Search, Store page, Home...). `preview` ho to load hote waqt naam / qeemat dikhti hai.
 Future<void> openProduct(BuildContext context, int productId, {ProductCard? preview}) {
@@ -83,7 +85,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     } catch (_) {
       if (!mounted || my != _seq) return;
       setState(() {
-        _error = ApiException('Something went wrong. Please try again.', 0);
+        _error = ApiException(trx('Something went wrong. Please try again.'), 0);
         _loading = false;
       });
     }
@@ -140,8 +142,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 title: _error != null && _error!.status == 404 ? 'Product not found' : 'Could not open product',
                 message: _error?.message ?? 'Please try again.',
                 action: _error != null && _error!.status == 404
-                    ? OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Back'))
-                    : FilledButton(onPressed: _load, child: const Text('Try again')),
+                    ? OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(trx('Back')))
+                    : FilledButton(onPressed: _load, child: Text(trx('Try again'))),
               ),
       );
     }
@@ -151,7 +153,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17)),
         actions: [
           FavHeart(kind: FavKind.product, id: p.id, name: p.name, style: FavStyle.plain),
-          IconButton(icon: const Icon(Icons.share_rounded), tooltip: 'Share', onPressed: () => _share(d)),
+          IconButton(icon: const Icon(Icons.share_rounded), tooltip: trx('Share'), onPressed: () => _share(d)),
         ],
       ),
       body: ContentWidth(
@@ -212,7 +214,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(10)),
-                    child: Text('${p.discountPercent}% off',
+                    child: Text(trx('{0}% off', [p.discountPercent]),
                         style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900)),
                   ),
                 ),
@@ -271,11 +273,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final Color stockFg;
     final Color stockBg;
     if (!d.item.card.inStock) {
-      stockFg = Colors.red.shade700;
-      stockBg = Colors.red.shade50;
+      stockFg = kDanger;
+      stockBg = kDangerSoft;
     } else if (d.lowStock) {
-      stockFg = const Color(0xFFB45309);
-      stockBg = const Color(0xFFFEF3C7);
+      stockFg = kWarn;
+      stockBg = kWarnSoft;
     } else {
       stockFg = kGreen;
       stockBg = kGreenSoft;
@@ -285,7 +287,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(p.name, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: kInk, height: 1.2)),
+          Text(p.name, style: headingStyle(size: 23, height: 1.2)),
           if (p.unit.isNotEmpty || d.item.categoryName.isNotEmpty || d.item.brand.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -300,7 +302,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
             ),
           const SizedBox(height: 12),
-          Wrap(
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+                color: kOrangeSoft, borderRadius: BorderRadius.circular(14), border: Border.all(color: kBorder)),
+            child: Wrap(
             crossAxisAlignment: WrapCrossAlignment.end,
             spacing: 10,
             runSpacing: 4,
@@ -321,6 +328,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       style: const TextStyle(color: kGreen, fontSize: 12.5, fontWeight: FontWeight.w800)),
                 ),
             ],
+          ),
           ),
           if (offerLeft.isNotEmpty)
             Padding(
@@ -347,7 +355,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     size: 16, color: stockFg),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text(d.stockText.isEmpty ? (d.item.card.inStock ? 'In stock' : 'Currently unavailable') : d.stockText,
+                  child: Text(d.stockText.isEmpty ? (d.item.card.inStock ? trx('In stock') : trx('Currently unavailable')) : d.stockText,
                       style: TextStyle(color: stockFg, fontSize: 13, fontWeight: FontWeight.w800)),
                 ),
               ],
@@ -369,7 +377,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
           if (d.description.isNotEmpty) ...[
             const SizedBox(height: 18),
-            const Text('Details', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: kInk)),
+            Text(trx('Details'), style: headingStyle(size: 18)),
             const SizedBox(height: 6),
             Text(d.description, style: const TextStyle(fontSize: 14.5, color: kInk, height: 1.45)),
           ],
@@ -383,11 +391,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget _storeCard(ProductStoreBox st) {
     final meta = <String>[
       if (st.rating != null) '${st.rating!.toStringAsFixed(1)} (${st.ratingCount})',
-      st.freeDelivery ? 'Free delivery' : 'Delivery ${rs(st.deliveryFee)}',
+      st.freeDelivery ? trx('Free delivery') : trx('Delivery {0}', [rs(st.deliveryFee)]),
       if (st.deliveryTimeMax > 0) '${st.deliveryTimeMin}-${st.deliveryTimeMax} min',
     ];
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return AppCard(
       child: InkWell(
         onTap: st.id > 0 ? () => openStore(context, st.id) : null,
         child: Padding(
@@ -409,7 +416,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       st.statusText.isEmpty ? meta.join('  •  ') : '${st.statusText}  •  ${meta.join('  •  ')}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.5, color: st.isOpen ? kMuted : Colors.red.shade700),
+                      style: TextStyle(fontSize: 12.5, color: st.isOpen ? kMuted : kDanger),
                     ),
                   ],
                 ),
@@ -428,9 +435,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Text('Similar products', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: kInk)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(trx('Similar products'), style: headingStyle(size: 19)),
           ),
           const SizedBox(height: 10),
           SizedBox(
@@ -472,7 +479,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
     return Material(
       color: Colors.white,
-      elevation: 8,
+      elevation: 0,
+      shape: const Border(top: BorderSide(color: kBorder)),
       child: SafeArea(
         top: false,
         child: ContentWidth(
@@ -490,7 +498,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Decrease',
+                          tooltip: trx('Decrease'),
                           onPressed: _qty > 1 ? () => setState(() => _qty--) : null,
                           icon: const Icon(Icons.remove_rounded),
                         ),
@@ -501,14 +509,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: kInk)),
                         ),
                         IconButton(
-                          tooltip: 'Increase',
+                          tooltip: trx('Increase'),
                           onPressed: () {
                             if (_qty < max) {
                               setState(() => _qty++);
                             } else {
                               _say(d.maxQty > 0 && d.maxQty < _kMaxQty
-                                  ? 'That quantity is not available.'
-                                  : 'This is the most you can order at once.');
+                                  ? trx('That quantity is not available.') : 'This is the most you can order at once.');
                             }
                           },
                           icon: const Icon(Icons.add_rounded),
@@ -589,7 +596,7 @@ class _ImageViewer extends StatelessWidget {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
-        title: const Text('Photo', style: TextStyle(color: Colors.white, fontSize: 16)),
+        title: Text(trx('Photo'), style: TextStyle(color: Colors.white, fontSize: 16)),
       ),
       body: PageView.builder(
         controller: PageController(initialPage: start),

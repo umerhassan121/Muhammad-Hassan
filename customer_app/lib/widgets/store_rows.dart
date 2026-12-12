@@ -5,6 +5,7 @@ import '../theme.dart';
 import '../utils.dart';
 import 'fav_heart.dart';
 import 'net_image.dart';
+import 'app_card.dart';
 
 /// Home par stores: side ki taraf scroll hone wali rows (4 ya zyada stores par 2 rows).
 /// Scroll ki patti hamesha nazar aati hai aur agla card thora sa jhalakta hai, taake pata chale aur stores bhi hain.
@@ -78,12 +79,7 @@ class _StoreMini extends StatelessWidget {
       if (st.timeText.isNotEmpty) st.timeText,
       st.freeDelivery ? 'Free delivery' : rs(st.deliveryFee),
     ].join('  •  ');
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
+    return AppCard(onTap: onTap, child: Stack(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
@@ -112,7 +108,7 @@ class _StoreMini extends StatelessWidget {
                               ),
                               if (st.verified) ...[
                                 const SizedBox(width: 3),
-                                const Icon(Icons.verified_rounded, size: 14, color: Color(0xFF2563EB)),
+                                const Icon(Icons.verified_rounded, size: 14, color: kInfo),
                               ],
                             ],
                           ),
@@ -131,7 +127,7 @@ class _StoreMini extends StatelessWidget {
                           Text(st.closedMessage.isNotEmpty ? st.closedMessage : 'Closed now',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.red.shade700)),
+                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: kDanger)),
                       ],
                     ),
                   ),
@@ -140,8 +136,6 @@ class _StoreMini extends StatelessWidget {
             ),
             Positioned(top: 0, right: 0, child: FavHeart(kind: FavKind.store, id: st.id, name: st.name)),
           ],
-        ),
-      ),
-    );
+        ));
   }
 }

@@ -3,6 +3,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../theme.dart';
 import 'permissions_help.dart';
+import '../l10n/strings.dart';
 
 /// Login ke baad ek dafa: notification ki ijazat ka saaf screen (Android 13+ ka system sawal isi ke baad aata hai).
 /// "Baad mein" dabane par dobara nahi aata - Account > Notification madad se kabhi bhi on kar sakte hain.
@@ -118,7 +119,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                         const SizedBox(height: 14),
                         Text(_note!,
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.orange.shade800, fontWeight: FontWeight.w600)),
+                            style: TextStyle(color: kWarn, fontWeight: FontWeight.w600)),
                       ],
                     ],
                   ),
@@ -132,12 +133,12 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                 const SizedBox(height: 6),
                 TextButton(
                   onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                  child: const Text('Later'),
+                  child: Text(trx('Later')),
                 ),
               ] else ...[
                 FilledButton(onPressed: _openBattery, child: const Text('Open battery settings')),
                 const SizedBox(height: 6),
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK')),
+                TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(trx('OK'))),
               ],
             ],
           ),

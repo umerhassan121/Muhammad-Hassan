@@ -18,6 +18,8 @@ import 'addresses_screen.dart';
 import 'coupons_screen.dart';
 import 'order_success.dart';
 import 'otp.dart';
+import '../widgets/app_card.dart';
+import '../l10n/strings.dart';
 
 /// Phase C8-B: checkout. 4 qadam: Address -> Delivery -> Payment -> Review (coupon + bill + order).
 /// Hisaab server karta hai (`api/customer/checkout/`); app sirf dikhati hai. Order place button dabte hi band
@@ -155,7 +157,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = ApiException('Could not load checkout. Please try again.', 0, code: 'network');
+        _loadError = ApiException(trx('Could not load checkout. Please try again.'), 0, code: 'network');
       });
     }
   }
@@ -228,7 +230,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _couponCtl.clear();
       _changed();
       await _load(silent: true);
-      if (mounted) _toast(r.message.isEmpty ? 'Coupon applied' : r.message);
+      if (mounted) _toast(r.message.isEmpty ? trx('Coupon applied') : r.message);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _couponError = e.message);
@@ -259,7 +261,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final d = _data;
     if (d == null) return;
     if (_step == 0 && d.address == null && _delivery != 'pickup') {
-      _toast('Please choose a delivery address first.');
+      _toast(trx('Please choose a delivery address first.'));
       return;
     }
     if (_step < _stepNames.length - 1) {
@@ -280,7 +282,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final d = _data;
     if (d == null) return;
     if (!d.canPlace) {
-      _toast(d.message.isNotEmpty ? d.message : 'Please fix your cart and try again.');
+      _toast(d.message.isNotEmpty ? d.message : trx('Please fix your cart and try again.'));
       return;
     }
     if (d.otpRequired && !d.otpVerified) {
@@ -379,7 +381,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (!didPop && !_placing) _back();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Checkout')),
+        appBar: AppBar(title: Text(trx('Checkout'))),
         body: SafeArea(
           child: Column(
             children: [
@@ -407,9 +409,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (_loadError != null && !_loading) {
         return EmptyState(
           icon: _loadError!.isNetwork ? Icons.wifi_off_rounded : Icons.receipt_long_outlined,
-          title: 'Could not open checkout',
+          title: trx('Could not open checkout'),
           message: _loadError!.message,
-          action: FilledButton(onPressed: _load, child: const Text('Try again')),
+          action: FilledButton(onPressed: _load, child: Text(trx('Try again'))),
         );
       }
       return const _CheckoutSkeleton();
@@ -417,9 +419,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (d.cart.isEmpty && !_placing) {
       return EmptyState(
         icon: Icons.shopping_cart_outlined,
-        title: 'Your cart is empty',
-        message: 'Add some items to your cart first.',
-        action: FilledButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Back')),
+        title: trx('Your cart is empty'),
+        message: trx('Add some items to your cart first.'),
+        action: FilledButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(trx('Back'))),
       );
     }
     return RefreshIndicator(
@@ -461,13 +463,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ListTile(
             leading: const Icon(Icons.schedule),
             title: Text(_when == null
-                ? 'As soon as possible'
-                : 'Schedule: ${_when!.day}/${_when!.month} ${TimeOfDay.fromDateTime(_when!).format(context)}'),
-            subtitle: const Text('Tap to choose a time'),
+                ? trx('As soon as possible') : 'Schedule: ${_when!.day}/${_when!.month} ${TimeOfDay.fromDateTime(_when!).format(context)}'),
+            subtitle: Text(trx('Tap to choose a time')),
             onTap: _pickWhen,
             trailing: _when == null
                 ? null
-                : IconButton(
+                : IconButton(tooltip: trx('Close'), 
                     icon: const Icon(Icons.close),
                     onPressed: () => setState(() {
                           _when = null;
@@ -509,7 +510,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   void _copyNumber(String number) {
     Clipboard.setData(ClipboardData(text: number));
-    _toast('Number copied.');
+    _toast(trx('Number copied.'));
   }
 }
 
@@ -606,7 +607,7 @@ class _AddressStep extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: onManage,
           icon: const Icon(Icons.add_location_alt_outlined),
-          label: Text(list.isEmpty ? 'Add new address' : 'Add / change addresses'),
+          label: Text(list.isEmpty ? trx('Add new address') : 'Add / change addresses'),
         ),
       ],
     );
@@ -627,11 +628,11 @@ class _DeliveryStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _StepTitle('Delivery method'),
+        _StepTitle(trx('Delivery method')),
         if (store != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text('Order from ${store.name}', style: const TextStyle(color: kMuted, fontWeight: FontWeight.w600)),
+            child: Text(trx('Order from {0}', [store.name]), style: const TextStyle(color: kMuted, fontWeight: FontWeight.w600)),
           ),
         if (data.options.isEmpty)
           const NoticeCard(text: 'Standard delivery (as per store).')
@@ -675,7 +676,7 @@ class _PaymentStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _StepTitle('How would you like to pay?'),
+        _StepTitle(trx('How would you like to pay?')),
         for (final m in methods)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -688,7 +689,7 @@ class _PaymentStep extends StatelessWidget {
             ),
           ),
         if (sel != null && !sel.isCod && sel.number.isNotEmpty)
-          Card(
+          AppCard(
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(
@@ -697,19 +698,19 @@ class _PaymentStep extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${sel.label} number',
+                        Text(trx('{0} number', [sel.label]),
                             style: const TextStyle(color: kMuted, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 2),
                         Text(sel.number,
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: kInk)),
                         const SizedBox(height: 4),
-                        const Text('After ordering, send the payment to this number.',
+                        Text(trx('After ordering, send the payment to this number.'),
                             style: TextStyle(color: kMuted, fontSize: 12.5)),
                       ],
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Copy',
+                    tooltip: trx('Copy'),
                     onPressed: () => onCopy(sel!.number),
                     icon: const Icon(Icons.copy_rounded, color: kOrange),
                   ),
@@ -753,7 +754,7 @@ class _ReviewStep extends StatelessWidget {
     for (final m in data.methods) {
       if (m.value == payment) return m.label;
     }
-    return 'Cash on Delivery';
+    return trx('Cash on Delivery');
   }
 
   String _deliveryLabel() {
@@ -770,12 +771,12 @@ class _ReviewStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _StepTitle('Review your order'),
+        _StepTitle(trx('Review your order')),
         if (placeError != null) ...[
           NoticeCard(text: placeError!, level: NoticeLevel.error),
           const SizedBox(height: 12),
         ],
-        Card(
+        AppCard(
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -819,8 +820,8 @@ class _ReviewStep extends StatelessWidget {
         const SizedBox(height: 10),
         _InfoRow(
           icon: Icons.location_on_rounded,
-          title: data.deliverySelected == 'pickup' ? 'Pick up from store' : (data.address?.fullName ?? 'Address'),
-          text: data.deliverySelected == 'pickup' ? '' : (data.address?.fullAddress ?? 'No address selected'),
+          title: data.deliverySelected == 'pickup' ? trx('Pick up from store') : (data.address?.fullName ?? 'Address'),
+          text: data.deliverySelected == 'pickup' ? '' : (data.address?.fullAddress ?? trx('No address selected')),
           onEdit: () => onEdit(0),
         ),
         const SizedBox(height: 8),
@@ -889,14 +890,13 @@ class _CouponBox extends StatelessWidget {
                   Text(info.code, style: const TextStyle(fontWeight: FontWeight.w800, color: kInk)),
                   Text(
                     info.freeDelivery
-                        ? 'Free delivery applied'
-                        : 'You save ${rs(info.saving)}',
+                        ? trx('Free delivery applied') : trx('You save {0}', [rs(info.saving)]),
                     style: const TextStyle(color: kGreen, fontWeight: FontWeight.w600, fontSize: 13),
                   ),
                 ],
               ),
             ),
-            TextButton(onPressed: onRemove, child: const Text('Remove')),
+            TextButton(onPressed: onRemove, child: Text(trx('Remove'))),
           ],
         ),
       );
@@ -915,8 +915,8 @@ class _CouponBox extends StatelessWidget {
                 textInputAction: TextInputAction.done,
                 inputFormatters: [LengthLimitingTextInputFormatter(30)],
                 onSubmitted: (_) => onApply(),
-                decoration: const InputDecoration(
-                  hintText: 'Coupon code',
+                decoration: InputDecoration(
+                  hintText: trx('Coupon code'),
                   prefixIcon: Icon(Icons.local_offer_outlined),
                 ),
               ),
@@ -928,7 +928,7 @@ class _CouponBox extends StatelessWidget {
                 onPressed: busy ? null : onApply,
                 child: busy
                     ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2))
-                    : const Text('Apply'),
+                    : Text(trx('Apply')),
               ),
             ),
           ],
@@ -936,14 +936,14 @@ class _CouponBox extends StatelessWidget {
         if (error != null && error!.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6, left: 4),
-            child: Text(error!, style: TextStyle(color: Colors.red.shade700, fontSize: 13)),
+            child: Text(error!, style: TextStyle(color: kDanger, fontSize: 13)),
           ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: busy ? null : onPick,
             icon: const Icon(Icons.local_offer_outlined, size: 18),
-            label: const Text('View my coupons'),
+            label: Text(trx('View my coupons')),
           ),
         ),
       ],
@@ -959,12 +959,12 @@ class _BillCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final deliveryFree = bill.deliveryPayable <= 0;
-    return Card(
+    return AppCard(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           children: [
-            _BillRow('Items total', rs(bill.subtotal)),
+            _BillRow(trx('Items total'), rs(bill.subtotal)),
             const SizedBox(height: 8),
             _BillRow('Delivery', deliveryFree ? 'Free' : rs(bill.deliveryFee),
                 valueColor: deliveryFree ? kGreen : null),
@@ -1022,7 +1022,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return AppCard(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
         child: Row(
@@ -1042,7 +1042,7 @@ class _InfoRow extends StatelessWidget {
                 ],
               ),
             ),
-            TextButton(onPressed: onEdit, child: const Text('Change')),
+            TextButton(onPressed: onEdit, child: Text(trx('Change'))),
           ],
         ),
       ),
@@ -1059,7 +1059,7 @@ class _StepTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Text(text, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: kInk)),
+        child: Text(text, style: headingStyle(size: 20)),
       );
 }
 
@@ -1172,7 +1172,7 @@ class _BottomBar extends StatelessWidget {
             Expanded(
               child: isLast
                   ? BusyButton(
-                      label: retry ? 'Try again - ${rs(total)}' : 'Place order - ${rs(total)}',
+                      label: retry ? trx('Try again - {0}', [rs(total)]) : trx('Place order - {0}', [rs(total)]),
                       busy: busy,
                       icon: Icons.check_circle_outline_rounded,
                       onPressed: canPlace ? onPlace : null,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
+
 /// Bara action button: kaam chal raha ho to spinner + dabne se band (double tap se do dafa kaam nahi hota).
 class BusyButton extends StatelessWidget {
   final String label;
@@ -21,6 +23,6 @@ class BusyButton extends StatelessWidget {
               Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
             ],
           );
-    return FilledButton(onPressed: busy ? null : onPressed, child: child);
+    return PressScale(child: FilledButton(onPressed: busy ? null : onPressed, child: child));
   }
 }

@@ -6,6 +6,8 @@ import '../utils.dart';
 import '../widgets/busy_button.dart';
 import '../widgets/content_width.dart';
 import '../widgets/notice_card.dart';
+import '../theme.dart';
+import '../l10n/strings.dart';
 
 /// Phase C15: account hatao (web jaisa). Password + tasdeeq chahiye; chalta hua order ho to server mana karta hai.
 class DeleteAccountScreen extends StatefulWidget {
@@ -29,18 +31,18 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   }
 
   Future<void> _delete() async {
-    if (_password.text.isEmpty) return setState(() => _error = 'Enter your password.');
+    if (_password.text.isEmpty) return setState(() => _error = trx('Enter your password.'));
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Final confirmation'),
         content: const Text('Your account and personal data will be deleted permanently. This can\'t be undone.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('No')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(trx('No'))),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
-            child: const Text('Delete account'),
+            style: TextButton.styleFrom(foregroundColor: kDanger),
+            child: Text(trx('Delete account')),
           ),
         ],
       ),
@@ -71,7 +73,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Delete account')),
+      appBar: AppBar(title: Text(trx('Delete account'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -105,7 +107,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                     const SizedBox(height: 12),
                   ],
                   BusyButton(
-                    label: 'Delete account',
+                    label: trx('Delete account'),
                     busy: _busy,
                     onPressed: _confirm ? _delete : null,
                     icon: Icons.delete_forever_outlined,

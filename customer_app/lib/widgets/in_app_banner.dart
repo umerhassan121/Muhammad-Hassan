@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../l10n/strings.dart';
 
 /// App khuli ho aur push aaye: upar se utarta hua chhota banner (tap par kaam khulta hai, upar swipe / X se band).
 /// 8 sec mein khud hat jata hai. Ek waqt mein ek hi banner (naya aaye to purana badal jata hai).
@@ -128,8 +129,7 @@ class _BannerView extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          visualDensity: VisualDensity.compact,
-                          tooltip: 'Dismiss',
+                          tooltip: trx('Dismiss'),
                           icon: Icon(Icons.close, color: sub, size: 20),
                           onPressed: onClose,
                         ),

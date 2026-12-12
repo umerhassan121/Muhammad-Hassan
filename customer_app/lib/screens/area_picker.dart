@@ -8,6 +8,7 @@ import '../services/api.dart';
 import '../services/app_state.dart';
 import '../theme.dart';
 import '../widgets/skeleton.dart';
+import '../l10n/strings.dart';
 
 /// "Deliver to" area chunne ka bottom sheet: GPS se, list se (shehar / area), ya "Sab areas".
 /// Chunte hi AppState.setArea chalta hai aur Home / stores dobara load hote hain.
@@ -95,7 +96,7 @@ class _AreaSheetState extends State<_AreaSheet> {
           msg = 'Location permission is off. Turn it on in phone Settings > App > Permissions, or choose an area from the list.';
         } else {
           final pos = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 15)),
+            locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)),
           );
           await Api.saveLocationLocal(pos.latitude, pos.longitude);
           final r = await Api.sendLocation(pos.latitude, pos.longitude);
@@ -146,7 +147,7 @@ class _AreaSheetState extends State<_AreaSheet> {
             controller: scroll,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
-              const Text('Where should we deliver?',
+              Text(trx('Where should we deliver?'),
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: kInk)),
               const SizedBox(height: 4),
               const Text('Choose your area and we\'ll show stores there.', style: TextStyle(color: kMuted)),
@@ -161,7 +162,7 @@ class _AreaSheetState extends State<_AreaSheet> {
               if (_gpsMessage != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(_gpsMessage!, style: TextStyle(color: Colors.red.shade700, fontSize: 13)),
+                  child: Text(_gpsMessage!, style: TextStyle(color: kDanger, fontSize: 13)),
                 ),
               if (Api.lat != null)
                 Align(
@@ -174,11 +175,11 @@ class _AreaSheetState extends State<_AreaSheet> {
                 onChanged: (_) => setState(() {}),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Search city or area',
+                  hintText: trx('Search city or area'),
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _search.text.isEmpty
                       ? null
-                      : IconButton(
+                      : IconButton(tooltip: trx('Close'), 
                           icon: const Icon(Icons.close_rounded),
                           onPressed: () => setState(_search.clear),
                         ),
@@ -188,7 +189,7 @@ class _AreaSheetState extends State<_AreaSheet> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const CircleAvatar(backgroundColor: kGreenSoft, child: Icon(Icons.public_rounded, color: kGreen)),
-                title: const Text('All areas', style: TextStyle(fontWeight: FontWeight.w800)),
+                title: Text(trx('All areas'), style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: const Text('No filter'),
                 trailing: current == '' ? const Icon(Icons.check_circle_rounded, color: kGreen) : null,
                 onTap: () => _choose(''),
@@ -210,7 +211,7 @@ class _AreaSheetState extends State<_AreaSheet> {
             children: [
               Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: kMuted)),
               const SizedBox(height: 10),
-              OutlinedButton(onPressed: _load, child: const Text('Try again')),
+              OutlinedButton(onPressed: _load, child: Text(trx('Try again'))),
             ],
           ),
         ),
@@ -230,7 +231,7 @@ class _AreaSheetState extends State<_AreaSheet> {
       out.add(_AreaTile(
         icon: Icons.location_city_rounded,
         title: g.city,
-        subtitle: 'Whole city',
+        subtitle: trx('Whole city'),
         selected: current != null && current.toLowerCase() == g.city.toLowerCase(),
         onTap: () => _choose(g.city),
       ));
@@ -246,9 +247,9 @@ class _AreaSheetState extends State<_AreaSheet> {
     }
     if (out.isEmpty) {
       return [
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(vertical: 28),
-          child: Text('No area found with that name.', textAlign: TextAlign.center, style: TextStyle(color: kMuted)),
+          child: Text(trx('No area found with that name.'), textAlign: TextAlign.center, style: TextStyle(color: kMuted)),
         ),
       ];
     }

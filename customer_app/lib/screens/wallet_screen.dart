@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/api.dart';
+import '../theme.dart';
+import '../l10n/strings.dart';
 
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
@@ -52,8 +54,8 @@ class _WalletScreenState extends State<WalletScreen> {
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('OK')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(trx('No'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(trx('OK'))),
         ],
       ),
     );
@@ -77,10 +79,10 @@ class _WalletScreenState extends State<WalletScreen> {
         onRefresh: _send,
         child: ListView(padding: const EdgeInsets.all(16), children: [
           if (_busy) const LinearProgressIndicator(),
-          if (_error != null) ...[Text(_error!, style: const TextStyle(color: Colors.red)), _button('Try again', _send)],
+          if (_error != null) ...[Text(_error!, style: const TextStyle(color: kDanger)), _button('Try again', _send)],
           if (w != null) ...[
             if (w['wallet_on'] == true)
-              Text('Balance: Rs. ${w['balance']}', style: Theme.of(context).textTheme.headlineSmall),
+              Text(trx('Balance: Rs. {0}', [w['balance']]), style: Theme.of(context).textTheme.headlineSmall),
             if ('${w['referral']}'.isNotEmpty)
               SelectableText('Your referral code: ${w['referral']} (share it with a friend)'),
             if (w['funds_on'] == true) ...[
@@ -94,8 +96,7 @@ class _WalletScreenState extends State<WalletScreen> {
             if (w['pro_on'] == true) ...[
               const Divider(height: 32),
               Text(w['pro_active'] == true
-                  ? 'Pro is active'
-                  : 'Pro: Rs. ${w['pro_price']} / ${w['pro_days']} days'),
+                  ? 'Pro is active' : 'Pro: Rs. ${w['pro_price']} / ${w['pro_days']} days'),
               if (w['pro_active'] != true) ...[
                 _button('Get Pro with wallet', () => _ask('The amount will be deducted from your wallet. OK?', 'pro_buy')),
                 if (w['pro_pending'] == true)

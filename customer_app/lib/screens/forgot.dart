@@ -9,6 +9,7 @@ import '../utils.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/busy_button.dart';
 import '../widgets/notice_card.dart';
+import '../l10n/strings.dart';
 
 /// Password bhool gaye: Step 1 phone -> code (WhatsApp / email), Step 2 code + naya password.
 /// Kamyab hone par server ka message le kar `Navigator.pop(message)` (login screen dikhati hai).
@@ -119,7 +120,7 @@ class _ForgotScreenState extends State<ForgotScreen> {
         confirmPassword: _confirm.text,
       );
       if (!mounted) return;
-      Navigator.of(context).pop(msg.isEmpty ? 'Password changed. You can log in now.' : msg);
+      Navigator.of(context).pop(msg.isEmpty ? trx('Password changed. You can log in now.') : msg);
       return;
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -130,9 +131,9 @@ class _ForgotScreenState extends State<ForgotScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      appBarTitle: 'Forgot password',
+      appBarTitle: trx('Forgot password'),
       showLogo: false,
-      title: _step2 ? 'New password' : 'Reset your password',
+      title: _step2 ? trx('New password') : 'Reset your password',
       subtitle: _step2 ? 'Enter the code and your new password' : 'Enter your phone number and we\'ll send you a code',
       children: [
         if (!_step2) ...[
@@ -142,12 +143,12 @@ class _ForgotScreenState extends State<ForgotScreen> {
               controller: _phone,
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                  labelText: 'Phone (03xx...)', prefixIcon: Icon(Icons.phone_outlined)),
+              decoration: InputDecoration(
+                  labelText: trx('Phone (03xx...)'), prefixIcon: Icon(Icons.phone_outlined)),
               validator: (v) {
                 final t = (v ?? '').trim();
-                if (t.isEmpty) return 'Enter your phone number';
-                if (!isValidPhone(t)) return 'Enter a valid phone number (03XXXXXXXXX)';
+                if (t.isEmpty) return trx('Enter your phone number');
+                if (!isValidPhone(t)) return trx('Enter a valid phone number (03XXXXXXXXX)');
                 return null;
               },
               onFieldSubmitted: (_) => _sendCode(),
@@ -158,7 +159,7 @@ class _ForgotScreenState extends State<ForgotScreen> {
             NoticeCard(text: _error!, level: NoticeLevel.error),
             const SizedBox(height: 12),
           ],
-          BusyButton(label: 'Send code', busy: _busy, onPressed: _sendCode),
+          BusyButton(label: trx('Send code'), busy: _busy, onPressed: _sendCode),
         ] else ...[
           if (_info != null) ...[
             NoticeCard(text: _info!, level: NoticeLevel.info),
@@ -175,9 +176,9 @@ class _ForgotScreenState extends State<ForgotScreen> {
                   maxLength: 6,
                   textInputAction: TextInputAction.next,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                      labelText: '6-digit code', counterText: '', prefixIcon: Icon(Icons.pin_outlined)),
-                  validator: (v) => (v ?? '').trim().length != 6 ? 'Enter the 6-digit code' : null,
+                  decoration: InputDecoration(
+                      labelText: trx('6-digit code'), counterText: '', prefixIcon: Icon(Icons.pin_outlined)),
+                  validator: (v) => (v ?? '').trim().length != 6 ? trx('Enter the 6-digit code') : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -185,7 +186,7 @@ class _ForgotScreenState extends State<ForgotScreen> {
                   obscureText: _hide,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: 'New password',
+                    labelText: trx('New password'),
                     helperText: 'At least $kMinPassword characters, with letters and numbers',
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
@@ -201,9 +202,9 @@ class _ForgotScreenState extends State<ForgotScreen> {
                   controller: _confirm,
                   obscureText: _hide,
                   textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                      labelText: 'Re-enter password', prefixIcon: Icon(Icons.lock_outline)),
-                  validator: (v) => v != _pass.text ? 'Both passwords must match' : null,
+                  decoration: InputDecoration(
+                      labelText: trx('Re-enter password'), prefixIcon: Icon(Icons.lock_outline)),
+                  validator: (v) => v != _pass.text ? trx('Both passwords must match') : null,
                   onFieldSubmitted: (_) => _reset(),
                 ),
               ],
@@ -214,11 +215,11 @@ class _ForgotScreenState extends State<ForgotScreen> {
             NoticeCard(text: _error!, level: NoticeLevel.error),
             const SizedBox(height: 12),
           ],
-          BusyButton(label: 'Change password', busy: _busy, onPressed: _reset),
+          BusyButton(label: trx('Change password'), busy: _busy, onPressed: _reset),
           const SizedBox(height: 8),
           TextButton(
             onPressed: (_busy || _cooldown > 0) ? null : _resend,
-            child: Text(_cooldown > 0 ? 'Resend code ($_cooldown sec)' : 'Resend code'),
+            child: Text(_cooldown > 0 ? 'Resend code ($_cooldown sec)' : trx('Resend code')),
           ),
           TextButton(
             onPressed: _busy

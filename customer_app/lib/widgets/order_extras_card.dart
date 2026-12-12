@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/api.dart';
+import 'app_card.dart';
+import '../l10n/strings.dart';
 
 /// Rider tip aur bari gari ke kiraye ka jawab. Kuch lagu na ho to chhupa rehta hai.
 class OrderExtrasCard extends StatefulWidget {
@@ -34,8 +36,8 @@ class _OrderExtrasCardState extends State<OrderExtrasCard> {
     if (time == null || !mounted) return;
     final freq = await showDialog<String>(
       context: context,
-      builder: (c) => SimpleDialog(title: const Text('How often?'), children: [
-        SimpleDialogOption(onPressed: () => Navigator.pop(c, 'daily'), child: const Text('Daily')),
+      builder: (c) => SimpleDialog(title: Text(trx('How often?')), children: [
+        SimpleDialogOption(onPressed: () => Navigator.pop(c, 'daily'), child: Text(trx('Daily'))),
         SimpleDialogOption(onPressed: () => Navigator.pop(c, 'weekly'), child: const Text('Weekly (on this day)')),
       ]),
     );
@@ -70,11 +72,11 @@ class _OrderExtrasCardState extends State<OrderExtrasCard> {
               items: [for (final r in reasons) DropdownMenuItem(value: '${r[0]}', child: Text('${r[1]}'))],
               onChanged: (v) => set(() => reason = v!),
             ),
-            TextField(controller: text, maxLines: 3, decoration: const InputDecoration(labelText: 'Details')),
+            TextField(controller: text, maxLines: 3, decoration: InputDecoration(labelText: trx('Details'))),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Submit')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(trx('Cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(trx('Submit'))),
           ],
         ),
       ),
@@ -104,8 +106,8 @@ class _OrderExtrasCardState extends State<OrderExtrasCard> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(content: Text(text), actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(trx('No'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(trx('Yes'))),
       ]),
     );
     if (ok == true && mounted) await _run(action: action, amount: amount);
@@ -122,7 +124,7 @@ class _OrderExtrasCardState extends State<OrderExtrasCard> {
         Wrap(spacing: 8, children: [
           FilledButton(
               onPressed: _busy ? null : () => _confirm('Approve the fare?', 'approve'),
-              child: const Text('Approve')),
+              child: Text(trx('Approve'))),
           OutlinedButton(
               onPressed: _busy ? null : () => _confirm('Declining will cancel the order.', 'decline'),
               child: const Text('Decline')),
@@ -140,15 +142,15 @@ class _OrderExtrasCardState extends State<OrderExtrasCard> {
       if (x['can_dispute'] == true)
         TextButton(
             onPressed: _busy ? null : () => _complain(x['reasons'] as List),
-            child: const Text('Report a problem')),
+            child: Text(trx('Report a problem'))),
       if ('${x['dispute']}'.isNotEmpty) Text('Complaint: ${x['dispute']}'),
-      TextButton(onPressed: _repeat, child: const Text('Repeat this order')),
+      TextButton(onPressed: _repeat, child: Text(trx('Repeat this order'))),
       if (tipped > 0) Text('You tipped Rs. $tipped. Thank you!'),
     ];
     if (children.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
+      child: AppCard(
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),

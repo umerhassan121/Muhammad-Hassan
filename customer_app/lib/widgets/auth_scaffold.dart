@@ -47,7 +47,7 @@ class AuthScaffold extends StatelessWidget {
                     ],
                     Text(title,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: kOrangeDark)),
+                        style: headingStyle(size: 26, color: kOrangeDark)),
                     if (subtitle != null) ...[
                       const SizedBox(height: 6),
                       Text(subtitle!,

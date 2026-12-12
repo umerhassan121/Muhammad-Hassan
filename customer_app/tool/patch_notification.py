@@ -24,7 +24,7 @@ os.makedirs(values, exist_ok=True)
 with open(os.path.join(values, 'customer_notification.xml'), 'w', encoding='utf-8') as f:
     f.write('<?xml version="1.0" encoding="utf-8"?>\n'
             '<resources>\n'
-            '    <color name="customer_notification_color">#E8590C</color>\n'
+            '    <color name="customer_notification_color">#D9480F</color>\n'
             '</resources>\n')
 
 s = open(manifest, encoding='utf-8').read()

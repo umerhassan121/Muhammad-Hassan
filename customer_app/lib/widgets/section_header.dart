@@ -12,20 +12,23 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 8, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 20, 8, 8),
       child: Row(
         children: [
           Expanded(
             child: Text(title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: kInk)),
+                style: headingStyle(size: 20)),
           ),
           if (action != null && onAction != null)
             TextButton(
               onPressed: onAction,
-              style: TextButton.styleFrom(minimumSize: const Size(48, 36), padding: const EdgeInsets.symmetric(horizontal: 10)),
-              child: Text(action!),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 10)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(action!),
+                const Icon(Icons.chevron_right_rounded, size: 18),
+              ]),
             ),
         ],
       ),

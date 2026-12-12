@@ -9,6 +9,7 @@ import '../widgets/content_width.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/stars.dart';
+import '../l10n/strings.dart';
 
 /// Store ke reviews (Phase C14): average, 5..1 sitaron ka hisaab, aur customers ke reviews (naam chhupa hua, vendor ka jawab ke sath).
 /// Guest bhi dekh sakta hai. Pull-to-refresh, skeleton, error + retry, khali halat, scroll par agla page.
@@ -63,7 +64,7 @@ class _StoreReviewsScreenState extends State<StoreReviewsScreen> {
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Something went wrong. Please try again.', 0);
+      err = ApiException(trx('Something went wrong. Please try again.'), 0);
     }
     if (!mounted || seq != _seq) return;
     setState(() {
@@ -133,15 +134,15 @@ class _StoreReviewsScreenState extends State<StoreReviewsScreen> {
         title: e.status == 404 ? 'Store not found' : 'Could not load reviews',
         message: e.message,
         action: e.status == 404
-            ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Back'))
-            : FilledButton(onPressed: _load, child: const Text('Try again')),
+            ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(trx('Back')))
+            : FilledButton(onPressed: _load, child: Text(trx('Try again'))),
       );
     }
     final h = _head!;
     if (h.ratingCount == 0 && _items.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.star_border_rounded,
-        title: 'No reviews yet',
+        title: trx('No reviews yet'),
         message: 'Ratings from this store\'s customers will appear here.',
       );
     }

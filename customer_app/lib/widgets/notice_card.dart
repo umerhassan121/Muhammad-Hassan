@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 enum NoticeLevel { info, warn, error, success }
 
@@ -26,23 +27,23 @@ class NoticeCard extends StatelessWidget {
     final IconData defIcon;
     switch (level) {
       case NoticeLevel.error:
-        bg = Colors.red.shade50;
-        fg = Colors.red.shade800;
+        bg = kDangerSoft;
+        fg = kDanger;
         defIcon = Icons.error_outline;
         break;
       case NoticeLevel.warn:
-        bg = Colors.amber.shade50;
-        fg = Colors.amber.shade900;
+        bg = kWarnSoft;
+        fg = kWarn;
         defIcon = Icons.warning_amber_rounded;
         break;
       case NoticeLevel.success:
-        bg = Colors.green.shade50;
-        fg = Colors.green.shade800;
+        bg = kGreenSoft;
+        fg = kGreen;
         defIcon = Icons.check_circle_outline;
         break;
       case NoticeLevel.info:
-        bg = Colors.blue.shade50;
-        fg = Colors.blue.shade800;
+        bg = kInfoSoft;
+        fg = kInfo;
         defIcon = Icons.info_outline;
         break;
     }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/api.dart';
+import '../theme.dart';
+import '../l10n/strings.dart';
 
 /// Internet / server se rabta na ho to screen ke upar patti (purana data dikhta rehta hai).
 /// `Api.offline` kisi bhi kamyab request par khud band ho jata hai; 'Retry' dabane par [onRetry] chalta hai.
@@ -15,26 +17,26 @@ class OfflineBanner extends StatelessWidget {
       builder: (context, off, _) {
         if (!off) return const SizedBox.shrink();
         return Material(
-          color: const Color(0xFFFEF3C7),
+          color: kWarnSoft,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             child: Row(
               children: [
-                const Icon(Icons.wifi_off_rounded, size: 18, color: Color(0xFF92400E)),
+                const Icon(Icons.wifi_off_rounded, size: 18, color: kWarnDark),
                 const SizedBox(width: 8),
-                const Expanded(
-                  child: Text('No internet connection - showing older data',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF92400E))),
+                Expanded(
+                  child: Text(trx('No internet connection - showing older data'),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kWarnDark)),
                 ),
                 if (onRetry != null)
                   TextButton(
                     onPressed: onRetry,
                     style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 32),
+                      minimumSize: const Size(48, 48),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
-                      foregroundColor: const Color(0xFF92400E),
+                      foregroundColor: kWarnDark,
                     ),
-                    child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.w800)),
+                    child: Text(trx('Retry'), style: TextStyle(fontWeight: FontWeight.w800)),
                   ),
               ],
             ),

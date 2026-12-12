@@ -10,6 +10,7 @@ import '../widgets/content_width.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/stars.dart';
+import '../l10n/strings.dart';
 
 /// Order ki rating (Phase C14): store aur (agar tha to) rider ko sitare + chhote tags + comment. Delivered order par, ek dafa.
 /// Pehle de chuke hon to apni rating aur vendor ka jawab (sirf dekhne ke liye). Kamyabi par `true` ke sath wapas.
@@ -87,7 +88,7 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = ApiException('Something went wrong. Please try again.', 0);
+        _error = ApiException(trx('Something went wrong. Please try again.'), 0);
         _loading = false;
       });
     }
@@ -141,7 +142,7 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.orderNo.isNotEmpty ? 'Rating - Order #${widget.orderNo}' : 'Rating';
+    final title = widget.orderNo.isNotEmpty ? 'Rating - Order #${widget.orderNo}' : trx('Rating');
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: _body(),
@@ -156,11 +157,11 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
     if (e != null) {
       return EmptyState(
         icon: e.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: e.status == 404 ? 'Order not found' : 'Could not open rating',
+        title: e.status == 404 ? trx('Order not found') : 'Could not open rating',
         message: e.message,
         action: e.status == 404
-            ? FilledButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Back'))
-            : FilledButton(onPressed: _load, child: const Text('Try again')),
+            ? FilledButton(onPressed: () => Navigator.of(context).pop(false), child: Text(trx('Back')))
+            : FilledButton(onPressed: _load, child: Text(trx('Try again'))),
       );
     }
     final f = _form!;
@@ -170,7 +171,7 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
         icon: Icons.star_border_rounded,
         title: 'You can\'t rate yet',
         message: f.message.isNotEmpty ? f.message : 'You can rate once your order is delivered.',
-        action: FilledButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Back')),
+        action: FilledButton(onPressed: () => Navigator.of(context).pop(false), child: Text(trx('Back'))),
       );
     }
     return _formView(f);
@@ -188,7 +189,7 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               children: [
-                const Text('How was your order?',
+                Text(trx('How was your order?'),
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: kInk)),
                 const SizedBox(height: 4),
                 const Text('Your rating helps other customers. You can rate one or both.',
@@ -215,7 +216,7 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
                 if (f.hasRider)
                   _RateCard(
                     icon: Icons.delivery_dining_rounded,
-                    title: f.riderName.isNotEmpty ? 'Rider: ${f.riderName}' : 'Rider',
+                    title: f.riderName.isNotEmpty ? 'Rider: ${f.riderName}' : trx('Rider'),
                     subtitle: 'Delivery experience',
                     stars: _riderStars,
                     onStars: (v) => setState(() {
@@ -232,7 +233,7 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
                 if (_sendError != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: Text(_sendError!, style: TextStyle(color: Colors.red.shade700, fontSize: 13.5)),
+                    child: Text(_sendError!, style: TextStyle(color: kDanger, fontSize: 13.5)),
                   ),
                 const SizedBox(height: 8),
                 const Text('A rating can\'t be changed after you send it.',
@@ -253,13 +254,13 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: _sending ? null : () => Navigator.of(context).pop(false),
-                      child: const Text('Later'),
+                      child: Text(trx('Later')),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     flex: 2,
-                    child: BusyButton(label: 'Submit rating', busy: _sending, onPressed: _ready ? _submit : null),
+                    child: BusyButton(label: trx('Submit rating'), busy: _sending, onPressed: _ready ? _submit : null),
                   ),
                 ],
               ),
@@ -278,7 +279,7 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
-          const Text('Your rating', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: kInk)),
+          Text(trx('Your rating'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: kInk)),
           if (r.createdAt != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -297,7 +298,7 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
           if (r.riderRating != null)
             _GivenCard(
               icon: Icons.delivery_dining_rounded,
-              title: f.riderName.isNotEmpty ? 'Rider: ${f.riderName}' : 'Rider',
+              title: f.riderName.isNotEmpty ? 'Rider: ${f.riderName}' : trx('Rider'),
               stars: r.riderRating!,
               comment: r.riderComment,
               reply: '',

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/app_state.dart';
 import '../services/push.dart';
+import '../l10n/strings.dart';
 import '../theme.dart';
 import '../utils.dart' show kAppName;
 import '../widgets/app_logo.dart';
@@ -193,15 +194,15 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
                       child: Text(kAppName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w900, color: kOrangeDark)),
+                          style: headingStyle(size: 20, color: kOrangeDark)),
                     ),
                   ],
                 )
-              : Text(_titles[tab]),
+              : Text(context.tr(_titles[tab])),
           actions: [
             if (state.loggedIn)
               IconButton(
-                tooltip: 'Notifications',
+                tooltip: context.tr('Notifications'),
                 onPressed: () => Navigator.of(context)
                     .push<void>(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen())),
                 icon: _BellIcon(count: state.unreadNotifications),
@@ -225,32 +226,35 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             ),
           ],
         ),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: kBorder))),
+          child: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (i) {
             if (i != tab) HapticFeedback.selectionClick();
             state.goTab(i);
           },
           destinations: [
-            const NavigationDestination(
-                icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-            const NavigationDestination(
+            NavigationDestination(
+                icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: context.tr('Home')),
+            NavigationDestination(
                 icon: Icon(Icons.storefront_outlined),
                 selectedIcon: Icon(Icons.storefront_rounded),
-                label: 'Stores'),
+                label: context.tr('Stores')),
             NavigationDestination(
                 icon: _CartIcon(count: state.cartCount, selected: false),
                 selectedIcon: _CartIcon(count: state.cartCount, selected: true),
-                label: 'Cart'),
-            const NavigationDestination(
+                label: context.tr('Cart')),
+            NavigationDestination(
                 icon: Icon(Icons.receipt_long_outlined),
                 selectedIcon: Icon(Icons.receipt_long),
-                label: 'Orders'),
-            const NavigationDestination(
+                label: context.tr('Orders')),
+            NavigationDestination(
                 icon: Icon(Icons.person_outline),
                 selectedIcon: Icon(Icons.person_rounded),
-                label: 'Account'),
+                label: context.tr('Account')),
           ],
+          ),
         ),
       ),
     );
@@ -267,7 +271,13 @@ class _CartIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = Icon(selected ? Icons.shopping_cart : Icons.shopping_cart_outlined);
     if (count <= 0) return icon;
-    return Badge(label: Text(count > 99 ? '99+' : '$count'), child: icon);
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(count), // count badle to halka bounce
+      tween: Tween(begin: 1.3, end: 1),
+      duration: const Duration(milliseconds: 250),
+      builder: (_, v, c) => Transform.scale(scale: v, child: c),
+      child: Badge(label: Text(count > 99 ? '99+' : '$count'), child: icon),
+    );
   }
 }
 

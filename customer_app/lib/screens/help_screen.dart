@@ -11,6 +11,8 @@ import '../widgets/empty_state.dart';
 import '../widgets/section_header.dart';
 import '../widgets/skeleton.dart';
 import 'permissions_help.dart';
+import '../widgets/app_card.dart';
+import '../l10n/strings.dart';
 
 /// Madad (Phase C16): WhatsApp / phone / email + aam sawalon ke jawab (FAQ) + permissions ki madad.
 /// Guest bhi khol sakta hai. `orderId` ho (login) to WhatsApp par us order ke baare mein pehle se likha message.
@@ -56,7 +58,7 @@ class _HelpScreenState extends State<HelpScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        if (_info == null) _error = ApiException('Something went wrong. Please try again.', 0);
+        if (_info == null) _error = ApiException(trx('Something went wrong. Please try again.'), 0);
         _loading = false;
       });
     }
@@ -74,7 +76,7 @@ class _HelpScreenState extends State<HelpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.orderNo.isEmpty ? 'Help' : 'Help - Order #${widget.orderNo}')),
+      appBar: AppBar(title: Text(widget.orderNo.isEmpty ? trx('Help') : 'Help - Order #${widget.orderNo}')),
       body: RefreshIndicator(color: kOrange, onRefresh: () => _load(silent: true), child: _body()),
     );
   }
@@ -91,12 +93,12 @@ class _HelpScreenState extends State<HelpScreen> {
     if (info == null) {
       return EmptyState(
         icon: _error?.isNetwork == true ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: _error?.isNetwork == true ? 'No internet' : 'Could not open help',
+        title: _error?.isNetwork == true ? trx('No internet') : 'Could not open help',
         message: _error?.message,
         action: FilledButton.icon(
           onPressed: () => _load(),
           icon: const Icon(Icons.refresh_rounded),
-          label: const Text('Try again'),
+          label: Text(trx('Try again')),
         ),
       );
     }
@@ -117,12 +119,10 @@ class _HelpScreenState extends State<HelpScreen> {
             children: [
               _contactCard(info),
               if (info.faq.isNotEmpty) ...[
-                const SectionHeader(title: 'FAQs'),
+                SectionHeader(title: trx('FAQs')),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Card(
-                    margin: EdgeInsets.zero,
-                    clipBehavior: Clip.antiAlias,
+                  child: AppCard(
                     child: Column(
                       children: [
                         for (var i = 0; i < info.faq.length; i++) ...[
@@ -147,8 +147,7 @@ class _HelpScreenState extends State<HelpScreen> {
               const SectionHeader(title: 'Phone settings'),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Card(
-                  margin: EdgeInsets.zero,
+                child: AppCard(
                   child: ListTile(
                     leading: const Icon(Icons.notifications_active_outlined, color: kOrange),
                     title: const Text('Notifications, location and battery'),
@@ -170,8 +169,7 @@ class _HelpScreenState extends State<HelpScreen> {
     if (!info.hasContact) {
       return Padding(
         padding: const EdgeInsets.all(12),
-        child: Card(
-          margin: EdgeInsets.zero,
+        child: AppCard(
           child: const Padding(
             padding: EdgeInsets.all(16),
             child: Text('Contact details aren\'t available right now. See the FAQs below for answers.',
@@ -180,7 +178,7 @@ class _HelpScreenState extends State<HelpScreen> {
         ),
       );
     }
-    final waLabel = info.orderWhatsappUrl.isNotEmpty ? 'WhatsApp about this order' : 'Chat on WhatsApp';
+    final waLabel = info.orderWhatsappUrl.isNotEmpty ? 'WhatsApp about this order' : trx('Chat on WhatsApp');
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Container(
@@ -206,7 +204,7 @@ class _HelpScreenState extends State<HelpScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Contact us',
+                      Text(trx('Contact us'),
                           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: kInk)),
                       if (info.name.isNotEmpty)
                         Text(info.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted)),
@@ -228,7 +226,7 @@ class _HelpScreenState extends State<HelpScreen> {
               OutlinedButton.icon(
                 onPressed: () => _launch('tel:${info.phone.replaceAll(RegExp(r'[^0-9+]'), '')}', 'Could not place the call.'),
                 icon: const Icon(Icons.call_rounded),
-                label: Text('Call: ${info.phone}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                label: Text(trx('Call: {0}', [info.phone]), maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
             ],
             if (info.email.isNotEmpty) ...[

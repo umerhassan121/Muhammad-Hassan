@@ -5,6 +5,8 @@ import '../theme.dart';
 import '../utils.dart';
 import 'fav_heart.dart';
 import 'net_image.dart';
+import 'app_card.dart';
+import '../l10n/strings.dart';
 
 /// Home ke horizontal list ka chhota product card (offer badge, band store / khatam stock ka nishan).
 class ProductMiniCard extends StatelessWidget {
@@ -24,11 +26,7 @@ class ProductMiniCard extends StatelessWidget {
     final unavailable = !p.storeOpen || !p.inStock;
     return SizedBox(
       width: 144,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
+      child: AppCard(onTap: onTap, child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Stack(
@@ -44,7 +42,7 @@ class ProductMiniCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(8)),
-                        child: Text('${p.discountPercent}% off',
+                        child: Text(trx('{0}% off', [p.discountPercent]),
                             style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
                       ),
                     ),
@@ -60,7 +58,7 @@ class ProductMiniCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
-                        child: Text(!p.storeOpen ? 'Store closed' : 'Out of stock',
+                        child: Text(!p.storeOpen ? trx('Store closed') : trx('Out of stock'),
                             style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                       ),
                     ),
@@ -95,9 +93,7 @@ class ProductMiniCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
+          )),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api.dart';
+import '../l10n/strings.dart';
 
 /// Options hon to poochho. false = customer ne band kar diya.
 Future<bool> chooseOptions(BuildContext context, int productId) async {
@@ -34,7 +35,7 @@ Future<bool> chooseOptions(BuildContext context, int productId) async {
           for (final o in g['options'] as List)
             CheckboxListTile(
               title: Text('${o['name']}'),
-              subtitle: Text(o['available'] == true ? '+ Rs. ${o['price']}' : 'Out of stock'),
+              subtitle: Text(o['available'] == true ? '+ Rs. ${o['price']}' : trx('Out of stock')),
               value: picked.contains(o['id']),
               onChanged: o['available'] != true
                   ? null

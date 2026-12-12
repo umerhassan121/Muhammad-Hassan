@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'motion.dart';
 
 import '../models/home.dart';
 import '../theme.dart';
 import '../utils.dart';
 import 'fav_heart.dart';
 import 'net_image.dart';
+import 'app_card.dart';
+import '../l10n/strings.dart';
 
 /// Store ka card (logo, naam, rating, time, fee, faasla). Band store dhundla + 'is closed right now' message.
 class StoreCardTile extends StatelessWidget {
@@ -16,15 +19,13 @@ class StoreCardTile extends StatelessWidget {
   const StoreCardTile({super.key, required this.store, this.onTap, this.onFavoriteChanged});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FadeIn(child: _content(context));
+
+  Widget _content(BuildContext context) {
     final st = store;
     final closed = !st.isOpen;
     final sub = [st.type, st.city].where((e) => e.isNotEmpty).join(' - ');
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
+    return AppCard(onTap: onTap, child: Stack(
           children: [
             Padding(
           padding: const EdgeInsets.all(12),
@@ -54,14 +55,14 @@ class StoreCardTile extends StatelessWidget {
                         ),
                         if (st.verified) ...[
                           const SizedBox(width: 4),
-                          const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF2563EB)),
+                          const Icon(Icons.verified_rounded, size: 16, color: kInfo),
                         ],
                         if (st.isNew) ...[
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(color: kOrangeSoft, borderRadius: BorderRadius.circular(6)),
-                            child: const Text('New',
+                            child: Text(trx('New'),
                                 style: TextStyle(color: kOrangeDark, fontSize: 11, fontWeight: FontWeight.w900)),
                           ),
                         ],
@@ -85,10 +86,10 @@ class StoreCardTile extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 6,
                       children: [
-                        if (st.rating != null) _Chip(icon: Icons.star_rounded, text: '${st.rating} (${st.ratingCount})', color: const Color(0xFFB45309)),
+                        if (st.rating != null) _Chip(icon: Icons.star_rounded, text: '${st.rating} (${st.ratingCount})', color: kWarn),
                         if (st.timeText.isNotEmpty) _Chip(icon: Icons.schedule_rounded, text: st.timeText),
                         st.freeDelivery
-                            ? const _Chip(icon: Icons.delivery_dining_rounded, text: 'Free delivery', color: kGreen)
+                            ? _Chip(icon: Icons.delivery_dining_rounded, text: trx('Free delivery'), color: kGreen)
                             : _Chip(icon: Icons.delivery_dining_rounded, text: rs(st.deliveryFee)),
                         if (st.distanceText.isNotEmpty) _Chip(icon: Icons.near_me_rounded, text: st.distanceText),
                       ],
@@ -103,7 +104,7 @@ class StoreCardTile extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: closed ? Colors.red.shade700 : const Color(0xFFB45309)),
+                              color: closed ? kDanger : kWarn),
                         ),
                       ),
                   ],
@@ -118,9 +119,7 @@ class StoreCardTile extends StatelessWidget {
               child: FavHeart(kind: FavKind.store, id: st.id, name: st.name, onChanged: onFavoriteChanged),
             ),
           ],
-        ),
-      ),
-    );
+        ));
   }
 }
 

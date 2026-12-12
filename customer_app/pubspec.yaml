@@ -1,13 +1,15 @@
 name: kconn_customer
 description: Khanewal Connect Customer app (grahak ke liye)
 publish_to: 'none'
-version: 1.0.0+17
+version: 1.0.0+18
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   http: ^1.2.2
   shared_preferences: ^2.3.2
@@ -41,17 +43,42 @@ flutter:
   assets:
     - assets/icon/app_icon.png
 
+  # Phase 1: site jaisa font. Body = DM Sans, headings = Fraunces (dono SIL OFL; license files assets/fonts/ mein).
+  fonts:
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/DMSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/DMSans-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/DMSans-Black.ttf
+          weight: 900
+    # Urdu (site wala font)
+    - family: JameelNoori
+      fonts:
+        - asset: assets/fonts/JameelNooriNastaleeq.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-SemiBold.ttf
+          weight: 600
+
 flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/icon/app_icon.png"
-  adaptive_icon_background: "#E8590C"
+  adaptive_icon_background: "#D9480F"
   adaptive_icon_foreground: "assets/icon/app_icon_fg.png"
 
 flutter_native_splash:
-  color: "#E8590C"
+  color: "#D9480F"
   image: assets/icon/app_icon_fg.png
   android_12:
-    color: "#E8590C"
+    color: "#D9480F"
     image: assets/icon/app_icon_fg.png
-    icon_background_color: "#E8590C"
+    icon_background_color: "#D9480F"

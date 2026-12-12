@@ -14,6 +14,7 @@ import 'login.dart';
 import 'offers_screen.dart';
 import 'order_detail.dart';
 import 'settings_screen.dart';
+import '../l10n/strings.dart';
 
 /// Notifications inbox (Phase C16): push ki history. Nayi pehle, na-parhi par nuqta, tap par related order / offers khulta hai.
 /// Pull-to-refresh, skeleton, error + retry, khali halat, scroll par agla page. Guest ko login ka prompt.
@@ -79,7 +80,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     } on ApiException catch (e) {
       err = e;
     } catch (_) {
-      err = ApiException('Something went wrong. Please try again.', 0);
+      err = ApiException(trx('Something went wrong. Please try again.'), 0);
     }
     if (!mounted || seq != _seq) return;
     if (fresh != null) AppScope.read(context).setUnread(fresh.unreadCount);
@@ -167,26 +168,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final state = AppScope.of(context);
     if (!state.loggedIn) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Notifications')),
+        appBar: AppBar(title: Text(trx('Notifications'))),
         body: EmptyState(
           icon: Icons.notifications_none_rounded,
-          title: 'Log in',
+          title: trx('Log in'),
           message: 'Log in to your account to see your notifications.',
           action: FilledButton(
             onPressed: () => Navigator.of(context)
                 .push<bool>(MaterialPageRoute<bool>(builder: (_) => const LoginScreen())),
-            child: const Text('Login'),
+            child: Text(trx('Login')),
           ),
         ),
       );
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(trx('Notifications')),
         actions: [
           if (state.unreadNotifications > 0 && _items.isNotEmpty)
             IconButton(
-              tooltip: 'Mark all as read',
+              tooltip: trx('Mark all as read'),
               onPressed: _markAll,
               icon: const Icon(Icons.done_all_rounded),
             ),
@@ -213,19 +214,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (_error != null && _items.isEmpty) {
       return EmptyState(
         icon: _error!.isNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        title: _error!.isNetwork ? 'No internet' : 'Could not open notifications',
+        title: _error!.isNetwork ? trx('No internet') : 'Could not open notifications',
         message: _error!.message,
         action: FilledButton.icon(
           onPressed: () => _load(),
           icon: const Icon(Icons.refresh_rounded),
-          label: const Text('Try again'),
+          label: Text(trx('Try again')),
         ),
       );
     }
     if (_items.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.notifications_none_rounded,
-        title: 'No notifications yet',
+        title: trx('No notifications yet'),
         message: 'You\'ll see updates here when your order status changes or there\'s a new offer.',
       );
     }
@@ -274,7 +275,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       return (icon: Icons.celebration_rounded, color: kGreen);
     case 'order_rejected':
     case 'order_cancelled':
-      return (icon: Icons.cancel_rounded, color: Colors.red.shade600);
+      return (icon: Icons.cancel_rounded, color: kDanger);
     case 'offer':
       return (icon: Icons.local_offer_rounded, color: kOrangeDark);
     default:
