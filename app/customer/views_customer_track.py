@@ -76,7 +76,8 @@ def api_order_track(request, profile, pk):
         vp = VendorProfile.objects.filter(vendor_id=order.vendor_id).first()
 
     pos = _pt(loc.latitude, loc.longitude) if loc else None
-    dest = _pt(profile.latitude, profile.longitude)
+    # Pehle order ka apna drop pin (checkout par save), warna customer ki profile location
+    dest = _pt(order.delivery_lat, order.delivery_lng) or _pt(profile.latitude, profile.longitude)
     age = None
     stale = True
     if loc:
@@ -89,6 +90,14 @@ def api_order_track(request, profile, pk):
         mps = loc.speed_mps or 0
         kmh = mps * 3.6 if mps >= MIN_MOVING_MPS else DEFAULT_SPEED_KMH
         eta = max(1, int(round(distance / max(kmh, 5.0) * 60)))
+    try:                      # sadak ke hisaab se behtar ETA (routing + traffic); fail ho to upar wala andaza
+        from . import delivery_eta
+        better = delivery_eta.for_delivery(di, order, rider)
+        if better:
+            eta = better['minutes']
+            distance = round(better['dist_m'] / 1000.0, 1)
+    except Exception:
+        logger.warning('customer track ETA failed for order %s', order.pk, exc_info=True)
 
     return _ok({
         'active': True,

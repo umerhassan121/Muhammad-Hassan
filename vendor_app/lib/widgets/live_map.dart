@@ -60,7 +60,9 @@ class _LiveMapState extends State<LiveMap> {
       o.rider?.lat != widget.rider?.lat ||
       o.rider?.lng != widget.rider?.lng ||
       o.store?.lat != widget.store?.lat ||
-      o.customer?.lat != widget.customer?.lat;
+      o.store?.lng != widget.store?.lng ||
+      o.customer?.lat != widget.customer?.lat ||
+      o.customer?.lng != widget.customer?.lng;
 
   void _fit() {
     final pts = _points;

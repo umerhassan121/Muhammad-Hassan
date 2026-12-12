@@ -20,7 +20,9 @@ from .customers import Customer
 # Sale model for sales transactions
 class Sale(models.Model):
     warehouse = models.ForeignKey(Warehouse, on_delete=models.CASCADE, null=False, blank=False, related_name='sales')
-    bill_no = models.CharField(max_length=17) 
+    # 40: auto-invoice ka number 'INV-' + order_no (jaise INV-ORD-20261212-0001 = 21 akshar) hota hai;
+    # pehle max_length=17 thi, MySQL par 'Data too long' se invoice (aur stock kam hona) chupchap fail hota tha.
+    bill_no = models.CharField(max_length=40)
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE)
     sale_date = models.DateTimeField(default=now)
     paid = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0.00'))

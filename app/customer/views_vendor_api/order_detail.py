@@ -189,7 +189,30 @@ def api_order_track(request, profile, pk):
     if loc:
         age = max(0, int((now() - loc.updated_at).total_seconds()))
         out.update({'pos': [loc.latitude, loc.longitude], 'age_sec': age,
-                    'stale': age > STALE_AFTER_SEC, 'heading': loc.heading})
+                    'stale': age > STALE_AFTER_SEC, 'heading': loc.heading,
+                    'accuracy_m': loc.accuracy_m,
+                    'speed_kmh': round(loc.speed_mps * 3.6, 1) if loc.speed_mps is not None else None})
+        # Customer tak faasla + ETA (sirf jab rider customer ki taraf ho aur pin maloom ho)
+        if out['dest'] and di.status in ('picked_up', 'in_transit'):
+            try:
+                from ..geo import haversine_km
+                km = haversine_km(loc.latitude, loc.longitude, out['dest'][0], out['dest'][1])
+                out['distance_km'] = round(km, 1)
+                eta = None
+                try:
+                    from .. import delivery_eta
+                    better = delivery_eta.for_delivery(di, order, rider)
+                    if better:
+                        eta = better['minutes']
+                        out['distance_km'] = round(better['dist_m'] / 1000.0, 1)
+                except Exception:
+                    logger.warning('vendor track ETA failed for order %s', order.pk, exc_info=True)
+                if eta is None:
+                    kmh = (loc.speed_mps or 0) * 3.6
+                    eta = max(1, int(round(km / max(kmh if kmh >= 5 else 20.0, 5.0) * 60)))
+                out['eta_min'] = eta
+            except Exception:
+                logger.warning('vendor track distance failed for order %s', order.pk, exc_info=True)
     else:
         out['message'] = 'Rider location is not available yet.'
     return JsonResponse(out)

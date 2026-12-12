@@ -1215,27 +1215,61 @@ def _fnum(v):
 
 
 def save_rider_location(rider, post):
-    """Web aur Android app dono yahan se location save karte hain. post = dict-jaisa (lat,lng,acc,spd,hdg).
-    Return: (http_status, json_dict)"""
-    lat, lng = _fnum(post.get('lat')), _fnum(post.get('lng'))
+    """Web aur Android app dono yahan se location save karte hain. post = dict-jaisa (lat,lng,acc,spd,hdg,at).
+    Return: (http_status, json_dict)
+
+    Professional rules (rider_location_rules.py):
+      - bura GPS (accuracy > 150 m), (0,0), NaN / ulta heading-speed saaf.
+      - `at` (phone ne point kab li, epoch seconds): purani / ulte tarteeb wali point naye ko overwrite nahi karti,
+        aur der se pahunchi point live map ko "taza" nahi dikhati (sirf history / last location).
+      - namumkin jhatka (kam waqt mein bohat door) ignore; lagatar 3 aayen to naya muqam maan liya jata hai.
+      - EK hi sach: RiderLiveLocation (vendor / customer map) ke saath RiderProfile.last_lat/lng/last_location_at
+        bhi lagta hai (ETA, dispatch, SOS, admin map ye padhte hain - pehle Android app unhein kabhi nahi bharti thi).
+    """
+    from datetime import datetime, timezone as dt_timezone
+    from . import location_sync
+    from . import rider_location_rules as rules
+
+    lat, lng = rules.finite(post.get('lat')), rules.finite(post.get('lng'))
     if lat is None or lng is None or not (-90 <= lat <= 90 and -180 <= lng <= 180):
         return 400, {'ok': False}
     di = (DeliveryInfo.objects.filter(rider=rider, status__in=TRACK_STATUSES)
           .order_by(F('picked_up_at').desc(nulls_last=True), '-assigned_at').first())
     if not di:                                    # active delivery nahi -> kuch save nahi
         return 200, {'ok': True, 'tracking': False}
-    acc = _fnum(post.get('acc'))
-    if acc is not None and acc > 500:             # bohot kharab GPS: ignore
-        return 200, {'ok': True, 'tracking': True, 'skipped': 'low_accuracy'}
-    RiderLiveLocation.objects.update_or_create(rider=rider, defaults={
-        'latitude': lat, 'longitude': lng, 'accuracy_m': acc,
-        'speed_mps': _fnum(post.get('spd')), 'heading': _fnum(post.get('hdg'))})
+    acc = rules.finite(post.get('acc'))
+    problem = rules.point_problem(lat, lng, acc)
+    if problem:                                   # null island / bohot kharab GPS: ignore
+        return 200, {'ok': True, 'tracking': True, 'skipped': problem}
+
+    now_ts = now().timestamp()
+    last_ts = rider.last_location_at.timestamp() if rider.last_location_at else None
+    captured, reason = location_sync.resolve_capture(post.get('at'), now_ts, last_ts, min_gap=2)
+    if captured is None:                          # purani / ulti / bohot jaldi aayi point
+        return 200, {'ok': True, 'tracking': True, 'skipped': reason}
+
+    if last_ts is not None and rider.last_lat is not None and rider.last_lng is not None:
+        dist = rules.haversine_m(float(rider.last_lat), float(rider.last_lng), lat, lng)
+        if rules.is_jump(dist, captured - last_ts):
+            key = f'rljump:{rider.pk}'
+            n = (cache.get(key) or 0) + 1
+            if n < rules.JUMP_FORCE_ACCEPT_AFTER:
+                cache.set(key, n, 120)
+                return 200, {'ok': True, 'tracking': True, 'skipped': 'jump'}
+            cache.delete(key)                     # lagatar aayi: pehli point hi ghalat thi, ab yahi sahi
+
+    heading, speed = rules.clean_motion(post.get('hdg'), post.get('spd'))
+    RiderProfile.objects.filter(pk=rider.pk).update(
+        last_lat=Decimal(str(round(lat, 7))), last_lng=Decimal(str(round(lng, 7))),
+        last_location_at=datetime.fromtimestamp(captured, tz=dt_timezone.utc), last_seen_at=now())
+    if not rules.is_late(captured, now_ts):       # der se pahunchi point live map ko taza na dikhaye
+        RiderLiveLocation.objects.update_or_create(rider=rider, defaults={
+            'latitude': lat, 'longitude': lng, 'accuracy_m': acc, 'speed_mps': speed, 'heading': heading})
     key = f'rloglast:{rider.pk}'
     if not cache.get(key):                        # history har 30 second mein 1 baar
         RiderLocationLog.objects.create(delivery=di, latitude=lat, longitude=lng, accuracy_m=acc)
         cache.set(key, 1, 30)
-    _touch(rider)
-    return 200, {'ok': True, 'tracking': True}
+    return 200, {'ok': True, 'tracking': True, 'server_ts': int(now_ts)}
 
 
 @rider_login_required

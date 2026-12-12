@@ -141,10 +141,17 @@ class Api {
     return (d['message'] ?? 'Ho gaya').toString();
   }
 
+  /// `at`: phone ne point kab li (epoch seconds) - server purani / ulti tarteeb wali point ignore karta hai.
   static Future<void> sendLocation(
-      double lat, double lng, double acc, double spd, double hdg) async {
-    await _req('POST', '/api/rider/location/',
-        body: {'lat': lat, 'lng': lng, 'acc': acc, 'spd': spd, 'hdg': hdg});
+      double lat, double lng, double acc, double spd, double hdg, {int? at}) async {
+    await _req('POST', '/api/rider/location/', body: {
+      'lat': lat,
+      'lng': lng,
+      'acc': acc,
+      'spd': spd,
+      'hdg': hdg,
+      if (at != null) 'at': at,
+    });
   }
 
   // ------------------------------------------------------------------

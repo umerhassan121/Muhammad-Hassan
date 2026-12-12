@@ -104,6 +104,27 @@ def _address_text(a):
     return text + (f', {a.postal_code}' if a.postal_code else '')
 
 
+def _drop_pin_fields(profile, delivery_type):
+    """App order par customer ki taza GPS location (SaleOrder.delivery_lat/lng) - vendor / rider ke map aur
+    navigation ke liye (web ke drop pin jaisa, 3 ghante tak taza). Pickup par ya location na ho to khali.
+    Pehle app ke order mein ye kabhi save nahi hoti thi, is liye vendor app mein customer ka pin nahi aata tha."""
+    if delivery_type == 'pickup':
+        return {}
+    lat = getattr(profile, 'latitude', None)
+    lng = getattr(profile, 'longitude', None)
+    at = getattr(profile, 'location_updated_at', None)
+    if lat is None or lng is None or at is None:
+        return {}
+    try:
+        if (now() - at).total_seconds() > 3 * 3600:
+            return {}
+        if not (-90 <= float(lat) <= 90 and -180 <= float(lng) <= 180):
+            return {}
+        return {'delivery_lat': Decimal(str(round(float(lat), 7))), 'delivery_lng': Decimal(str(round(float(lng), 7)))}
+    except Exception:
+        return {}
+
+
 def _pick_address(customer, raw_id):
     """(address, error_response). raw_id khali ho to default (ya pehla) address. Doosre ka / ghalat id -> 404."""
     if raw_id in (None, ''):
@@ -516,7 +537,8 @@ def api_place_order(request, profile):
             eta = (c['data'].get('delivery_info') or {}).get('time_estimate') or ''
             note_addr = f"Address: {addr.full_name}, {addr.phone}, {_address_text(addr)}" if addr else 'Store pickup'
             order = SaleOrder.objects.create(
-                **fields, customer=customer, warehouse=warehouse, order_date=now(), status='pending',
+                **fields, **_drop_pin_fields(locked_profile, dt), customer=customer, warehouse=warehouse,
+                order_date=now(), status='pending',
                 notes=(substitution.note_line({substitution.SESSION_KEY: _s(d, 'substitution', 10)}, calc).strip() + '\n'
                        f"📱 APP ORDER\nPayment: {payment}\nDelivery: {c['delivery_type']}\n"
                        f"Delivery Charge: Rs. {paid_delivery}\nTime: {eta}\n{note_addr}"

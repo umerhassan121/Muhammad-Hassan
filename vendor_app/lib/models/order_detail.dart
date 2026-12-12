@@ -168,6 +168,10 @@ class TrackData {
   final int? ageSec;
   final bool stale;
   final double? heading;
+  final double? distanceKm; // rider se customer tak (rider customer ki taraf ho tab)
+  final int? etaMin;
+  final double? accuracyM;
+  final double? speedKmh;
 
   const TrackData({
     required this.active,
@@ -182,6 +186,10 @@ class TrackData {
     required this.ageSec,
     required this.stale,
     required this.heading,
+    this.distanceKm,
+    this.etaMin,
+    this.accuracyM,
+    this.speedKmh,
   });
 
   factory TrackData.fromJson(Map<String, dynamic> m) {
@@ -199,6 +207,10 @@ class TrackData {
       ageSec: m['age_sec'] is num ? (m['age_sec'] as num).toInt() : null,
       stale: m['stale'] != false,
       heading: m['heading'] is num ? (m['heading'] as num).toDouble() : null,
+      distanceKm: m['distance_km'] is num ? (m['distance_km'] as num).toDouble() : null,
+      etaMin: m['eta_min'] is num ? (m['eta_min'] as num).toInt() : null,
+      accuracyM: m['accuracy_m'] is num ? (m['accuracy_m'] as num).toDouble() : null,
+      speedKmh: m['speed_kmh'] is num ? (m['speed_kmh'] as num).toDouble() : null,
     );
   }
 }

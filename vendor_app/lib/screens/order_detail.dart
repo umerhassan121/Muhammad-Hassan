@@ -388,6 +388,74 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
               const NoticeCard(icon: Icons.map_outlined, text: 'Location for the map is not available yet.')
             else
               LiveMap(store: store, customer: dest, rider: t.pos),
+            if (t.pos != null && (t.distanceKm != null || t.speedKmh != null))
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    if (t.distanceKm != null)
+                      Chip(
+                        avatar: const Icon(Icons.straighten, size: 16),
+                        label: Text('${t.distanceKm!.toStringAsFixed(1)} km to customer'),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    if (t.etaMin != null)
+                      Chip(
+                        avatar: const Icon(Icons.schedule, size: 16),
+                        label: Text('ETA ~${t.etaMin} min'),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    if (t.speedKmh != null && t.speedKmh! >= 3)
+                      Chip(
+                        avatar: const Icon(Icons.speed, size: 16),
+                        label: Text('${t.speedKmh!.round()} km/h'),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
+                ),
+              ),
+            if (t.pos != null && t.accuracyM != null && t.accuracyM! > 60)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: NoticeCard(
+                    icon: Icons.gps_not_fixed,
+                    text: 'Rider GPS is weak (about ${t.accuracyM!.round()} m). The marker may be slightly off.'),
+              ),
+            if (dest == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: NoticeCard(
+                    level: NoticeLevel.warn,
+                    icon: Icons.location_off_outlined,
+                    text: 'The customer has not shared a map pin. Use the address below or call the customer.'),
+              ),
+            if (t.pos != null || dest != null || d.order.customer.address.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    if (t.pos != null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openRiderMap(t, dest),
+                          icon: const Icon(Icons.delivery_dining, size: 18),
+                          label: const Text('Rider in Maps'),
+                        ),
+                      ),
+                    if (t.pos != null && (dest != null || d.order.customer.address.isNotEmpty)) const SizedBox(width: 8),
+                    if (dest != null || d.order.customer.address.isNotEmpty)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openMap(d),
+                          icon: const Icon(Icons.home_outlined, size: 18),
+                          label: const Text('Customer in Maps'),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             if (t.pos == null)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
@@ -484,6 +552,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
         ],
       ),
     );
+  }
+
+  /// Rider ki taza jagah Google Maps mein; customer ka pin ho to rider se customer tak ka rasta.
+  Future<void> _openRiderMap(TrackData t, GeoPoint? dest) async {
+    final p = t.pos;
+    if (p == null) return;
+    final url = dest != null
+        ? 'https://www.google.com/maps/dir/?api=1&origin=${p.lat},${p.lng}&destination=${dest.lat},${dest.lng}'
+        : 'https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}';
+    if (!await openUrl(url)) {
+      if (mounted) AppScope.read(context).toast('Could not open the map.');
+    }
   }
 
   Future<void> _openMap(OrderDetail d) async {
