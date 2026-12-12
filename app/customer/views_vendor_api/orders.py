@@ -55,7 +55,10 @@ def _order_delivery(o):
 
 def _order_allowed_actions(order):
     """Is waqt kaun se actions ho sakte hain (web ke buttons jaisa: status `ACTIONS` ke `allowed_from` mein ho)."""
-    return [a for a, (allowed_from, _new) in store_orders.ACTIONS.items() if order.status in allowed_from]
+    acts = [a for a, (allowed_from, _new) in store_orders.ACTIONS.items() if order.status in allowed_from]
+    if 'delivered' in acts and store_orders.vendor_delivered_blocked(order):
+        acts.remove('delivered')        # rider assign hai: delivered rider karega (vendor app ka button chhup jata hai)
+    return acts
 
 
 def _order_json(o):
@@ -185,6 +188,8 @@ def api_order_action(request, profile, pk, action):
             if order is None:
                 return _err('Order not found.', 404, code='not_found')
             prep = _parse_prep(d.get('prep_minutes')) if action == 'accept' else None
+            if action == 'delivered':
+                store_orders.ensure_vendor_can_deliver(order)
             store_orders.apply_vendor_action(
                 order, action, user=profile.user, prep_minutes=prep,
                 reason_code=str(d.get('reason_code') or ''), reason_note=str(d.get('reason_note') or ''))

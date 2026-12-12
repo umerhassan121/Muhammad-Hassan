@@ -1292,6 +1292,8 @@ def vendor_order_action(request, pk, action):
                     if not 1 <= prep <= 600:
                         raise store_orders.OrderActionError('Enter a preparation time between 1 and 600 minutes.')
 
+            if action == 'delivered':
+                store_orders.ensure_vendor_can_deliver(order)
             store_orders.apply_vendor_action(
                 order, action, user=request.user, prep_minutes=prep,
                 reason_code=request.POST.get('reason_code', ''),

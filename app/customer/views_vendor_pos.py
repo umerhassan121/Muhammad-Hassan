@@ -193,6 +193,8 @@ def pos_order_action(request, profile, pk, action):
             raise store_orders.OrderActionError('prep_minutes must be between 1 and 600.')
     with transaction.atomic():
         order = get_object_or_404(SaleOrder.objects.select_for_update(), pk=pk, vendor=profile.vendor)
+        if action == 'delivered':
+            store_orders.ensure_vendor_can_deliver(order)
         store_orders.apply_vendor_action(
             order, action, user=profile.user, prep_minutes=prep,
             reason_code=str(data.get('reason_code') or ''), reason_note=str(data.get('reason_note') or ''))

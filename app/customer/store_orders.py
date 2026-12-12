@@ -537,6 +537,23 @@ def clean_reject_reason(code, note):
     return (f'{label}. {note}' if note else label)[:200]
 
 
+def vendor_delivered_blocked(order):
+    """True jab order par rider assign ho: tab "delivered" rider ka kaam hai, vendor ka nahi (web portal jaisa rule).
+    Rider ka apna raasta (rider app / portal) is check se nahi guzarta, wo seedha apply_vendor_action chalata hai."""
+    try:
+        di = order.delivery_info
+    except Exception:           # delivery_info hai hi nahi (DoesNotExist) -> vendor khud deliver kar sakta hai
+        return False
+    return bool(di and di.rider_id)
+
+
+def ensure_vendor_can_deliver(order):
+    """Vendor ke raaston (API / web / POS) mein delivered se pehle bulayein; rider assign ho to OrderActionError."""
+    if vendor_delivered_blocked(order):
+        raise OrderActionError(
+            f'A rider is assigned to order #{order.order_no}. The rider marks it delivered after handing it over.')
+
+
 def apply_vendor_action(order, action, *, user, prep_minutes=None, reason_code='', reason_note=''):
     """
     Vendor ka action lagao. order select_for_update ke andar (transaction.atomic) hona chahiye.

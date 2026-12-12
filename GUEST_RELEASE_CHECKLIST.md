@@ -69,3 +69,9 @@ Mukammal wapsi: pichla commit revert karke push.
 - Tracking link jis ke paas ho wo status dekh sakta hai (phone / address nahi). Public na karein.
 - Guest ko push nahi aata: app mein polling + WhatsApp.
 - Is sandbox mein Django / Flutter nahi tha, is liye in tests ki aakhri tasdiq aap ke PC par honi baqi hai.
+
+## 8. Vendor "Mark as delivered" fix (rider assign ho to band)
+- Rider assign hone par vendor app / web / POS se "delivered" nahi hota (server 409 deta hai, app mein button chhup jata hai). Delivered rider ke raaste se hi hoga.
+- Rider assign na ho (vendor khud deliver kare ya pickup) to pehle jaisa chalta hai.
+- Test: `python manage.py test app.tests_suite.tests_vendor_deliver_guard -v 2`
+- Haath se: order ready karein, rider assign karein, vendor app mein "Mark as delivered" nazar nahi aana chahiye; rider app se deliver hone par order delivered ho.
