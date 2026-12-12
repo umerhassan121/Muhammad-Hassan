@@ -74,6 +74,41 @@ class GuestWebOrderTests(WebGuestBase):
         # cart saaf
         self.assertEqual(self.client.session.get('cart'), {})
 
+    def test_success_page_shows_install_card_only_when_apk_exists(self):
+        """Install app card tab hi aaye jab server par shop.apk ho (SHOP_APK_URL)."""
+        self.fill_session_cart()
+        with mock.patch('app.config.context_processors._shop_apk_url', return_value='/shop/app/download/'):
+            r = self.web_place()
+        self.assertContains(r, 'guestInstallApp')
+        self.assertContains(r, '/shop/app/download/')
+
+    def test_success_page_hides_install_card_without_apk(self):
+        self.fill_session_cart()
+        with mock.patch('app.config.context_processors._shop_apk_url', return_value=''):
+            r = self.web_place()
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'guestInstallApp')
+
+    def test_external_apk_url_used_when_no_local_file(self):
+        """Server par shop.apk na ho to https wala bahar ka link (GitHub Release) chalna chahiye."""
+        from app.config import context_processors as cp
+        url = 'https://github.com/o/r/releases/download/customer-latest/shop.apk'
+        with mock.patch('app.customer.views_info_pages.shop_apk_path', return_value=None), \
+                override_settings(SHOP_APK_EXTERNAL_URL=url):
+            self.assertEqual(cp._shop_apk_url(), url)
+
+    def test_external_apk_url_must_be_https(self):
+        from app.config import context_processors as cp
+        with mock.patch('app.customer.views_info_pages.shop_apk_path', return_value=None), \
+                override_settings(SHOP_APK_EXTERNAL_URL='http://example.com/shop.apk'):
+            self.assertEqual(cp._shop_apk_url(), '')
+
+    def test_local_apk_wins_over_external(self):
+        from app.config import context_processors as cp
+        with mock.patch('app.customer.views_info_pages.shop_apk_path', return_value='/x/shop.apk'), \
+                override_settings(SHOP_APK_EXTERNAL_URL='https://example.com/shop.apk'):
+            self.assertEqual(cp._shop_apk_url(), reverse('shop_app_download'))
+
     def test_map_pin_is_saved(self):
         self.fill_session_cart()
         self.web_place(lat='24.8607', lng='67.0011')

@@ -6,10 +6,15 @@ from app.models import SystemSetting, Purchase, ShareholderDepositRequest, Share
 
 
 def _shop_apk_url():
+    """Install-app link: pehle server par rakhi shop.apk, warna SHOP_APK_EXTERNAL_URL (https) ya khali."""
     try:
         from django.urls import reverse
+        from django.conf import settings
         from app.customer.views_info_pages import shop_apk_path
-        return reverse('shop_app_download') if shop_apk_path() else ''
+        if shop_apk_path():
+            return reverse('shop_app_download')
+        ext = (getattr(settings, 'SHOP_APK_EXTERNAL_URL', '') or '').strip()
+        return ext if ext.lower().startswith('https://') else ''
     except Exception:
         return ''
 

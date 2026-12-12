@@ -36,6 +36,23 @@
     <a class="btn btn-outline-primary w-100" href="{% url 'customer_register' %}">Create account</a>
   </div></div>
 
+  {# Install app: sirf Android browser par, aur sirf jab server par shop.apk rakhi ho (SHOP_APK_URL khali ho to kuch nahi dikhta) #}
+  {% if SHOP_APK_URL %}
+  <div class="card mb-3" id="guestInstallApp" hidden><div class="card-body">
+    <div class="fw-bold mb-1">Get our app</div>
+    <div class="small text-muted mb-2">Faster ordering next time and order updates on your phone.</div>
+    <a class="btn btn-success w-100" href="{{ SHOP_APK_URL }}" download>Install app</a>
+  </div></div>
+  <script>
+  (function(){
+    var c=document.getElementById('guestInstallApp');
+    var android=/android/i.test(navigator.userAgent);
+    var inApp=window.matchMedia('(display-mode: standalone)').matches||/; wv\)/.test(navigator.userAgent);
+    if(c&&android&&!inApp) c.hidden=false;
+  })();
+  </script>
+  {% endif %}
+
   <a class="btn btn-outline-secondary w-100" href="{% url 'shop_home' %}">Continue shopping</a>
 </div>
 {% endblock %}

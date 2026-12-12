@@ -42,6 +42,13 @@ Secrets pehle se: WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_CLOUD_TOKEN. Variable: WHAT
 3. Site `https://kwl.uqn88.store` khule; `/api/customer/guest/track/xxx/` 404 JSON de (500 nahi).
 4. Customer APK: main push par `build-flutter-apk` job khud banata hai (commit mein `[skip-apk]` na likhein). Artifacts > customer-apk-<run>. Asli phone par install.
 
+### Install app link (khud ban jata hai)
+- `build-flutter-apk` job ab customer APK ko GitHub Release `customer-latest` (file `shop.apk`) par rakhta hai, aur server job us link ko website ke "Install app" button / guest success card ko deta hai.
+- **Pehli baar:** server job APK job se pehle shuru hota hai, is liye pehle deploy par button nahi dikhega. APK job khatam hone ke baad agla push ya auto-restart (~5 ghante) par aa jayega. Jaldi chahiye to Actions > Run workflow.
+- **Zaroori:** repo public ho (Release ka link sab ko khulta hai). Private ho to ye link customers ko nahi khulega.
+- Manual override: Variable `SHOP_APK_URL` (https). Server par `media/apk/shop.apk` rakhi ho to wahi pehle chalti hai.
+- Keystore secret (KEYSTORE_BASE64) na ho to APK debug key se sign hoti hai. Customers ko dene se pehle signing lagayein, warna baad mein key badalne par update install nahi hoga.
+
 ## 5. Haath se test (apne test number par)
 1. App: bina login cart -> "Bina login order karein" -> OTP aaye -> order ban jaye -> success screen.
 2. Admin sale order list mein GUEST badge. Order detail mein Block / Call confirmed.

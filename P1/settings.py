@@ -534,6 +534,9 @@ GUEST_SUSPECT_ORDERS = _env_int('GUEST_SUSPECT_ORDERS', 3)         # itne cancel
 GUEST_OTP_SUSPECT_ALWAYS = _env_bool_blank_default('GUEST_OTP_SUSPECT_ALWAYS', False)         # shak wale phone se har order par OTP (WhatsApp OTP lagi ho tab)
 # Guest ko WhatsApp order updates (Meta Utility templates ke naam; khali = wo message nahi jata).
 # Template ke variable: {{1}} order number, {{2}} tracking link.
+# Customer APK ka bahar wala (https) link, jaise GitHub Release. Khali ho to sirf server par rakhi shop.apk chalti hai.
+# deploy.yml ise khud bharta hai jab release maujood ho. Sirf https qabool hota hai.
+SHOP_APK_EXTERNAL_URL = (os.environ.get('SHOP_APK_URL') or '').strip()
 WHATSAPP_GUEST_RECEIVED_TEMPLATE = (os.environ.get('WHATSAPP_GUEST_RECEIVED_TEMPLATE') or '').strip()
 WHATSAPP_GUEST_ONWAY_TEMPLATE = (os.environ.get('WHATSAPP_GUEST_ONWAY_TEMPLATE') or '').strip()
 WHATSAPP_GUEST_DELIVERED_TEMPLATE = (os.environ.get('WHATSAPP_GUEST_DELIVERED_TEMPLATE') or '').strip()

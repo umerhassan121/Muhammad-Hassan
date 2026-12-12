@@ -106,6 +106,8 @@ jobs:
       GUEST_ABUSE_DAYS: ${{ vars.GUEST_ABUSE_DAYS }}
       GUEST_SUSPECT_ORDERS: ${{ vars.GUEST_SUSPECT_ORDERS }}
       GUEST_OTP_SUSPECT_ALWAYS: ${{ vars.GUEST_OTP_SUSPECT_ALWAYS }}
+      # Customer APK ka link (optional override). Khali ho to neeche wala step GitHub Release se khud dhoondta hai.
+      SHOP_APK_URL: ${{ vars.SHOP_APK_URL }}
       WHATSAPP_GUEST_RECEIVED_TEMPLATE: ${{ vars.WHATSAPP_GUEST_RECEIVED_TEMPLATE }}
       WHATSAPP_GUEST_ONWAY_TEMPLATE: ${{ vars.WHATSAPP_GUEST_ONWAY_TEMPLATE }}
       WHATSAPP_GUEST_DELIVERED_TEMPLATE: ${{ vars.WHATSAPP_GUEST_DELIVERED_TEMPLATE }}
@@ -789,6 +791,22 @@ jobs:
           pkill -f "cloudflared" || true
           sleep 2
 
+      - name: Customer APK link (GitHub Release se, agar maujood ho)
+        if: env.STOP_AFTER_MIGRATE != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Release "customer-latest" mein shop.apk ho to website ka "Install app" button us link par chalega.
+          # Pehli baar APK job khatam hone se pehle release nahi hoti: tab button nahi dikhta, agle restart par aa jata hai.
+          if [ -z "${SHOP_APK_URL:-}" ]; then
+            if gh release view customer-latest -R "${{ github.repository }}" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx 'shop.apk'; then
+              echo "SHOP_APK_URL=https://github.com/${{ github.repository }}/releases/download/customer-latest/shop.apk" >> "$GITHUB_ENV"
+              echo "Customer APK link found."
+            else
+              echo "Customer APK release not found yet (button hidden)."
+            fi
+          fi
+
       - name: Start Django Server & Cloudflare Tunnel (fixed domain)
         if: env.STOP_AFTER_MIGRATE != 'true'
         run: |
@@ -1072,6 +1090,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true   # APK fail ho to server wale run ko red na kare
+    permissions:
+      contents: write   # customer APK ko GitHub Release par rakhne ke liye
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -1126,6 +1147,18 @@ jobs:
             echo "::warning::Build fail hui (shayad network 429) - $((i*60)) second baad dobara koshish"
             sleep $((i*60))
           done
+      - name: Customer APK ko public Release par rakho (website ka Install app link)
+        # Sirf customer app, aur sirf main branch push / manual run. Release: customer-latest, file: shop.apk (har baar overwrite).
+        if: ${{ matrix.app == 'customer' && github.ref == 'refs/heads/main' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/shop.apk"
+          gh release view customer-latest -R "${{ github.repository }}" >/dev/null 2>&1 \
+            || gh release create customer-latest -R "${{ github.repository }}" --title "Customer App (latest)" \
+                 --notes "Auto-built customer APK. Website ka Install app button isi file ko use karta hai." --prerelease
+          gh release upload customer-latest "$RUNNER_TEMP/shop.apk" -R "${{ github.repository }}" --clobber
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.app }}-apk-${{ github.run_number }}
