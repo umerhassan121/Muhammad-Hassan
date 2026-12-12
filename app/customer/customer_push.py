@@ -253,6 +253,11 @@ def notify_order_event(order_id, event, *, dedupe_extra=''):
             order = SaleOrder.objects.select_related('customer').filter(pk=order_id).first()
             if not order or not order.customer_id:
                 return
+            try:                       # guest (GST-) ko push nahi jati: WhatsApp (khud dedupe + try/except)
+                from app.customer import guest_whatsapp
+                guest_whatsapp.notify_from_push_event(order_id, event)
+            except Exception:
+                logger.exception('Guest whatsapp hook failed for order %s', order_id)
             # NOTE (C16): FCM config / token na ho tab bhi inbox entry banni chahiye - is liye yahan koi
             # is_configured() / tokens wali early-return nahi; push ka faisla notify_customer karta hai.
             if not _first_time(f'cpush:{order_id}:{event}:{dedupe_extra}'):

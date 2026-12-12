@@ -107,6 +107,15 @@ class SaleOrder(models.Model):
     salesman = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='salesman_orders')
     route = models.ForeignKey('Route', null=True, blank=True, on_delete=models.SET_NULL, related_name='orders')
 
+    # ---- Guest Step 6: bade guest order ka asal hold ----
+    # True = admin ke "Call confirmed" tak vendor ko order dikhe hi nahi (list / poll / counts / notification sab band).
+    awaiting_call = models.BooleanField(
+        default=False, db_index=True,
+        help_text="Bade guest order par admin ke call confirm karne tak vendor se chhupa rehta hai")
+    call_confirmed_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Admin ne kab call confirm kiya (vendor ke jawab ki ghari yahan se shuru hoti hai)")
+
     # ✅ NEW field: Client IP (to detect duplicates)
     client_ip = models.GenericIPAddressField(
         null=True, 

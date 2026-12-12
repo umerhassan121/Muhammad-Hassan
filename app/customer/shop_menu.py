@@ -22,13 +22,13 @@ AUTH_PAGES = {'vendor_register', 'vendor_login', 'rider_login', 'rider_register'
               'rider_forgot_password', 'rider_reset_password'}
 
 # In pages par bar nahi (wahan ek bara Checkout / Place order button hai)
-HIDE_BAR_ON = {'cart_view', 'checkout', 'place_order'}
+HIDE_BAR_ON = {'cart_view', 'checkout', 'place_order', 'place_guest_order'}
 
 # url_name -> kaun sa tab active dikhe
 TAB_FOR_URL = {
     'shop_home': 'home', 'shop_product_detail': 'home',
     'store_list': 'stores', 'store_detail': 'stores', 'mart_home': 'stores',
-    'cart_view': 'cart', 'checkout': 'cart', 'place_order': 'cart',
+    'cart_view': 'cart', 'checkout': 'cart', 'place_order': 'cart', 'place_guest_order': 'cart',
     'my_orders': 'orders', 'order_detail_customer': 'orders', 'order_success_page': 'orders',
     'track_order': 'orders', 'track_live_public': 'orders',
     'my_account': 'account', 'wallet_page': 'account', 'pro_page': 'account',

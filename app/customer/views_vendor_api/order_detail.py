@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.utils.timezone import now
 from ...models import DeliveryInfo, OrderTracking, RiderProfile, SaleOrder
+from ..order_hold import visible_to_vendor
 from ...vendor_commission import CENT, HUNDRED, commission_percent
 from .. import store_orders
 
@@ -27,7 +28,7 @@ _RANK = {'pending': 0, 'confirmed': 1, 'processing': 1, 'ready': 2,
 
 
 def _owned_order(profile, pk, lock=False):
-    qs = SaleOrder.objects.filter(pk=pk, vendor=profile.vendor)
+    qs = visible_to_vendor(SaleOrder.objects.filter(pk=pk, vendor=profile.vendor))
     if lock:
         qs = qs.select_for_update()
     return qs.first()
@@ -139,7 +140,7 @@ def _can_assign(order, di):
 
 
 def _fresh_order(pk, vendor):
-    return (SaleOrder.objects.filter(pk=pk, vendor=vendor)
+    return (visible_to_vendor(SaleOrder.objects.filter(pk=pk, vendor=vendor))
             .select_related('customer', 'customer__portal_profile', 'delivery_info__rider')
             .prefetch_related('items__product').first())
 

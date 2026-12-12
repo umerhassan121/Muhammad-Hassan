@@ -12,6 +12,7 @@ from .customer import (
     views_customer_checkout,
     views_customer_coupons,
     views_customer_extras_api,
+    views_guest_order,
     views_customer_favorites,
     views_customer_home,
     views_customer_notifications,
@@ -162,6 +163,15 @@ urlpatterns += [
     path('api/customer/notifications/read-all/', views_customer_notifications.api_notifications_read_all, name='customer_api_notifications_read_all'),
     path('api/customer/notifications/prefs/', views_customer_notifications.api_notification_prefs, name='customer_api_notification_prefs'),
     path('api/customer/support/', views_customer_notifications.api_support, name='customer_api_support'),
+]
+
+# --- views_guest_order: guest checkout (bina login order + tracking link) ---
+urlpatterns += [
+    path('api/customer/guest/otp/send/', views_guest_order.api_guest_otp_send, name='customer_api_guest_otp_send'),
+    path('api/customer/guest/otp/verify/', views_guest_order.api_guest_otp_verify, name='customer_api_guest_otp_verify'),
+    path('api/customer/guest/order/', views_guest_order.api_guest_order, name='customer_api_guest_order'),
+    path('api/customer/guest/track/<str:token>/', views_guest_order.api_guest_track, name='customer_api_guest_track'),
+    path('shop/track/g/<str:token>/', views_guest_order.guest_track_page, name='guest_track_page'),
 ]
 
 # --- views_vendor_api: 59 routes  ---

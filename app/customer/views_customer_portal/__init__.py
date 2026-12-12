@@ -68,3 +68,6 @@ from .orders import (  # noqa: F401
 from .tracking import (  # noqa: F401
     customer_order_tracking, order_live_location, track_order_public,
 )
+from .guest_checkout import (  # noqa: F401
+    guest_checkout_enabled, guest_checkout_page, place_guest_order,
+)

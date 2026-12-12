@@ -374,8 +374,8 @@ def _customer_user(order):
 
 def notify_vendor_new_order(order):
     """Naya order aane par vendor ko in-app notification (vendor dashboard/navbar mein)."""
-    if not order.vendor_id:
-        return
+    if not order.vendor_id or getattr(order, 'awaiting_call', False):
+        return                                 # Step 6: hold wale order par vendor ko kuch nahi jata
     prof = get_store_profile(order.vendor_id)
     if not prof:
         return
@@ -554,6 +554,8 @@ def apply_vendor_action(order, action, *, user, prep_minutes=None, reason_code='
             and getattr(order, 'big_vehicle_driver_id', None)
             and getattr(order, 'big_vehicle_driver_state', '') != 'accepted'):
         raise OrderActionError('The chosen vehicle driver has not accepted yet. Wait for the driver, or pick another vehicle / switch to manual.')
+    if getattr(order, 'awaiting_call', False) and action != 'expire':
+        raise OrderActionError(f'Order #{order.order_no} is not available yet.')      # Step 6: hold par vendor action nahi
     if order.status not in allowed_from:
         raise OrderActionError(
             f'Order #{order.order_no} is now "{order.get_status_display()}", so this action is not possible.')
@@ -710,9 +712,13 @@ def accept_timeout_minutes():
 def accept_deadline(order):
     """Store order ke jawab ki aakhri waqt; baghair deadline wale order (shop ka apna, pending nahi, band) par None."""
     minutes = accept_timeout_minutes()
-    if not minutes or not order.vendor_id or order.status != 'pending' or not order.created_at:
+    if (not minutes or not order.vendor_id or order.status != 'pending' or not order.created_at
+            or getattr(order, 'awaiting_call', False)):      # hold wale order ki ghari chalti hi nahi
         return None
     start = order.created_at
+    confirmed = getattr(order, 'call_confirmed_at', None)
+    if confirmed:   # Step 6: call confirm ke baad vendor ki ghari shuru hoti hai
+        start = max(start, confirmed)
     sched = getattr(order, 'scheduled_for', None)
     if sched:       # schedule order: ghari waqt se thora pehle shuru hoti hai
         start = max(start, sched - timedelta(minutes=SCHEDULE_LEAD_MINUTES))
@@ -733,7 +739,8 @@ def expire_unaccepted_orders(order_id=None):
         return 0
     cutoff = now() - timedelta(minutes=minutes)
     from django.db.models import Q
-    due = SaleOrder.objects.filter(status='pending', vendor__isnull=False, created_at__lte=cutoff).filter(
+    due = SaleOrder.objects.filter(status='pending', vendor__isnull=False, awaiting_call=False,
+                                   created_at__lte=cutoff).filter(
         Q(scheduled_for__isnull=True)
         | Q(scheduled_for__lte=cutoff + timedelta(minutes=SCHEDULE_LEAD_MINUTES)))
     if order_id is not None:

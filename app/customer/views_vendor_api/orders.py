@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from django.utils.timezone import now
 from ...models import SaleOrder
 from .. import store_orders
+from ..order_hold import visible_to_vendor
 from ..views_vendor_portal import ORDER_TABS
 
 from .core import _data, _err, vendor_api
@@ -72,7 +73,7 @@ def _order_json(o):
         'status_label': o.get_status_display(),
         'tab': _tab_of_status(o.status),
         'created_at': o.order_date.isoformat() if o.order_date else '',
-        'customer': {'name': cust.name or '', 'phone': cust.contact_number or '', 'address': cust.address or ''},
+        'customer': {'name': cust.name or '', 'phone': cust.contact_number or '', 'address': o.ship_address() or cust.address or ''},
         'items_count': len(items),
         'items_qty': _qty(sum(float(i.qty or 0) for i in items)),
         'items_preview': preview,
@@ -92,7 +93,7 @@ def _order_json(o):
 
 
 def _tab_counts(vendor):
-    by_status = dict(SaleOrder.objects.filter(vendor=vendor).order_by()
+    by_status = dict(visible_to_vendor(SaleOrder.objects.filter(vendor=vendor)).order_by()
                      .values_list('status').annotate(n=Count('id')))
     return {key: sum(by_status.get(s, 0) for s in statuses) for key, (_, statuses) in ORDER_TABS.items()}
 
@@ -118,7 +119,7 @@ def api_orders(request, profile):
     page = _parse_page(request.GET.get('page'))
     q = (request.GET.get('q') or '').strip()[:60]
 
-    qs = SaleOrder.objects.filter(vendor=vendor, status__in=ORDER_TABS[tab][1])
+    qs = visible_to_vendor(SaleOrder.objects.filter(vendor=vendor, status__in=ORDER_TABS[tab][1]))
     if q:
         qs = qs.filter(Q(order_no__icontains=q) | Q(customer__name__icontains=q)
                        | Q(customer__contact_number__icontains=q))
@@ -180,7 +181,7 @@ def api_order_action(request, profile, pk, action):
     d = _data(request)
     try:
         with transaction.atomic():
-            order = SaleOrder.objects.select_for_update().filter(pk=pk, vendor=profile.vendor).first()
+            order = visible_to_vendor(SaleOrder.objects.select_for_update().filter(pk=pk, vendor=profile.vendor)).first()
             if order is None:
                 return _err('Order not found.', 404, code='not_found')
             prep = _parse_prep(d.get('prep_minutes')) if action == 'accept' else None
@@ -189,7 +190,7 @@ def api_order_action(request, profile, pk, action):
                 reason_code=str(d.get('reason_code') or ''), reason_note=str(d.get('reason_note') or ''))
     except store_orders.OrderActionError as exc:
         out = {'ok': False, 'error': str(exc), 'message': str(exc), 'code': 'conflict'}
-        fresh = (SaleOrder.objects.filter(pk=pk, vendor=profile.vendor)
+        fresh = (visible_to_vendor(SaleOrder.objects.filter(pk=pk, vendor=profile.vendor))
                  .select_related('customer', 'delivery_info__rider').prefetch_related('items__product').first())
         if fresh is not None:
             out['order'] = _order_json(fresh)
@@ -210,6 +211,6 @@ def api_order_action(request, profile, pk, action):
 @vendor_api(['GET'])
 def api_orders_poll(request, profile):
     """Halka: naye (pending) orders ki ginti + sab se naya order id. App khula ho to 20-30 sec mein poochti hai."""
-    new = SaleOrder.objects.filter(vendor=profile.vendor, status='pending')
+    new = visible_to_vendor(SaleOrder.objects.filter(vendor=profile.vendor, status='pending'))
     latest = new.order_by('-id').values_list('id', flat=True).first() or 0
     return JsonResponse({'ok': True, 'new': new.count(), 'latest_id': latest})

@@ -23,6 +23,7 @@ urlpatterns = [
      path('shop/cart/remove/<str:product_id>/', views_customer_portal.remove_from_cart, name='remove_from_cart'),
      path('shop/checkout/', views_customer_portal.checkout, name='checkout'),
      path('shop/place-order/', views_customer_portal.place_order, name='place_order'),
+     path('shop/place-guest-order/', views_customer_portal.place_guest_order, name='place_guest_order'),
      path('shop/track/', views_customer_portal.track_order, name='track_order'),
      path('shop/api/cart-count/', views_customer_portal.get_cart_count, name='get_cart_count'),
 

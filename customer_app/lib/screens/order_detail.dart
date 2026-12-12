@@ -17,6 +17,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/net_image.dart';
 import '../widgets/notice_card.dart';
 import '../widgets/order_card.dart';
+import '../widgets/order_steps.dart';
 import '../widgets/skeleton.dart';
 import 'help_screen.dart';
 import 'order_chat.dart';
@@ -486,7 +487,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             const Text('Order progress', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: kInk)),
             const SizedBox(height: 10),
             for (var i = 0; i < steps.length; i++)
-              _StepRow(step: steps[i], last: i == steps.length - 1, bad: end && steps[i].current),
+              OrderStepRow(step: steps[i], last: i == steps.length - 1, bad: end && steps[i].current),
           ],
         ),
       ),
@@ -694,60 +695,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 }
 
 // ---------------------------------------------------------------------- chhote hisse
-
-class _StepRow extends StatelessWidget {
-  final OrderTimelineStep step;
-  final bool last;
-  final bool bad;
-  const _StepRow({required this.step, required this.last, required this.bad});
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color = bad ? const Color(0xFFB91C1C) : (step.done ? kGreen : kBorder);
-    final dot = Container(
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: step.done ? color : Colors.white,
-        border: Border.all(color: step.current && !bad ? kOrange : color, width: step.current ? 3 : 2),
-      ),
-      child: step.done ? Icon(bad ? Icons.close_rounded : Icons.check_rounded, size: 15, color: Colors.white) : null,
-    );
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 26,
-            child: Column(
-              children: [
-                dot,
-                if (!last) Expanded(child: Container(width: 2, color: step.done ? kGreen : kBorder)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(step.label,
-                      style: TextStyle(
-                          fontWeight: step.current ? FontWeight.w900 : FontWeight.w600,
-                          color: step.done || step.current ? kInk : kMuted)),
-                  if (step.time != null) Text(dateTimeText(step.time), style: const TextStyle(fontSize: 12.5, color: kMuted)),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _BillLine extends StatelessWidget {
   final String label;

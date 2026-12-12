@@ -585,7 +585,7 @@ def vendor_dashboard(request):
             low_count += p.stock_state == 'low'
             out_count += p.stock_state == 'out'
 
-    new_orders = SaleOrder.objects.filter(vendor=vendor, status='pending').count()
+    new_orders = SaleOrder.objects.filter(vendor=vendor, status='pending', awaiting_call=False).count()
     dispute_pending = _dispute_pending(vendor)
     kpis = _dashboard_kpis(vendor)
     alert_list = dashboard_rules.alerts(
@@ -1167,7 +1167,7 @@ ORDER_TABS = {
 
 
 def _vendor_orders(vendor):
-    return SaleOrder.objects.filter(vendor=vendor)
+    return SaleOrder.objects.filter(vendor=vendor, awaiting_call=False)      # Step 6: hold wale order nahi
 
 
 def _pickup_code_for(order, delivery):
@@ -1279,7 +1279,7 @@ def vendor_order_action(request, pk, action):
         with transaction.atomic():
             # sirf apne store ka order (kisi aur vendor ka order chhoone ki koshish 404 degi)
             order = get_object_or_404(
-                SaleOrder.objects.select_for_update(), pk=pk, vendor=vendor)
+                SaleOrder.objects.select_for_update(), pk=pk, vendor=vendor, awaiting_call=False)
 
             prep = None
             if action == 'accept':
@@ -1324,7 +1324,7 @@ def vendor_order_item(request, pk):
     if not profile.is_approved:
         messages.error(request, '❌ You can handle orders only after your account is approved.')
         return redirect(back)
-    order = get_object_or_404(SaleOrder, pk=pk, vendor=profile.vendor)
+    order = get_object_or_404(SaleOrder, pk=pk, vendor=profile.vendor, awaiting_call=False)
     try:
         item_id = int(request.POST.get('item_id', ''))
         change = request.POST.get('change', '')

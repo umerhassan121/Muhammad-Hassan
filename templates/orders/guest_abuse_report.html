@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Guest abuse report{% endblock %}
+{% block page_title %}🚩 Guest orders - abuse report{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="small text-muted mb-2">
+        Pichle {{ days }} din ke guest (bina login) orders, har phone ka hisaab. Jis phone ke cancelled + rejected orders
+        {{ threshold }} ya zyada hon us par <b>Shak wala</b> badge lagta hai. Koi number khud block nahi hota; faisla admin ka hai.
+    </div>
+
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3"><div class="card p-3"><div class="small text-muted">Phones</div><div class="fs-5 fw-bold">{{ summary.phones }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="card p-3"><div class="small text-muted">Guest orders</div><div class="fs-5 fw-bold">{{ summary.orders }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="card p-3"><div class="small text-muted">Cancelled + rejected</div><div class="fs-5 fw-bold">{{ summary.bad }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="card p-3 border-danger"><div class="small text-muted">Shak wale phones</div><div class="fs-5 fw-bold text-danger">{{ summary.suspects }}</div></div></div>
+    </div>
+
+    <div class="mb-3 d-flex gap-2">
+        <a href="?" class="btn btn-sm {% if not show %}btn-primary{% else %}btn-outline-primary{% endif %}">Sab phones</a>
+        <a href="?show=suspect" class="btn btn-sm {% if show == 'suspect' %}btn-danger{% else %}btn-outline-danger{% endif %}">Sirf shak wale</a>
+        <a href="{% url 'sale_order_list' %}?guest=1" class="btn btn-sm btn-outline-secondary">Guest orders list</a>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Phone</th><th>Naam</th><th class="text-end">Total</th><th class="text-end">Delivered</th>
+                        <th class="text-end">Cancelled</th><th class="text-end">Rejected</th><th class="text-end">Chal rahe</th>
+                        <th>Aakhri order</th><th>Halat</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in rows %}
+                    <tr{% if r.suspect %} class="table-warning"{% endif %}>
+                        <td>{{ r.phone }}</td>
+                        <td>{{ r.name }}</td>
+                        <td class="text-end">{{ r.total }}</td>
+                        <td class="text-end">{{ r.delivered }}</td>
+                        <td class="text-end">{{ r.cancelled }}</td>
+                        <td class="text-end">{{ r.rejected }}</td>
+                        <td class="text-end">{{ r.open }}</td>
+                        <td>{{ r.last_order|date:"d M Y H:i" }}</td>
+                        <td>
+                            {% if r.blocked %}<span class="badge bg-dark">🚫 Blocked</span>
+                            {% elif r.suspect %}<span class="badge bg-danger">⚠️ Shak wala</span>
+                            {% else %}<span class="text-muted">-</span>{% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if can_block and not r.blocked %}
+                            <form method="post" action="{% url 'guest_abuse_block' %}" class="d-inline-flex gap-1"
+                                  onsubmit="return confirm('Is guest ka phone block karna hai? Aage is number se guest order / OTP nahi chalega.');">
+                                {% csrf_token %}
+                                <input type="hidden" name="customer_id" value="{{ r.customer_id }}">
+                                <input type="text" name="reason" maxlength="200" placeholder="Wajah (optional)" class="form-control form-control-sm" style="width:150px;">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Block</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="10" class="text-center text-muted py-4">Is muddat mein koi guest order nahi.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

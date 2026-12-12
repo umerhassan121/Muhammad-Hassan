@@ -102,3 +102,21 @@ def send_notice(phone):
     payload = {'messaging_product': 'whatsapp', 'to': to, 'type': 'template',
                'template': {'name': template, 'language': {'code': _cfg('WHATSAPP_TEMPLATE_LANG', 'en')}}}
     return _post(payload)
+
+
+def send_template(phone, template_name, body_params=()):
+    """Koi bhi approved template bhejo (jaise guest order ke Utility templates). Return (ok, error_text).
+
+    body_params: body ke {{1}}, {{2}} ... ki qeematein (tarteeb se). Token kabhi log nahi hota.
+    Phone id / token na ho ya template ka naam khali ho to kuch nahi bheja jata.
+    """
+    if not (template_name and _cfg('WHATSAPP_PHONE_NUMBER_ID') and _cfg('WHATSAPP_ACCESS_TOKEN')):
+        return False, 'whatsapp template not configured'
+    to = to_international(phone)
+    if len(to) < 11:
+        return False, 'invalid phone'
+    template = {'name': template_name, 'language': {'code': _cfg('WHATSAPP_TEMPLATE_LANG', 'en')}}
+    params = [{'type': 'text', 'text': str(v)} for v in body_params]
+    if params:
+        template['components'] = [{'type': 'body', 'parameters': params}]
+    return _post({'messaging_product': 'whatsapp', 'to': to, 'type': 'template', 'template': template})

@@ -332,10 +332,37 @@ def api_register(request):
     errors = password_errors(password, (full_name, phone, email))
     if errors:
         return _err(errors[0], code='password')
-    if Customer.objects.filter(contact_number=phone).exists():
+    # Blacklist: block kiya hua phone / email / device register nahi kar sakta (web register jaisa)
+    from ..utils.blacklist import blocked_identity, current_device, BLOCKED_MSG
+    signup_device = current_device(request)
+    if blocked_identity(phone=phone, email=email, device=signup_device):
+        return _err(BLOCKED_MSG, 403, code='blocked')
+
+    # Guest (GST-) customer: us phone ka OTP token lazmi, phir wohi Customer account ban jata hai.
+    # ERP / registered customer ka purana behaviour (409 phone_exists) neeche ju-ka-tu hai.
+    from . import views_guest_order as guest
+    guest_cust, gate = guest.guest_register_gate(phone, d.get('otp_token'))
+    if gate is not None:
+        return gate
+    if guest_cust is None and Customer.objects.filter(contact_number=phone).exists():
         return _err('This phone number is already registered. Please log in.', 409, code='phone_exists')
     if User.objects.filter(email__iexact=email).exists():
         return _err('This email is already registered.', 409, code='email_exists')
+
+    if guest_cust is not None:
+        try:
+            with transaction.atomic():
+                user, customer, profile = guest.upgrade_guest_to_account(
+                    guest_cust.pk, full_name=full_name, phone=phone, email=email, city=city,
+                    address=address, password=password, signup_device=signup_device)
+        except guest._Fail as f:
+            return f.response
+        except IntegrityError:
+            logger.warning('customer api guest-register integrity error', exc_info=True)
+            return _err('This phone number or email is already registered.', 409, code='phone_exists')
+        profile = CustomerProfile.objects.select_related('user', 'customer').get(pk=profile.pk)
+        return JsonResponse({'ok': True, 'token': _make_token(profile), 'customer': _customer_json(profile),
+                             'message': f'Welcome, {customer.name}!', 'guest_upgraded': True}, status=201)
 
     try:
         with transaction.atomic():

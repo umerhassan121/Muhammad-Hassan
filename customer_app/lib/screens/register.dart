@@ -1,18 +1,36 @@
 import 'package:flutter/material.dart';
 
+import '../models/customer.dart';
 import '../services/api.dart';
 import '../services/app_state.dart';
+import '../services/guest_store.dart';
 import '../theme.dart';
 import '../utils.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/busy_button.dart';
 import '../widgets/notice_card.dart';
+import 'guest_otp_screen.dart';
 import 'otp.dart';
 
 /// Naya account (server `api/customer/register/` ke qaide). Kamyab hone par login ho jata hai,
 /// phir (chahein to) phone verify ka screen, aur `Navigator.pop(true)`.
+///
+/// Guest se account (`guest: true`): naam / phone / address pehle se bhare, phone badla nahi ja sakta
+/// (usi phone ke purane guest orders account mein aate hain). Submit par us phone ka WhatsApp OTP token chahiye
+/// (GuestStore mein maujood ho to wahi, warna GuestOtpScreen). Kamyabi par guest ke local orders mit jate hain
+/// (ab server par account mein hain), cart login ki tarah merge hota hai, aur `Navigator.pop(true)`.
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  final bool guest;
+  final String initialName;
+  final String initialPhone;
+  final String initialAddress;
+  const RegisterScreen({
+    super.key,
+    this.guest = false,
+    this.initialName = '',
+    this.initialPhone = '',
+    this.initialAddress = '',
+  });
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
@@ -30,6 +48,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _accept = false;
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.guest) {
+      _name.text = widget.initialName;
+      _phone.text = widget.initialPhone;
+      _address.text = widget.initialAddress;
+    }
+  }
+
+  /// Guest ka verified token: pehle se save ho to wahi, warna OTP screen. null = verify nahi hua.
+  Future<String?> _guestToken(String phone, {bool fresh = false}) async {
+    if (!fresh) {
+      final saved = await GuestStore.validOtpToken(phone);
+      if (saved != null) return saved;
+    }
+    if (!mounted) return null;
+    final tok = await Navigator.of(context).push<String>(MaterialPageRoute<String>(
+        builder: (_) => GuestOtpScreen(phone: phone, name: _name.text.trim())));
+    return (tok == null || tok.isEmpty) ? null : tok;
+  }
+
+  Future<AuthResult> _register(String phone, String? token) => Api.register(
+        fullName: _name.text.trim(),
+        phone: phone,
+        email: _email.text.trim(),
+        city: _city.text.trim(),
+        address: _address.text.trim(),
+        password: _pass.text,
+        confirmPassword: _confirm.text,
+        otpToken: token ?? '',
+      );
 
   @override
   void dispose() {
@@ -56,17 +107,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _error = null;
     });
     try {
-      final r = await Api.register(
-        fullName: _name.text.trim(),
-        phone: _phone.text.trim(),
-        email: _email.text.trim(),
-        city: _city.text.trim(),
-        address: _address.text.trim(),
-        password: _pass.text,
-        confirmPassword: _confirm.text,
-      );
+      final phone = _phone.text.trim();
+      AuthResult r;
+      if (widget.guest) {
+        var token = await _guestToken(phone);
+        if (token == null) {
+          if (mounted) {
+            setState(() {
+              _busy = false;
+              _error = 'Please verify your phone number to create your account.';
+            });
+          }
+          return;
+        }
+        try {
+          r = await _register(phone, token);
+        } on ApiException catch (e) {
+          if (e.code != 'otp_required') rethrow;
+          // token expire / ghalat nikla: naya OTP lekar ek baar dobara
+          await GuestStore.clearOtpToken();
+          token = await _guestToken(phone, fresh: true);
+          if (token == null) rethrow;
+          r = await _register(phone, token);
+        }
+        // Purane guest orders ab server par account mein hain: local list aur token mita do
+        await GuestStore.clearOrders();
+        await GuestStore.clearOtpToken();
+      } else {
+        r = await _register(phone, null);
+      }
       if (!mounted) return;
       AppScope.read(context).onAuthenticated(r.customer, message: r.message);
+      if (widget.guest) {
+        // Phone pehle hi OTP se verify ho chuka hai: dobara OTP screen nahi
+        Navigator.of(context).pop(true);
+        return;
+      }
       // Phone verify (OTP): "Baad mein" se chhod sakte hain, order se pehle zaroori ho to checkout phir poochega
       await Navigator.of(context)
           .push<bool>(MaterialPageRoute<bool>(builder: (_) => const OtpScreen(skippable: true)));
@@ -104,6 +180,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _phone,
+                  readOnly: widget.guest, // guest ka phone wahi rahe jis par orders hain
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.telephoneNumber],

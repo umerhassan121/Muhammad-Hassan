@@ -21,7 +21,7 @@ def _badges(vendor):
     out = {}
     try:
         from app.models import SaleOrder
-        out['new_orders'] = SaleOrder.objects.filter(vendor=vendor, status='pending').count()
+        out['new_orders'] = SaleOrder.objects.filter(vendor=vendor, status='pending', awaiting_call=False).count()
     except Exception:
         logger.exception('vendor_nav: new_orders badge')
     try:

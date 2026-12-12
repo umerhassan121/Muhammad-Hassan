@@ -287,3 +287,59 @@ class PlaceResult {
         message: s(j['message']),
       );
 }
+
+/// Guest order ka jawab (`/api/customer/guest/order/`): order + tracking link + "call se confirm" ka nishan.
+class GuestPlaceResult {
+  final PlacedOrder order;
+  final String trackingUrl;
+  final String trackToken;
+
+  /// Bada order: shop call kar ke confirm karegi.
+  final bool confirmationCall;
+  final bool duplicate;
+  final String message;
+
+  const GuestPlaceResult({
+    required this.order,
+    required this.trackingUrl,
+    required this.trackToken,
+    required this.confirmationCall,
+    required this.duplicate,
+    required this.message,
+  });
+
+  factory GuestPlaceResult.fromJson(Map<String, dynamic> j) => GuestPlaceResult(
+        order: PlacedOrder.fromJson(asMap(j['order'])),
+        trackingUrl: s(j['tracking_url']),
+        trackToken: s(j['track_token']),
+        confirmationCall: toB(j['confirmation_call']),
+        duplicate: toB(j['duplicate']),
+        message: s(j['message']),
+      );
+}
+
+/// `guest/otp/send/` ka jawab: OTP 5 minute valid, dobara bhejne ke liye `resendAfter` second intezar.
+class GuestOtpSendResult {
+  final int expiresIn;
+  final int resendAfter;
+  final String message;
+
+  const GuestOtpSendResult({required this.expiresIn, required this.resendAfter, required this.message});
+
+  factory GuestOtpSendResult.fromJson(Map<String, dynamic> j) => GuestOtpSendResult(
+        expiresIn: toI(j['expires_in'], 300),
+        resendAfter: toI(j['resend_after'], 60),
+        message: s(j['message']),
+      );
+}
+
+/// `guest/otp/verify/` ka jawab: `otpToken` order ke saath bhejna hai (validMinutes tak chalta hai).
+class GuestOtpVerifyResult {
+  final String otpToken;
+  final int validMinutes;
+
+  const GuestOtpVerifyResult({required this.otpToken, required this.validMinutes});
+
+  factory GuestOtpVerifyResult.fromJson(Map<String, dynamic> j) =>
+      GuestOtpVerifyResult(otpToken: s(j['otp_token']), validMinutes: toI(j['valid_minutes'], 30));
+}

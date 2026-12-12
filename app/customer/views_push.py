@@ -127,7 +127,7 @@ def _badge_count(user, portal):
         if portal == 'vendor':
             from .vendor_access import accessible_profiles
             ids = [p.vendor_id for p in accessible_profiles(user)]
-            return SaleOrder.objects.filter(vendor_id__in=ids, status='pending').count() if ids else 0
+            return SaleOrder.objects.filter(vendor_id__in=ids, status='pending', awaiting_call=False).count() if ids else 0
         if portal == 'rider':
             rp = getattr(user, 'rider_profile', None)
             if not rp:

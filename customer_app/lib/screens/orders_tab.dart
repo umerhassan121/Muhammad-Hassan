@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 import '../models/orders.dart';
 import '../services/api.dart';
 import '../services/app_state.dart';
+import '../services/guest_store.dart';
 import '../theme.dart';
+import '../utils.dart';
 import '../widgets/content_width.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/order_card.dart';
 import '../widgets/skeleton.dart';
+import 'guest_track_screen.dart';
 import 'login.dart';
 import 'order_detail.dart';
 
@@ -49,6 +52,7 @@ class _OrdersTabState extends State<OrdersTab> {
   bool _wasLoggedIn = false;
   int _seenVersion = 0; // AppState.ordersVersion (push aane par barhta hai)
   Timer? _timer;
+  List<GuestOrderRecord> _guestOrders = []; // login nahi: is phone ke bina-login orders (GuestStore)
 
   _Pane get _pane => _panes[_tab]!;
 
@@ -61,6 +65,12 @@ class _OrdersTabState extends State<OrdersTab> {
     _timer = Timer.periodic(_poll, (_) {
       if (mounted && _wasVisible && _wasLoggedIn) _load(_tab, silent: true);
     });
+    _loadGuest();
+  }
+
+  Future<void> _loadGuest() async {
+    final list = await GuestStore.loadOrders();
+    if (mounted) setState(() => _guestOrders = list);
   }
 
   @override
@@ -90,6 +100,12 @@ class _OrdersTabState extends State<OrdersTab> {
         if (!mounted) return;
         _load('active', silent: true);
         if (_panes['past']!.loaded) _load('past', silent: true);
+      });
+    }
+    // Login nahi: tab khulte hi guest orders ki list taza (naya order ban gaya ho sakta hai)
+    if (!loggedIn && (justShown || loggedOut)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadGuest();
       });
     }
   }
@@ -227,10 +243,57 @@ class _OrdersTabState extends State<OrdersTab> {
     }
   }
 
+  /// Login nahi par bina-login orders ("Your orders"): tap par tracking screen.
+  Widget _guestList() {
+    return RefreshIndicator(
+      onRefresh: _loadGuest,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+        children: [
+          ContentWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 10),
+                  child: Text('Your orders',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kInk)),
+                ),
+                for (final o in _guestOrders)
+                  Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                          backgroundColor: kOrangeSoft, child: Icon(Icons.receipt_long_outlined, color: kOrange)),
+                      title: Text(o.orderNo.isEmpty ? 'Order' : 'Order #${o.orderNo}',
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text('${dateTimeText(o.placedAt)}  •  ${rs(o.total)}  •  Cash on Delivery'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () async {
+                        await Navigator.of(context)
+                            .push<void>(MaterialPageRoute<void>(builder: (_) => GuestTrackScreen(order: o)));
+                        if (mounted) _loadGuest();
+                      },
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                const Text('Orders placed without login are saved on this phone. Log in to see all your orders.',
+                    textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 12.5)),
+                const SizedBox(height: 8),
+                TextButton(onPressed: () => ensureLoggedIn(context), child: const Text('Log in')),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     if (!state.loggedIn) {
+      if (_guestOrders.isNotEmpty) return _guestList();
       return EmptyState(
         icon: Icons.receipt_long_outlined,
         title: 'View your orders',

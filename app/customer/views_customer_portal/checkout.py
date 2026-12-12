@@ -21,9 +21,17 @@ logger = logging.getLogger('app.customer.views_customer_portal')
 
 
 @flag_required('shop_ordering_enabled')
-@customer_login_required
 def checkout(request):
-    """Checkout page — with delivery options"""
+    """Checkout: login customer ka purana page; login na ho aur guest order on ho to guest form."""
+    from .guest_checkout import guest_checkout_enabled, guest_checkout_page
+    if not request.user.is_authenticated and guest_checkout_enabled():
+        return guest_checkout_page(request)
+    return _checkout_member(request)       # login nahi + guest band: customer_login_required login par bhejta hai
+
+
+@customer_login_required
+def _checkout_member(request):
+    """Checkout page — with delivery options (login customer, purana flow bilkul wahi)"""
     cart = request.session.get('cart', {})
     if not cart:
         messages.warning(request, 'Cart is empty!')

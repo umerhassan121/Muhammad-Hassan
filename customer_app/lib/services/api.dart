@@ -12,6 +12,7 @@ import '../models/coupons.dart';
 import '../models/reviews.dart';
 import '../models/customer.dart';
 import '../models/favorites.dart';
+import '../models/guest_track.dart';
 import '../models/home.dart';
 import '../models/notifications.dart';
 import '../models/orders.dart';
@@ -266,9 +267,11 @@ class Api {
     required String address,
     required String password,
     required String confirmPassword,
+    String otpToken = '', // guest ka verified token (guest se account banate waqt lazmi)
   }) async {
     final d = await _req('POST', '/api/customer/register/', body: {
       if (referralCode.isNotEmpty) 'referral_code': referralCode,
+      if (otpToken.isNotEmpty) 'otp_token': otpToken,
       'full_name': fullName,
       'phone': phone,
       'email': email,
@@ -645,6 +648,57 @@ class Api {
         if (coupon != null && coupon.isNotEmpty) 'coupon': coupon,
         if (expectedTotal != null) 'expected_total': expectedTotal,
       }));
+
+  // ------------------------------------------------------------------ guest checkout (bina login order)
+  // Ye teeno token ke baghair chalte hain. Inke 401 par "session khatam" wala logic nahi chalta (notifyAuth: false),
+  // taake guest ka kuch bigade nahi. Server: app/customer/views_guest_order.py.
+
+  /// WhatsApp par 6-digit OTP bhejo. Dobara bhejne ke liye `resend_after` second ruko (code `wait`).
+  static Future<GuestOtpSendResult> guestOtpSend(String phone, {String name = ''}) async =>
+      GuestOtpSendResult.fromJson(await _req('POST', '/api/customer/guest/otp/send/',
+          body: {'phone': phone, if (name.isNotEmpty) 'name': name}, notifyAuth: false));
+
+  /// OTP check. Theek ho to `otp_token` (order ke saath bhejna hai).
+  static Future<GuestOtpVerifyResult> guestOtpVerify(String phone, String code) async =>
+      GuestOtpVerifyResult.fromJson(await _req('POST', '/api/customer/guest/otp/verify/',
+          body: {'phone': phone, 'code': code}, notifyAuth: false));
+
+  /// Bina login order (sirf Cash on Delivery). Wahi `idempotencyKey` dobara bhejne par naya order nahi banta
+  /// (`duplicate: true`). POST kabhi khud dobara nahi bheja jata; net toot jaye to caller wahi key se dobara bheje.
+  /// Server ke code: otp_required, price_changed (jawab mein `total`), out_of_stock, phone_registered, blocked ...
+  static Future<GuestPlaceResult> placeGuestOrder({
+    required String name,
+    required String phone,
+    required String address,
+    required List<Map<String, dynamic>> items,
+    required String idempotencyKey,
+    String deliveryType = 'standard',
+    double? lat,
+    double? lng,
+    double? expectedTotal,
+    String? otpToken,
+    DateTime? scheduledFor,
+  }) async =>
+      GuestPlaceResult.fromJson(await _req('POST', '/api/customer/guest/order/',
+          body: {
+            'name': name,
+            'phone': phone,
+            'address': address,
+            'items': items,
+            'idempotency_key': idempotencyKey,
+            'delivery_type': deliveryType,
+            if (lat != null && lng != null) 'lat': lat,
+            if (lat != null && lng != null) 'lng': lng,
+            if (expectedTotal != null) 'expected_total': expectedTotal,
+            if (scheduledFor != null) 'scheduled_for': scheduledFor.toIso8601String(),
+            if (otpToken != null && otpToken.isNotEmpty) 'otp_token': otpToken,
+          },
+          notifyAuth: false));
+
+  /// Guest order ki halat (tracking link ke token se, login ke baghair). 404 = link ghalat ya expire (60 din).
+  /// Net toote to GET khud 3 dafa try karta hai. Token ke 401 par session wala logic nahi chalta.
+  static Future<GuestTrackData> guestTrack(String token) async => GuestTrackData.fromJson(
+      await _req('GET', '/api/customer/guest/track/${Uri.encodeComponent(token)}/', notifyAuth: false));
 
   // ------------------------------------------------------------------ orders (Phase C9)
 

@@ -141,6 +141,29 @@
     {% endif %}
 </div>
 
+{% if order.is_guest %}
+<!-- ============ GUEST ORDER ============ -->
+<div class="so-card no-print" style="border-left:5px solid {% if order.needs_call %}#dc2626{% else %}#f59e0b{% endif %};">
+    <h6>🧾 Guest order (bina login)</h6>
+    <div class="so-sub">Sirf Cash on Delivery. Customer ne account nahi banaya; naam, phone aur address order ke waqt diye.</div>
+    {% if order.needs_call %}
+    <div class="so-hint" style="color:#b91c1c;font-weight:700;">☎️ Bada guest order: vendor ko tab tak nazar nahi aayega jab tak aap customer ko call karke "Call confirmed" na dabayein.</div>
+    <form method="post" action="{% url 'guest_order_confirm_call' order.pk %}" style="display:inline;margin:6px 0;">{% csrf_token %}
+        <button type="submit" class="so-btn primary"><i class="bi bi-telephone-fill"></i> Call confirmed</button>
+    </form>
+    {% endif %}
+    {% if order.phone_blocked %}
+    <div class="so-hint" style="color:#b91c1c;">🚫 Ye number block hai. (Hatane ke liye: People &rarr; Blocked.)</div>
+    {% else %}
+    <form method="post" action="{% url 'guest_order_block_phone' order.pk %}" style="display:inline-flex;gap:6px;align-items:center;margin-top:6px;"
+          onsubmit="return confirm('Is guest ka phone block karna hai? Aage is number se guest order / OTP nahi chalega.');">{% csrf_token %}
+        <input type="text" name="reason" maxlength="200" placeholder="Wajah (optional)" style="border:2px solid #e0e3eb;border-radius:8px;padding:7px 10px;font-size:0.85rem;">
+        <button type="submit" class="so-btn danger"><i class="bi bi-slash-circle-fill"></i> Block this number</button>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
+
 <!-- ============ ACTIONS ============ -->
 <div class="so-card no-print">
     <h6><i class="bi bi-lightning-charge-fill"></i> Actions</h6>

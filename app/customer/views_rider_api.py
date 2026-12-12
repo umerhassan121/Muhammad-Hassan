@@ -130,8 +130,10 @@ def _order_json(order, status=None):
         'customer': {
             'name': getattr(cust, 'name', '') or '',
             'phone': getattr(cust, 'contact_number', '') or '',
-            'address': getattr(cust, 'address', '') or '',
-            'lat': getattr(cp, 'latitude', None), 'lng': getattr(cp, 'longitude', None),
+            # Guest Step 7: order ka apna address aur map pin (guest ka profile hota hi nahi); purane order par customer ka address
+            'address': (order.ship_address() if hasattr(order, 'ship_address') else '') or getattr(cust, 'address', '') or '',
+            'lat': (float(order.delivery_lat) if order.delivery_lat is not None else getattr(cp, 'latitude', None)),
+            'lng': (float(order.delivery_lng) if order.delivery_lng is not None else getattr(cp, 'longitude', None)),
         },
         'items': [{'name': i.product.name, 'qty': i.qty} for i in order.items.all()],
         'total': _money(store_orders.order_payable_total(order)),

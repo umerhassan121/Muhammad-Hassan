@@ -1,0 +1,141 @@
+{% extends 'customer_portal/base_shop.html' %}
+{% load portal_i18n %}
+
+{% block title %}Checkout - {{ company_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:720px">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold mb-0"><i class="bi bi-bag-check text-primary"></i> Checkout</h2>
+    <a href="{% url 'cart_view' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Back to Cart</a>
+  </div>
+
+  <div class="alert alert-light border d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span>Already have an account?</span>
+    <a class="btn btn-primary btn-sm" href="{% url 'customer_login' %}?next={% url 'checkout' %}">Log in</a>
+  </div>
+
+  {% if error %}
+    <div class="alert alert-danger" role="alert" id="guest-error">{{ error }}
+      {% if error_code == 'phone_registered' %}<a href="{% url 'customer_login' %}?next={% url 'checkout' %}" class="alert-link">Log in</a>{% endif %}
+    </div>
+  {% endif %}
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <h5 class="card-title">Your order</h5>
+      {% for it in cart_items %}
+        <div class="d-flex justify-content-between small py-1">
+          <span>{{ it.name }} &times; {{ it.quantity }}</span>
+          <span>Rs. {{ it.total|floatformat:0 }}</span>
+        </div>
+      {% endfor %}
+      <hr class="my-2">
+      <div class="d-flex justify-content-between small"><span>Subtotal</span><span>Rs. {{ subtotal|floatformat:0 }}</span></div>
+      <div class="d-flex justify-content-between small"><span>Delivery</span><span>Rs. {{ delivery_charges|floatformat:0 }}</span></div>
+      <div class="d-flex justify-content-between fw-bold mt-1"><span>Total (approx.)</span><span>Rs. {{ total_amount|floatformat:0 }}</span></div>
+      <div class="text-muted small mt-1">The final total is confirmed when the order is placed. Payment: Cash on Delivery.</div>
+    </div>
+  </div>
+
+  <form method="post" action="{% url 'place_guest_order' %}" id="guest-form" class="card card-body">
+    {% csrf_token %}
+    <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+    <input type="hidden" name="otp_token" id="otp_token" value="">
+    <input type="hidden" name="lat" id="g_lat" value="{{ form.lat }}">
+    <input type="hidden" name="lng" id="g_lng" value="{{ form.lng }}">
+
+    <h5 class="card-title">Order without an account</h5>
+    <div class="mb-3">
+      <label class="form-label" for="g_name">Your name</label>
+      <input class="form-control" id="g_name" name="name" value="{{ form.name }}" maxlength="100" required autocomplete="name">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="g_phone">Phone (03XXXXXXXXX)</label>
+      <input class="form-control" id="g_phone" name="phone" value="{{ form.phone }}" maxlength="20" inputmode="tel" required autocomplete="tel">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="g_address">Delivery address (area, building, landmark)</label>
+      <textarea class="form-control" id="g_address" name="address" rows="3" maxlength="500" minlength="10" required>{{ form.address }}</textarea>
+    </div>
+
+    <div class="mb-3" style="padding:10px;border-radius:12px;background:#fff4ec">
+      <button type="button" class="btn btn-sm btn-primary" id="g_pin_btn">📍 Pin my current location (optional)</button>
+      <small id="g_pin_msg" class="d-block mt-1 text-muted">The rider gets directions straight to your door.</small>
+    </div>
+
+    {% if delivery_options %}
+    <div class="mb-3">
+      <div class="form-label">Delivery</div>
+      {% for opt in delivery_options %}
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="delivery_type" id="dt_{{ opt.type }}" value="{{ opt.type }}" {% if opt.type == selected_delivery %}checked{% endif %}>
+          <label class="form-check-label" for="dt_{{ opt.type }}">{{ opt.label }} &middot; Rs. {{ opt.charges|floatformat:0 }} &middot; {{ opt.time }}</label>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if otp_on %}
+    <div class="mb-3 border rounded p-3" id="otp_box" {% if not otp_required %}style="display:none"{% endif %}>
+      <div class="fw-bold mb-1">Verify your phone</div>
+      <div class="small text-muted mb-2">We will send a 6-digit code on WhatsApp.</div>
+      <div class="d-flex gap-2 mb-2">
+        <button type="button" class="btn btn-outline-primary btn-sm" id="otp_send">Send code</button>
+        <input class="form-control form-control-sm" id="otp_code" maxlength="6" inputmode="numeric" placeholder="123456" style="max-width:140px">
+        <button type="button" class="btn btn-success btn-sm" id="otp_verify">Verify</button>
+      </div>
+      <div class="small" id="otp_msg" role="status"></div>
+    </div>
+    {% endif %}
+
+    <div class="small text-muted mb-3">💵 Cash on Delivery only for orders without an account.</div>
+    <button type="submit" class="btn btn-success btn-lg" id="g_submit">Place order</button>
+  </form>
+</div>
+
+<script>
+(function(){
+  var form=document.getElementById('guest-form'), btn=document.getElementById('g_submit');
+  form.addEventListener('submit',function(){ btn.disabled=true; btn.textContent='Placing order...'; });
+
+  // Map pin: browser location seedha form ke hidden lat/lng mein (login ke baghair session endpoint nahi chalta)
+  var pb=document.getElementById('g_pin_btn'), pm=document.getElementById('g_pin_msg');
+  pb.addEventListener('click',function(){
+    if(!navigator.geolocation){pm.textContent='Your browser does not support location';return;}
+    pm.textContent='Getting location...';
+    navigator.geolocation.getCurrentPosition(function(p){
+      document.getElementById('g_lat').value=p.coords.latitude.toFixed(7);
+      document.getElementById('g_lng').value=p.coords.longitude.toFixed(7);
+      pm.textContent='\u2705 Pin saved';
+    },function(){pm.textContent='\u274C Please allow location access';},{enableHighAccuracy:true,timeout:20000});
+  });
+
+  // Inline OTP: guest otp send / verify endpoints (AJAX), token form mein
+  var box=document.getElementById('otp_box');
+  if(!box) return;
+  var msg=document.getElementById('otp_msg'), phone=document.getElementById('g_phone');
+  function post(url,body){
+    return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){return r.json();});
+  }
+  var sendBtn=document.getElementById('otp_send'), cool=0, timer=null;
+  function tick(){ if(cool<=0){sendBtn.disabled=false;sendBtn.textContent='Send code';clearInterval(timer);return;}
+    sendBtn.textContent='Resend in '+cool+'s'; cool--; }
+  sendBtn.addEventListener('click',function(){
+    msg.textContent='Sending...';
+    post('/api/customer/guest/otp/send/',{phone:phone.value,name:document.getElementById('g_name').value}).then(function(d){
+      if(d.ok){ msg.textContent='Code sent on WhatsApp.'; cool=d.resend_after||60; sendBtn.disabled=true; clearInterval(timer); timer=setInterval(tick,1000); tick(); }
+      else { msg.textContent=d.message||'Could not send the code.'; }
+    }).catch(function(){msg.textContent='Network problem. Try again.';});
+  });
+  document.getElementById('otp_verify').addEventListener('click',function(){
+    post('/api/customer/guest/otp/verify/',{phone:phone.value,code:document.getElementById('otp_code').value}).then(function(d){
+      if(d.ok&&d.otp_token){ document.getElementById('otp_token').value=d.otp_token; msg.textContent='\u2705 Phone verified. You can place the order now.'; }
+      else { msg.textContent=d.message||'Wrong code.'; }
+    }).catch(function(){msg.textContent='Network problem. Try again.';});
+  });
+})();
+</script>
+{% endblock %}

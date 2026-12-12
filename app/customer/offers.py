@@ -204,6 +204,8 @@ def sync_status(order):
     Signal aur admin ki bulk status tabdeeli (queryset.update, jis par signal nahi chalta) dono yahi bulate hain.
     Delivered par referral reward bhi yahin se (referral band ho to kuch nahi hota; cancel / return par kuch nahi)."""
     if order.status in DONE_STATUSES:
+        if (getattr(order.customer, 'customer_code', '') or '').startswith('GST-'):
+            return None          # Guest Step 7: guest ko wallet / points / referral nahi (sirf COD, account nahi)
         award_points(order)
         cashback = award_cashback(order)
         _award_referral(order)

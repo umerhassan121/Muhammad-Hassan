@@ -11,6 +11,7 @@ import '../widgets/net_image.dart';
 import '../widgets/notice_card.dart';
 import '../widgets/skeleton.dart';
 import 'checkout_screen.dart';
+import 'guest_checkout_screen.dart';
 import 'login.dart';
 import 'product_detail.dart';
 
@@ -101,11 +102,60 @@ class _CartTabState extends State<CartTab> {
     if (err != null && mounted) _toast(err);
   }
 
+  /// Login nahi: "Login" ya "Bina login order karein". Nateeja 'login' / 'guest' (band karne par null).
+  Future<String?> _askLoginOrGuest() {
+    return showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('How would you like to order?',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: kInk)),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(ctx).pop('login'),
+                icon: const Icon(Icons.login_rounded),
+                label: const Text('Log in'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(ctx).pop('guest'),
+                icon: const Icon(Icons.shopping_bag_outlined),
+                label: const Text('Order without login'),
+              ),
+              const SizedBox(height: 8),
+              const Text('Without login: Cash on Delivery only.',
+                  textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 13)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _checkout(CartData d) async {
     final state = AppScope.read(context);
     if (!state.loggedIn) {
+      // Guest: do raaste - "Login" (purana flow, guest cart khud server cart mein jud jata hai) ya "Bina login order karein"
+      final choice = await _askLoginOrGuest();
+      if (choice == null || !mounted) return;
+      if (choice == 'guest') {
+        final cur = state.cart.data ?? d;
+        if (!cur.canCheckout) {
+          _toast(cur.checkoutMessage.isNotEmpty ? cur.checkoutMessage : 'Please fix your cart and try again.');
+          return;
+        }
+        await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const GuestCheckoutScreen()));
+        if (mounted) state.cart.refresh(silent: true);
+        return;
+      }
       final ok = await ensureLoggedIn(context);
-      if (!ok || !mounted) return;               // login ke baad guest cart khud server cart mein jud jata hai
+      if (!ok || !mounted) return;
     }
     final fresh = state.cart.data ?? d;
     if (!fresh.canCheckout) {

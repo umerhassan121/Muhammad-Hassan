@@ -28,6 +28,9 @@ dependencies:
   permission_handler: ^11.3.1
 
 dev_dependencies:
+  # Unit tests (test/ folder): flutter test
+  flutter_test:
+    sdk: flutter
   flutter_lints: ^4.0.0
   flutter_launcher_icons: ^0.14.1
   # Splash: app kholte hi narangi rang + icon (safed jhalak nahi)

@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.utils.timezone import now
 from ...models import Product, RiderCashHandover, SaleOrder, VendorProfile
 from ...vendor_commission import vendor_earnings
+from ..order_hold import visible_to_vendor
 from ..views_vendor_portal import ORDER_TABS, _stock_warehouse
 from ..views_vendor_tools import _analytics_data, _stock_rows
 
@@ -116,7 +117,7 @@ def api_dashboard(request, profile):
     days = data['days']
 
     # --- orders: web ke tabs (Naye / Chal rahe / Mukammal) jaisi ginti, aur status wise
-    by_status = dict(SaleOrder.objects.filter(vendor=vendor).order_by()
+    by_status = dict(visible_to_vendor(SaleOrder.objects.filter(vendor=vendor)).order_by()
                      .values_list('status').annotate(n=Count('id')))
     tabs = {key: sum(by_status.get(s, 0) for s in statuses) for key, (_, statuses) in ORDER_TABS.items()}
     new_orders = by_status.get('pending', 0)

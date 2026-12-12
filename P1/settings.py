@@ -16,6 +16,20 @@ def _env_bool(name, default=False):
     return os.environ.get(name, str(default)).strip().lower() in ('true', '1', 'yes', 't')
 
 # real secrets. For development put DEBUG=True (and RUNNING_IN_TERMUX=true on Termux) in your .env.
+def _env_bool_blank_default(name, default=False):
+    """Guest settings ke liye: env khali ho (GitHub Variable set nahi) to default; baqi _env_bool jaisa."""
+    raw = (os.environ.get(name) or '').strip()
+    return default if raw == '' else raw.lower() in ('true', '1', 'yes', 't')
+
+
+def _env_int(name, default):
+    """Env khali ya ghalat ho (jaise GitHub Variable set nahi) to default; kabhi crash nahi."""
+    try:
+        return int((os.environ.get(name) or '').strip() or default)
+    except (TypeError, ValueError):
+        return default
+
+
 DEBUG = _env_bool('DEBUG', False)
 IS_TERMUX = _env_bool('RUNNING_IN_TERMUX', False)
 HTTPS = _env_bool('HTTPS', False)                 # true when the site is served over https
@@ -498,3 +512,28 @@ WHATSAPP_OTP_TEMPLATE = (os.environ.get('WHATSAPP_OTP_TEMPLATE') or '').strip()
 WHATSAPP_TEMPLATE_LANG = (os.environ.get('WHATSAPP_TEMPLATE_LANG') or 'en').strip()
 WHATSAPP_API_VERSION = (os.environ.get('WHATSAPP_API_VERSION') or 'v21.0').strip()
 WHATSAPP_NOTICE_TEMPLATE = (os.environ.get('WHATSAPP_NOTICE_TEMPLATE') or '').strip()
+
+# --- Guest checkout (bina login order) ---
+# Sab optional hain: .env / environment mein na hon to neeche ke default chalte hain.
+# Rollback: GUEST_ORDER_ENABLED=False kar dein to guest order band (baqi sab chalta rahe).
+# Dhyan: yahan rate limits tests mein band nahi kiye, kyunki guest tests inhi par bharosa karte hain.
+GUEST_ORDER_ENABLED = _env_bool_blank_default('GUEST_ORDER_ENABLED', True)
+GUEST_ORDER_IP_LIMIT = _env_int('GUEST_ORDER_IP_LIMIT', 10)        # orders / ghanta / IP
+GUEST_ORDER_PHONE_LIMIT = _env_int('GUEST_ORDER_PHONE_LIMIT', 5)   # orders / ghanta / phone
+GUEST_ORDER_MAX_TOTAL = _env_int('GUEST_ORDER_MAX_TOTAL', 0)       # 0 = koi hadd nahi
+GUEST_TRACK_MAX_AGE_DAYS = _env_int('GUEST_TRACK_MAX_AGE_DAYS', 60)  # tracking link ki umar (din)
+# OTP: 'first' = naye number par, 'always' = har order par, 'off' = band. (OTP tab hi chalta hai jab WHATSAPP_* settings hon.)
+GUEST_OTP_MODE = (os.environ.get('GUEST_OTP_MODE') or 'first').strip().lower()
+GUEST_OTP_TRUST_DAYS = _env_int('GUEST_OTP_TRUST_DAYS', 30)       # verify ke baad itne din dobara OTP nahi
+GUEST_OTP_ABOVE = _env_int('GUEST_OTP_ABOVE', 0)                  # is raqam se bade order par hamesha OTP (0 = band)
+GUEST_OTP_IP_LIMIT = _env_int('GUEST_OTP_IP_LIMIT', 10)           # OTP bhejne ki hadd / ghanta / IP
+GUEST_CONFIRM_ABOVE = _env_int('GUEST_CONFIRM_ABOVE', 0)          # is raqam se bade order par "call karke confirm" nishan (0 = band)
+# Step 8: abuse monitoring (admin report page orders/guest-abuse/)
+GUEST_ABUSE_DAYS = _env_int('GUEST_ABUSE_DAYS', 30)                # report ki muddat (din)
+GUEST_SUSPECT_ORDERS = _env_int('GUEST_SUSPECT_ORDERS', 3)         # itne cancelled + rejected par "Shak wala" badge
+GUEST_OTP_SUSPECT_ALWAYS = _env_bool_blank_default('GUEST_OTP_SUSPECT_ALWAYS', False)         # shak wale phone se har order par OTP (WhatsApp OTP lagi ho tab)
+# Guest ko WhatsApp order updates (Meta Utility templates ke naam; khali = wo message nahi jata).
+# Template ke variable: {{1}} order number, {{2}} tracking link.
+WHATSAPP_GUEST_RECEIVED_TEMPLATE = (os.environ.get('WHATSAPP_GUEST_RECEIVED_TEMPLATE') or '').strip()
+WHATSAPP_GUEST_ONWAY_TEMPLATE = (os.environ.get('WHATSAPP_GUEST_ONWAY_TEMPLATE') or '').strip()
+WHATSAPP_GUEST_DELIVERED_TEMPLATE = (os.environ.get('WHATSAPP_GUEST_DELIVERED_TEMPLATE') or '').strip()

@@ -404,13 +404,36 @@ def customer_register(request):
                 return redirect('customer_register')
 
             # ERP mein kisi bhi format (0300-.., +92 ..) mein likha hua number bhi pakda jata hai
-            if find_by_phone(Customer, phone):
-                messages.error(request, '⚠️ This phone is already registered')
-                return redirect('customer_login')
+            existing = find_by_phone(Customer, phone)
+            from . import views_guest_order as guest
+            guest_cust = None
+            if existing:
+                # Sirf tab guest raasta jab us phone ke saare records GST- guest ke hon (ek hi); warna purana behaviour
+                if len(existing) == 1 and guest.is_guest_code(existing[0].customer_code):
+                    guest_cust = existing[0]
+                else:
+                    messages.error(request, '⚠️ This phone is already registered')
+                    return redirect('customer_login')
             
             if User.objects.filter(email__iexact=email).exists():
                 messages.error(request, '⚠️ This email is already registered')
                 return redirect('customer_register')
+            
+            if guest_cust is not None:
+                # Guest ka account: us phone ka OTP token lazmi (guest OTP se verify), phir wohi Customer account banta hai
+                gphone = guest_cust.contact_number
+                if not guest._otp_token_ok(request.POST.get('otp_token', ''), gphone):
+                    messages.error(request, '⚠️ This number has earlier guest orders. Verify it with the WhatsApp OTP '
+                                            'first (or call the shop).')
+                    return redirect('customer_register')
+                with transaction.atomic():
+                    user, customer, profile = guest.upgrade_guest_to_account(
+                        guest_cust.pk, full_name=full_name, phone=gphone, email=email, city=city,
+                        address=address, password=password, signup_device=signup_device)
+                    customer_safe_login(request, user)
+                    request.session.save()
+                messages.success(request, f'🎉 Welcome {customer.name}! Your earlier orders are in your account.')
+                return redirect('shop_home')
             
             with transaction.atomic():
                 # Username from phone

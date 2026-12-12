@@ -1016,6 +1016,13 @@ def sale_order_list(request):
     selected_status = request.GET.get('status', '')
     if selected_status:
         orders = orders.filter(status=selected_status)
+
+    # Guest filter (bina login orders): ?guest=1 sirf guest, ?guest=call sirf "call karke confirm karo" wale
+    selected_guest = request.GET.get('guest', '')
+    if selected_guest in ('1', 'call'):
+        orders = orders.filter(customer__customer_code__startswith='GST-')
+    if selected_guest == 'call':
+        orders = orders.filter(Q(awaiting_call=True) | (Q(notes__contains='CONFIRM BY CALL') & ~Q(notes__contains='CALL CONFIRMED')))
     
     # Warehouse filter
     selected_warehouse = request.GET.get('warehouse', '')
@@ -1055,11 +1062,20 @@ def sale_order_list(request):
     paginator = Paginator(orders, 25)
     page = request.GET.get('page', 1)
     page_obj = paginator.get_page(page)
+
+    from ...customer.views_guest_order import is_guest_order, needs_confirm_call
+    for o in page_obj:
+        o.is_guest = is_guest_order(o)
+        o.needs_call = o.is_guest and needs_confirm_call(o)
     
     context = {
         'company_name': CompanyInfo.objects.first().name if CompanyInfo.objects.exists() else 'ERP System',
         'page_obj': page_obj,
         'search': search,
+        'selected_guest': selected_guest,
+        'guest_call_count': SaleOrder.objects.filter(
+            customer__customer_code__startswith='GST-', status='pending').filter(
+            Q(awaiting_call=True) | (Q(notes__contains='CONFIRM BY CALL') & ~Q(notes__contains='CALL CONFIRMED'))).count(),
         'selected_status': selected_status,
         'selected_warehouse': selected_warehouse,
         'warehouses': Warehouse.objects.all(),
@@ -1362,6 +1378,13 @@ def sale_order_detail(request, pk):
         item.delivered = order.delivered_qty(item.product)
         item.pending = item.qty - item.delivered
     
+    from ...customer.views_guest_order import is_guest_order, needs_confirm_call
+    order.is_guest = is_guest_order(order)
+    order.needs_call = order.is_guest and needs_confirm_call(order)
+    if order.is_guest:
+        from ...utils.blacklist import blocked_identity
+        order.phone_blocked = bool(blocked_identity(phone=order.customer.contact_number))
+
     context = {
         'company_name': CompanyInfo.objects.first().name if CompanyInfo.objects.exists() else 'ERP System',
         'order': order,
@@ -1432,6 +1455,8 @@ def sale_order_update(request, pk):
                 order.customer_id = request.POST.get('customer')
                 order.warehouse_id = request.POST.get('warehouse')
                 order.status = request.POST.get('status', 'pending')
+                if order.status == 'cancelled':
+                    order.awaiting_call = False      # Guest Step 6: cancel par hold ka flag saaf
                 order.delivery_date = request.POST.get('delivery_date') or None
                 order.customer_po_number = request.POST.get('customer_po', '')
                 order.notes = request.POST.get('notes', '')
@@ -1525,6 +1550,8 @@ def sale_order_quick_status(request, pk, status):
             messages.error(request, f'❌ {problem}')
         else:
             order.status = status
+            if status == 'cancelled':
+                order.awaiting_call = False      # Guest Step 6: cancel par hold ka flag saaf
             order.save()      # cancelled par SaleOrder.save() reserved stock khud wapas karta hai
             messages.success(request, f'✅ Order #{order.order_no} → {order.get_status_display()}')
     else:

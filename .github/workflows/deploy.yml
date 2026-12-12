@@ -91,6 +91,24 @@ jobs:
       WHATSAPP_OTP_TEMPLATE: ${{ vars.WHATSAPP_OTP_TEMPLATE || secrets.WHATSAPP_OTP_TEMPLATE }}
       WHATSAPP_TEMPLATE_LANG: ${{ vars.WHATSAPP_TEMPLATE_LANG || 'en' }}
       WHATSAPP_NOTICE_TEMPLATE: ${{ vars.WHATSAPP_NOTICE_TEMPLATE }}
+      # Guest checkout (bina login order). Sab optional: repo Variable na ho to khali jata hai aur settings.py ka default chalta hai.
+      # Rollback: repo Variable GUEST_ORDER_ENABLED=False lagao aur dobara deploy karo.
+      GUEST_ORDER_ENABLED: ${{ vars.GUEST_ORDER_ENABLED }}
+      GUEST_ORDER_IP_LIMIT: ${{ vars.GUEST_ORDER_IP_LIMIT }}
+      GUEST_ORDER_PHONE_LIMIT: ${{ vars.GUEST_ORDER_PHONE_LIMIT }}
+      GUEST_ORDER_MAX_TOTAL: ${{ vars.GUEST_ORDER_MAX_TOTAL }}
+      GUEST_TRACK_MAX_AGE_DAYS: ${{ vars.GUEST_TRACK_MAX_AGE_DAYS }}
+      GUEST_OTP_MODE: ${{ vars.GUEST_OTP_MODE }}
+      GUEST_OTP_TRUST_DAYS: ${{ vars.GUEST_OTP_TRUST_DAYS }}
+      GUEST_OTP_ABOVE: ${{ vars.GUEST_OTP_ABOVE }}
+      GUEST_OTP_IP_LIMIT: ${{ vars.GUEST_OTP_IP_LIMIT }}
+      GUEST_CONFIRM_ABOVE: ${{ vars.GUEST_CONFIRM_ABOVE }}
+      GUEST_ABUSE_DAYS: ${{ vars.GUEST_ABUSE_DAYS }}
+      GUEST_SUSPECT_ORDERS: ${{ vars.GUEST_SUSPECT_ORDERS }}
+      GUEST_OTP_SUSPECT_ALWAYS: ${{ vars.GUEST_OTP_SUSPECT_ALWAYS }}
+      WHATSAPP_GUEST_RECEIVED_TEMPLATE: ${{ vars.WHATSAPP_GUEST_RECEIVED_TEMPLATE }}
+      WHATSAPP_GUEST_ONWAY_TEMPLATE: ${{ vars.WHATSAPP_GUEST_ONWAY_TEMPLATE }}
+      WHATSAPP_GUEST_DELIVERED_TEMPLATE: ${{ vars.WHATSAPP_GUEST_DELIVERED_TEMPLATE }}
       # Firebase push (Rider app): service account JSON ka base64 (Django isay decode karke FCM bhejta hai)
       FIREBASE_SERVICE_ACCOUNT_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
       # Vendor / Customer / Rider push code isi naam se key parhta hai (JSON ya base64, dono chalte hain).

@@ -76,6 +76,13 @@ class CartController extends ChangeNotifier {
 
   bool get _loggedIn => Api.token != null;
 
+  /// Guest ke order (guest checkout) ke liye cart ki lines: [{product_id, quantity}]. Login ho to khali.
+  List<Map<String, dynamic>> get guestItems => _loggedIn
+      ? <Map<String, dynamic>>[]
+      : <Map<String, dynamic>>[
+          for (final l in _guest) {'product_id': l.productId, 'quantity': l.qty}
+        ];
+
   @override
   void dispose() {
     _disposed = true;

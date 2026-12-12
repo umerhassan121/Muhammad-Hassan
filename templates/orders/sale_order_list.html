@@ -248,6 +248,12 @@
 <div class="table-card">
     <div class="table-header">
         <h5>🛒 Sale Orders <span class="badge-count">{{ page_obj.paginator.count|default:'0' }}</span></h5>
+        <div style="margin:6px 0 10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="?guest=1" class="status-badge status-pending" style="text-decoration:none;{% if selected_guest == '1' %}outline:2px solid #4f46e5;{% endif %}">🧾 Guest orders</a>
+            <a href="?guest=call" class="status-badge status-cancelled" style="text-decoration:none;{% if selected_guest == 'call' %}outline:2px solid #4f46e5;{% endif %}">☎️ Call to confirm ({{ guest_call_count }})</a>
+            <a href="{% url 'guest_abuse_report' %}" class="status-badge status-cancelled" style="text-decoration:none;">🚩 Guest abuse report</a>
+            {% if selected_guest %}<a href="?" style="font-size:.85rem;">✕ clear</a>{% endif %}
+        </div>
         <a href="{% url 'sale_order_create' %}" class="btn-new"><i class="bi bi-plus-lg"></i> New Order</a>
     </div>
     
@@ -276,6 +282,7 @@
                            onclick="event.stopPropagation();">
                             {{ order.order_no }}
                         </a>
+                        {% if order.is_guest %}<br><span class="status-badge status-pending" title="Bina login order">🧾 GUEST</span>{% if order.needs_call %} <span class="status-badge status-cancelled" title="Customer ko call karke confirm karein">☎️ CALL</span>{% endif %}{% endif %}
                         {% if order.order_source == 'salesman' %}
                         <br><span class="status-badge {% if order.status == 'pending' %}status-pending{% else %}status-processing{% endif %}">Salesman</span>
                         <br><small style="color:#8a8fa0;">{% if order.salesman %}{% firstof order.salesman.get_full_name order.salesman.username %}{% endif %}{% if order.route %} · {{ order.route.name }}{% endif %}</small>
