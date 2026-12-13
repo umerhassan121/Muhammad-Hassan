@@ -1099,7 +1099,7 @@ jobs:
         include:
           - { app: customer, id: store.uqn88.customer, name: "Customer App", gs: GOOGLE_SERVICES_JSON_CUSTOMER }
           - { app: vendor, id: store.uqn88.vendor, name: "Vendor App", gs: GOOGLE_SERVICES_JSON_VENDOR }
-          - { app: rider, id: store.uqn88.rider, name: "88 Riders", gs: GOOGLE_SERVICES_JSON }
+          - { app: rider, id: store.uqn88.rider, name: "88 Riders", gs: GOOGLE_SERVICES_JSON_RIDER }
     defaults:
       run:
         working-directory: ${{ matrix.app }}_app

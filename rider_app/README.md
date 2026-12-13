@@ -52,7 +52,7 @@ Vendor kisi rider ko order de to sirf usi ko "Order aap ko mila" jata hai.
 
 **Ek dafa setup (Firebase, free):**
 1. https://console.firebase.google.com par project banayein > *Add app* > Android, package name: `com.khanewal.riders88.app`
-2. `google-services.json` download karein > GitHub > Settings > Secrets > **`GOOGLE_SERVICES_JSON`** (poora text paste)
+2. `google-services.json` download karein > GitHub > Settings > Secrets > **`GOOGLE_SERVICES_JSON_RIDER`** (poora text paste)
 3. Firebase > Project settings > *Service accounts* > *Generate new private key* > us JSON ko GitHub Secret
    **`FCM_SERVICE_ACCOUNT_JSON`** mein paste karein (server ke liye)
 4. "Build Rider APK" dobara chalayein, nayi APK install karein, login karke *Notifications* allow karein.
