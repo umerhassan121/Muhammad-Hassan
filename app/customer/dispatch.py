@@ -95,6 +95,10 @@ def _compute_ranking(order, max_active, active_statuses):
               .filter(is_active=True, is_online=True, approval_status='approved', rider_kind='bike')
               .filter(Q(last_seen_at__gte=now - timedelta(seconds=SEEN_FRESH_SECONDS)) |
                       Q(user__fcm_devices__isnull=False,
+                        last_seen_at__gte=now - timedelta(seconds=PUSH_REACHABLE_SECONDS)) |
+                      # Flutter Rider app ka token RiderPushToken mein hota hai (FcmDevice mein nahi): pehle yeh rider
+                      # app band hote hi 2 minute baad ranking se nikal jata tha aur offer ki push usay milti hi nahi thi.
+                      Q(push_tokens__isnull=False,
                         last_seen_at__gte=now - timedelta(seconds=PUSH_REACHABLE_SECONDS)))
               .distinct()
               .annotate(active_n=Count('deliveries', filter=Q(deliveries__status__in=active_statuses), distinct=True)))

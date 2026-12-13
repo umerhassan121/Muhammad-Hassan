@@ -53,6 +53,7 @@ def notify_order_ready(order_id):
     def _go():
         try:
             if not rider_push.is_configured():
+                logger.warning('Rider push skipped (order %s): FCM_SERVICE_ACCOUNT_JSON set nahi.', order_id)
                 return
             from app.models import DeliveryInfo, SaleOrder
             order = SaleOrder.objects.filter(pk=order_id).first()
@@ -60,10 +61,14 @@ def notify_order_ready(order_id):
                 return
             di = DeliveryInfo.objects.filter(sale_order=order).first()
             if di and di.rider_id and di.status != 'cancelled':
+                logger.info('Rider push skipped (order %s): rider pehle se chuna hua hai.', order_id)
                 return                      # vendor ne rider pehle hi chun liya: sab ko alert nahi
             tokens = _ready_tokens()
             if not tokens:
+                logger.warning('Rider push skipped (order %s): koi ONLINE rider (push token ke saath, jagah ke saath) nahi mila.',
+                               order_id)
                 return
+            logger.info('Rider push (order %s): %s token(s) ko bhej raha hoon.', order_id, len(tokens))
             store, total = _order_text(order)
             total_txt = f' ({total})' if total else ''
             rider_push.push_order_async(
