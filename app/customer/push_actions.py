@@ -221,6 +221,15 @@ def push_offer_to_rider(order, rider_id):
             rider.user, '🆕 New order #%s' % order.order_no,
             'Pick up the order from %s.' % store_orders.store_name(order.vendor_id),
             '/shop/rider/', 'rider', rider_buttons(rider.user, order))
+        # Flutter Rider app apna token RiderPushToken mein rakhti hai (FcmDevice mein nahi),
+        # is liye offer us ko alag se bhejna zaroori hai.
+        from ..models import RiderPushToken
+        from .. import rider_push
+        tokens = list(RiderPushToken.objects.filter(rider=rider).values_list('token', flat=True))
+        if tokens:
+            title, body = '\U0001F195 New order #%s' % order.order_no, 'Pick up the order from %s.' % store_orders.store_name(order.vendor_id)
+            data = {'type': 'order_offer', 'order_id': order.pk, 'order_no': order.order_no}
+            transaction.on_commit(lambda: rider_push.push_async(tokens, title, body, data=data, tag='order-%s' % order.pk))
     except Exception as exc:
         logger.error('push_offer_to_rider error: %s', exc)
 
