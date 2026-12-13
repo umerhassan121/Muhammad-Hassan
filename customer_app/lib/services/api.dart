@@ -73,11 +73,17 @@ class Api {
   static double? lat;
   static double? lng;
 
+  /// GPS wali jagah ka naam (header mein dikhta hai). Area filter is se nahi chalta, wo store ki city se chalta hai.
+  static String placeName = '';
+  /// true = area GPS se aaya tha (khud update ho sakta hai). false = customer ne haath se chuna.
+  static bool areaByGps = false;
+
   static const String _kArea = 'browse_area';
   static const String _kAreaChosen = 'browse_area_chosen';
   static const String _kAreaPrompted = 'browse_area_prompted';
   static const String _kLat = 'browse_lat';
   static const String _kLng = 'browse_lng';
+  static const String _kPlace = 'browse_place';
   static const String _kHomeCache = 'home_cache_v1';
   static const String _kStoresCache = 'stores_cache_v1';
   static const String _kRecentSearches = 'recent_searches_v1';
@@ -101,6 +107,8 @@ class Api {
       areaPrompted = p.getBool(_kAreaPrompted) ?? false;
       lat = p.getDouble(_kLat);
       lng = p.getDouble(_kLng);
+      placeName = p.getString(_kPlace) ?? '';
+      areaByGps = p.getBool('browse_area_gps') ?? placeName.isNotEmpty;
       token = p.getString(_kToken);
       final raw = p.getString(_kCustomer);
       if (token != null && raw != null) {
@@ -354,13 +362,18 @@ class Api {
   // ------------------------------------------------------------------ area / location / home (Phase C4 ki API)
 
   /// Area chuno (khali = sab areas) aur phone mein save karo.
-  static Future<void> saveArea(String value) async {
+  /// `place`: GPS se mila jagah ka naam. Customer list se khud area chune to khali (header phir area dikhata hai).
+  static Future<void> saveArea(String value, {String place = '', bool gps = false}) async {
     area = value.trim();
+    areaByGps = gps;
+    placeName = place.trim();
     areaChosen = true;
     areaPrompted = true;
     try {
       final p = await SharedPreferences.getInstance();
       await p.setString(_kArea, area);
+      await p.setString(_kPlace, placeName);
+      await p.setBool('browse_area_gps', gps);
       await p.setBool(_kAreaChosen, true);
       await p.setBool(_kAreaPrompted, true);
     } catch (_) {}
@@ -372,6 +385,14 @@ class Api {
     try {
       final p = await SharedPreferences.getInstance();
       await p.setBool(_kAreaPrompted, true);
+    } catch (_) {}
+  }
+
+  static Future<void> savePlace(String value) async {
+    placeName = value.trim();
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_kPlace, placeName);
     } catch (_) {}
   }
 
@@ -388,8 +409,10 @@ class Api {
   static Future<void> clearLocationLocal() async {
     lat = null;
     lng = null;
+    placeName = '';
     try {
       final p = await SharedPreferences.getInstance();
+      await p.remove(_kPlace);
       await p.remove(_kLat);
       await p.remove(_kLng);
     } catch (_) {}

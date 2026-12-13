@@ -201,8 +201,8 @@ class AppState extends ChangeNotifier {
   }
 
   /// Area chuno (khali = sab areas): phone mein save, Home dobara load.
-  Future<void> setArea(String value) async {
-    await Api.saveArea(value);
+  Future<void> setArea(String value, {String place = '', bool gps = false}) async {
+    await Api.saveArea(value, place: place, gps: gps);
     areaVersion++;
     notifyListeners();
   }

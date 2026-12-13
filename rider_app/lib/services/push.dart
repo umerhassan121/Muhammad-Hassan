@@ -200,6 +200,27 @@ class Push {
     }
   }
 
+  /// Tray / icon badge sahi rakho: sirf wahi order notifications rahen jo ab bhi kaam ki hon.
+  /// [liveOrderIds] = ab available offers + rider ke apne active orders. Jo order kisi aur ne le liya / cancel /
+  /// deliver ho gaya, us ki purani notification hata do (warna icon par ginti jhooti rehti hai).
+  static Future<void> syncTray(Iterable<int> liveOrderIds) async {
+    try {
+      final plugin = FlutterLocalNotificationsPlugin();
+      final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      final active = await android?.getActiveNotifications() ?? const <ActiveNotification>[];
+      final live = liveOrderIds.toSet();
+      for (final n in active) {
+        if (n.channelId != channelId) continue; // tracking wali notification ko haath nahi lagana
+        final tag = n.tag;
+        final oid = (tag != null && tag.startsWith('order-')) ? int.tryParse(tag.substring(6)) : n.id;
+        if (oid == null || live.contains(oid)) continue;
+        await plugin.cancel(n.id ?? 0, tag: tag);
+      }
+    } catch (e) {
+      debugPrint('Could not sync notifications: $e');
+    }
+  }
+
   /// Logout par: is phone ko push band. Purana token server se Api.logout(pushToken:) hata deta hai.
   static Future<void> stop() async {
     for (final s in _subs) {

@@ -89,6 +89,11 @@
               {% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}
             </td>
             <td class="text-end text-nowrap">
+              <form method="post" action="{% if p.delivery_by == 'platform' %}{% url 'vendor_account_action' p.pk 'delivery_own' %}{% else %}{% url 'vendor_account_action' p.pk 'delivery_platform' %}{% endif %}" class="d-block mb-1"
+                    onsubmit="return confirm('Is store ki delivery badal dein?');">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="btn btn-sm btn-outline-primary">🛵 {% if p.delivery_by == 'platform' %}Platform riders{% else %}Store delivery{% endif %} ⇄</button>
+              </form>
               {% if not p.is_approved %}
               <form method="post" action="{% url 'vendor_account_action' p.pk 'approve' %}" class="d-inline">
                 {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">

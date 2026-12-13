@@ -18,7 +18,7 @@
     <!-- ========== APP HEADER ========== -->
     <div class="app-header">
         <button type="button" class="app-location" id="areaOpen" aria-haspopup="dialog">
-            <i class="bi bi-geo-alt-fill"></i> <strong id="areaLabel">{% if delivery_area %}{{ delivery_area }}{% else %}Choose your area{% endif %}</strong> <i class="bi bi-chevron-down"></i>
+            <i class="bi bi-geo-alt-fill"></i> <strong id="areaLabel">{% if request.session.delivery_place %}{{ request.session.delivery_place }}{% elif delivery_area %}{{ delivery_area }}{% else %}Choose your area{% endif %}</strong> <i class="bi bi-chevron-down"></i>
         </button>
         <div class="hero-copy">
             <h1>{% t "What do you <em>need</em> today?" %}</h1>

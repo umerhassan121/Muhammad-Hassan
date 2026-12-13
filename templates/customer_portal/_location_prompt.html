@@ -1,4 +1,26 @@
 {# Customer location popup. Sirf tab dikhta hai jab view ne location_prompt=True bheja ho (location abhi maloom nahi). #}
+<script>
+/* Permission pehle se ho to chup chaap location taaza karo (10 minute mein ek dafa). Popup nahi poochta. */
+(function () {
+  if (!navigator.permissions || !navigator.geolocation) return;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('kc_loc_sync') || 0) < 600000) return;
+  } catch (e) { return; }
+  navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
+    if (p.state !== 'granted') return;
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      fetch('{% url "set_customer_location" %}', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }).toString()
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        try { sessionStorage.setItem('kc_loc_sync', String(Date.now())); } catch (e) {}
+        if (d && d.area_changed) window.location.reload();
+      }).catch(function () {});
+    }, function () {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }).catch(function () {});
+})();
+</script>
 {% if location_prompt %}
 {% csrf_token %}
 <style>

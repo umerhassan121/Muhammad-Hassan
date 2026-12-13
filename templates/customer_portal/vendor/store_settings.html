@@ -123,10 +123,9 @@
 
         <div class="ss-sec">Delivery</div>
         <div class="ss-group"><label>Who delivers your orders?</label>
-          <select name="delivery_by" id="deliveryBy">
-            <option value="vendor" {% if profile.delivery_by != 'platform' %}selected{% endif %}>Own delivery (my riders)</option>
-            <option value="platform" {% if profile.delivery_by == 'platform' %}selected{% endif %}>Platform riders</option>
-          </select>
+          <div><b>{% if profile.delivery_by == 'platform' %}Platform riders{% else %}Own delivery (my riders){% endif %}</b></div>
+          <input type="hidden" id="deliveryBy" value="{{ profile.delivery_by }}">
+          <div class="ss-help">Only the admin can change this.</div>
           <div class="ss-help" id="platformInfo" style="display:none">{% t "Platform riders deliver your orders. The delivery fee and time are set by the admin, so you do not need to enter them." %} <b>Rs. {{ platform_delivery.fee|floatformat:0 }} &middot; {{ platform_delivery.time_min }}-{{ platform_delivery.time_max }} min</b></div>
         </div>
         <div class="ss-group"><label>Minimum order (Rs.)</label><input type="number" name="min_order_amount" min="0" step="0.01" value="{{ profile.min_order_amount|stringformat:'s' }}"></div>

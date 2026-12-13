@@ -152,6 +152,7 @@ const Map<String, String> _ur = {
   'See more products': 'مزید پروڈکٹس دیکھیں',
   'All areas': 'تمام علاقے',
   'Choose area': 'علاقہ چنیں',
+  'Stores in': 'اسٹورز:',
   'Search stores or items': 'اسٹور یا سامان تلاش کریں',
   'Live order tracking': 'آرڈر کی لائیو ٹریکنگ',
   'Help and support': 'مدد اور سپورٹ',

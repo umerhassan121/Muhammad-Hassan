@@ -323,7 +323,11 @@ class LocationResult {
   final String nearestDistance;
   final String message;
 
+  /// GPS wali asal jagah ka naam (jaise 'Chopperhatta, Khanewal'); khali = nahi mila. Sirf dikhane ke liye.
+  final String placeName;
+
   const LocationResult({
+    this.placeName = '',
     required this.saved,
     required this.suggestedArea,
     required this.nearestStore,
@@ -339,6 +343,7 @@ class LocationResult {
       nearestStore: s(n['name']),
       nearestDistance: s(n['distance_text']),
       message: s(j['message']),
+      placeName: s(j['place_name']),
     );
   }
 }

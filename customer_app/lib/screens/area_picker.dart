@@ -100,11 +100,12 @@ class _AreaSheetState extends State<_AreaSheet> {
           await Api.saveLocationLocal(pos.latitude, pos.longitude);
           final r = await Api.sendLocation(pos.latitude, pos.longitude);
           if (r.suggestedArea.isNotEmpty) {
-            await state.setArea(r.suggestedArea);
-            state.say('Area: ${r.suggestedArea}');
+            await state.setArea(r.suggestedArea, place: r.placeName, gps: true);
+            state.say(r.placeName.isNotEmpty ? 'Location: ${r.placeName}' : 'Area: ${r.suggestedArea}');
             if (nav.mounted) nav.pop();
             return;
           }
+          await Api.savePlace(r.placeName);
           state.locationChanged(); // faasle ab bhi dikhein
           msg = r.message.isNotEmpty ? r.message : 'No stores found near you. Choose an area from the list.';
         }

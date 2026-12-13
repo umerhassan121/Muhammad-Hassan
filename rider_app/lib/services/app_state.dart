@@ -117,6 +117,7 @@ class AppState extends ChangeNotifier {
       loading = false;
       notifyListeners();
       Push.ensureRegistered(); // push token server tak na pohncha ho to dobara koshish
+      unawaited(Push.syncTray([...offers.map((o) => o.id), ...mine.map((o) => o.id)])); // purani notifications / badge saaf
       try {
         await _syncTracking(d['tracking'] == true);
       } catch (_) {

@@ -1035,9 +1035,8 @@ def vendor_store_settings(request):
                 day_rows[i] = (False, d_open, d_close)
 
         # Hybrid delivery: vendor apni delivery kare ya platform riders (fee/time admin ke)
-        delivery_by = post.get('delivery_by') or profile.delivery_by
-        if delivery_by not in ('vendor', 'platform'):
-            delivery_by = profile.delivery_by
+        # Sirf admin badalta hai (Vendor Approvals page); vendor ka bheja hua delivery_by nazar-andaz
+        delivery_by = profile.delivery_by
         min_order = _parse_money(post.get('min_order_amount'), 'Minimum order', errors)
         fee = _parse_money(post.get('delivery_fee'), 'Delivery fee', errors)
         fee_per_km = _parse_money(post.get('fee_per_km'), 'Fee per km', errors)

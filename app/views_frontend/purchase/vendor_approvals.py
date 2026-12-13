@@ -167,6 +167,11 @@ def vendor_account_action(request, pk, action):
                 reason=request.POST.get('reason', '').strip()[:255], source='vendor',
                 source_ref=f'vendor:{profile.vendor_id}', user=request.user)
             messages.warning(request, f'🚫 {n} pehchaan blacklist ho gayin - in se naya account nahi ban sakega.')
+    elif action in ('delivery_platform', 'delivery_own'):
+        value = 'platform' if action == 'delivery_platform' else 'vendor'
+        VendorProfile.objects.filter(pk=pk).update(delivery_by=value)
+        label = 'Platform riders' if value == 'platform' else 'Store ki apni delivery'
+        messages.success(request, f'✅ "{profile.business_name}": {label}.')
     else:
         messages.error(request, '❌ Invalid action')
     return _redirect_back(request, 'accounts')

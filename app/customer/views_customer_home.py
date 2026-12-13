@@ -480,6 +480,8 @@ def api_location(request, profile):
     if nearest is not None and nearest_km <= NEARBY_KM:
         suggested = (nearest.city or '').strip()
         near_store = {'id': nearest.pk, 'name': nearest.business_name, 'distance_text': format_distance(nearest_km)}
+    from .reverse_geo import place_name
     return JsonResponse({'ok': True, 'saved': saved, 'suggested_area': suggested, 'nearest_store': near_store,
+                         'place_name': place_name(lat, lng),      # GPS wali asal jagah ka naam (sirf dikhane ke liye)
                          'message': '' if suggested else 'No stores found near your location yet. '
                                                           'Please choose your area from the list.'})

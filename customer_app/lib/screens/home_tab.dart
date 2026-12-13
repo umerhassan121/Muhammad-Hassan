@@ -1,5 +1,7 @@
+import '../services/best_location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../models/home.dart';
 import '../models/products.dart';
@@ -67,9 +69,34 @@ class _HomeTabState extends State<HomeTab> {
   bool _prodFailed = false;
   int _prodSeq = 0;
 
+  Future<void>? _autoDone;
+
+  /// App khulte waqt: permission pehle se ho to location khud update. Permission nahi poochta,
+  /// aur haath se chuna hua area nahi badalta.
+  Future<void> _autoLocate() async {
+    bool manual() => Api.areaChosen && !Api.areaByGps;
+    try {
+      await Future<void>.delayed(Duration.zero);
+      if (!mounted) return;
+      final state = AppScope.read(context);
+      if (manual() || !await Geolocator.isLocationServiceEnabled()) return;
+      final perm = await Geolocator.checkPermission();
+      if (perm != LocationPermission.always && perm != LocationPermission.whileInUse) return;
+      final pos = await bestPosition();
+      await Api.saveLocationLocal(pos.latitude, pos.longitude);
+      final r = await Api.sendLocation(pos.latitude, pos.longitude);
+      if (manual() || r.suggestedArea.isEmpty) return;
+      if (r.suggestedArea == Api.area && r.placeName == Api.placeName) return;
+      await state.setArea(r.suggestedArea, place: r.placeName, gps: true);
+    } catch (_) {
+      // GPS / net na ho to purana area hi rahe
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _autoDone = _autoLocate();
   }
 
   @override
@@ -167,9 +194,11 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   /// Pehli dafa (aur area na ho) to area picker khud khul jaye; dobara zabardasti nahi.
-  void _maybePromptArea(HomeData d) {
+  Future<void> _maybePromptArea(HomeData d) async {
     if (_promptChecked) return;
     _promptChecked = true;
+    await _autoDone;
+    if (!mounted) return;
     if (Api.areaPrompted || Api.areaChosen || d.area.isNotEmpty) return;
     Api.markAreaPrompted();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -492,7 +521,11 @@ class _LocationHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = area.isNotEmpty ? area : (chosen ? context.tr('All areas') : context.tr('Choose area'));
+    final place = hasLocation ? Api.placeName : '';
+    final label = place.isNotEmpty
+        ? place // GPS wali asal jagah
+        : (area.isNotEmpty ? area : (chosen ? context.tr('All areas') : context.tr('Choose area')));
+    final showArea = place.isNotEmpty && area.isNotEmpty && area.toLowerCase() != place.toLowerCase();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       child: Column(
@@ -525,6 +558,12 @@ class _LocationHeader extends StatelessWidget {
               ),
             ),
           ),
+          if (showArea)
+            Padding(
+              padding: const EdgeInsets.only(left: 26),
+              child: Text('${context.tr('Stores in')} $area',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 12.5)),
+            ),
         ],
       ),
     );

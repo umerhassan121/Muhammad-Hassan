@@ -47,9 +47,10 @@ class Tracker {
       intervalDuration: const Duration(seconds: 10),
       foregroundNotificationConfig: ForegroundNotificationConfig(
         notificationTitle: 'Delivery tracking chal rahi hai',
-        notificationText: 'Order accept hone se deliver tak aap ki live location jati hai',
+        notificationText: 'Order deliver hote hi ye khud hat jayegi',
         enableWakeLock: true,
-        setOngoing: true,
+        // false: Android 14+ par rider swipe karke hata sakta hai (tracking phir bhi chalti rehti hai)
+        setOngoing: false,
       ),
     );
     _sub = Geolocator.getPositionStream(locationSettings: settings).listen(_onPos, onError: (_) {});

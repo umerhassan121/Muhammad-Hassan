@@ -133,6 +133,8 @@ def set_delivery_area(request):
         request.session[AREA_SESSION_KEY] = area
     else:
         request.session.pop(AREA_SESSION_KEY, None)
+    request.session['delivery_area_manual'] = True      # haath se chuna: GPS isay nahi badlega
+    request.session.pop('delivery_place', None)
     request.session.modified = True
     return JsonResponse({'success': True, 'area': area})
 
