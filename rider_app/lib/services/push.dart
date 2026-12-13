@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -32,6 +33,11 @@ Future<void> _showOffer(RemoteMessage m) async {
         'Naye orders',
         importance: Importance.max,
         priority: Priority.max,
+        playSound: true,
+        sound: RawResourceAndroidNotificationSound('new_order'),
+        enableVibration: true,
+        category: AndroidNotificationCategory.call,
+        visibility: NotificationVisibility.public,
         timeoutAfter: 300000, // 5 minute baad purana offer hat jaye
         actions: [
           AndroidNotificationAction('accept', 'Accept', showsUserInterface: true),
@@ -46,13 +52,18 @@ Future<void> _showOffer(RemoteMessage m) async {
 /// App band / background mein ho to Android isay alag chalata hai.
 @pragma('vm:entry-point')
 Future<void> _onBackground(RemoteMessage m) async {
+  // Server ab 'notification' wala message bhejta hai: app background / band ho to Android khud awaaz ke saath
+  // dikhata hai. Yahan dobara banayen to double notification aati hai.
+  if (m.notification != null) return;
   await FlutterLocalNotificationsPlugin().initialize(_initSettings);
   await _showOffer(m);
 }
 
 class Push {
-  /// Server (rider_push.py) isi channel id par bhejta hai. High importance = awaaz + screen par popup.
-  static const String channelId = 'new_orders';
+  /// Server (rider_push.py ALERT_CHANNEL_ID) isi channel id par bhejta hai. High importance = awaaz + screen par popup.
+  /// 'v2': purane 'new_orders' channel ki awaaz / importance Android badalne nahi deta (phone par khamosh reh sakta hai),
+  /// is liye naya channel - nayi awaaz (res/raw/new_order.wav, tool/patch_notification.py lagata hai).
+  static const String channelId = 'new_orders_v2';
 
   static bool _ready = false;
   static bool _started = false;
@@ -108,13 +119,15 @@ class Push {
       if (launch?.didNotificationLaunchApp == true && response != null) _onResponse(response);
       await plugin
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-          ?.createNotificationChannel(const AndroidNotificationChannel(
+          ?.createNotificationChannel(AndroidNotificationChannel(
             channelId,
             'Naye orders',
-            description: 'Naya order tayyar hone par alert',
+            description: 'Naya order tayyar hone par alert (alag awaaz)',
             importance: Importance.max,
             playSound: true,
+            sound: const RawResourceAndroidNotificationSound('new_order'),
             enableVibration: true,
+            vibrationPattern: Int64List.fromList([0, 500, 250, 500, 250, 800]),
           ));
     } catch (e) {
       debugPrint('Push channel nahi bana: $e');

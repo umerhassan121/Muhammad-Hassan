@@ -90,7 +90,7 @@ def notify_order_assigned(order_id, rider_id):
             if not order or not tokens:
                 return
             store, _total = _order_text(order)
-            rider_push.push_async(
+            rider_push.push_alert_async(
                 tokens,
                 '🏍️ Order aap ko mila',
                 f"{store} se Order #{order.order_no} uthana hai.",

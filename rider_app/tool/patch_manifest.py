@@ -33,8 +33,8 @@ else:
 if add:
     s = s.replace('<application', add + '    <application', 1)
 
-# Push notification: FCM ka default channel (app mein Push.init() isi naam ka high-importance channel banata hai)
-META = '<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="new_orders"/>'
+# Push notification: FCM ka default channel (app mein Push.init() isi naam ka high-importance channel, custom awaaz ke saath, banata hai)
+META = '<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="new_orders_v2"/>'
 if 'default_notification_channel_id' not in s:
     s = s.replace('</application>', '        ' + META + '\n    </application>', 1)
 

@@ -26,7 +26,8 @@ class Command(BaseCommand):
             raise CommandError(f'{rider.name} ka koi push token nahi. Rider app kholkar login karwayein '
                                f'(Notifications allow karein).')
         res = rider_push.send_to_tokens(tokens, '🔔 Test notification', f'{rider.name}, push theek chal raha hai.',
-                                        data={'type': 'test'}, tag='test')
+                                        data={'type': 'test'}, tag='test',
+                                        channel_id=rider_push.ALERT_CHANNEL_ID)
         if res['dead']:
             RiderPushToken.objects.filter(token__in=res['dead']).delete()
         self.stdout.write(f"tokens={len(tokens)} sent={res['sent']} failed={res['failed']} dead_removed={len(res['dead'])}")
