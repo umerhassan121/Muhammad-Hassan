@@ -39,6 +39,9 @@ class _RiderShellState extends State<RiderShell> with WidgetsBindingObserver {
     Push.onMessage = () => _state.refresh();
     Push.onOpen = () => _state.goTab(1, ordersSub: 0);
     if (Push.takePendingOpen()) _state.goTab(1, ordersSub: 0);
+    Push.onAction = (a, id) => _state.answerOffer(a, id);
+    final pending = Push.takePendingAction();
+    if (pending != null) _state.answerOffer(pending.$1, pending.$2);
     Push.start();
   }
 
@@ -46,6 +49,7 @@ class _RiderShellState extends State<RiderShell> with WidgetsBindingObserver {
   void dispose() {
     Push.onMessage = null;
     Push.onOpen = null;
+    Push.onAction = null;
     WidgetsBinding.instance.removeObserver(this);
     _sub?.cancel();
     _state.dispose();

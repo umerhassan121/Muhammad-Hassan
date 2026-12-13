@@ -10,6 +10,7 @@ import '../services/api.dart';
 import '../services/app_state.dart';
 import '../services/guest_rules.dart';
 import '../services/guest_store.dart';
+import '../services/best_location.dart';
 import '../theme.dart';
 import '../utils.dart';
 import '../widgets/busy_button.dart';
@@ -126,9 +127,7 @@ class _GuestCheckoutScreenState extends State<GuestCheckoutScreen> {
         } else if (perm == LocationPermission.deniedForever) {
           msg = 'Location permission is off. Turn it on in phone Settings > App > Permissions, or order with your address.';
         } else {
-          final pos = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
-          );
+          final pos = await bestPosition();
           if (!mounted) return;
           setState(() {
             _lat = pos.latitude;

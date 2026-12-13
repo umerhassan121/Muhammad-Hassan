@@ -32,6 +32,7 @@
     </div>
   </div>
 </div>
+{% include 'customer_portal/_best_pos.html' %}
 <script>
 (function () {
   var KEY = 'kc_loc_prompt_until';
@@ -55,7 +56,7 @@
   document.getElementById('lpLater').addEventListener('click', function () { snooze(3); close(); });
   document.getElementById('lpAllow').addEventListener('click', function () {
     var btn = this; btn.disabled = true; err.style.display = 'none';
-    navigator.geolocation.getCurrentPosition(function (pos) {
+    window.bestPos(function (pos) {
       fetch('{% url "set_customer_location" %}', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'X-CSRFToken': tokenVal(), 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -70,7 +71,7 @@
         showErr('لوکیشن کی اجازت بند ہے۔ براؤزر میں ایڈریس کے ساتھ تالے کے نشان پر دبائیں، Location کو Allow کریں، پھر دوبارہ کوشش کریں۔');
       }
       else { showErr('لوکیشن حاصل نہیں ہو سکی۔ فون کا GPS آن کر کے دوبارہ کوشش کریں۔'); btn.disabled = false; }
-    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+    });
   });
 })();
 </script>

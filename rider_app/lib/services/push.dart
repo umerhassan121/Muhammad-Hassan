@@ -14,6 +14,42 @@ import 'api.dart';
 ///
 /// Agar APK Firebase config (google-services.json) ke baghair bani ho to [init] khamoshi se band ho jata hai
 /// aur baqi app pehle jaisi chalti hai.
+const _initSettings = InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher'));
+
+/// Server ka data-only message (act=1) -> Accept / Reject buttons wali notification.
+Future<void> _showOffer(RemoteMessage m) async {
+  final d = m.data;
+  if (d['act'] != '1') return;
+  final id = int.tryParse('${d['order_id']}');
+  if (id == null) return;
+  await FlutterLocalNotificationsPlugin().show(
+    id,
+    '${d['title']}',
+    '${d['body']}',
+    const NotificationDetails(
+      android: AndroidNotificationDetails(
+        Push.channelId,
+        'Naye orders',
+        importance: Importance.max,
+        priority: Priority.max,
+        timeoutAfter: 300000, // 5 minute baad purana offer hat jaye
+        actions: [
+          AndroidNotificationAction('accept', 'Accept', showsUserInterface: true),
+          AndroidNotificationAction('decline', 'Reject', showsUserInterface: true),
+        ],
+      ),
+    ),
+    payload: '$id',
+  );
+}
+
+/// App band / background mein ho to Android isay alag chalata hai.
+@pragma('vm:entry-point')
+Future<void> _onBackground(RemoteMessage m) async {
+  await FlutterLocalNotificationsPlugin().initialize(_initSettings);
+  await _showOffer(m);
+}
+
 class Push {
   /// Server (rider_push.py) isi channel id par bhejta hai. High importance = awaaz + screen par popup.
   static const String channelId = 'new_orders';
@@ -32,6 +68,28 @@ class Push {
 
   static final List<StreamSubscription<dynamic>> _subs = [];
 
+  /// Notification ka Accept / Reject button.
+  static void Function(String action, int orderId)? onAction;
+  static (String, int)? _pendingAction;
+
+  static void _onResponse(NotificationResponse r) {
+    final action = r.actionId;
+    final id = int.tryParse(r.payload ?? '');
+    if (action == null || action.isEmpty || id == null) {
+      _opened();
+    } else if (onAction != null) {
+      onAction!(action, id);
+    } else {
+      _pendingAction = (action, id); // app abhi khul rahi hai
+    }
+  }
+
+  static (String, int)? takePendingAction() {
+    final v = _pendingAction;
+    _pendingAction = null;
+    return v;
+  }
+
   /// main() mein ek dafa. Firebase na ho to push band, app chalti rahe.
   static Future<void> init() async {
     try {
@@ -43,9 +101,11 @@ class Push {
     }
     try {
       final plugin = FlutterLocalNotificationsPlugin();
-      await plugin.initialize(const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      ));
+      await plugin.initialize(_initSettings, onDidReceiveNotificationResponse: _onResponse);
+      FirebaseMessaging.onBackgroundMessage(_onBackground);
+      final launch = await plugin.getNotificationAppLaunchDetails();
+      final response = launch?.notificationResponse;
+      if (launch?.didNotificationLaunchApp == true && response != null) _onResponse(response);
       await plugin
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
           ?.createNotificationChannel(const AndroidNotificationChannel(
@@ -76,7 +136,10 @@ class Push {
         _registered = false;
         ensureRegistered();
       }));
-      _subs.add(FirebaseMessaging.onMessage.listen((_) => onMessage?.call()));
+      _subs.add(FirebaseMessaging.onMessage.listen((m) {
+        unawaited(_showOffer(m));
+        onMessage?.call();
+      }));
       _subs.add(FirebaseMessaging.onMessageOpenedApp.listen((_) => _opened()));
       final first = await FirebaseMessaging.instance.getInitialMessage(); // app notification se khuli
       if (first != null) _opened();

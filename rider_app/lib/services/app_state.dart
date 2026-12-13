@@ -221,6 +221,13 @@ class AppState extends ChangeNotifier {
   }
 
   Future<bool> accept(RiderOrder o) => run(() => Api.accept(o.id));
+  /// Notification ke Accept / Reject button se.
+  Future<void> answerOffer(String action, int id) async {
+    final accept = action == 'accept';
+    goTab(1, ordersSub: accept ? 1 : 0);
+    await run(() => accept ? Api.accept(id) : Api.decline(id));
+  }
+
   Future<bool> pickup(RiderOrder o) => run(() => Api.action(o.id, 'pickup'));
 
   Future<bool> deliver(RiderOrder o) async {

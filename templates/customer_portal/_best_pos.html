@@ -1,0 +1,16 @@
+<script>
+// Kuch second GPS sun kar sab se sahi (kam accuracy number) reading do
+window.bestPos = window.bestPos || function (ok, fail) {
+  var best = null, id = null, timer = null, done = false;
+  function end(e) {
+    if (done) return; done = true;
+    clearTimeout(timer); if (id !== null) navigator.geolocation.clearWatch(id);
+    if (best) ok(best); else fail(e || { code: 3 });
+  }
+  timer = setTimeout(end, 15000);
+  id = navigator.geolocation.watchPosition(function (p) {
+    if (!best || p.coords.accuracy < best.coords.accuracy) best = p;
+    if (p.coords.accuracy <= 25) end();
+  }, function (e) { if (e.code === 1 || !best) end(e); }, { enableHighAccuracy: true, maximumAge: 0 });
+};
+</script>

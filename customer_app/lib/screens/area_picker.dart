@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import '../models/home.dart';
 import '../services/api.dart';
 import '../services/app_state.dart';
+import '../services/best_location.dart';
 import '../theme.dart';
 import '../widgets/skeleton.dart';
 import '../l10n/strings.dart';
@@ -95,9 +96,7 @@ class _AreaSheetState extends State<_AreaSheet> {
         } else if (perm == LocationPermission.deniedForever) {
           msg = 'Location permission is off. Turn it on in phone Settings > App > Permissions, or choose an area from the list.';
         } else {
-          final pos = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)),
-          );
+          final pos = await bestPosition();
           await Api.saveLocationLocal(pos.latitude, pos.longitude);
           final r = await Api.sendLocation(pos.latitude, pos.longitude);
           if (r.suggestedArea.isNotEmpty) {

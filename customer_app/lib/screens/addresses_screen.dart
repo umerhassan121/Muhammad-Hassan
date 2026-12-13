@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import '../models/account.dart';
 import '../services/api.dart';
 import '../services/app_state.dart';
+import '../services/best_location.dart';
 import '../theme.dart';
 import '../widgets/content_width.dart';
 import '../widgets/empty_state.dart';
@@ -128,9 +129,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
         if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
           msg = 'Location permission denied. Turn it on in phone Settings > App > Permissions.';
         } else {
-          final pos = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)),
-          );
+          final pos = await bestPosition();
           await Api.saveLocationLocal(pos.latitude, pos.longitude);
           await Api.sendLocation(pos.latitude, pos.longitude);
           if (mounted) AppScope.read(context).locationChanged();

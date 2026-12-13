@@ -239,6 +239,15 @@ def api_orders(request, rider):
 
 
 @rider_api(['POST'])
+def api_decline(request, rider, pk):
+    from . import dispatch
+    order = SaleOrder.objects.filter(pk=pk, status='ready').first()
+    if order and dispatch.can_take(order, rider, MAX_ACTIVE_ORDERS, ACTIVE_STATUSES):
+        dispatch.decline(order, rider)
+    return JsonResponse({'ok': True, 'message': 'Order reject kar diya.'})
+
+
+@rider_api(['POST'])
 def api_accept(request, rider, pk):
     if not rider.is_online:
         return _err('Pehle online hon.')

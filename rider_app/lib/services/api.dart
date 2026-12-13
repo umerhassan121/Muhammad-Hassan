@@ -121,7 +121,7 @@ class Api {
 
   /// Push notification token (FCM) server par register karo.
   static Future<void> registerPushToken(String pushToken) async {
-    await _req('POST', '/api/rider/push-token/', body: {'token': pushToken, 'platform': 'android'});
+    await _req('POST', '/api/rider/push-token/', body: {'token': pushToken, 'platform': 'android-act'});
   }
 
   static Future<Map<String, dynamic>> orders() => _req('GET', '/api/rider/orders/');
@@ -133,6 +133,11 @@ class Api {
   static Future<String> accept(int id) async {
     final d = await _req('POST', '/api/rider/orders/$id/accept/');
     return (d['message'] ?? 'Order mil gaya').toString();
+  }
+
+  static Future<String> decline(int id) async {
+    final d = await _req('POST', '/api/rider/orders/$id/decline/');
+    return (d['message'] ?? 'Order reject kar diya').toString();
   }
 
   /// action: 'pickup' ya 'deliver'

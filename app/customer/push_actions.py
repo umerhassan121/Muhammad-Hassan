@@ -229,7 +229,7 @@ def push_offer_to_rider(order, rider_id):
         if tokens:
             title, body = '\U0001F195 New order #%s' % order.order_no, 'Pick up the order from %s.' % store_orders.store_name(order.vendor_id)
             data = {'type': 'order_offer', 'order_id': order.pk, 'order_no': order.order_no}
-            transaction.on_commit(lambda: rider_push.push_async(tokens, title, body, data=data, tag='order-%s' % order.pk))
+            transaction.on_commit(lambda: rider_push.push_order_async(tokens, title, body, data=data, tag='order-%s' % order.pk))
     except Exception as exc:
         logger.error('push_offer_to_rider error: %s', exc)
 

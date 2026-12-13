@@ -96,6 +96,7 @@
   </form>
 </div>
 
+{% include 'customer_portal/_best_pos.html' %}
 <script>
 (function(){
   var form=document.getElementById('guest-form'), btn=document.getElementById('g_submit');
@@ -106,11 +107,11 @@
   pb.addEventListener('click',function(){
     if(!navigator.geolocation){pm.textContent='Your browser does not support location';return;}
     pm.textContent='Getting location...';
-    navigator.geolocation.getCurrentPosition(function(p){
+    window.bestPos(function(p){
       document.getElementById('g_lat').value=p.coords.latitude.toFixed(7);
       document.getElementById('g_lng').value=p.coords.longitude.toFixed(7);
-      pm.textContent='\u2705 Pin saved';
-    },function(){pm.textContent='\u274C Please allow location access';},{enableHighAccuracy:true,timeout:20000});
+      pm.textContent='\u2705 Pin saved (\u00b1' + Math.round(p.coords.accuracy) + ' m)';
+    },function(){pm.textContent='\u274C Please allow location access';});
   });
 
   // Inline OTP: guest otp send / verify endpoints (AJAX), token form mein

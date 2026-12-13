@@ -3,6 +3,7 @@
   <button type="button" class="btn btn-sm btn-primary" data-drop-pin-btn>{% if has_drop_pin and reload_after %}📍 Update my pin{% elif reload_after %}📍 ہاں، میری موجودہ جگہ{% else %}📍 Pin my current location{% endif %}</button>
   <small data-drop-pin-msg style="display:block;margin-top:6px;color:#475569">{% if has_drop_pin and reload_after %}✅ Pin saved. {% endif %}The rider will get directions straight to your home. The pin stays valid for 3 hours.</small>
 </div>
+{% include 'customer_portal/_best_pos.html' %}
 <script>
 (function(){
   document.querySelectorAll('[data-drop-pin]').forEach(function(box){
@@ -11,7 +12,7 @@
     b.addEventListener('click',function(){
       if(!navigator.geolocation){m.textContent='{% t "Your browser does not support location" %}';return;}
       m.textContent='Location le raha hoon...';
-      navigator.geolocation.getCurrentPosition(function(p){
+      window.bestPos(function(p){
         var body=new URLSearchParams(); body.append('lat',p.coords.latitude); body.append('lng',p.coords.longitude);
         fetch("{% url 'customer_set_drop_location' %}",{method:'POST',credentials:'same-origin',
           headers:{'X-CSRFToken':"{{ csrf_token }}",'Content-Type':'application/x-www-form-urlencoded'},body:body})
@@ -20,7 +21,7 @@
             if(d.ok && box.dataset.reload){ setTimeout(function(){ location.reload(); }, 600); }   // delivery fee / distance naye pin se dobara
           })
           .catch(function(){m.textContent='\u274C {% t "Network problem" %}';});
-      },function(){m.textContent='\u274C {% t "Please allow location access" %}';},{enableHighAccuracy:true,timeout:20000});
+      },function(){m.textContent='\u274C {% t "Please allow location access" %}';});
     });
   });
 })();

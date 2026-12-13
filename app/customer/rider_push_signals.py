@@ -66,7 +66,7 @@ def notify_order_ready(order_id):
                 return
             store, total = _order_text(order)
             total_txt = f' ({total})' if total else ''
-            rider_push.push_async(
+            rider_push.push_order_async(
                 tokens,
                 '📦 Naya order tayyar hai',
                 f"{store}: Order #{order.order_no}{total_txt}. Accept karne ke liye kholein.",

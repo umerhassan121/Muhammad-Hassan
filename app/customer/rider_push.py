@@ -97,6 +97,10 @@ def build_message(token, title, body, data=None, tag=None, channel_id=None, ttl=
     }
     if tag:
         android_note['tag'] = str(tag)
+    if str((data or {}).get('act')) == '1':
+        # sirf data: nayi Rider APK khud Accept / Reject buttons wali notification banati hai
+        return {'message': {'token': token, 'data': {str(k): str(v) for k, v in data.items()},
+                            'android': {'priority': 'HIGH', 'ttl': ttl or TTL}}}
     return {'message': {
         'token': token,
         'notification': {'title': title, 'body': body},
@@ -159,6 +163,19 @@ def send_to_tokens(tokens, title, body, data=None, tag=None, channel_id=None, tt
             result['failed'] += 1
             logger.exception('FCM send failed')
     return result
+
+
+def push_order_async(tokens, title, body, data=None, tag=None):
+    """Naya order: 'android-act' phones ko buttons wala message, purani APK ko aam notification."""
+    from app.models import RiderPushToken
+    tokens = list(tokens or [])
+    act = set(RiderPushToken.objects.filter(token__in=tokens, platform='android-act').values_list('token', flat=True))
+    plain = [t for t in tokens if t not in act]
+    if plain:
+        push_async(plain, title, body, data=data, tag=tag)
+    if act:
+        push_async([t for t in tokens if t in act], title, body,
+                   data=dict(data or {}, act='1', title=title, body=body), tag=tag)
 
 
 def push_async(tokens, title, body, data=None, tag=None):

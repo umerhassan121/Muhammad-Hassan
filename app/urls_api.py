@@ -39,6 +39,7 @@ urlpatterns += [
     path('api/rider/online/', views_rider_api.api_online, name='rider_api_online'),
     path('api/rider/orders/', views_rider_api.api_orders, name='rider_api_orders'),
     path('api/rider/orders/<int:pk>/accept/', views_rider_api.api_accept, name='rider_api_accept'),
+    path('api/rider/orders/<int:pk>/decline/', views_rider_api.api_decline, name='rider_api_decline'),
     path('api/rider/orders/<int:pk>/', views_rider_api.api_order_detail, name='rider_api_order_detail'),
     path('api/rider/orders/<int:pk>/<str:action>/', views_rider_api.api_order_action, name='rider_api_action'),
     path('api/rider/location/', views_rider_api.api_location, name='rider_api_location'),
