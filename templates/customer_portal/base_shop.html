@@ -1701,5 +1701,11 @@ document.addEventListener('DOMContentLoaded', function() {
 {% block extra_js %}{% endblock %}
 
 {% include 'components/i18n.html' %}
+{% if company_whatsapp_url %}
+<a href="{{ company_whatsapp_url }}?text=Hello%20{{ company_name|urlencode }}" target="_blank" rel="noopener" aria-label="WhatsApp"
+   style="position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:1030;width:52px;height:52px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 4px 14px rgba(0,0,0,.25);text-decoration:none">
+    <i class="bi bi-whatsapp"></i>
+</a>
+{% endif %}
 </body>
 </html>

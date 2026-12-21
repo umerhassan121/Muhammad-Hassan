@@ -252,7 +252,11 @@ def shop_home(request):
     page = request.GET.get('page', 1)
     page_obj = paginator.get_page(page)
     
-    product_ids = [p.id for p in page_obj]
+    # New In: sirf saade home page par (search / category / brand filter na ho)
+    new_in = [] if (search or category_id or brand_id) else list(products.order_by('-id')[:10])
+    shown = list(page_obj) + new_in
+
+    product_ids = [p.id for p in shown]
     
     batch_prices = StockBatch.objects.filter(
         product_id__in=product_ids,
@@ -275,7 +279,7 @@ def shop_home(request):
         except (ValueError, TypeError):
             pass
     
-    for product in page_obj:
+    for product in shown:
         product.available_stock = product.total_stock or 0
         
         if product.id in batch_price_map:
@@ -404,6 +408,7 @@ def shop_home(request):
     context = {
         'store_eta': store_eta,
         'banners': banners,
+        'new_in': new_in,
         'club_cards': _club_cards(),
         'reco': _home_reco(request, search, category_id, brand_id),
         'reorder_widget': _home_reorder(request, search, category_id, brand_id),

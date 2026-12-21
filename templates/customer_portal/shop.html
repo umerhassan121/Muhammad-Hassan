@@ -279,6 +279,23 @@
     {% endif %}
     {% endif %}
 
+    <!-- ========== NEW IN ========== -->
+    {% if new_in %}
+    <div class="row-head"><h2>New In</h2></div>
+    <div class="deal-track">
+        {% for product in new_in %}
+        <a href="{% url 'shop_product_detail' product.pk %}" class="deal-card">
+            <div class="deal-img">
+                {% if product.image %}<img src="{{ product.image|thumb:480 }}" alt="{{ product.name }}" loading="lazy">{% else %}<i class="bi bi-bag"></i>{% endif %}
+                {% if product.has_discount %}<span class="deal-off">{{ product.discount_percentage|floatformat:0 }}% OFF</span>{% endif %}
+            </div>
+            <div class="deal-name">{{ product.name }}</div>
+            <div class="deal-price">Rs {{ product.price|floatformat:0 }}{% if product.has_discount %} <s>{{ product.original_price|floatformat:0 }}</s>{% endif %}</div>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     <!-- ========== DEALS ROW ========== -->
     <div id="deals"></div>
     <div class="row-head" id="dealsHead" style="display:none"><h2>Hot deals</h2><a href="#products-section" aria-label="See all"><i class="bi bi-chevron-right"></i></a></div>
