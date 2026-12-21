@@ -1,0 +1,26 @@
+# Dependencies
+
+Versions is test machine ke hain (READ-ONLY metadata). Is fix mein koi naya package nahi.
+
+| Package | Version | Licence |
+|---|---|---|
+| Django | 5.2.20 | BSD-3-Clause |
+| python-dotenv | 1.2.4 | BSD-3-Clause |
+| django-axes | 9.1.1 | MIT |
+| django-import-export | 4.4.8 | BSD License |
+| django-dbbackup | 5.4.5 | BSD-3-Clause |
+| django-pwa | 2.0.1 | MIT License |
+| cloudinary | 1.49.0 | MIT License |
+| django-cloudinary-storage | 0.3.0 | MIT |
+| reportlab | 5.1.3 | BSD License |
+| openpyxl | 3.1.5 | MIT License |
+| Pillow | 13.0.0 | MIT-CMU |
+| python-barcode | 0.16.1 | MIT License |
+| qrcode | 8.3.1 | BSD-3-Clause |
+| num2words | 0.5.14 | GNU Library or Lesser General Public License (LGPL) |
+| requests | 2.34.2 | Apache Software License |
+| tzdata | 2026.6 | Apache-2.0 |
+| waitress | 3.0.2 | Zope Public License |
+| whitenoise | 6.12.0 | MIT |
+| argon2-cffi | 25.1.0 | MIT |
+| redis | 8.2.1 | MIT |

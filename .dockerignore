@@ -1,0 +1,14 @@
+*.key
+*.pem
+*.jks
+*.keystore
+**/key.properties
+.env
+.install_id
+*.sqlite3*
+logs
+media
+dbbackup
+app/_backups
+**/*.bak*
+**/__pycache__

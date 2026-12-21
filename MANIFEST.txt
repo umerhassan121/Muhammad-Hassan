@@ -1,0 +1,5 @@
+ZIP se bahar rakha: license_private.key, license.key, .install_id, .env, database, media, dbbackup,
+logs, *.bak, app/_backups, __pycache__.
+Judi files: tools/make_release_zip.py, tests/test_release_zip.py, .dockerignore, .env.example,
+README.md, PROGRESS.md, MANIFEST.txt, docs/ROLLBACK.md, docs/DEPENDENCIES.md.
+Koi purani code file nahi badli.
