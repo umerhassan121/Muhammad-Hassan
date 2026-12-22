@@ -3,3 +3,17 @@ logs, *.bak, app/_backups, __pycache__.
 Judi files: tools/make_release_zip.py, tests/test_release_zip.py, .dockerignore, .env.example,
 README.md, PROGRESS.md, MANIFEST.txt, docs/ROLLBACK.md, docs/DEPENDENCIES.md.
 Koi purani code file nahi badli.
+
+FIX 2: badli file app/ledger/posting.py; nayi file app/tests_suite/tests_ledger_autosetup.py.
+
+Poori jaanch: nayi files docs/PROJECT_CHECK.md, docs/VOLUME_TEST.md, tools/seed_all.py. App code nahi badla.
+
+FIX 1: store_orders.py, models/system/core.py, tests_suite/tests_notify_email.py.
+
+FIX 2 (ticket): customer/vendor_support.py, tests_suite/tests_vendor_support.py.
+
+PROFIT step 1: models/trade/vendor_books.py, migrations/0153_vendorpurchase.py, customer/vendor_books.py, customer/views_vendor_books.py, templates/customer_portal/vendor/purchases.html, tests_suite/tests_vendor_purchases.py; badli: models/__init__.py, customer/vendor_access.py, urls/vendor_support.py, vendor/dashboard.html.
+
+PROFIT step 2: migrations/0154_vendorexpense.py, templates/customer_portal/vendor/expenses.html; badli: vendor_books.py (model, service, views), vendor_access.py, urls/vendor_support.py, dashboard.html, tests_vendor_purchases.py.
+
+PROFIT step 3: customer/vendor_profit.py, templates/customer_portal/vendor/profit.html; badli: views_vendor_books.py, vendor_access.py, urls/vendor_support.py, dashboard.html, tests_vendor_purchases.py.

@@ -155,6 +155,9 @@
             {% if profile.is_approved %}{% url 'vendor_location_verify' as vlv_url %}{% if vlv_url %}<a href="{{ vlv_url }}"><i class="bi bi-geo-alt"></i> {% if profile.location_verified %}Update Location{% else %}Verify Location{% endif %}</a>{% endif %}{% endif %}
             {% if profile.is_approved %}<a href="{% url 'vendor_product_add' %}"><i class="bi bi-plus-circle"></i> Add product</a>{% endif %}
             <a href="{% url 'vendor_reports' %}"><i class="bi bi-graph-up"></i> Reports</a>
+            {% if profile.is_approved and vendor_role == 'owner' %}<a href="{% url 'vendor_purchases' %}"><i class="bi bi-cart-plus"></i> Meri Purchase</a>{% endif %}
+            {% if profile.is_approved and vendor_role == 'owner' %}<a href="{% url 'vendor_expenses' %}"><i class="bi bi-wallet2"></i> Mera Kharch</a>{% endif %}
+            {% if profile.is_approved and vendor_role == 'owner' %}<a href="{% url 'vendor_profit' %}"><i class="bi bi-calculator"></i> Mera Profit</a>{% endif %}
             {% if profile.is_approved and SHOP.shop_sponsored_enabled %}<a href="{% url 'vendor_promote' %}"><i class="bi bi-megaphone"></i> Promote</a>{% endif %}
         {% endif %}
     </div>

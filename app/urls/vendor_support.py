@@ -11,6 +11,7 @@ from app.customer import views_vendor_payouts
 from app.customer import views_vendor_schedule
 from app.customer import views_vendor_staff
 from app.customer import views_vendor_statements
+from app.customer import views_vendor_books
 from app.customer import views_vendor_support
 from app.views_frontend.purchase import disputes as views_admin_disputes
 
@@ -23,6 +24,12 @@ urlpatterns = [
      path('shop/vendor/support/<int:pk>/', views_vendor_support.vendor_support_detail, name='vendor_support_detail'),
      path('shop/vendor/statements/', views_vendor_statements.vendor_statements, name='vendor_statements'),
      path('shop/vendor/statements/pdf/', views_vendor_statements.vendor_statement_pdf, name='vendor_statement_pdf'),
+     path('shop/vendor/purchases/', views_vendor_books.vendor_purchases, name='vendor_purchases'),
+     path('shop/vendor/purchases/<int:pk>/cancel/', views_vendor_books.vendor_purchase_cancel, name='vendor_purchase_cancel'),
+     path('shop/vendor/expenses/', views_vendor_books.vendor_expenses, name='vendor_expenses'),
+     path('shop/vendor/expenses/<int:pk>/cancel/', views_vendor_books.vendor_expense_cancel, name='vendor_expense_cancel'),
+     path('shop/vendor/profit/', views_vendor_books.vendor_profit, name='vendor_profit'),
+     path('shop/vendor/profit/csv/', views_vendor_books.vendor_profit_export, name='vendor_profit_export'),
      path('shop/vendor/staff/', views_vendor_staff.vendor_staff, name='vendor_staff'),
      path('shop/vendor/documents/', views_vendor_documents.vendor_documents, name='vendor_documents'),
      path('shop/vendor/documents/<int:pk>/file/', views_vendor_documents.vendor_document_file, name='vendor_document_file'),

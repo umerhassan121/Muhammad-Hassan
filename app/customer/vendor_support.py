@@ -96,6 +96,12 @@ def _notify_vendor(ticket, title, message):
         logger.exception('support: vendor notification failed (ticket=%s)', ticket.pk)
 
 
+def open_count(profile):
+    """Vendor ke woh ticket jo abhi band nahi hue (open aur answered dono)."""
+    from app.models import SupportTicket
+    return SupportTicket.objects.filter(profile=profile).exclude(status='closed').count()
+
+
 @transaction.atomic
 def create_ticket(profile, user, subject, category, body):
     from app.models import SupportMessage, SupportTicket

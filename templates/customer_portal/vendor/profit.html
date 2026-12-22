@@ -1,0 +1,49 @@
+{% extends 'customer_portal/base_shop.html' %}
+{% block bottom_nav %}{% endblock %}
+{% block title %}Mera Profit - {{ company_name }}{% endblock %}
+{% block content %}
+<style>
+    .vp-wrap { max-width: 900px; margin: 24px auto 60px; padding: 0 12px; }
+    .vp-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,.06); padding: 16px; margin-bottom: 16px; }
+    .vp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .vp-grid label { font-size: 13px; font-weight: 600; color: #555; display: block; }
+    .vp-grid input, .vp-grid select { width: 100%; border: 1px solid #ddd; border-radius: 10px; padding: 8px; box-sizing: border-box; }
+    .vp-scroll { overflow-x: auto; }
+    .vp-card table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .vp-card th, .vp-card td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; white-space: nowrap; }
+    .vp-off { color: #999; text-decoration: line-through; }
+</style>
+<div class="vp-wrap">
+    <p><a href="{% url 'vendor_dashboard' %}">&larr; Dashboard</a></p>
+    <h3>Mera Profit</h3>
+    <div class="vp-card">
+        <p><a href="?from={{ today }}&to={{ today }}">Aaj</a> &nbsp;·&nbsp; <a href="?from={{ week_start }}&to={{ today }}">7 din</a> &nbsp;·&nbsp; <a href="?from={{ month_start }}&to={{ today }}">Is mahine</a></p>
+        <form method="get" class="vp-grid">
+            <label>Se <input type="date" name="from" value="{{ r.start|date:'Y-m-d' }}" max="{{ today }}"></label>
+            <label>Tak <input type="date" name="to" value="{{ r.end|date:'Y-m-d' }}" max="{{ today }}"></label>
+            <label>&nbsp;<button type="submit" class="btn btn-primary">Dikhayein</button></label>
+        </form>
+    </div>
+    <div class="vp-card vp-scroll">
+        <table>
+            <tr><td>Aap ka hissa (commission, deals aur VAT ke baad)</td><td>Rs. {{ r.share }}</td></tr>
+            {% if r.incomplete %}<tr><td>Jin items ki khareed nahi likhi (hisaab se bahar)</td><td>&minus; Rs. {{ r.unknown_share }}</td></tr>{% endif %}
+            <tr><td>Bike hue maal ki khareed</td><td>&minus; Rs. {{ r.cogs }}</td></tr>
+            <tr><td>Kharch</td><td>&minus; Rs. {{ r.expenses }}</td></tr>
+            <tr><th>{% if r.profit < 0 %}Nuqsan{% else %}Profit{% endif %}{% if r.incomplete %} (adhoora){% endif %}</th><th>Rs. {{ r.profit }}</th></tr>
+        </table>
+        {% if r.incomplete %}<p>Kuch items ki khareed qeemat nahi likhi. <a href="{% url 'vendor_purchases' %}">Meri Purchase</a> mein likhein to profit poora hoga.</p>{% endif %}
+        {% if r.returns %}<p>Is muddat mein {{ r.returns }} wapsi entry hain. Yeh is hisaab (aur statement) mein shamil nahi.</p>{% endif %}
+        <p><a href="{% url 'vendor_profit_export' %}?from={{ r.start|date:'Y-m-d' }}&to={{ r.end|date:'Y-m-d' }}">CSV download</a></p>
+    </div>
+    <div class="vp-card vp-scroll">
+        <table>
+            <tr><th>Item</th><th>Bika</th><th>Aap ka hissa</th><th>Avg khareed</th><th>Khareed</th><th>Profit</th></tr>
+            {% for row in r.rows %}
+            <tr><td>{{ row.name }}</td><td>{{ row.units }}</td><td>{{ row.share }}</td>
+                {% if row.cost is None %}<td colspan="3">qeemat maloom nahi</td>{% else %}<td>{{ row.avg_cost }}</td><td>{{ row.cost }}</td><td>{{ row.profit }}</td>{% endif %}</tr>
+            {% empty %}<tr><td colspan="6">Is muddat mein koi bikri nahi.</td></tr>{% endfor %}
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -334,14 +334,14 @@ def order_cash_due(order):
 
 
 def _notify(user, title, message, link=None, kind='info', push_kind=None, push_actions=None,
-            category='sales', priority='normal'):
+            category='sales', priority='normal', email=True):
     if not user:
         return
     try:
         from ..models import Notification
         Notification.send(user=user, title=title, message=message,
                           notification_type=kind, category=category, link=link,
-                          push_kind=push_kind, push_actions=push_actions, priority=priority)
+                          push_kind=push_kind, push_actions=push_actions, priority=priority, email=email)
     except Exception as exc:  # notification se order kabhi na rukey
         logger.error("Notification error: %s", exc)
 

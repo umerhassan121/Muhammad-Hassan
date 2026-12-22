@@ -56,6 +56,15 @@ class TicketFlowTests(SupportBase):
         with self.assertRaises(vs.SupportError):
             self.new('one too many')
 
+    def test_answered_counts_and_closed_frees_a_place(self):
+        tickets = [self.new(f'T{i}') for i in range(vs.MAX_OPEN_TICKETS)]
+        vs.admin_reply(tickets[0], self.admin, 'jawab')
+        with self.assertRaises(vs.SupportError):
+            self.new('answered bhi ginti mein hai')
+        vs.close_ticket(tickets[0])
+        self.new('band karne ke baad jagah mil gayi')
+        self.assertEqual(vs.open_count(tickets[0].profile), vs.MAX_OPEN_TICKETS)
+
     def test_admin_reply_then_vendor_reply(self):
         t = self.new()
         vs.admin_reply(t, self.admin, 'Kal tak ho jayega')

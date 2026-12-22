@@ -1,0 +1,53 @@
+"""Vendor ki apni khareed (purchase) ka record. Additive: nayi table, purani koi table nahi badli.
+
+`unit_cost` vendor ki asli khareed qeemat hai. StockBatch.price se alag hai (woh shop par vendor ka hissa hai).
+"""
+from django.conf import settings
+from django.db import models
+
+
+class VendorPurchase(models.Model):
+    profile = models.ForeignKey('VendorProfile', on_delete=models.CASCADE, related_name='own_purchases')
+    product = models.ForeignKey('Product', on_delete=models.SET_NULL, null=True, related_name='vendor_purchases')
+    product_name = models.CharField(max_length=200)          # product delete ho jaye to bhi record parha ja sake
+    supplier = models.CharField(max_length=100)
+    qty = models.DecimalField(max_digits=12, decimal_places=3)
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2)
+    purchase_date = models.DateField()
+    note = models.CharField(max_length=200, blank=True, default='')
+    request_key = models.CharField(max_length=64, blank=True, default='')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-purchase_date', '-id']
+        indexes = [models.Index(fields=['profile', '-purchase_date'], name='vpurchase_profile_date')]
+        constraints = [models.UniqueConstraint(fields=['profile', 'request_key'], name='vpurchase_once',
+                                               condition=~models.Q(request_key=''))]
+
+    @property
+    def total(self):
+        return (self.qty * self.unit_cost).quantize(self.unit_cost)
+
+
+class VendorExpense(models.Model):
+    """Vendor ka apna kharch (kiraya, bijli...). Shop ke Expense table se bilkul alag."""
+    CATEGORY_CHOICES = [('rent', 'Kiraya'), ('utility', 'Bijli / gas / pani'), ('salary', 'Tankhwah'),
+                        ('transport', 'Gaari / transport'), ('packing', 'Packing ka saman'), ('other', 'Doosra')]
+
+    profile = models.ForeignKey('VendorProfile', on_delete=models.CASCADE, related_name='own_expenses')
+    category = models.CharField(max_length=10, choices=CATEGORY_CHOICES)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    expense_date = models.DateField()
+    note = models.CharField(max_length=200, blank=True, default='')
+    request_key = models.CharField(max_length=64, blank=True, default='')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-expense_date', '-id']
+        indexes = [models.Index(fields=['profile', '-expense_date'], name='vexpense_profile_date')]
+        constraints = [models.UniqueConstraint(fields=['profile', 'request_key'], name='vexpense_once',
+                                               condition=~models.Q(request_key=''))]

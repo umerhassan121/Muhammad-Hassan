@@ -215,7 +215,7 @@ class Notification(models.Model):
     @classmethod
     def send(cls, user, title, message, notification_type='info', category='all', link=None,
              push_kind=None, push_actions=None, dedupe_seconds=DEDUPE_SECONDS,
-             priority='normal', group_key='', event=''):
+             priority='normal', group_key='', event='', email=True):
         """Create in-app notification and trigger email dispatch via email_helper.
         Ek hi event do dafa trigger ho (signal + view) to doosri dafa kuch nahi banta (dedupe_seconds=0 = band)."""
         existing = cls.recent_duplicate(user, title, message, dedupe_seconds)
@@ -243,7 +243,7 @@ class Notification(models.Model):
                 logger.error(f"Push dispatch error: {e}")
 
         # Email Dispatch Logic connected to email_helper.py
-        if user and user.email:
+        if email and user and user.email:
             try:
                 base_url = getattr(settings, 'SITE_URL', 'https://kwl.uqn88.store')
                 action_link = None

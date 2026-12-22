@@ -14,6 +14,8 @@ OWNER_ONLY = {
     'vendor_statements', 'vendor_statement_pdf', 'vendor_pos',
     'vendor_staff', 'vendor_staff_action', 'vendor_set_location', 'vendor_documents',
     'vendor_branches', 'vendor_branch_action', 'vendor_branch_copy',
+    'vendor_purchases', 'vendor_purchase_cancel', 'vendor_expenses', 'vendor_expense_cancel',
+    'vendor_profit', 'vendor_profit_export',
 }
 
 # 'orders' role sirf ye pages dekh sakta hai

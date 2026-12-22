@@ -39,6 +39,11 @@ def account_for(key, fallback=None):
         return rule.account
     if fallback:
         return account_for(fallback)
+    if any(key == row[0] for row in DEFAULT_CHART):
+        # Fresh install: nobody ran `post_ledger --setup`. Create the missing default accounts now,
+        # otherwise the sale / purchase is saved but never reaches the ledger. Existing mapping stays.
+        setup_defaults()
+        return PostingRule.objects.select_related('account').get(key=key).account
     raise PostingError(f"Account '{key}' is not mapped. Run: python manage.py post_ledger --setup")
 
 
