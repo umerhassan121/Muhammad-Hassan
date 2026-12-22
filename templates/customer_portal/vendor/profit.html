@@ -33,7 +33,7 @@
             <tr><th>{% if r.profit < 0 %}Nuqsan{% else %}Profit{% endif %}{% if r.incomplete %} (adhoora){% endif %}</th><th>Rs. {{ r.profit }}</th></tr>
         </table>
         {% if r.incomplete %}<p>Kuch items ki khareed qeemat nahi likhi. <a href="{% url 'vendor_purchases' %}">Meri Purchase</a> mein likhein to profit poora hoga.</p>{% endif %}
-        {% if r.returns %}<p>Is muddat mein {{ r.returns }} wapsi entry hain. Yeh is hisaab (aur statement) mein shamil nahi.</p>{% endif %}
+        {% if r.returns %}<p>Is muddat mein Rs. {{ r.returns }} ki sale wapsi hui hai. Upar ka hissa aur khareed wapsi ghata kar hain.</p>{% endif %}
         <p><a href="{% url 'vendor_profit_export' %}?from={{ r.start|date:'Y-m-d' }}&to={{ r.end|date:'Y-m-d' }}">CSV download</a></p>
     </div>
     <div class="vp-card vp-scroll">

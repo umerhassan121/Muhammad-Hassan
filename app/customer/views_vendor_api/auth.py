@@ -110,7 +110,8 @@ def api_me(request, profile):
     hidden = [i['url_name'] for g in NAV_GROUPS for i in g['items']
               if (i.get('flag') and not shop_flag(i['flag'])) or not role_can_open(role, i['url_name'])]
     if role != 'owner':
-        hidden += ['vendor_settings', 'vendor_payouts', 'vendor_statements', 'vendor_documents']
+        hidden += ['vendor_settings', 'vendor_payouts', 'vendor_statements', 'vendor_documents',
+                   'vendor_purchases', 'vendor_expenses', 'vendor_profit']
     if role == 'orders':
         hidden += ['vendor_offers', 'vendor_coupons', 'vendor_deals', 'vendor_promote', 'vendor_item_schedule',
                    'vendor_menu_quality', 'vendor_rider_cash', 'vendor_my_performance', 'vendor_reviews', 'vendor_support']

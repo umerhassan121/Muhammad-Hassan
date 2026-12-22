@@ -175,7 +175,7 @@ urlpatterns += [
     path('shop/track/g/<str:token>/', views_guest_order.guest_track_page, name='guest_track_page'),
 ]
 
-# --- views_vendor_api: 59 routes  ---
+# --- views_vendor_api: 64 routes  ---
 urlpatterns += [
     path('api/vendor/login/', views_vendor_api.api_login, name='vendor_api_login'),
     path('api/vendor/logout/', views_vendor_api.api_logout, name='vendor_api_logout'),
@@ -244,5 +244,10 @@ urlpatterns += [
     path('api/vendor/reviews/<int:pk>/reply/', views_vendor_api.api_review_reply, name='vendor_api_review_reply'),
     path('api/vendor/profile/', views_vendor_api.api_profile, name='vendor_api_profile'),
     path('api/vendor/password/', views_vendor_api.api_password, name='vendor_api_password'),
-    path('api/vendor/account/delete/', views_vendor_api.api_account_delete, name='vendor_api_account_delete')
+    path('api/vendor/account/delete/', views_vendor_api.api_account_delete, name='vendor_api_account_delete'),
+    path('api/vendor/purchases/', views_vendor_api.api_purchases, name='vendor_api_purchases'),
+    path('api/vendor/purchases/<int:pk>/cancel/', views_vendor_api.api_purchase_cancel, name='vendor_api_purchase_cancel'),
+    path('api/vendor/expenses/', views_vendor_api.api_expenses, name='vendor_api_expenses'),
+    path('api/vendor/expenses/<int:pk>/cancel/', views_vendor_api.api_expense_cancel, name='vendor_api_expense_cancel'),
+    path('api/vendor/profit/', views_vendor_api.api_profit, name='vendor_api_profit'),
 ]

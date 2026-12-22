@@ -53,6 +53,9 @@ from .core import (  # noqa: F401
     PENDING_MSG, TOKEN_MAX_AGE, TOKEN_SALT, _data, _err, _make_token, _media_url, _no_store,
     _profile_from_request, _rate_hit, _secure, _vendor_json, owned_order_or_404, vendor_api,
 )
+from .books import (  # noqa: F401
+    api_expense_cancel, api_expenses, api_profit, api_purchase_cancel, api_purchases,
+)
 from .auth import (  # noqa: F401
     MAX_PUSH_TOKENS, api_login, api_logout, api_me, api_push_token,
 )

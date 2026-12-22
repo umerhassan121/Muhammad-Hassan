@@ -17,3 +17,13 @@ PROFIT step 1: models/trade/vendor_books.py, migrations/0153_vendorpurchase.py, 
 PROFIT step 2: migrations/0154_vendorexpense.py, templates/customer_portal/vendor/expenses.html; badli: vendor_books.py (model, service, views), vendor_access.py, urls/vendor_support.py, dashboard.html, tests_vendor_purchases.py.
 
 PROFIT step 3: customer/vendor_profit.py, templates/customer_portal/vendor/profit.html; badli: views_vendor_books.py, vendor_access.py, urls/vendor_support.py, dashboard.html, tests_vendor_purchases.py.
+
+PROFIT step 4: tools/seed_all.py (vendor data), docs/VOLUME_TEST.md.
+
+FIX RETURN: nayi customer/vendor_returns.py, tests_suite/tests_vendor_returns.py; badli: customer/vendor_commission.py, vendor_statement.py, payout_requests.py, vendor_profit.py, views_vendor_books.py, views_vendor_api/marketing.py, templates/customer_portal/vendor/profit.html, tests_vendor_purchases.py.
+
+VENDOR APP step 1: nayi customer/views_vendor_api/books.py, tests_suite/tests_vendor_books_api.py; badli: views_vendor_api/__init__.py, app/urls_api.py.
+
+VENDOR APP step 2: nayi vendor_app/lib/screens/profit.dart, purchases.dart; badli: vendor_app/lib/services/api.dart, screens/more.dart, views_vendor_api/auth.py, tests_vendor_books_api.py.
+
+VENDOR APP step 3: nayi vendor_app/lib/screens/expenses.dart; badli: services/api.dart, screens/more.dart, screens/statements.dart, views_vendor_api/auth.py, tests_vendor_books_api.py.

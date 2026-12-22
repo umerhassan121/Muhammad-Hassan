@@ -165,6 +165,6 @@ def vendor_profit_export(request):
                          ('Qeemat maloom na wali bikri (bahar)', -r['unknown_share']),
                          ('Bike hue maal ki khareed', -r['cogs']), ('Kharch', -r['expenses']),
                          ('Profit (adhoora)' if r['incomplete'] else 'Profit', r['profit']),
-                         ('Wapsi entries (hisaab mein shamil nahi)', r['returns'])]:
+                         ('Sale wapsi (upar ke hisaab se ghata di gayi)', r['returns'])]:
         out.writerow([label, value])
     return response

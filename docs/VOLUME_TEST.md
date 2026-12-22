@@ -20,3 +20,20 @@ Backup (--no-cloud), verify, restore: PASS.
 NOT TESTED: search ke nateeje aur pagination ki durusti, edit/delete, shareholders, loans, payroll, riders, vendor portal,
 wholesale, mobile apps, Google Drive upload. Expenses 'paid' nahi the, is liye un ki ledger entry check nahi hui.
 Seed: tools/seed_all.py (sirf 'test' naam wale folder mein chalta hai; dusre folder mein inkaar RAN).
+
+## Vendor profit feature (2026-12-22) - RAN
+1,000 vendor items, purchases, sales, expenses (seed: tools/seed_all.py, 228 s). Performance target: no target given.
+
+| Page | Time | Size | DB queries |
+|---|---|---|---|
+| Vendor dashboard | 1.11 s | 1.6 MB | 167 |
+| Meri Purchase (pehla aur 20wan page) | 0.12 s | 166 KB | 31 |
+| Mera Kharch | 0.04 s | 118 KB | 30 |
+| Mera Profit (1,000 items ek page par) | 0.14 s | 233 KB | 38 |
+| Profit CSV | 0.05 s | 44 KB | 19 |
+| Statements | 0.20 s | 95 KB | 184 |
+| 1 nayi purchase | 0.03 s | | |
+
+Haath se milaya: share 360,000 (400,000 - 10% commission; statement se match); khareed 200,000; kharch 10,000;
+profit 150,000; debit = credit = 2,260,000.
+NOT TESTED: phone / browser par shakal, ek saath kai users, PostgreSQL, asli server.

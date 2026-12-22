@@ -32,3 +32,7 @@ tarfile aur backup shell wale nuqte khatra nahi (live backup page sirf superuser
 
 ## Nahi chalaya
 Flutter apps, exe, Docker build, load test, asli server. .github ZIP mein nahi tha.
+
+## Update (profit feature ke baad)
+Masle 1 aur 2 theek. Naya MAJOR (READ-ONLY): sale return par vendor ka hissa statement mein kam nahi hota.
+MINOR: vendor dashboard 1,000 products par 1.6 MB. Suite: 2,312 tests, 278 fail/error, naya koi nahi.

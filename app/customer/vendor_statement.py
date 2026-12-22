@@ -20,6 +20,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.db.models import DecimalField, ExpressionWrapper, F, Sum
 from django.utils import timezone
 
+from .vendor_returns import returned_totals
+
 logger = logging.getLogger(__name__)
 
 CENT = Decimal('0.01')
@@ -64,12 +66,15 @@ def _period_totals(vendor, start, end):
 
     gross = _q(agg['sales'])
     payable = _q(Decimal(cost or 0) + Decimal(extras or 0))
+    returned = returned_totals(vendor, start, end)     # wapsi ki tareekh wali muddat se katti hai
+
     return {
-        'units': agg['units'] or 0,
+        'units': float(Decimal(str(agg['units'] or 0)) - returned['units']),
         'gross': gross,
         'deals': deal_total,
-        'sales': gross - deal_total,
-        'payable': payable - deal_total,
+        'returns': returned['sales'],
+        'sales': gross - deal_total - returned['sales'],
+        'payable': payable - deal_total - returned['payable'],
     }
 
 
@@ -108,11 +113,12 @@ def build_statement(profile, start, end):
         'orders_delivered': orders.filter(status__in=DONE_STATUSES).count(),
         'orders_cancelled': orders.filter(status='cancelled').count(),
         'units': cur['units'], 'gross': cur['gross'], 'deals': cur['deals'],
+        'returns': cur['returns'],
         'sales': cur['sales'], 'commission_pct': Decimal(commission_percent(profile)).normalize(),
         'commission': commission, 'vat_pct': vat_pct.normalize(), 'vat': vat,
         'payable': cur['payable'], 'net': net,
         'opening': opening, 'payouts': payouts, 'paid': paid, 'closing': closing,
-        'has_activity': bool(cur['gross'] or payouts or cur['deals']),
+        'has_activity': bool(cur['gross'] or payouts or cur['deals'] or cur['returns']),
     }
 
 
@@ -217,13 +223,14 @@ def render_pdf(st):
         ['Units sold', f"{st['units']:g}"],
         ['Gross sales (items)', money(st['gross'])],
         ['Less: deals / offers funded by store', f"- {money(st['deals'])}"],
+        ['Less: sale returns', f"- {money(st['returns'])}"],
         ['Net sales', money(st['sales'])],
         [f"Platform commission ({st['commission_pct']}%)", f"- {money(st['commission'])}"],
     ]
     if st['vat_pct'] > 0:
         rows.append([f"VAT on commission ({st['vat_pct']}%)", f"- {money(st['vat'])}"])
     rows.append(['Net earnings for period', money(st['net'])])
-    el += [Paragraph('Earnings summary', h2), two_col(rows, bold_rows=(5, len(rows) - 1), shade=5)]
+    el += [Paragraph('Earnings summary', h2), two_col(rows, bold_rows=(6, len(rows) - 1), shade=6)]
 
     bal = [['Opening balance', money(st['opening'])],
            ['Add: net earnings for period', money(st['net'])],

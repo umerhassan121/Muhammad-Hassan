@@ -25,3 +25,15 @@ Pehle backup. `python manage.py migrate app 0153` (kharch record mit jayega), ph
 
 ## Profit Step 3
 Sirf parhne wali report. step07 wali ZIP ki files wapas rakh dein; data par asar nahi.
+
+## FIX RETURN
+FIX RETURN wali badli files step09 ZIP se wapas rakh dein aur app/customer/vendor_returns.py hata dein. Koi migration nahi, database mein kuch nahi likha jata.
+
+## VENDOR APP step 1
+views_vendor_api/__init__.py aur app/urls_api.py step10 ZIP se wapas rakhein, books.py hata dein. Database nahi badla.
+
+## VENDOR APP step 2
+api.dart, more.dart, auth.py step11 ZIP se wapas rakhein; profit.dart aur purchases.dart hata dein.
+
+## VENDOR APP step 3
+api.dart, more.dart, statements.dart, auth.py step12 ZIP se wapas rakhein; expenses.dart hata dein.

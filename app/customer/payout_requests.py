@@ -55,6 +55,7 @@ def _vendor_share(vendor, since=None, sale=None):
     """Vendor ka hissa (vendor_earnings wali hi formula): batch cost + options extras.
     since: sirf is waqt ke baad ki bikri; sale: sirf is ek invoice ki."""
     from app.models import SaleItem, SaleItemBatchUsage
+    from .vendor_returns import returned_totals
     items = SaleItem.objects.filter(product__vendor=vendor)
     usage = SaleItemBatchUsage.objects.filter(sale_item__product__vendor=vendor)
     if since is not None:
@@ -65,7 +66,9 @@ def _vendor_share(vendor, since=None, sale=None):
         usage = usage.filter(sale_item__sale=sale)
     a = usage.aggregate(t=Sum(_LINE))['t']
     b = items.aggregate(t=Sum(_EXTRA))['t']
-    return _money(Decimal(a or 0) + Decimal(b or 0))
+    # Inhi bikriyon ki wapsi ghata dein, warna balance aur hold dono se do dafa katega
+    returned = returned_totals(vendor, sale_since=since, sale=sale)['payable']
+    return _money(max(Decimal(a or 0) + Decimal(b or 0) - returned, ZERO))
 
 
 def _cash_hold(vendor, cutoff):

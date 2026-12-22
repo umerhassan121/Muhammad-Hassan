@@ -132,11 +132,17 @@ def vendor_earnings(vendor):
     deals = vendor_deals_total(vendor)
     sales -= deals
     payable -= deals
+    # Sale wapsi (void bill samet): wapas maal par vendor ka hissa nahi banta
+    from .vendor_returns import returned_totals
+    returned = returned_totals(vendor)
+    sales -= returned['sales']
+    payable -= returned['payable']
     from app.models import VendorPayout
     paid = Decimal(VendorPayout.objects.filter(vendor=vendor).aggregate(t=Sum('amount'))['t'] or 0)
     paid = paid.quantize(CENT, ROUND_HALF_UP)
     return {
-        'units': agg['units'] or 0,
+        'units': float(Decimal(str(agg['units'] or 0)) - returned['units']),
+        'returns': returned['sales'],
         'deals': deals,
         'sales': sales,
         'commission': (sales - payable).quantize(CENT, ROUND_HALF_UP),

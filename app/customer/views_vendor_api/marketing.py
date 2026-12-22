@@ -435,7 +435,7 @@ def _stmt_json(st):
         'number': st['number'], 'start': str(st['start']), 'end': str(st['end']),
         'orders_delivered': st['orders_delivered'], 'orders_cancelled': st['orders_cancelled'],
         'units': float(st['units'] or 0), 'gross': _money(st['gross']), 'deals': _money(st['deals']),
-        'sales': _money(st['sales']), 'commission_pct': float(st['commission_pct']),
+        'returns': _money(st['returns']), 'sales': _money(st['sales']), 'commission_pct': float(st['commission_pct']),
         'commission': _money(st['commission']), 'vat_pct': float(st['vat_pct']), 'vat': _money(st['vat']),
         'payable': _money(st['payable']), 'net': _money(st['net']), 'opening': _money(st['opening']),
         'paid': _money(st['paid']), 'closing': _money(st['closing']), 'has_activity': bool(st['has_activity']),

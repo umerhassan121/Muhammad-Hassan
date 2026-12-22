@@ -58,3 +58,30 @@ Step 3 of 4: profit report + CSV - bana (user ne Step 2 accept kiya). Page: /sho
 Baqi: Step 4 volume test (1,000).
 Naye mile masle: (a) MAJOR, READ-ONLY: sale return par vendor ka hissa statement mein kam nahi hota.
 (b) Tasheeh: /shop/vendor/pos/ external POS ka token page hai, counter sale nahi.
+
+Step 4 of 4: volume test (1,000) aur poora suite - ho gaya. Profit feature ke 4 steps mukammal; user ki qubooliyat baqi.
+Poora suite: 2,312 tests, 278 fail/error (pehle 2,289 mein 301). Naya koi fail nahi; 23 theek hue.
+Khule: MAJOR 3 (login IP), 4 (offer price), 5 (Drive backup), 6 (fail tests), wapsi par vendor hissa; MINOR.
+
+## FIX RETURN (MAJOR) - DONE (RAN), user ki qubooliyat baqi
+Masla (test se sabit): sale wapsi / void bill par vendor ka hissa statement, balance, payout aur profit mein kam nahi hota tha.
+Fix: app/customer/vendor_returns.py (ek hi hisaab). Wapsi us muddat mein katti hai jis tareekh ko hui.
+Tests: 10 naye tests mein se pehle 7 fail + 1 test ki apni ghalti; ab tests_vendor_returns 13/13.
+DHYAN: purani wapsiyan bhi ab ginti hain, is liye purane balance kam ho sakte hain; paise pehle de diye hon to balance minus.
+Nahi badla: vendor app/web ka 'Analytics' andaza (order se banta hai, wapsi nahi ginta).
+Migration nahi.
+
+## VENDOR APP - Step 1/3 (server API) - DONE (RAN)
+Naye: GET/POST /api/vendor/purchases/, POST .../<id>/cancel/, GET/POST /api/vendor/expenses/, POST .../<id>/cancel/,
+GET /api/vendor/profit/?from=&to=. Sirf owner (staff ko 403). Koi migration nahi. tests_vendor_books_api 5/5.
+Baqi: Step 2 app mein Profit + Purchase screens; Step 3 Kharch screen + statement mein wapsi ki line.
+Dhyan: is environment mein Flutter SDK download band hai, is liye app code yahan build/run nahi ho sakta.
+
+## VENDOR APP - Step 2/3 (Profit + Purchases screens) - likha gaya, APP NOT RUN
+More > Money mein Purchases aur Profit (sirf owner; staff se server `hidden` se chhupte hain).
+Dart sirf syntax check (parser); `flutter analyze` / build / phone test NAHI hua. Server tests 5/5 (RAN).
+Pehle naya server lagayein, phir app. Baqi: Step 3 (Kharch screen, statement mein wapsi ki line).
+
+## VENDOR APP - Step 3/3 (Expenses screen + statement returns line) - likha gaya, APP NOT RUN
+More > Money mein Expenses; statement mein "Sale returns" line aur minus closing lal. Dart sirf syntax check.
+`flutter analyze` / build / phone test NAHI hua. Pehle server, phir app.

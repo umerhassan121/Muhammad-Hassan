@@ -9,8 +9,9 @@ from decimal import Decimal
 
 from django.db.models import DecimalField, ExpressionWrapper, F, Sum
 
-from ..models import (Product, SaleItem, SaleItemBatchUsage, SaleRetrnItem, VendorExpense, VendorPurchase)
+from ..models import (Product, SaleItem, SaleItemBatchUsage, VendorExpense, VendorPurchase)
 from . import vendor_statement as vs
+from .vendor_returns import returned_totals
 
 ZERO = Decimal('0.00')
 _MONEY = DecimalField(max_digits=18, decimal_places=4)
@@ -30,6 +31,9 @@ def build_profit(profile, start, end):
                                     sale__sale_date__lt=vs._day_start(end + timedelta(days=1)))
     sold = {r['product']: r for r in items.values('product').annotate(
         units=Sum('qty'), extra=_money(F('qty') * F('options_extra_share')))}
+    returned = returned_totals(vendor, start, end)
+    for pid in returned['products']:                  # pichli muddat ki bikri ki wapsi bhi dikhe
+        sold.setdefault(pid, {'units': 0, 'extra': 0})
     batch_share = dict(SaleItemBatchUsage.objects.filter(sale_item__in=items).values_list('sale_item__product')
                        .annotate(t=_money(F('qty') * F('cost_price'))))
     bought = {r['product']: r for r in VendorPurchase.objects.filter(
@@ -39,8 +43,9 @@ def build_profit(profile, start, end):
 
     rows, cogs, unknown_share = [], ZERO, ZERO
     for pid, data in sold.items():
-        units = Decimal(str(data['units'] or 0))
-        item_share = vs._q(Decimal(batch_share.get(pid) or 0) + Decimal(data['extra'] or 0))
+        back = returned['products'].get(pid, {'units': ZERO, 'payable': ZERO})
+        units = Decimal(str(data['units'] or 0)) - back['units']
+        item_share = vs._q(Decimal(batch_share.get(pid) or 0) + Decimal(data['extra'] or 0) - back['payable'])
         purchase = bought.get(pid)
         row = {'name': names.get(pid, ''), 'units': units.quantize(Decimal('0.001')).normalize(),
                'share': item_share, 'avg_cost': None, 'cost': None, 'profit': None}
@@ -58,12 +63,9 @@ def build_profit(profile, start, end):
     expenses = vs._q(VendorExpense.objects.filter(
         profile=profile, cancelled_at__isnull=True, expense_date__gte=start, expense_date__lte=end)
         .aggregate(t=Sum('amount'))['t'])
-    returns = SaleRetrnItem.objects.filter(
-        product__vendor=vendor, sale_return__sale_return_date__gte=vs._day_start(start),
-        sale_return__sale_return_date__lt=vs._day_start(end + timedelta(days=1))).count()
     return {
         'start': start, 'end': end, 'rows': rows, 'share': share, 'deals': totals['deals'], 'vat': vat,
-        'unknown_share': unknown_share, 'cogs': cogs, 'expenses': expenses, 'returns': returns,
+        'unknown_share': unknown_share, 'cogs': cogs, 'expenses': expenses, 'returns': returned['sales'],
         'profit': share - unknown_share - cogs - expenses,
         'incomplete': any(r['cost'] is None for r in rows),
     }

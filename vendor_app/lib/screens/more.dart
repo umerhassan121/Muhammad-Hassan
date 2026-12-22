@@ -19,12 +19,15 @@ import 'menu_quality.dart';
 import 'offers.dart';
 import 'branches.dart';
 import 'documents.dart';
+import 'expenses.dart';
 import 'payouts.dart';
 import 'staff.dart';
 import 'support_tickets.dart';
 import 'performance.dart';
 import 'permissions_help.dart';
 import 'profile.dart';
+import 'profit.dart';
+import 'purchases.dart';
 import 'promote.dart';
 import 'reviews.dart';
 import 'rider_cash.dart';
@@ -90,7 +93,7 @@ class MoreScreen extends StatelessWidget {
             future: Api.hiddenMenu(),
             builder: (context, snap) {
               // jawab aane tak flag wale items chhupe rahein
-              final hidden = snap.data ?? const {'vendor_coupons', 'vendor_deals', 'vendor_promote', 'vendor_payouts'};
+              final hidden = snap.data ?? const {'vendor_coupons', 'vendor_deals', 'vendor_promote', 'vendor_payouts', 'vendor_purchases', 'vendor_expenses', 'vendor_profit'};
               Widget group(String title, List<(String, IconData, String, VoidCallback?)> items) {
                 final shown = items.where((i) => !hidden.contains(i.$1)).toList();
                 if (shown.isEmpty) return const SizedBox.shrink();
@@ -123,6 +126,9 @@ class MoreScreen extends StatelessWidget {
                     () => openRiderCashScreen(context)
                   ),
                   ('vendor_my_performance', Icons.insights, 'Performance', () => openPerformanceScreen(context)),
+                  ('vendor_purchases', Icons.shopping_cart_outlined, 'Purchases', () => openPurchasesScreen(context)),
+                  ('vendor_expenses', Icons.receipt_outlined, 'Expenses', () => openExpensesScreen(context)),
+                  ('vendor_profit', Icons.bar_chart, 'Profit', () => openProfitScreen(context)),
                   ('vendor_payouts', Icons.account_balance_outlined, 'Payouts', () => openPayoutsScreen(context)),
                   ('vendor_statements', Icons.picture_as_pdf_outlined, 'Statements', () => openStatementsScreen(context)),
                 ]),

@@ -938,6 +938,25 @@ class Api {
   static Future<Map<String, dynamic>> payoutAction(Map<String, dynamic> body) =>
       _req('POST', '/api/vendor/payouts/', body: body);
 
+  static Future<Map<String, dynamic>> purchases(int page) => _req('GET', '/api/vendor/purchases/?page=$page');
+
+  /// {product, supplier, qty, unit_cost, purchase_date, note, request_key}
+  static Future<Map<String, dynamic>> addPurchase(Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/purchases/', body: body);
+
+  static Future<Map<String, dynamic>> cancelPurchase(int id) => _req('POST', '/api/vendor/purchases/$id/cancel/');
+
+  static Future<Map<String, dynamic>> expenses(int page) => _req('GET', '/api/vendor/expenses/?page=$page');
+
+  /// {category, amount, expense_date, note, request_key}
+  static Future<Map<String, dynamic>> addExpense(Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/expenses/', body: body);
+
+  static Future<Map<String, dynamic>> cancelExpense(int id) => _req('POST', '/api/vendor/expenses/$id/cancel/');
+
+  static Future<Map<String, dynamic>> profit(String from, String to) =>
+      _req('GET', '/api/vendor/profit/?from=$from&to=$to');
+
   static Future<Map<String, dynamic>> statementMonths() => _req('GET', '/api/vendor/statements/');
 
   /// [params]: {month: 'YYYY-MM'} ya {from:, to:}.

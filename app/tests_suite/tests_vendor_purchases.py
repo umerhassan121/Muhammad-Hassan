@@ -240,10 +240,10 @@ class ProfitTests(Base):
         for name in ('vendor_profit', 'vendor_profit_export'):
             self.assertEqual(self.client.get(reverse(name)).status_code, 302)
 
-    def test_return_is_counted_for_the_notice(self):
+    def test_return_amount_is_shown(self):
         self.add()
         self.sell(self.product, 3)
         sale = Sale.objects.get()
         back = SaleRetrn.objects.create(sale=sale, customer=sale.customer, warehouse=_stock_warehouse())
         SaleRetrnItem.objects.create(sale_return=back, product=self.product, qty=Decimal('1'), price=Decimal('200'))
-        self.assertEqual(self.report()['returns'], 1)
+        self.assertEqual(self.report()["returns"], Decimal("200.00"))

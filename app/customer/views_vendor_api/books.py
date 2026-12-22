@@ -1,0 +1,123 @@
+"""books - vendor app ke liye purchase, kharch aur profit (sirf owner).
+
+Logic web wali `vendor_books` / `vendor_profit` hi hai. Ye naam `roles.py` ki list mein NAHI hain,
+is liye staff ko apne aap 403 milta hai.
+"""
+from django.core.paginator import Paginator
+from django.db.models import Sum
+from django.http import JsonResponse
+from django.utils import timezone
+
+from ...models import Product, VendorExpense, VendorPurchase
+from .. import vendor_books as books
+from ..vendor_profit import build_profit
+from ..views_vendor_books import _period
+
+from .core import _data, _err, vendor_api
+from .orders import _parse_page
+
+BOOKS_PAGE_SIZE = 30
+
+
+def _num(v):
+    return None if v is None else float(v)
+
+
+def _page(qs, request):
+    number = _parse_page(request.GET.get('page'))
+    pager = Paginator(qs, BOOKS_PAGE_SIZE)
+    rows = list(pager.page(number)) if number <= pager.num_pages else []
+    return rows, number, number < pager.num_pages
+
+
+def _purchase_json(r):
+    return {'id': r.pk, 'product_id': r.product_id, 'product': r.product_name, 'supplier': r.supplier,
+            'qty': float(r.qty), 'unit_cost': float(r.unit_cost), 'total': float(r.total),
+            'date': r.purchase_date.isoformat(), 'note': r.note, 'cancelled': r.cancelled_at is not None}
+
+
+def _expense_json(r):
+    return {'id': r.pk, 'category': r.category, 'category_label': r.get_category_display(),
+            'amount': float(r.amount), 'date': r.expense_date.isoformat(), 'note': r.note,
+            'cancelled': r.cancelled_at is not None}
+
+
+@vendor_api(['GET', 'POST'])
+def api_purchases(request, profile):
+    """GET ?page=  |  POST {product, supplier, qty, unit_cost, purchase_date?, note?, request_key}
+    `request_key` app har naye form par banaye; dobara bhejne par doosri entry nahi banti."""
+    if request.method == 'POST':
+        d = _data(request)
+        try:
+            row = books.add_purchase(profile, profile.user, d.get('product'), str(d.get('supplier') or ''),
+                                     d.get('qty'), d.get('unit_cost'), d.get('purchase_date'),
+                                     str(d.get('note') or ''), str(d.get('request_key') or ''))
+        except books.BooksError as exc:
+            return _err(str(exc))
+        return JsonResponse({'ok': True, 'purchase': _purchase_json(row)})
+    qs = VendorPurchase.objects.filter(profile=profile)
+    rows, page, has_more = _page(qs, request)
+    products = Product.objects.filter(vendor=profile.vendor, approval_status='approved').order_by('name')
+    return JsonResponse({
+        'ok': True, 'purchases': [_purchase_json(r) for r in rows], 'page': page, 'has_more': has_more,
+        'products': [{'id': i, 'name': n} for i, n in products.values_list('pk', 'name')],
+        'suppliers': list(qs.values_list('supplier', flat=True).distinct().order_by('supplier')),
+    })
+
+
+@vendor_api(['POST'])
+def api_purchase_cancel(request, profile, pk):
+    try:
+        row = books.cancel_purchase(profile, pk)
+    except books.BooksError as exc:
+        return _err(str(exc))
+    return JsonResponse({'ok': True, 'purchase': _purchase_json(row)})
+
+
+@vendor_api(['GET', 'POST'])
+def api_expenses(request, profile):
+    """GET ?page=  |  POST {category, amount, expense_date?, note?, request_key}"""
+    if request.method == 'POST':
+        d = _data(request)
+        try:
+            row = books.add_expense(profile, profile.user, str(d.get('category') or ''), d.get('amount'),
+                                    d.get('expense_date'), str(d.get('note') or ''), str(d.get('request_key') or ''))
+        except books.BooksError as exc:
+            return _err(str(exc))
+        return JsonResponse({'ok': True, 'expense': _expense_json(row)})
+    qs = VendorExpense.objects.filter(profile=profile)
+    rows, page, has_more = _page(qs, request)
+    today = timezone.localdate()
+    month = qs.filter(cancelled_at__isnull=True, expense_date__gte=today.replace(day=1),
+                      expense_date__lte=today).aggregate(t=Sum('amount'))['t']
+    return JsonResponse({
+        'ok': True, 'expenses': [_expense_json(r) for r in rows], 'page': page, 'has_more': has_more,
+        'month_total': float(month or 0),
+        'categories': [{'code': c, 'label': l} for c, l in VendorExpense.CATEGORY_CHOICES],
+    })
+
+
+@vendor_api(['POST'])
+def api_expense_cancel(request, profile, pk):
+    try:
+        row = books.cancel_expense(profile, pk)
+    except books.BooksError as exc:
+        return _err(str(exc))
+    return JsonResponse({'ok': True, 'expense': _expense_json(row)})
+
+
+@vendor_api(['GET'])
+def api_profit(request, profile):
+    """GET ?from=YYYY-MM-DD&to=YYYY-MM-DD (default: is mahina)."""
+    period = _period(request)
+    if period is None:
+        return _err('Tareekh sahi nahi (zyada se zyada 1 saal, aaj tak).')
+    r = build_profit(profile, *period)
+    out = {k: _num(r[k]) for k in ('share', 'deals', 'vat', 'unknown_share', 'cogs', 'expenses', 'returns', 'profit')}
+    out.update({
+        'ok': True, 'from': r['start'].isoformat(), 'to': r['end'].isoformat(), 'incomplete': r['incomplete'],
+        'rows': [{'name': x['name'], 'units': float(x['units']), 'share': _num(x['share']),
+                  'avg_cost': _num(x['avg_cost']), 'cost': _num(x['cost']), 'profit': _num(x['profit'])}
+                 for x in r['rows']],
+    })
+    return JsonResponse(out)
