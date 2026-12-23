@@ -75,6 +75,12 @@ class _ProfitScreenState extends State<ProfitScreen> {
               _kv('Your share', rs(d['share'])),
               if (toD(d['unknown_share']) != 0) _kv('Sales without purchase cost (not counted)', rs(d['unknown_share'])),
               _kv('Cost of goods sold', rs(d['cogs'])),
+              if (toD(d['counter_sales']) != 0) ...[
+                _kv('Counter sales', rs(d['counter_sales'])),
+                _kv('Counter cost of goods', rs(d['counter_cogs'])),
+                if (toD(d['counter_unknown']) != 0) _kv('Counter sales without cost (not counted)', rs(d['counter_unknown'])),
+                _kv('Counter profit (included above)', rs(d['counter_profit'])),
+              ],
               _kv('Expenses', rs(d['expenses'])),
               if (toD(d['returns']) != 0) _kv('Sale returns (already deducted)', rs(d['returns'])),
             ]),

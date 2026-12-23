@@ -20,6 +20,8 @@ from .core import _err, vendor_api
 from .dashboard import _money
 from .orders import ORDERS_PAGE_SIZE, _order_json, _parse_page, _qty
 
+from .. import vendor_counter
+
 logger = logging.getLogger('app.customer.views_vendor_api')
 
 
@@ -181,6 +183,7 @@ def api_sales(request, profile):
             'commission': _money(commission), 'net': _money(data['est_share']),
         },
         'payments': payments,
+        'counter': vendor_counter.summary(vendor, r['start'], r['end']),
         'profit': _profit_json(vendor, items, pct),
         'chart': [{'date': d['date'].isoformat(), 'label': d['date'].strftime('%d %b'),
                    'sales': _money(d['total']), 'orders': d['orders']} for d in data['days']],
@@ -226,6 +229,7 @@ def api_sales_statement(request, profile):
         'note': 'Completed (delivered) orders only. Commission/net based on the commission %.',
         'total': dict(_share_json(tot_sales, pct), orders=tot_orders),
         'days': days,
+        'counter_days': vendor_counter.days(vendor, r['start'], r['end']),
         'lifetime': _lifetime_json(vendor),
     })
 
@@ -340,6 +344,10 @@ def api_sales_export(request, profile):
                     _csv_safe(o.customer.name), o.get_status_display(),
                     'COD' if _pay_group(o.payment_method) == 'cod' else 'Online', n,
                     f'{total:.2f}', f'{comm:.2f}', f'{net:.2f}'])
+    for s in vendor_counter.period_sales(vendor, r['start'], r['end']).prefetch_related('items')[:SALES_EXPORT_MAX_ROWS]:
+        w.writerow([f'C-{s.sale_no}', timezone.localtime(s.created_at).strftime('%Y-%m-%d %H:%M'),
+                    _csv_safe(s.customer.name if s.customer else 'Walk-in'), 'Counter', s.get_payment_method_display(),
+                    len(s.items.all()), f'{s.total:.2f}', '0.00', f'{s.total:.2f}'])
     return resp
 
 
@@ -378,5 +386,17 @@ def _sales_pdf(profile, r, pct, rows):
                            ('GRID', (0, 0), (-1, -1), 0.3, colors.lightgrey),
                            ('ALIGN', (5, 0), (-1, -1), 'RIGHT')]))
     els.append(t)
+    counter = list(vendor_counter.period_sales(profile.vendor, r['start'], r['end'])[:SALES_EXPORT_MAX_ROWS])
+    if counter:
+        rows_c = [['Counter sale', 'Date', 'Customer', 'Pay', 'Total']]
+        for s in counter:
+            rows_c.append([f'C-{s.sale_no}', timezone.localtime(s.created_at).strftime('%d-%m-%y %H:%M'),
+                           safe((s.customer.name if s.customer else 'Walk-in')[:18]),
+                           s.get_payment_method_display(), f'{s.total:,.0f}'])
+        rows_c.append(['Total (no commission)', '', '', '', f"{sum(s.total for s in counter):,.0f}"])
+        t2 = Table(rows_c, repeatRows=1)
+        t2.setStyle(TableStyle([('GRID', (0, 0), (-1, -1), 0.3, colors.lightgrey), ('FONTSIZE', (0, 0), (-1, -1), 8),
+                                ('ALIGN', (4, 0), (4, -1), 'RIGHT')]))
+        els += [Spacer(1, 14), t2]
     doc.build(els)
     return buf.getvalue()

@@ -11,6 +11,7 @@ from django.db.models import DecimalField, ExpressionWrapper, F, Sum
 
 from ..models import (Product, SaleItem, SaleItemBatchUsage, VendorExpense, VendorPurchase,
                       VendorPurchaseReturn)
+from . import vendor_counter
 from . import vendor_statement as vs
 from .vendor_returns import returned_totals
 
@@ -67,6 +68,10 @@ def build_profit(profile, start, end):
         else:
             unknown_share += item_share
         rows.append(row)
+    averages = {pid: Decimal(b['cost']) / Decimal(b['units']) for pid, b in bought.items() if b['units']}
+    c_sales, c_cogs, c_unknown = vendor_counter.profit(
+        vendor, vs._day_start(start), vs._day_start(end + timedelta(days=1)), averages)
+    c_profit = c_sales - c_unknown - c_cogs
     rows.sort(key=lambda r: (r['profit'] is None, r['profit'] if r['profit'] is not None else ZERO, r['name']))
 
     expenses = vs._q(VendorExpense.objects.filter(
@@ -75,6 +80,7 @@ def build_profit(profile, start, end):
     return {
         'start': start, 'end': end, 'rows': rows, 'share': share, 'deals': totals['deals'], 'vat': vat,
         'unknown_share': unknown_share, 'cogs': cogs, 'expenses': expenses, 'returns': returned['sales'],
-        'profit': share - unknown_share - cogs - expenses,
+        'profit': share - unknown_share - cogs - expenses + c_profit,
+        'counter_sales': c_sales, 'counter_cogs': c_cogs, 'counter_unknown': c_unknown, 'counter_profit': c_profit,
         'incomplete': any(r['cost'] is None for r in rows),
     }

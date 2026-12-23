@@ -135,3 +135,6 @@ from .documents import api_document_file, api_documents  # noqa: F401
 from .staff import api_staff  # noqa: F401
 from .customers import api_customer_create, api_customer_resend_link, api_customer_reset_password  # noqa: F401
 from .branches import api_branches  # noqa: F401
+from .counter import (  # noqa: F401
+    api_counter_customer_pay, api_counter_customers, api_counter_sale_cancel, api_counter_sales,
+)

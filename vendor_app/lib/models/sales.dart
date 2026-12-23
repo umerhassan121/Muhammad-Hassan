@@ -203,6 +203,7 @@ class SalesData {
   final SalesSummary summary;
   final PayShare cod;
   final PayShare online;
+  final Map<String, dynamic> counter;
   final ProfitInfo profit;
   final List<SalesDay> chart;
   final List<TopProduct> top;
@@ -216,6 +217,7 @@ class SalesData {
     required this.summary,
     required this.cod,
     required this.online,
+    required this.counter,
     required this.profit,
     required this.chart,
     required this.top,
@@ -232,6 +234,7 @@ class SalesData {
       summary: SalesSummary.fromJson(m['summary']),
       cod: PayShare.fromJson(pay['cod']),
       online: PayShare.fromJson(pay['online']),
+      counter: asMap(m['counter']),
       profit: ProfitInfo.fromJson(m['profit']),
       chart: listOfMaps(m['chart']).map(SalesDay.fromJson).toList(),
       top: listOfMaps(m['top']).map(TopProduct.fromJson).toList(),
@@ -263,6 +266,7 @@ class StatementData {
   final String note;
   final PayShare total;
   final List<StatementDay> days;
+  final List<Map<String, dynamic>> counterDays;
   final Lifetime lifetime;
   const StatementData({
     required this.period,
@@ -270,6 +274,7 @@ class StatementData {
     required this.note,
     required this.total,
     required this.days,
+    required this.counterDays,
     required this.lifetime,
   });
 
@@ -279,6 +284,7 @@ class StatementData {
         note: s(m['note']),
         total: PayShare.fromJson(m['total']),
         days: listOfMaps(m['days']).map(StatementDay.fromJson).toList(),
+        counterDays: listOfMaps(m['counter_days']),
         lifetime: Lifetime.fromJson(m['lifetime']),
       );
 }

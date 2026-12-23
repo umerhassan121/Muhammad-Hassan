@@ -184,7 +184,8 @@ def api_profit(request, profile):
     if period is None:
         return _err('Tareekh sahi nahi (zyada se zyada 1 saal, aaj tak).')
     r = build_profit(profile, *period)
-    out = {k: _num(r[k]) for k in ('share', 'deals', 'vat', 'unknown_share', 'cogs', 'expenses', 'returns', 'profit')}
+    out = {k: _num(r[k]) for k in ('share', 'deals', 'vat', 'unknown_share', 'cogs', 'expenses', 'returns', 'profit',
+                                    'counter_sales', 'counter_cogs', 'counter_unknown', 'counter_profit')}
     out.update({
         'ok': True, 'from': r['start'].isoformat(), 'to': r['end'].isoformat(), 'incomplete': r['incomplete'],
         'rows': [{'name': x['name'], 'units': float(x['units']), 'share': _num(x['share']),

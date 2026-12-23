@@ -15,6 +15,7 @@ import '../widgets/offline_banner.dart';
 import '../widgets/skeleton.dart';
 import 'dashboard.dart';
 import 'more.dart';
+import 'new_sale.dart';
 import 'notification_permission.dart';
 import 'order_detail.dart';
 import 'orders.dart';
@@ -246,7 +247,15 @@ class _VendorShellState extends State<VendorShell> with WidgetsBindingObserver {
                       const DashboardScreen(),
                       const OrdersScreen(),
                       _ordersOnly ? const Center(child: Text('Your role does not have permission for this.')) : const ProductsScreen(),
-                      _ordersOnly ? const Center(child: Text('Your role does not have permission for this.')) : const SalesScreen(),
+                      _ordersOnly ? const Center(child: Text('Your role does not have permission for this.')) : Scaffold(
+                        body: const SalesScreen(),
+                        floatingActionButton: FloatingActionButton.extended(
+                          heroTag: null,
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NewSaleScreen())),
+                          icon: const Icon(Icons.point_of_sale),
+                          label: const Text('New Sale'),
+                        ),
+                      ),
                       MoreScreen(onLogout: widget.onLogout),
                     ],
                   ),

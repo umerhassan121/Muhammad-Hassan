@@ -435,6 +435,18 @@ class Api {
   // ------------------------------------------------------------------
 
   /// Products ka ek page. [filter]: all | approved | pending | rejected | low | out, [q]: naam / barcode.
+  // Counter sale (dukaan ki bikri)
+  static Future<Map<String, dynamic>> counterSave(Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/counter/sales/', body: body);
+  static Future<Map<String, dynamic>> counterSales(int page) => _req('GET', '/api/vendor/counter/sales/?page=$page');
+  static Future<Map<String, dynamic>> counterCancel(int id) => _req('POST', '/api/vendor/counter/sales/$id/cancel/');
+  static Future<Map<String, dynamic>> counterCustomers(String q) =>
+      _req('GET', '/api/vendor/counter/customers/?q=${Uri.encodeQueryComponent(q)}');
+  static Future<Map<String, dynamic>> counterAddCustomer(String name, String phone) =>
+      _req('POST', '/api/vendor/counter/customers/', body: {'name': name, 'phone': phone});
+  static Future<Map<String, dynamic>> counterPay(int id, String amount, String key) =>
+      _req('POST', '/api/vendor/counter/customers/$id/pay/', body: {'amount': amount, 'client_uuid': key});
+
   static Future<ProductsPage> products(String filter, {int page = 1, String q = ''}) async {
     final params = <String, String>{'page': '$page'};
     if (filter == 'approved' || filter == 'pending' || filter == 'rejected') params['status'] = filter;

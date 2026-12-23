@@ -234,6 +234,19 @@ class _SalesScreenState extends State<SalesScreen> {
         padding: const EdgeInsets.all(12),
         children: [
           _chips(),
+          if (d != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(children: [
+                  _Row('Counter sales (${numText(d.counter['count'])})', rs(d.counter['total']), bold: true),
+                  _Row('Cash', rs(d.counter['cash'])),
+                  _Row('Online', rs(d.counter['online'])),
+                  _Row('Udhaar', rs(d.counter['udhaar'])),
+                  _Row('Udhaar wasooli', rs(d.counter['wasooli'])),
+                ]),
+              ),
+            ),
           if (d != null && d.period.rangeText.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8, left: 4),
@@ -1069,6 +1082,15 @@ class _SalesStatementScreenState extends State<SalesStatementScreen> {
       ),
     ));
     out.add(const SectionTitle('By day'));
+    for (final c in d.counterDays) {
+      out.add(Card(
+        child: ListTile(
+          title: Text('Counter · ${dateText('${c['date']}')}'),
+          subtitle: Text('${numText(c['count'])} sales · commission 0'),
+          trailing: Text(rs(c['total'])),
+        ),
+      ));
+    }
     if (d.days.isEmpty) {
       out.add(const SizedBox(
         height: 240,
