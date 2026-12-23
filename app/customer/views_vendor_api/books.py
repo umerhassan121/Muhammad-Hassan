@@ -33,6 +33,7 @@ def _page(qs, request):
 def _purchase_json(r):
     return {'id': r.pk, 'product_id': r.product_id, 'product': r.product_name, 'supplier': r.supplier,
             'qty': float(r.qty), 'unit_cost': float(r.unit_cost), 'total': float(r.total),
+            'returned_qty': float(r.returned_qty), 'returned_total': float(r.returned_total),
             'date': r.purchase_date.isoformat(), 'note': r.note, 'cancelled': r.cancelled_at is not None, 'bill_key': r.bill_key, 'bill_no': r.bill_no}
 
 
@@ -56,7 +57,7 @@ def api_purchases(request, profile):
         except books.BooksError as exc:
             return _err(str(exc))
         return JsonResponse({'ok': True, 'purchase': _purchase_json(row)})
-    qs = VendorPurchase.objects.filter(profile=profile)
+    qs = VendorPurchase.objects.filter(profile=profile).prefetch_related('returns')
     rows, page, has_more = _page(qs, request)
     products = Product.objects.filter(vendor=profile.vendor, approval_status='approved').order_by('name')
     return JsonResponse({
@@ -64,8 +65,8 @@ def api_purchases(request, profile):
         'supplier_dues': [{'supplier': n, 'due': float(v)} for n, v in books.supplier_dues(profile)],
         'bills': {k: {'total': float(x['total']), 'paid': float(x['paid']), 'last_payment_id': x['last_payment_id']}
                   for k, x in books.bill_totals(profile, [r.bill_key for r in rows]).items()}, 'page': page, 'has_more': has_more,
-        'products': [{'id': i, 'name': n, 'barcode': c or ''}
-                     for i, n, c in products.values_list('pk', 'name', 'barcode')],
+        'products': [{'id': i, 'name': n, 'barcode': c or '', 'serial_no': sn or ''}
+                     for i, n, c, sn in products.values_list('pk', 'name', 'barcode', 'serial_no')],
         'suppliers': sorted(set(qs.values_list('supplier', flat=True))
                             | set(VendorSupplier.objects.filter(profile=profile).values_list('name', flat=True))),
         'supplier_info': list(VendorSupplier.objects.filter(profile=profile).values('name', 'phone', 'address')),
@@ -79,6 +80,17 @@ def api_purchase_cancel(request, profile, pk):
     except books.BooksError as exc:
         return _err(str(exc))
     return JsonResponse({'ok': True, 'purchase': _purchase_json(row)})
+
+
+@vendor_api(['POST'])
+def api_purchase_return(request, profile, pk):
+    """POST {qty, request_key}"""
+    d = _data(request)
+    try:
+        books.return_purchase(profile, profile.user, pk, d.get('qty'), str(d.get('request_key') or ''))
+    except books.BooksError as exc:
+        return _err(str(exc))
+    return JsonResponse({'ok': True})
 
 
 @vendor_api(['POST'])

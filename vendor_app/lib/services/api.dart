@@ -946,6 +946,10 @@ class Api {
 
   static Future<Map<String, dynamic>> cancelPurchase(int id) => _req('POST', '/api/vendor/purchases/$id/cancel/');
 
+  /// {qty, request_key}
+  static Future<Map<String, dynamic>> returnPurchase(int id, Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/purchases/$id/return/', body: body);
+
   /// {bill_key, amount, request_key}
   static Future<Map<String, dynamic>> payPurchase(Map<String, dynamic> body) =>
       _req('POST', '/api/vendor/purchases/pay/', body: body);

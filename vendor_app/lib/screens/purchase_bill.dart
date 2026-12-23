@@ -87,7 +87,8 @@ class _PurchaseBillScreenState extends State<PurchaseBillScreen> {
                   for (final i in listOfMaps(b['items']))
                     ListTile(
                       title: Text(s(i['product'])),
-                      subtitle: Text('${_qty(i['qty'])} x ${rs(i['unit_cost'])}'),
+                      subtitle: Text('${_qty(i['qty'])} x ${rs(i['unit_cost'])}'
+                          '${toD(i['returned_qty']) > 0 ? '  -  returned ${_qty(i['returned_qty'])}' : ''}'),
                       trailing: Text(i['cancelled'] == true ? 'Cancelled' : rs(i['total'])),
                     ),
                 ]),

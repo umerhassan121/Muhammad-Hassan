@@ -2,6 +2,8 @@
 
 `unit_cost` vendor ki asli khareed qeemat hai. StockBatch.price se alag hai (woh shop par vendor ka hissa hai).
 """
+from decimal import Decimal
+
 from django.conf import settings
 from django.db import models
 
@@ -31,6 +33,35 @@ class VendorPurchase(models.Model):
     @property
     def total(self):
         return (self.qty * self.unit_cost).quantize(self.unit_cost)
+
+    @property
+    def returned_qty(self):
+        """Supplier ko wapas ki hui quantity. List mein prefetch_related('returns') lagayein."""
+        return sum((x.qty for x in self.returns.all()), Decimal('0'))
+
+    @property
+    def returned_total(self):
+        return (self.returned_qty * self.unit_cost).quantize(self.unit_cost)
+
+    @property
+    def net_total(self):
+        return self.total - self.returned_total
+
+
+class VendorPurchaseReturn(models.Model):
+    """Purchase ke item ki kuch quantity supplier ko wapas. Asal purchase record nahi badalta."""
+    profile = models.ForeignKey('VendorProfile', on_delete=models.CASCADE, related_name='own_purchase_returns')
+    purchase = models.ForeignKey(VendorPurchase, on_delete=models.CASCADE, related_name='returns')
+    qty = models.DecimalField(max_digits=12, decimal_places=3)
+    return_date = models.DateField()
+    request_key = models.CharField(max_length=64, blank=True, default='')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+        constraints = [models.UniqueConstraint(fields=['profile', 'request_key'], name='vpreturn_once',
+                                               condition=~models.Q(request_key=''))]
 
 
 class VendorPurchasePayment(models.Model):

@@ -16,7 +16,8 @@ def get_bill(profile, bill_key):
     bill_key = (bill_key or '').strip()
     if not bill_key:
         return None
-    rows = list(VendorPurchase.objects.filter(profile=profile, bill_key=bill_key).order_by('id'))
+    rows = list(VendorPurchase.objects.filter(profile=profile, bill_key=bill_key)
+                .prefetch_related('returns').order_by('id'))
     if not rows:
         return None
     first = rows[0]
@@ -27,7 +28,8 @@ def get_bill(profile, bill_key):
         'bill_no': next((r.bill_no for r in rows if r.bill_no), ''), 'date': first.purchase_date.isoformat(),
         'note': first.note, 'total': float(money['total']), 'paid': float(money['paid']),
         'items': [{'product': r.product_name, 'qty': float(r.qty), 'unit_cost': float(r.unit_cost),
-                   'total': float(r.total), 'cancelled': r.cancelled_at is not None} for r in rows],
+                   'total': float(r.net_total), 'returned_qty': float(r.returned_qty),
+                   'cancelled': r.cancelled_at is not None} for r in rows],
     }
 
 
@@ -45,6 +47,9 @@ def render_bill_pdf(bill):
     data = [['Product', 'Qty', 'Unit cost', 'Total']]
     for item in bill['items']:
         name = item['product'] + (' (cancelled)' if item['cancelled'] else '')
+        if item['returned_qty']:
+            back = f"{item['returned_qty']:.3f}".rstrip('0').rstrip('.')
+            name += f' (returned {back})'
         qty = f"{item['qty']:.3f}".rstrip('0').rstrip('.')
         data.append([p(name), qty, f"{item['unit_cost']:,.2f}", f"{item['total']:,.2f}"])
     table = Table(data, colWidths=[250, 70, 90, 100], repeatRows=1)

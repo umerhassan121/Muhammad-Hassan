@@ -7,6 +7,7 @@ import '../utils.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/load_view.dart';
 import 'barcode_scan.dart';
+import 'product_form.dart';
 import 'purchase_bill.dart';
 
 /// Purchases (sirf owner): khareed likhne se server stock khud barhata hai; cancel se kam karta hai.
@@ -42,13 +43,16 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   final TextEditingController _note = TextEditingController();
   final TextEditingController _billNo = TextEditingController();
   final TextEditingController _paid = TextEditingController();
+  final TextEditingController _search = TextEditingController();
   final Map<String, dynamic> _olderBills = {};
+  final Map<String, String> _returnKeys = {}; // net atke to dobara wapsi na bane
   final List<Map<String, dynamic>> _older = []; // page 2 se aage
   int _page = 1;
   bool? _olderHasMore;
   final List<_Item> _items = [];
   String _billKey = newRequestKey(); // list ke saare items ek bill
   int? _product;
+  Set<int> _productIds = {}; // aakhri load ke approved products
   DateTime _date = DateTime.now();
   bool _busy = false;
   String? _error;
@@ -61,6 +65,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     _note.dispose();
     _billNo.dispose();
     _paid.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -70,6 +75,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     _olderBills.clear();
     _page = 1;
     _olderHasMore = null;
+    _productIds = listOfMaps(d['products']).map((p) => toI(p['id'])).toSet();
     return d;
   }
 
@@ -196,6 +202,46 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     });
   }
 
+  Future<void> _return(Map<String, dynamic> r) async {
+    final left = toD(r['qty']) - toD(r['returned_qty']);
+    var text = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Return to supplier'),
+        content: TextFormField(
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+              labelText: 'Qty (max ${_qtyText(left)})', helperText: 'Stock and bill amount will go down. No undo.'),
+          onChanged: (v) => text = v,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Return')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final qty = text.trim().replaceAll(',', '');
+    if (toD(qty) <= 0 || toD(qty) > left + 0.0001) {
+      setState(() => _error = 'Return quantity must be between 0 and ${_qtyText(left)}.');
+      AppScope.read(context).toast(_error!);
+      return;
+    }
+    // returned_qty key mein hai: kamyab wapsi ke baad agli wapsi ko nayi key milti hai.
+    final slot = '${r['id']}:${r['returned_qty']}:$qty';
+    final key = _returnKeys.putIfAbsent(slot, newRequestKey);
+    final st = AppScope.read(context);
+    await _run(() async {
+      await Api.returnPurchase(toI(r['id']), {'qty': qty, 'request_key': key});
+      _returnKeys.remove(slot);
+      st.toast('Returned. Stock updated.');
+      _key.currentState?.reload();
+    });
+    if (mounted && _error != null) st.toast(_error!);
+  }
+
   Future<void> _more() => _run(() async {
         final d = await Api.purchases(_page + 1);
         if (!mounted) return;
@@ -250,7 +296,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   Widget _billCard(List<Map<String, dynamic>> bill, {required bool complete, Map<String, dynamic> bills = const {}}) {
     final billKey = s(bill.first['bill_key']);
     final info = billKey.isEmpty ? <String, dynamic>{} : asMap(bills[billKey]);
-    final total = bill.where((r) => r['cancelled'] != true).fold<double>(0, (sum, r) => sum + toD(r['total']));
+    final total = bill.where((r) => r['cancelled'] != true).fold<double>(0, (sum, r) => sum + toD(r['total']) - toD(r['returned_total']));
     return Card(
       child: Column(children: [
         ListTile(
@@ -268,10 +314,16 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
           ListTile(
             dense: true,
             title: Text(s(r['product']), style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text('${_qtyText(r['qty'])} x ${rs(r['unit_cost'])} = ${rs(r['total'])}'),
+            subtitle: Text('${_qtyText(r['qty'])} x ${rs(r['unit_cost'])} = ${rs(r['total'])}'
+                '${toD(r['returned_qty']) > 0 ? '\nReturned ${_qtyText(r['returned_qty'])} (-${rs(r['returned_total'])})' : ''}'),
             trailing: r['cancelled'] == true
                 ? const Text('Cancelled', style: TextStyle(color: kMuted))
-                : TextButton(onPressed: _busy ? null : () => _cancel(r), child: const Text('Cancel')),
+                : Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (toD(r['qty']) - toD(r['returned_qty']) > 0.0001)
+                      TextButton(onPressed: _busy ? null : () => _return(r), child: const Text('Return')),
+                    if (toD(r['returned_qty']) <= 0)
+                      TextButton(onPressed: _busy ? null : () => _cancel(r), child: const Text('Cancel')),
+                  ]),
           ),
         if (info.isNotEmpty) _payment(billKey, info),
       ]),
@@ -433,16 +485,89 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   Future<void> _scan(List<Map<String, dynamic>> products) async {
     final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const BarcodeScanScreen()));
     if (code == null || !mounted) return;
-    final matches = products.where((p) => s(p['barcode']) == code);
+    // Pehle barcode, na mile to serial number.
+    var matches = products.where((p) => s(p['barcode']) == code);
+    if (matches.isEmpty) matches = products.where((p) => s(p['serial_no']) == code);
+    final missing = 'No approved product has barcode or serial $code.';
     setState(() {
       if (matches.isEmpty) {
-        _error = 'No approved product has barcode $code.';
+        _error = missing;
       } else {
         _product = toI(matches.first['id']);
+        _search.clear();
         _error = null;
       }
     });
-    if (matches.isEmpty) AppScope.read(context).toast('No approved product has barcode $code.');
+    if (matches.isEmpty) AppScope.read(context).toast(missing);
+  }
+
+  /// Naam, serial ya barcode ke kisi hisse se dhoondo.
+  List<Widget> _searchFields(List<Map<String, dynamic>> products) {
+    final q = _search.text.trim().toLowerCase();
+    final found = q.isEmpty
+        ? const <Map<String, dynamic>>[]
+        : products
+            .where((p) => ['name', 'serial_no', 'barcode'].any((k) => s(p[k]).toLowerCase().contains(q)))
+            .toList();
+    return [
+      TextField(
+        controller: _search,
+        enabled: !_busy,
+        onChanged: (_) => setState(() {}),
+        decoration: const InputDecoration(labelText: 'Search name or serial', prefixIcon: Icon(Icons.search)),
+      ),
+      for (final p in found.take(8))
+        ListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: Text(s(p['name'])),
+          subtitle: s(p['serial_no']).isEmpty ? null : Text('Serial: ${s(p['serial_no'])}'),
+          onTap: _busy
+              ? null
+              : () {
+                  FocusScope.of(context).unfocus();
+                  setState(() {
+                    _product = toI(p['id']);
+                    _search.clear();
+                    _error = null;
+                  });
+                },
+        ),
+      if (found.length > 8) Text('${found.length - 8} more. Type more to narrow.', style: const TextStyle(color: kMuted)),
+      if (q.isNotEmpty && found.isEmpty)
+        const Text('No approved product found. Check the name or serial.', style: TextStyle(color: kBad)),
+    ];
+  }
+
+  /// Mojooda product form kholo. Ye screen peeche zinda rehti hai, is liye bhari hui list nahi mit-ti.
+  Future<void> _newProduct() async {
+    if (_busy) return;
+    final before = Set<int>.of(_productIds);
+    final saved = await openProductForm(context);
+    if (!saved || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    await _key.currentState?.reload();
+    if (!mounted) return;
+    final added = _productIds.difference(before);
+    setState(() {
+      _busy = false;
+      if (added.length == 1) _product = added.first;
+    });
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Product saved'),
+        content: Text(added.isEmpty
+            ? 'It is not in the purchase list yet. A new product appears here after it is approved. '
+                'If it is already approved, pull down to refresh.\n\nYour item list is unchanged.'
+            : 'The stock you entered in the product form is already added. '
+                'In this purchase, enter only extra quantity, otherwise stock is counted twice.'),
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+      ),
+    );
   }
 
   List<Widget> _itemFields(List<Map<String, dynamic>> products) {
@@ -458,6 +583,14 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
           label: const Text('Scan barcode'),
         ),
       ]),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: _busy ? null : _newProduct,
+          icon: const Icon(Icons.add_box_outlined),
+          label: const Text('New product'),
+        ),
+      ),
       for (final i in _items)
         _line(
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -477,6 +610,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                     }),
           ),
         ),
+      ..._searchFields(products),
       const SizedBox(height: 6),
       _line(
         DropdownButtonFormField<int>(

@@ -5,7 +5,8 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
-from ..models import Product, VendorExpense, VendorProfile, VendorPurchase, VendorPurchasePayment, VendorSupplier
+from ..models import (Product, VendorExpense, VendorProfile, VendorPurchase, VendorPurchasePayment,
+                      VendorPurchaseReturn, VendorSupplier)
 from . import vendor_stock
 from .views_vendor_portal import MAX_PRICE, _stock_warehouse
 
@@ -75,6 +76,8 @@ def cancel_purchase(profile, purchase_id):
         raise BooksError('Ye purchase nahi mili.')
     if row.cancelled_at:
         return row
+    if row.returns.exists():
+        raise BooksError('Is item ki wapsi ho chuki hai, is liye cancel nahi hota. Baqi maal bhi Return se wapas karein.')
     if row.product_id:
         status, data = vendor_stock.adjust_stock(profile, row.product_id, 'minus', row.qty, reason='correction',
                                                  note=f'Purchase #{row.pk} cancel', warehouse=_stock_warehouse(),
@@ -86,12 +89,45 @@ def cancel_purchase(profile, purchase_id):
     return row
 
 
+@transaction.atomic
+def return_purchase(profile, user, purchase_id, qty, request_key=''):
+    """Supplier ko wapsi: stock kam, bill ki raqam kam. Kharidi aur mojooda stock se zyada nahi."""
+    VendorProfile.objects.select_for_update().get(pk=profile.pk)
+    request_key = (request_key or '').strip()[:64]
+    if request_key:
+        old = VendorPurchaseReturn.objects.filter(profile=profile, request_key=request_key).first()
+        if old:
+            return old
+    row = VendorPurchase.objects.select_for_update().filter(pk=purchase_id, profile=profile).first()
+    if row is None:
+        raise BooksError('Ye purchase nahi mili.')
+    if row.cancelled_at:
+        raise BooksError('Cancel hui purchase wapas nahi hoti.')
+    amount = vendor_stock.parse_qty(qty)
+    if amount is None or amount <= 0:
+        raise BooksError('Quantity sahi likhein.')
+    left = row.qty - row.returned_qty
+    if amount > left:
+        raise BooksError(f'Zyada se zyada {left.normalize():f} wapas ho sakta hai.')
+    if not row.product_id:
+        raise BooksError('Product delete ho chuka hai, wapsi nahi ho sakti.')
+    status, data = vendor_stock.adjust_stock(profile, row.product_id, 'minus', amount, reason='correction',
+                                             note=f'Purchase #{row.pk} return', warehouse=_stock_warehouse(),
+                                             source='purchase')
+    if status != 'ok':
+        raise BooksError(data.get('error') or 'Wapsi nahi ho saki.')
+    return VendorPurchaseReturn.objects.create(profile=profile, purchase=row, qty=amount,
+                                               return_date=timezone.localdate(), request_key=request_key,
+                                               created_by=user)
+
+
 def bill_totals(profile, bill_keys):
     """{bill_key: {total, paid, last_payment_id}}. Cancel hue item aur payment shamil nahi."""
     keys = {k for k in bill_keys if k}
     out = {k: {'total': Decimal('0'), 'paid': Decimal('0'), 'last_payment_id': None} for k in keys}
-    for row in VendorPurchase.objects.filter(profile=profile, bill_key__in=keys, cancelled_at__isnull=True):
-        out[row.bill_key]['total'] += row.total
+    for row in VendorPurchase.objects.filter(profile=profile, bill_key__in=keys, cancelled_at__isnull=True
+                                             ).prefetch_related('returns'):
+        out[row.bill_key]['total'] += row.net_total
     for pay in VendorPurchasePayment.objects.filter(profile=profile, bill_key__in=keys,
                                                     cancelled_at__isnull=True).order_by('id'):
         out[pay.bill_key]['paid'] += pay.amount
@@ -103,10 +139,10 @@ def supplier_dues(profile):
     """[(supplier, baqi)] sab bills ka. Manfi = zyada diya hua. bill_key ke baghair purani entries shamil nahi."""
     supplier_of, dues = {}, {}
     rows = VendorPurchase.objects.filter(profile=profile).exclude(bill_key='')
-    for row in rows.order_by('id').iterator():
+    for row in rows.order_by('id').prefetch_related('returns'):
         name = supplier_of.setdefault(row.bill_key, row.supplier)
         if not row.cancelled_at:
-            dues[name] = dues.get(name, Decimal('0')) + row.total
+            dues[name] = dues.get(name, Decimal('0')) + row.net_total
     for pay in VendorPurchasePayment.objects.filter(profile=profile, cancelled_at__isnull=True):
         name = supplier_of.get(pay.bill_key)
         if name:

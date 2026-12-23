@@ -185,6 +185,13 @@ class ProfitTests(Base):
         today = timezone.localdate()
         return build_profit(self.profile, today.replace(day=1), today)
 
+    def test_returned_goods_leave_the_average(self):
+        self.add(qty='10', unit_cost='100')
+        dear = self.add(qty='10', unit_cost='200')
+        books.return_purchase(self.profile, self.profile.user, dear.pk, '10')
+        self.sell(self.product, 5)
+        self.assertEqual(self.report()['rows'][0]['avg_cost'], Decimal('100.00'))
+
     def test_profit_uses_average_cost_and_expenses(self):
         self.add(qty='10', unit_cost='100')
         self.add(qty='10', unit_cost='120')
@@ -247,3 +254,38 @@ class ProfitTests(Base):
         back = SaleRetrn.objects.create(sale=sale, customer=sale.customer, warehouse=_stock_warehouse())
         SaleRetrnItem.objects.create(sale_return=back, product=self.product, qty=Decimal('1'), price=Decimal('200'))
         self.assertEqual(self.report()["returns"], Decimal("200.00"))
+
+
+class PurchaseReturnTests(Base):
+    def ret(self, row, qty, key=''):
+        return books.return_purchase(self.profile, self.profile.user, row.pk, qty, key)
+
+    def test_return_lowers_stock_and_due(self):
+        row = self.add(bill_key='b1')
+        self.ret(row, '3', 'k1')
+        self.ret(row, '3', 'k1')                                   # wahi key: ek hi dafa
+        self.assertEqual(self.stock(), 7)
+        self.assertEqual(books.bill_totals(self.profile, ['b1'])['b1']['total'], Decimal('700.00'))
+        self.assertEqual(books.supplier_dues(self.profile), [('Haji Traders', Decimal('700.00'))])
+
+    def test_cannot_return_more_than_bought_or_in_stock(self):
+        row = self.add()
+        with self.assertRaises(books.BooksError):
+            self.ret(row, '11')
+        vendor_stock.adjust_stock(self.profile, self.product.pk, 'minus', Decimal('8'), reason='correction',
+                                  warehouse=_stock_warehouse(), source='test')
+        with self.assertRaises(books.BooksError):
+            self.ret(row, '3')
+        self.assertEqual((self.stock(), row.returns.count()), (2, 0))
+
+    def test_returned_item_cannot_be_cancelled(self):
+        row = self.add()
+        self.ret(row, '1')
+        with self.assertRaises(books.BooksError):
+            books.cancel_purchase(self.profile, row.pk)
+        self.assertEqual(self.stock(), 9)
+
+    def test_other_vendor_cannot_return(self):
+        row = self.add()
+        with self.assertRaises(books.BooksError):
+            books.return_purchase(self.other, self.other.user, row.pk, '1')

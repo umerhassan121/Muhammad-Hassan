@@ -85,3 +85,16 @@ Pehle naya server lagayein, phir app. Baqi: Step 3 (Kharch screen, statement mei
 ## VENDOR APP - Step 3/3 (Expenses screen + statement returns line) - likha gaya, APP NOT RUN
 More > Money mein Expenses; statement mein "Sale returns" line aur minus closing lal. Dart sirf syntax check.
 `flutter analyze` / build / phone test NAHI hua. Pehle server, phir app.
+
+## Purchases Step 5 (app se naya product) - likha gaya, APP NOT RUN
+Purchases screen par "New product" button; mojooda product form, wapsi par list refresh. Server nahi badla.
+Khula: form mein stock lazmi hai, wahi maal purchase mein likha to stock do dafa ginega (abhi sirf app mein warning).
+Step 4 ka serial/naam search abhi baqi.
+
+## Purchases Step 4 (barcode + serial search) - likha gaya, APP NOT RUN
+Product list mein serial_no; app mein naam/serial search; scan barcode phir serial se milata hai; camera error par saaf message.
+Camera permission vendor_app/tool/patch_manifest.py mein pehle se hai. Migration nahi.
+
+## Purchases Step 7 (supplier ko wapsi) - server tests; APP NOT RUN
+Nayi table VendorPurchaseReturn (migration lagayein). Stock, bill total, supplier baqi, profit average, bill/PDF update.
+Rule: jis item ki wapsi hui wo cancel nahi hota. Wapsi ka undo nahi. Web page par sirf dikhti hai, wapsi app se.

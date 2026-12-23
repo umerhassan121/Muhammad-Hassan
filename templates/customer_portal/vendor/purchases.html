@@ -48,8 +48,8 @@
             {% for r in page %}
             <tr {% if r.cancelled_at %}class="vp-off"{% endif %}>
                 <td>{{ r.purchase_date|date:"d M Y" }}</td><td>{{ r.product_name }}</td><td>{{ r.supplier }}</td>
-                <td>{{ r.qty.normalize }}</td><td>{{ r.unit_cost }}</td><td>{{ r.total }}</td>
-                <td>{% if r.cancelled_at %}Cancel{% else %}
+                <td>{{ r.qty.normalize }}{% if r.returned_qty %}<br>Wapas: {{ r.returned_qty.normalize }}{% endif %}</td><td>{{ r.unit_cost }}</td><td>{{ r.net_total }}</td>
+                <td>{% if r.cancelled_at %}Cancel{% elif r.returned_qty %}-{% else %}
                     <form method="post" action="{% url 'vendor_purchase_cancel' r.pk %}" onsubmit="return confirm('Ye purchase cancel karein? Stock kam ho jayega.');">
                         {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button></form>{% endif %}</td>
             </tr>

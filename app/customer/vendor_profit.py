@@ -9,7 +9,8 @@ from decimal import Decimal
 
 from django.db.models import DecimalField, ExpressionWrapper, F, Sum
 
-from ..models import (Product, SaleItem, SaleItemBatchUsage, VendorExpense, VendorPurchase)
+from ..models import (Product, SaleItem, SaleItemBatchUsage, VendorExpense, VendorPurchase,
+                      VendorPurchaseReturn)
 from . import vendor_statement as vs
 from .vendor_returns import returned_totals
 
@@ -39,6 +40,14 @@ def build_profit(profile, start, end):
     bought = {r['product']: r for r in VendorPurchase.objects.filter(
         profile=profile, cancelled_at__isnull=True, purchase_date__lte=end, product__isnull=False)
         .values('product').annotate(units=Sum('qty'), cost=_money(F('qty') * F('unit_cost')))}
+    # Supplier ko wapas kiya maal average mein shamil nahi.
+    sent_back = {r['purchase__product']: r for r in VendorPurchaseReturn.objects.filter(
+        profile=profile, return_date__lte=end, purchase__cancelled_at__isnull=True)
+        .values('purchase__product').annotate(units=Sum('qty'), cost=_money(F('qty') * F('purchase__unit_cost')))}
+    for pid, back_row in sent_back.items():
+        if pid in bought:
+            bought[pid]['units'] = Decimal(str(bought[pid]['units'])) - Decimal(str(back_row['units']))
+            bought[pid]['cost'] = Decimal(str(bought[pid]['cost'])) - Decimal(str(back_row['cost']))
     names = dict(Product.objects.filter(pk__in=sold).values_list('pk', 'name'))
 
     rows, cogs, unknown_share = [], ZERO, ZERO

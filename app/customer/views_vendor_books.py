@@ -42,7 +42,7 @@ def vendor_purchases(request):
             return redirect('vendor_purchases')
         except books.BooksError as exc:
             messages.error(request, f'❌ {exc}')
-    rows = VendorPurchase.objects.filter(profile=profile)
+    rows = VendorPurchase.objects.filter(profile=profile).prefetch_related('returns')
     return render(request, 'customer_portal/vendor/purchases.html', {
         'page_title': 'Meri Purchase',
         'profile': profile,

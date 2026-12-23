@@ -27,7 +27,20 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Scan barcode')),
-      body: MobileScanner(onDetect: _onDetect),
+      body: MobileScanner(
+        onDetect: _onDetect,
+        errorBuilder: (context, error) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              error.errorCode == MobileScannerErrorCode.permissionDenied
+                  ? 'Camera permission is off. Allow Camera for this app in phone Settings, then try again. You can also search by name or serial.'
+                  : 'Camera could not start. Go back and search by name or serial.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -250,6 +250,8 @@ urlpatterns += [
     path('api/vendor/purchases/pay/', views_vendor_api.api_purchase_pay, name='vendor_api_purchase_pay'),
     path('api/vendor/purchases/payments/<int:pk>/cancel/', views_vendor_api.api_purchase_pay_cancel,
          name='vendor_api_purchase_pay_cancel'),
+    path('api/vendor/purchases/<int:pk>/return/', views_vendor_api.api_purchase_return,
+         name='vendor_api_purchase_return'),
     path('api/vendor/suppliers/', views_vendor_api.api_supplier_save, name='vendor_api_supplier_save'),
     path('api/vendor/purchases/bill/', views_vendor_api.api_purchase_bill, name='vendor_api_purchase_bill'),
     path('api/vendor/purchases/bill/pdf/', views_vendor_api.api_purchase_bill_pdf, name='vendor_api_purchase_bill_pdf'),
