@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../utils.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/load_view.dart';
+import 'purchase_bill.dart';
 
 /// Purchases (sirf owner): khareed likhne se server stock khud barhata hai; cancel se kam karta hai.
 /// Ek dafa mein kai products: har item alag purchase ban kar server par jata hai.
@@ -38,10 +39,14 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   final TextEditingController _qty = TextEditingController();
   final TextEditingController _cost = TextEditingController();
   final TextEditingController _note = TextEditingController();
+  final TextEditingController _billNo = TextEditingController();
+  final TextEditingController _paid = TextEditingController();
+  final Map<String, dynamic> _olderBills = {};
   final List<Map<String, dynamic>> _older = []; // page 2 se aage
   int _page = 1;
   bool? _olderHasMore;
   final List<_Item> _items = [];
+  String _billKey = newRequestKey(); // list ke saare items ek bill
   int? _product;
   DateTime _date = DateTime.now();
   bool _busy = false;
@@ -53,12 +58,15 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     _qty.dispose();
     _cost.dispose();
     _note.dispose();
+    _billNo.dispose();
+    _paid.dispose();
     super.dispose();
   }
 
   Future<Map<String, dynamic>> _load() async {
     final d = await Api.purchases(1);
     _older.clear();
+    _olderBills.clear();
     _page = 1;
     _olderHasMore = null;
     return d;
@@ -112,10 +120,17 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       setState(() => _error = 'Enter supplier and add at least one item.');
       return;
     }
+    final paidText = _paid.text.trim().replaceAll(',', '');
+    final paid = toD(paidText, -1);
+    if (paidText.isNotEmpty && (paid < 0 || paid > _itemsTotal + 0.001)) {
+      setState(() => _error = 'Paid amount cannot be more than the bill total.');
+      return;
+    }
     final st = AppScope.read(context);
     final supplier = _supplier.text.trim();
     final date = ymdOf(_date);
     final note = _note.text.trim();
+    final billNo = _billNo.text.trim();
     var saved = 0;
     await _run(() async {
       // Jo save ho jaye list se nikal jati hai; error par baqi list mein rehti hain.
@@ -129,16 +144,34 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
           'purchase_date': date,
           'note': note,
           'request_key': item.requestKey,
+          'bill_key': _billKey,
+          'bill_no': billNo,
         });
         saved++;
         if (!mounted) return;
         setState(() => _items.removeAt(0));
       }
+      final billKey = _billKey;
       _note.clear();
+      _billNo.clear();
+      _paid.clear();
+      _billKey = newRequestKey();
+      if (paid > 0) {
+        try {
+          await Api.payPurchase({'bill_key': billKey, 'amount': paidText, 'request_key': newRequestKey()});
+        } on ApiException catch (e) {
+          if (await st.handleApiError(e)) return;
+          if (mounted) {
+            setState(() => _error = 'Items saved, but check the payment in History (use Add payment). ${e.message}');
+          }
+          _key.currentState?.reload();
+          return;
+        }
+      }
       st.toast('$saved item(s) saved, stock updated.');
       _key.currentState?.reload();
     });
-    if (mounted && _error != null && saved > 0) {
+    if (mounted && _error != null && saved > 0 && _items.isNotEmpty) {
       setState(() => _error = '$saved item(s) saved. The rest are still in the list. $_error');
     }
   }
@@ -168,6 +201,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         setState(() {
           _page += 1;
           _older.addAll(listOfMaps(d['purchases']));
+          _olderBills.addAll(asMap(d['bills']));
           _olderHasMore = d['has_more'] == true;
         });
       });
@@ -202,16 +236,191 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         ]),
       );
 
-  List<Widget> _detailFields(List<String> suppliers) => [
+  /// Ek bill ke items ikatthe. Purani entries (bill_key khali) alag alag rehti hain.
+  List<List<Map<String, dynamic>>> _bills(List<Map<String, dynamic>> rows) {
+    final groups = <String, List<Map<String, dynamic>>>{};
+    for (final r in rows) {
+      final key = s(r['bill_key']).isEmpty ? 'id${r['id']}' : s(r['bill_key']);
+      groups.putIfAbsent(key, () => []).add(r);
+    }
+    return groups.values.toList();
+  }
+
+  Widget _billCard(List<Map<String, dynamic>> bill, {required bool complete, Map<String, dynamic> bills = const {}}) {
+    final billKey = s(bill.first['bill_key']);
+    final info = billKey.isEmpty ? <String, dynamic>{} : asMap(bills[billKey]);
+    final total = bill.where((r) => r['cancelled'] != true).fold<double>(0, (sum, r) => sum + toD(r['total']));
+    return Card(
+      child: Column(children: [
+        ListTile(
+          title: Text(s(bill.first['supplier']), style: const TextStyle(fontWeight: FontWeight.w800)),
+          onTap: billKey.isEmpty ? null : () => pushScoped<void>(context, PurchaseBillScreen(billKey: billKey)),
+          subtitle: Text([
+            dateText(s(bill.first['date'])),
+            if (s(bill.first['bill_no']).isNotEmpty) 'Bill # ${s(bill.first['bill_no'])}',
+          ].join('  -  ')),
+          // Aakhri bill ke kuch items agle page par ho sakte hain: tab adhura total na dikhao.
+          trailing: complete || info.isNotEmpty ? Text(rs(info.isEmpty ? total : info['total']), style: const TextStyle(fontWeight: FontWeight.w800)) : null,
+        ),
+        const Divider(height: 1),
+        for (final r in bill)
+          ListTile(
+            dense: true,
+            title: Text(s(r['product']), style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('${_qtyText(r['qty'])} x ${rs(r['unit_cost'])} = ${rs(r['total'])}'),
+            trailing: r['cancelled'] == true
+                ? const Text('Cancelled', style: TextStyle(color: kMuted))
+                : TextButton(onPressed: _busy ? null : () => _cancel(r), child: const Text('Cancel')),
+          ),
+        if (info.isNotEmpty) _payment(billKey, info),
+      ]),
+    );
+  }
+
+  double get _itemsTotal => _items.fold<double>(0, (sum, i) => sum + i.total);
+
+  /// Full: list ka total, aur wo line bhi jo bhari hai magar abhi add nahi hui.
+  void _payFull() {
+    final pending = toD(_qty.text.replaceAll(',', '')) * toD(_cost.text.replaceAll(',', ''));
+    _paid.text = _qtyText(((_itemsTotal + pending) * 100).round() / 100);
+  }
+
+  Future<void> _addPayment(String billKey, double due) async {
+    var text = _qtyText(due);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Add payment'),
+        content: TextFormField(
+          initialValue: text,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: 'Amount (due ${rs(due)})'),
+          onChanged: (v) => text = v,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final key = newRequestKey();
+    await _run(() async {
+      await Api.payPurchase({'bill_key': billKey, 'amount': text.trim().replaceAll(',', ''), 'request_key': key});
+      _key.currentState?.reload();
+    });
+  }
+
+  Future<void> _undoPayment(int id) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Undo last payment?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _run(() async {
+      await Api.cancelPurchasePayment(id);
+      _key.currentState?.reload();
+    });
+  }
+
+  Widget _payment(String billKey, Map<String, dynamic> info) {
+    final paid = toD(info['paid']);
+    final due = ((toD(info['total']) - paid) * 100).round() / 100;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Paid ${rs(paid)}  -  ${due < 0 ? 'Extra paid ${rs(-due)}' : 'Due ${rs(due)}'}',
+            style: const TextStyle(fontWeight: FontWeight.w700)),
+        Wrap(children: [
+          if (due > 0)
+            TextButton(onPressed: _busy ? null : () => _addPayment(billKey, due), child: const Text('Add payment')),
+          if (info['last_payment_id'] != null)
+            TextButton(
+                onPressed: _busy ? null : () => _undoPayment(toI(info['last_payment_id'])),
+                child: const Text('Undo last payment')),
+        ]),
+      ]),
+    );
+  }
+
+  /// Har supplier ka total baqi (sab bills mila kar).
+  Widget _duesCard(List<Map<String, dynamic>> dues) => _card([
+        const Text('Supplier balance', style: TextStyle(fontWeight: FontWeight.w800)),
+        for (final x in dues)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(children: [
+              Expanded(child: Text(s(x['supplier']))),
+              Text(toD(x['due']) < 0 ? 'Extra paid ${rs(-toD(x['due']))}' : 'Due ${rs(x['due'])}',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+            ]),
+          ),
+      ]);
+
+  Future<void> _editSupplier(String name, Map<String, dynamic> info) async {
+    var phone = s(info['phone']);
+    var address = s(info['address']);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(name),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(initialValue: phone, maxLength: 20, keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Phone'), onChanged: (v) => phone = v),
+            TextFormField(initialValue: address, maxLength: 200,
+                decoration: const InputDecoration(labelText: 'Address'), onChanged: (v) => address = v),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _run(() async {
+      await Api.saveSupplier({'name': name, 'phone': phone.trim(), 'address': address.trim()});
+      _key.currentState?.reload();
+    });
+  }
+
+  Widget _supplierDetail(List<Map<String, dynamic>> all) {
+    final name = _supplier.text.trim();
+    if (name.isEmpty) return const SizedBox.shrink();
+    final matches = all.where((x) => s(x['name']).toLowerCase() == name.toLowerCase());
+    final info = matches.isEmpty ? <String, dynamic>{} : matches.first;
+    final text = [s(info['phone']), s(info['address'])].where((v) => v.isNotEmpty).join('  -  ');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (text.isNotEmpty) Text(text, style: const TextStyle(color: kMuted)),
+      TextButton(
+        onPressed: _busy ? null : () => _editSupplier(name, info),
+        child: Text(text.isEmpty ? 'Add phone / address' : 'Edit supplier'),
+      ),
+    ]);
+  }
+
+  List<Widget> _detailFields(List<String> suppliers, List<Map<String, dynamic>> info) => [
         const Text('New purchase', style: TextStyle(fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         TextField(controller: _supplier, enabled: !_busy, maxLength: 100,
+            onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'Supplier', counterText: '')),
         if (suppliers.isNotEmpty)
           Wrap(spacing: 6, children: [
             for (final n in suppliers.take(6))
-              ActionChip(label: Text(n), onPressed: _busy ? null : () => _supplier.text = n),
+              ActionChip(label: Text(n), onPressed: _busy ? null : () => setState(() => _supplier.text = n)),
           ]),
+        _supplierDetail(info),
+        const SizedBox(height: 8),
+        TextField(controller: _billNo, enabled: !_busy, maxLength: 30,
+            decoration: const InputDecoration(labelText: 'Bill number (optional)', counterText: '')),
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text('Date: ${dateText(ymdOf(_date))}'),
@@ -237,7 +446,12 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
           IconButton(
             tooltip: 'Remove',
             icon: const Icon(Icons.close, color: kBad),
-            onPressed: _busy ? null : () => setState(() => _items.remove(i)),
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                      _items.remove(i);
+                      if (_items.isEmpty) _billKey = newRequestKey();
+                    }),
           ),
         ),
       const SizedBox(height: 6),
@@ -276,6 +490,15 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         const SizedBox(height: 8),
         TextField(controller: _note, enabled: !_busy, maxLength: 200,
             decoration: const InputDecoration(labelText: 'Note (optional)')),
+        Row(children: [
+          Expanded(
+            child: TextField(controller: _paid, enabled: !_busy,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Paid amount (Rs)')),
+          ),
+          TextButton(onPressed: _busy ? null : _payFull, child: const Text('Full')),
+        ]),
+        const SizedBox(height: 8),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -311,16 +534,17 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             children: [
               if (wide)
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(flex: 2, child: _card([..._detailFields(suppliers), ..._saveFields(products)])),
+                  Expanded(flex: 2, child: _card([..._detailFields(suppliers, listOfMaps(d['supplier_info'])), ..._saveFields(products)])),
                   const SizedBox(width: 8),
                   Expanded(flex: 3, child: _card(_itemFields(products))),
                 ])
               else
                 _card([
-                  ..._detailFields(suppliers),
+                  ..._detailFields(suppliers, listOfMaps(d['supplier_info'])),
                   ..._itemFields(products),
                   ..._saveFields(products),
                 ]),
+              if (listOfMaps(d['supplier_dues']).isNotEmpty) _duesCard(listOfMaps(d['supplier_dues'])),
               const Padding(
                 padding: EdgeInsets.fromLTRB(2, 12, 2, 4),
                 child: Text('History', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -328,18 +552,10 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
               if (rows.isEmpty)
                 const EmptyState(icon: Icons.shopping_cart_outlined, title: 'No purchases yet')
               else
-                for (final r in rows)
-                  Card(
-                    child: ListTile(
-                      title: Text(s(r['product']), style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text('${dateText(s(r['date']))}  -  ${s(r['supplier'])}\n'
-                          '${_qtyText(r['qty'])} x ${rs(r['unit_cost'])} = ${rs(r['total'])}'),
-                      isThreeLine: true,
-                      trailing: r['cancelled'] == true
-                          ? const Text('Cancelled', style: TextStyle(color: kMuted))
-                          : TextButton(onPressed: _busy ? null : () => _cancel(r), child: const Text('Cancel')),
-                    ),
-                  ),
+                for (final bill in _bills(rows))
+                  _billCard(bill,
+                      complete: !hasMore || !identical(bill.first, _bills(rows).last.first),
+                      bills: {..._olderBills, ...asMap(d['bills'])}),
               if (hasMore) TextButton(onPressed: _busy ? null : _more, child: const Text('Load more')),
             ],
           );

@@ -5,11 +5,11 @@ is liye staff ko apne aap 403 milta hai.
 """
 from django.core.paginator import Paginator
 from django.db.models import Sum
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 
-from ...models import Product, VendorExpense, VendorPurchase
-from .. import vendor_books as books
+from ...models import Product, VendorExpense, VendorPurchase, VendorSupplier
+from .. import vendor_bill, vendor_books as books
 from ..vendor_profit import build_profit
 from ..views_vendor_books import _period
 
@@ -33,7 +33,7 @@ def _page(qs, request):
 def _purchase_json(r):
     return {'id': r.pk, 'product_id': r.product_id, 'product': r.product_name, 'supplier': r.supplier,
             'qty': float(r.qty), 'unit_cost': float(r.unit_cost), 'total': float(r.total),
-            'date': r.purchase_date.isoformat(), 'note': r.note, 'cancelled': r.cancelled_at is not None}
+            'date': r.purchase_date.isoformat(), 'note': r.note, 'cancelled': r.cancelled_at is not None, 'bill_key': r.bill_key, 'bill_no': r.bill_no}
 
 
 def _expense_json(r):
@@ -51,7 +51,8 @@ def api_purchases(request, profile):
         try:
             row = books.add_purchase(profile, profile.user, d.get('product'), str(d.get('supplier') or ''),
                                      d.get('qty'), d.get('unit_cost'), d.get('purchase_date'),
-                                     str(d.get('note') or ''), str(d.get('request_key') or ''))
+                                     str(d.get('note') or ''), str(d.get('request_key') or ''),
+                                     str(d.get('bill_key') or ''), str(d.get('bill_no') or ''))
         except books.BooksError as exc:
             return _err(str(exc))
         return JsonResponse({'ok': True, 'purchase': _purchase_json(row)})
@@ -59,9 +60,14 @@ def api_purchases(request, profile):
     rows, page, has_more = _page(qs, request)
     products = Product.objects.filter(vendor=profile.vendor, approval_status='approved').order_by('name')
     return JsonResponse({
-        'ok': True, 'purchases': [_purchase_json(r) for r in rows], 'page': page, 'has_more': has_more,
+        'ok': True, 'purchases': [_purchase_json(r) for r in rows],
+        'supplier_dues': [{'supplier': n, 'due': float(v)} for n, v in books.supplier_dues(profile)],
+        'bills': {k: {'total': float(x['total']), 'paid': float(x['paid']), 'last_payment_id': x['last_payment_id']}
+                  for k, x in books.bill_totals(profile, [r.bill_key for r in rows]).items()}, 'page': page, 'has_more': has_more,
         'products': [{'id': i, 'name': n} for i, n in products.values_list('pk', 'name')],
-        'suppliers': list(qs.values_list('supplier', flat=True).distinct().order_by('supplier')),
+        'suppliers': sorted(set(qs.values_list('supplier', flat=True))
+                            | set(VendorSupplier.objects.filter(profile=profile).values_list('name', flat=True))),
+        'supplier_info': list(VendorSupplier.objects.filter(profile=profile).values('name', 'phone', 'address')),
     })
 
 
@@ -72,6 +78,58 @@ def api_purchase_cancel(request, profile, pk):
     except books.BooksError as exc:
         return _err(str(exc))
     return JsonResponse({'ok': True, 'purchase': _purchase_json(row)})
+
+
+@vendor_api(['POST'])
+def api_purchase_pay(request, profile):
+    """POST {bill_key, amount, request_key}"""
+    d = _data(request)
+    try:
+        books.add_payment(profile, profile.user, str(d.get('bill_key') or ''), d.get('amount'),
+                          str(d.get('request_key') or ''))
+    except books.BooksError as exc:
+        return _err(str(exc))
+    return JsonResponse({'ok': True})
+
+
+@vendor_api(['POST'])
+def api_purchase_pay_cancel(request, profile, pk):
+    try:
+        books.cancel_payment(profile, pk)
+    except books.BooksError as exc:
+        return _err(str(exc))
+    return JsonResponse({'ok': True})
+
+
+@vendor_api(['POST'])
+def api_supplier_save(request, profile):
+    """POST {name, phone?, address?}"""
+    d = _data(request)
+    try:
+        books.save_supplier(profile, str(d.get('name') or ''), str(d.get('phone') or ''), str(d.get('address') or ''))
+    except books.BooksError as exc:
+        return _err(str(exc))
+    return JsonResponse({'ok': True})
+
+
+@vendor_api(['GET'])
+def api_purchase_bill(request, profile):
+    """GET ?bill_key="""
+    bill = vendor_bill.get_bill(profile, request.GET.get('bill_key'))
+    if bill is None:
+        return _err('Ye bill nahi mila.')
+    return JsonResponse({'ok': True, 'bill': bill})
+
+
+@vendor_api(['GET'])
+def api_purchase_bill_pdf(request, profile):
+    """GET ?bill_key= -> PDF file (app se share)."""
+    bill = vendor_bill.get_bill(profile, request.GET.get('bill_key'))
+    if bill is None:
+        return _err('Ye bill nahi mila.')
+    resp = HttpResponse(vendor_bill.render_bill_pdf(bill), content_type='application/pdf')
+    resp['Content-Disposition'] = f'attachment; filename="purchase-{bill["date"]}.pdf"'
+    return resp
 
 
 @vendor_api(['GET', 'POST'])

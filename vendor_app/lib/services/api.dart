@@ -946,6 +946,17 @@ class Api {
 
   static Future<Map<String, dynamic>> cancelPurchase(int id) => _req('POST', '/api/vendor/purchases/$id/cancel/');
 
+  /// {bill_key, amount, request_key}
+  static Future<Map<String, dynamic>> payPurchase(Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/purchases/pay/', body: body);
+
+  static Future<Map<String, dynamic>> cancelPurchasePayment(int id) =>
+      _req('POST', '/api/vendor/purchases/payments/$id/cancel/');
+
+  /// {name, phone, address}
+  static Future<Map<String, dynamic>> saveSupplier(Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/suppliers/', body: body);
+
   static Future<Map<String, dynamic>> expenses(int page) => _req('GET', '/api/vendor/expenses/?page=$page');
 
   /// {category, amount, expense_date, note, request_key}
@@ -985,6 +996,33 @@ class Api {
     if (m != null && m.group(1)!.trim().isNotEmpty) name = m.group(1)!.trim();
     return ExportFile(resp.bodyBytes, name, 'application/pdf');
   }
+
+  static Future<Map<String, dynamic>> purchaseBill(String billKey) =>
+      _req('GET', '/api/vendor/purchases/bill/?${_q({'bill_key': billKey})}');
+
+  /// Purchase bill ki PDF (share ke liye).
+  static Future<ExportFile> purchaseBillPdf(String billKey) async {
+    final headers = <String, String>{
+      'Accept': '*/*',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+    http.Response resp;
+    try {
+      resp = await http.get(_u('/api/vendor/purchases/bill/pdf/?${_q({'bill_key': billKey})}'), headers: headers)
+          .timeout(const Duration(seconds: 60));
+    } catch (_) {
+      throw ApiException('Unable to connect to the internet or server', 0, code: 'network');
+    }
+    if (resp.statusCode >= 400) {
+      _decode(resp);
+      throw ApiException('Could not generate the bill (${resp.statusCode}). Please try again.', resp.statusCode);
+    }
+    var name = 'purchase.pdf';
+    final m = RegExp(r'filename="?([^";]+)"?').firstMatch(resp.headers['content-disposition'] ?? '');
+    if (m != null && m.group(1)!.trim().isNotEmpty) name = m.group(1)!.trim();
+    return ExportFile(resp.bodyBytes, name, 'application/pdf');
+  }
+
 
   static Future<void> registerPushToken(String pushToken) async {
     await _req('POST', '/api/vendor/push-token/', body: {'token': pushToken, 'platform': 'android'});

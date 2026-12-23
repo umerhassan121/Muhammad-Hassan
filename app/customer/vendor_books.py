@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
-from ..models import Product, VendorExpense, VendorProfile, VendorPurchase
+from ..models import Product, VendorExpense, VendorProfile, VendorPurchase, VendorPurchasePayment, VendorSupplier
 from . import vendor_stock
 from .views_vendor_portal import MAX_PRICE, _stock_warehouse
 
@@ -37,7 +37,7 @@ def _date(raw):
 
 
 @transaction.atomic
-def add_purchase(profile, user, product_id, supplier, qty, unit_cost, purchase_date=None, note='', request_key=''):
+def add_purchase(profile, user, product_id, supplier, qty, unit_cost, purchase_date=None, note='', request_key='', bill_key='', bill_no=''):
     """Purchase likho aur stock barhao. Wahi request_key dobara aaye to kuch nahi badalta."""
     VendorProfile.objects.select_for_update().get(pk=profile.pk)          # double tap ek ke baad ek
     request_key = (request_key or '').strip()[:64]
@@ -64,7 +64,7 @@ def add_purchase(profile, user, product_id, supplier, qty, unit_cost, purchase_d
     return VendorPurchase.objects.create(
         profile=profile, product=product, product_name=product.name[:200], supplier=supplier, qty=amount,
         unit_cost=cost, purchase_date=day, note=(note or '').strip()[:200], request_key=request_key,
-        created_by=user)
+        bill_key=(bill_key or '').strip()[:64], bill_no=(bill_no or '').strip()[:30], created_by=user)
 
 
 @transaction.atomic
@@ -83,6 +83,80 @@ def cancel_purchase(profile, purchase_id):
             raise BooksError(data.get('error') or 'Cancel nahi ho saka.')
     row.cancelled_at = timezone.now()
     row.save(update_fields=['cancelled_at'])
+    return row
+
+
+def bill_totals(profile, bill_keys):
+    """{bill_key: {total, paid, last_payment_id}}. Cancel hue item aur payment shamil nahi."""
+    keys = {k for k in bill_keys if k}
+    out = {k: {'total': Decimal('0'), 'paid': Decimal('0'), 'last_payment_id': None} for k in keys}
+    for row in VendorPurchase.objects.filter(profile=profile, bill_key__in=keys, cancelled_at__isnull=True):
+        out[row.bill_key]['total'] += row.total
+    for pay in VendorPurchasePayment.objects.filter(profile=profile, bill_key__in=keys,
+                                                    cancelled_at__isnull=True).order_by('id'):
+        out[pay.bill_key]['paid'] += pay.amount
+        out[pay.bill_key]['last_payment_id'] = pay.pk
+    return out
+
+
+def supplier_dues(profile):
+    """[(supplier, baqi)] sab bills ka. Manfi = zyada diya hua. bill_key ke baghair purani entries shamil nahi."""
+    supplier_of, dues = {}, {}
+    rows = VendorPurchase.objects.filter(profile=profile).exclude(bill_key='')
+    for row in rows.order_by('id').iterator():
+        name = supplier_of.setdefault(row.bill_key, row.supplier)
+        if not row.cancelled_at:
+            dues[name] = dues.get(name, Decimal('0')) + row.total
+    for pay in VendorPurchasePayment.objects.filter(profile=profile, cancelled_at__isnull=True):
+        name = supplier_of.get(pay.bill_key)
+        if name:
+            dues[name] = dues.get(name, Decimal('0')) - pay.amount
+    return sorted((n, v) for n, v in dues.items() if v)
+
+
+@transaction.atomic
+def save_supplier(profile, name, phone='', address=''):
+    """Naam (chhote/bare harf ka farq nahi) se dhoondo; ho to detail badlo, warna banao."""
+    VendorProfile.objects.select_for_update().get(pk=profile.pk)
+    name = (name or '').strip()[:100]
+    if not name:
+        raise BooksError('Supplier ka naam likhein.')
+    row = VendorSupplier.objects.filter(profile=profile, name__iexact=name).first() \
+        or VendorSupplier(profile=profile, name=name)
+    row.phone = (phone or '').strip()[:20]
+    row.address = (address or '').strip()[:200]
+    row.save()
+    return row
+
+
+@transaction.atomic
+def add_payment(profile, user, bill_key, amount, request_key=''):
+    """Bill par payment. Baqi se zyada nahi; wahi request_key dobara aaye to dobara nahi likhta."""
+    VendorProfile.objects.select_for_update().get(pk=profile.pk)
+    request_key = (request_key or '').strip()[:64]
+    if request_key:
+        old = VendorPurchasePayment.objects.filter(profile=profile, request_key=request_key).first()
+        if old:
+            return old
+    bill_key = (bill_key or '').strip()[:64]
+    value = _cost(amount, 'Raqam')
+    bill = bill_totals(profile, [bill_key]).get(bill_key)
+    if not bill or bill['total'] <= 0:
+        raise BooksError('Ye bill nahi mila.')
+    if value > bill['total'] - bill['paid']:
+        raise BooksError('Raqam baqi se zyada hai.')
+    return VendorPurchasePayment.objects.create(profile=profile, bill_key=bill_key, amount=value,
+                                                request_key=request_key, created_by=user)
+
+
+@transaction.atomic
+def cancel_payment(profile, payment_id):
+    row = VendorPurchasePayment.objects.select_for_update().filter(pk=payment_id, profile=profile).first()
+    if row is None:
+        raise BooksError('Ye payment nahi mili.')
+    if not row.cancelled_at:
+        row.cancelled_at = timezone.now()
+        row.save(update_fields=['cancelled_at'])
     return row
 
 

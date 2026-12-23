@@ -55,6 +55,8 @@ from .core import (  # noqa: F401
 )
 from .books import (  # noqa: F401
     api_expense_cancel, api_expenses, api_profit, api_purchase_cancel, api_purchases,
+    api_purchase_pay, api_purchase_pay_cancel, api_supplier_save,
+    api_purchase_bill, api_purchase_bill_pdf,
 )
 from .auth import (  # noqa: F401
     MAX_PUSH_TOKENS, api_login, api_logout, api_me, api_push_token,

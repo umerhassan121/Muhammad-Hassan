@@ -23,6 +23,35 @@ class BooksApiTests(Base):
                 'request_key': uuid.uuid4().hex, **kw}
         return self.call('post', '/api/vendor/purchases/', body)
 
+    def test_bill_detail_and_pdf(self):
+        self.buy(bill_key='b9', supplier='A & <B>')
+        bill = self.call('get', '/api/vendor/purchases/bill/?bill_key=b9').json()['bill']
+        self.assertEqual((bill['total'], len(bill['items'])), (1000.0, 1))
+        pdf = self.call('get', '/api/vendor/purchases/bill/pdf/?bill_key=b9')
+        self.assertTrue(pdf.content.startswith(b'%PDF'))
+        self.assertEqual(self.call('get', '/api/vendor/purchases/bill/?bill_key=none').status_code, 400)
+
+    def test_supplier_details(self):
+        for name, phone in (('Ali', '0300'), ('ali', '0311')):
+            self.assertEqual(self.call('post', '/api/vendor/suppliers/', {'name': name, 'phone': phone}).status_code, 200)
+        listed = self.call('get', '/api/vendor/purchases/').json()
+        self.assertEqual(listed['supplier_info'], [{'name': 'Ali', 'phone': '0311', 'address': ''}])
+        self.assertEqual(listed['suppliers'], ['Ali'])
+
+    def test_bill_payment(self):
+        self.buy(bill_key='b1', bill_no='77')
+        def pay(amount, key):
+            return self.call('post', '/api/vendor/purchases/pay/', {'bill_key': 'b1', 'amount': amount, 'request_key': key})
+        self.assertEqual((pay('400', 'k1').status_code, pay('400', 'k1').status_code), (200, 200))
+        self.assertEqual(pay('700', 'k2').status_code, 400)
+        self.assertEqual(self.call('get', '/api/vendor/purchases/').json()['supplier_dues'],
+                         [{'supplier': 'Ali', 'due': 600.0}])
+        listed = self.call('get', '/api/vendor/purchases/').json()
+        bill = listed['bills']['b1']
+        self.assertEqual((bill['total'], bill['paid'], listed['purchases'][0]['bill_no']), (1000.0, 400.0, '77'))
+        self.call('post', f"/api/vendor/purchases/payments/{bill['last_payment_id']}/cancel/")
+        self.assertEqual(self.call('get', '/api/vendor/purchases/').json()['bills']['b1']['paid'], 0.0)
+
     def test_add_list_cancel_purchase(self):
         key = uuid.uuid4().hex
         first, again = self.buy(request_key=key), self.buy(request_key=key)

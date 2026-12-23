@@ -16,6 +16,8 @@ class VendorPurchase(models.Model):
     purchase_date = models.DateField()
     note = models.CharField(max_length=200, blank=True, default='')
     request_key = models.CharField(max_length=64, blank=True, default='')
+    bill_key = models.CharField(max_length=64, blank=True, default='')     # ek bill ke items ki mushtarka key
+    bill_no = models.CharField(max_length=30, blank=True, default='')      # supplier ka bill number (optional)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
@@ -29,6 +31,34 @@ class VendorPurchase(models.Model):
     @property
     def total(self):
         return (self.qty * self.unit_cost).quantize(self.unit_cost)
+
+
+class VendorPurchasePayment(models.Model):
+    """Vendor ne apne supplier ko bill par jo diya. Sirf record: company cash ko nahi chhoota."""
+    profile = models.ForeignKey('VendorProfile', on_delete=models.CASCADE, related_name='own_purchase_payments')
+    bill_key = models.CharField(max_length=64)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    request_key = models.CharField(max_length=64, blank=True, default='')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['profile', 'bill_key'], name='vpayment_profile_bill')]
+        constraints = [models.UniqueConstraint(fields=['profile', 'request_key'], name='vpayment_once',
+                                               condition=~models.Q(request_key=''))]
+
+
+class VendorSupplier(models.Model):
+    """Vendor ke apne supplier ki detail. Admin ke Vendor model se alag."""
+    profile = models.ForeignKey('VendorProfile', on_delete=models.CASCADE, related_name='own_suppliers')
+    name = models.CharField(max_length=100)
+    phone = models.CharField(max_length=20, blank=True, default='')
+    address = models.CharField(max_length=200, blank=True, default='')
+
+    class Meta:
+        ordering = ['name']
+        constraints = [models.UniqueConstraint(fields=['profile', 'name'], name='vsupplier_once')]
 
 
 class VendorExpense(models.Model):
