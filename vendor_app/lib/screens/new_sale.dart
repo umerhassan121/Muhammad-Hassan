@@ -47,7 +47,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   Map<String, dynamic>? _pending;
 
   double get _subtotal => _cart.fold(0, (t, l) => t + l.p.price * l.qty);
-  double get _total => max(0, _subtotal - (double.tryParse(_discount.text.trim()) ?? 0));
+  double get _total => max(0.0, _subtotal - (double.tryParse(_discount.text.trim()) ?? 0));
 
   @override
   void dispose() {
@@ -68,12 +68,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     try {
       final page = await Api.products('approved', q: q);
       if (!mounted || no != _searchNo) return;
-      final exact = page.items.where((p) => p.barcode == q.trim()).toList();
+      final exact = page.products.where((p) => p.barcode == q.trim()).toList();
       if (scanned && exact.length == 1) {
         _add(exact.first);
       } else {
-        setState(() => _results = page.items);
-        if (page.items.isEmpty) _snack('Koi approved product nahi mila.');
+        setState(() => _results = page.products);
+        if (page.products.isEmpty) _snack('Koi approved product nahi mila.');
       }
     } on ApiException catch (e) {
       if (mounted) _snack(e.message);
