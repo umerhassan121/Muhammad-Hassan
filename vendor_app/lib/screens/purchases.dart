@@ -8,8 +8,22 @@ import '../widgets/empty_state.dart';
 import '../widgets/load_view.dart';
 
 /// Purchases (sirf owner): khareed likhne se server stock khud barhata hai; cancel se kam karta hai.
-/// Har naye form ki apni request_key: net atakne par dobara Save dabane se do entry nahi banti.
+/// Ek dafa mein kai products: har item alag purchase ban kar server par jata hai.
+/// Har item ki apni request_key: net atakne par dobara Save dabane se do entry nahi banti.
 Future<void> openPurchasesScreen(BuildContext context) => pushScoped<void>(context, const PurchasesScreen());
+
+/// List mein pari item jo abhi save nahi hui.
+class _Item {
+  _Item(this.product, this.name, this.qty, this.cost);
+
+  final int product;
+  final String name;
+  final String qty;
+  final String cost;
+  final String requestKey = newRequestKey();
+
+  double get total => toD(qty) * toD(cost);
+}
 
 class PurchasesScreen extends StatefulWidget {
   const PurchasesScreen({super.key});
@@ -27,9 +41,9 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   final List<Map<String, dynamic>> _older = []; // page 2 se aage
   int _page = 1;
   bool? _olderHasMore;
+  final List<_Item> _items = [];
   int? _product;
   DateTime _date = DateTime.now();
-  String _reqKey = newRequestKey();
   bool _busy = false;
   String? _error;
 
@@ -41,9 +55,6 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     _note.dispose();
     super.dispose();
   }
-
-  /// Form badla to yeh naya kaam hai: nayi key.
-  void _changed([String? _]) => _reqKey = newRequestKey();
 
   Future<Map<String, dynamic>> _load() async {
     final d = await Api.purchases(1);
@@ -73,31 +84,63 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     }
   }
 
-  Future<void> _save() async {
+  /// Neeche wali line ko list mein daalo. Kuch adhura ho to false.
+  bool _addItem(List<Map<String, dynamic>> products) {
     final qty = _qty.text.trim().replaceAll(',', '');
     final cost = _cost.text.trim().replaceAll(',', '');
-    if (_product == null || _supplier.text.trim().isEmpty || toD(qty) <= 0 || toD(cost) <= 0) {
-      setState(() => _error = 'Choose a product and enter supplier, quantity and unit cost.');
+    final matches = products.where((p) => toI(p['id']) == _product);
+    if (matches.isEmpty || toD(qty) <= 0 || toD(cost) <= 0) {
+      setState(() => _error = 'Choose a product and enter quantity and unit cost.');
+      return false;
+    }
+    setState(() {
+      _items.add(_Item(toI(matches.first['id']), s(matches.first['name']), qty, cost));
+      _product = null;
+      _qty.clear();
+      _cost.clear();
+      _error = null;
+    });
+    return true;
+  }
+
+  Future<void> _save(List<Map<String, dynamic>> products) async {
+    if (_busy) return;
+    // Line bhari hai magar + nahi dabaya: usay bhi shamil karo.
+    final pending = _product != null || _qty.text.trim().isNotEmpty || _cost.text.trim().isNotEmpty;
+    if (pending && !_addItem(products)) return;
+    if (_items.isEmpty || _supplier.text.trim().isEmpty) {
+      setState(() => _error = 'Enter supplier and add at least one item.');
       return;
     }
     final st = AppScope.read(context);
+    final supplier = _supplier.text.trim();
+    final date = ymdOf(_date);
+    final note = _note.text.trim();
+    var saved = 0;
     await _run(() async {
-      await Api.addPurchase({
-        'product': _product,
-        'supplier': _supplier.text.trim(),
-        'qty': qty,
-        'unit_cost': cost,
-        'purchase_date': ymdOf(_date),
-        'note': _note.text.trim(),
-        'request_key': _reqKey,
-      });
-      _qty.clear();
-      _cost.clear();
+      // Jo save ho jaye list se nikal jati hai; error par baqi list mein rehti hain.
+      while (_items.isNotEmpty) {
+        final item = _items.first;
+        await Api.addPurchase({
+          'product': item.product,
+          'supplier': supplier,
+          'qty': item.qty,
+          'unit_cost': item.cost,
+          'purchase_date': date,
+          'note': note,
+          'request_key': item.requestKey,
+        });
+        saved++;
+        if (!mounted) return;
+        setState(() => _items.removeAt(0));
+      }
       _note.clear();
-      _reqKey = newRequestKey();
-      st.toast('Purchase saved, stock updated.');
+      st.toast('$saved item(s) saved, stock updated.');
       _key.currentState?.reload();
     });
+    if (mounted && _error != null && saved > 0) {
+      setState(() => _error = '$saved item(s) saved. The rest are still in the list. $_error');
+    }
   }
 
   Future<void> _cancel(Map<String, dynamic> r) async {
@@ -132,26 +175,133 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   Future<void> _pickDate() async {
     final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: DateTime.now());
     if (d != null && mounted) {
-      setState(() {
-        _date = d;
-        _changed();
-      });
+      setState(() => _date = d);
     }
   }
 
   /// 0.25 ko "0.25" hi dikhao (numText ek decimal tak gol kar deta hai).
   static String _qtyText(dynamic v) => toD(v).toStringAsFixed(3).replaceAll(RegExp(r'\.?0+$'), '');
 
+  Widget _card(List<Widget> children) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        ),
+      );
+
+  /// Product | Qty | Cost | button: header, items aur nayi line sab ek hi dhaanche mein.
+  Widget _line(Widget product, Widget qty, Widget cost, Widget action) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          Expanded(child: product),
+          const SizedBox(width: 6),
+          SizedBox(width: 62, child: qty),
+          const SizedBox(width: 6),
+          SizedBox(width: 72, child: cost),
+          SizedBox(width: 44, child: action),
+        ]),
+      );
+
+  List<Widget> _detailFields(List<String> suppliers) => [
+        const Text('New purchase', style: TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        TextField(controller: _supplier, enabled: !_busy, maxLength: 100,
+            decoration: const InputDecoration(labelText: 'Supplier', counterText: '')),
+        if (suppliers.isNotEmpty)
+          Wrap(spacing: 6, children: [
+            for (final n in suppliers.take(6))
+              ActionChip(label: Text(n), onPressed: _busy ? null : () => _supplier.text = n),
+          ]),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Date: ${dateText(ymdOf(_date))}'),
+          trailing: const Icon(Icons.calendar_today_outlined),
+          onTap: _busy ? null : _pickDate,
+        ),
+      ];
+
+  List<Widget> _itemFields(List<Map<String, dynamic>> products) {
+    final selected = products.any((p) => toI(p['id']) == _product) ? _product : null;
+    const number = TextInputType.numberWithOptions(decimal: true);
+    final total = _items.fold<double>(0, (sum, i) => sum + i.total);
+    return [
+      const Text('Items', style: TextStyle(fontWeight: FontWeight.w800)),
+      for (final i in _items)
+        _line(
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(i.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(rs(i.total), style: const TextStyle(color: kMuted)),
+          ]),
+          Text(_qtyText(i.qty)),
+          Text(rs(i.cost)),
+          IconButton(
+            tooltip: 'Remove',
+            icon: const Icon(Icons.close, color: kBad),
+            onPressed: _busy ? null : () => setState(() => _items.remove(i)),
+          ),
+        ),
+      const SizedBox(height: 6),
+      _line(
+        DropdownButtonFormField<int>(
+          value: selected,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Product'),
+          items: [
+            for (final p in products)
+              DropdownMenuItem(value: toI(p['id']), child: Text(s(p['name']), overflow: TextOverflow.ellipsis)),
+          ],
+          onChanged: _busy ? null : (v) => setState(() => _product = v),
+        ),
+        TextField(controller: _qty, enabled: !_busy, keyboardType: number,
+            decoration: const InputDecoration(labelText: 'Qty')),
+        TextField(controller: _cost, enabled: !_busy, keyboardType: number,
+            decoration: const InputDecoration(labelText: 'Cost')),
+        IconButton.filled(
+          tooltip: 'Add item',
+          icon: const Icon(Icons.add),
+          onPressed: _busy ? null : () => _addItem(products),
+        ),
+      ),
+      if (_items.isNotEmpty) ...[
+        const Divider(),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('Total', style: TextStyle(fontWeight: FontWeight.w800)),
+          Text(rs(total), style: const TextStyle(fontWeight: FontWeight.w800)),
+        ]),
+      ],
+    ];
+  }
+
+  List<Widget> _saveFields(List<Map<String, dynamic>> products) => [
+        const SizedBox(height: 8),
+        TextField(controller: _note, enabled: !_busy, maxLength: 200,
+            decoration: const InputDecoration(labelText: 'Note (optional)')),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(_error!, style: const TextStyle(color: kBad, fontWeight: FontWeight.w700)),
+          ),
+        FilledButton(
+          onPressed: _busy ? null : () => _save(products),
+          child: _busy
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Save purchase'),
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Phone terha (landscape) ho to do column.
+    final wide = MediaQuery.of(context).size.width >= 600;
+    return PopScope(
+      canPop: !_busy, // save ke darmiyan screen band na ho
+      child: Scaffold(
       appBar: AppBar(title: const Text('Purchases')),
       body: LoadView<Map<String, dynamic>>(
         key: _key,
         loader: _load,
         builder: (context, d, reload) {
           final products = listOfMaps(d['products']);
-          final selected = products.any((p) => toI(p['id']) == _product) ? _product : null;
           final rows = [...listOfMaps(d['purchases']), ..._older];
           final hasMore = _olderHasMore ?? d['has_more'] == true;
           final suppliers = (d['suppliers'] as List? ?? const []).map((e) => s(e)).toList();
@@ -159,69 +309,18 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Text('New purchase', style: TextStyle(fontWeight: FontWeight.w800)),
-                    DropdownButtonFormField<int>(
-                      value: selected,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Product'),
-                      items: [
-                        for (final p in products)
-                          DropdownMenuItem(value: toI(p['id']), child: Text(s(p['name']), overflow: TextOverflow.ellipsis)),
-                      ],
-                      onChanged: _busy
-                          ? null
-                          : (v) => setState(() {
-                                _product = v;
-                                _changed();
-                              }),
-                    ),
-                    TextField(controller: _supplier, enabled: !_busy, maxLength: 100, onChanged: _changed,
-                        decoration: const InputDecoration(labelText: 'Supplier', counterText: '')),
-                    if (suppliers.isNotEmpty)
-                      Wrap(spacing: 6, children: [
-                        for (final n in suppliers.take(6))
-                          ActionChip(
-                            label: Text(n),
-                            onPressed: _busy
-                                ? null
-                                : () {
-                                    _supplier.text = n;
-                                    _changed();
-                                  },
-                          ),
-                      ]),
-                    TextField(controller: _qty, enabled: !_busy, onChanged: _changed,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'Quantity')),
-                    TextField(controller: _cost, enabled: !_busy, onChanged: _changed,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'Unit cost (Rs)')),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text('Date: ${dateText(ymdOf(_date))}'),
-                      trailing: const Icon(Icons.calendar_today_outlined),
-                      onTap: _busy ? null : _pickDate,
-                    ),
-                    TextField(controller: _note, enabled: !_busy, maxLength: 200, onChanged: _changed,
-                        decoration: const InputDecoration(labelText: 'Note (optional)')),
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Text(_error!, style: const TextStyle(color: kBad, fontWeight: FontWeight.w700)),
-                      ),
-                    FilledButton(
-                      onPressed: _busy ? null : _save,
-                      child: _busy
-                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('Save purchase'),
-                    ),
-                  ]),
-                ),
-              ),
+              if (wide)
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(flex: 2, child: _card([..._detailFields(suppliers), ..._saveFields(products)])),
+                  const SizedBox(width: 8),
+                  Expanded(flex: 3, child: _card(_itemFields(products))),
+                ])
+              else
+                _card([
+                  ..._detailFields(suppliers),
+                  ..._itemFields(products),
+                  ..._saveFields(products),
+                ]),
               const Padding(
                 padding: EdgeInsets.fromLTRB(2, 12, 2, 4),
                 child: Text('History', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -245,6 +344,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             ],
           );
         },
+      ),
       ),
     );
   }
