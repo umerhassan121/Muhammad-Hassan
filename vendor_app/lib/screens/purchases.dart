@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../utils.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/load_view.dart';
+import 'barcode_scan.dart';
 import 'purchase_bill.dart';
 
 /// Purchases (sirf owner): khareed likhne se server stock khud barhata hai; cancel se kam karta hai.
@@ -429,12 +430,34 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         ),
       ];
 
+  Future<void> _scan(List<Map<String, dynamic>> products) async {
+    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const BarcodeScanScreen()));
+    if (code == null || !mounted) return;
+    final matches = products.where((p) => s(p['barcode']) == code);
+    setState(() {
+      if (matches.isEmpty) {
+        _error = 'No approved product has barcode $code.';
+      } else {
+        _product = toI(matches.first['id']);
+        _error = null;
+      }
+    });
+    if (matches.isEmpty) AppScope.read(context).toast('No approved product has barcode $code.');
+  }
+
   List<Widget> _itemFields(List<Map<String, dynamic>> products) {
     final selected = products.any((p) => toI(p['id']) == _product) ? _product : null;
     const number = TextInputType.numberWithOptions(decimal: true);
     final total = _items.fold<double>(0, (sum, i) => sum + i.total);
     return [
-      const Text('Items', style: TextStyle(fontWeight: FontWeight.w800)),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        const Text('Items', style: TextStyle(fontWeight: FontWeight.w800)),
+        TextButton.icon(
+          onPressed: _busy ? null : () => _scan(products),
+          icon: const Icon(Icons.qr_code_scanner),
+          label: const Text('Scan barcode'),
+        ),
+      ]),
       for (final i in _items)
         _line(
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

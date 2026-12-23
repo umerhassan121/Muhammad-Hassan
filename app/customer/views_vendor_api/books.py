@@ -64,7 +64,8 @@ def api_purchases(request, profile):
         'supplier_dues': [{'supplier': n, 'due': float(v)} for n, v in books.supplier_dues(profile)],
         'bills': {k: {'total': float(x['total']), 'paid': float(x['paid']), 'last_payment_id': x['last_payment_id']}
                   for k, x in books.bill_totals(profile, [r.bill_key for r in rows]).items()}, 'page': page, 'has_more': has_more,
-        'products': [{'id': i, 'name': n} for i, n in products.values_list('pk', 'name')],
+        'products': [{'id': i, 'name': n, 'barcode': c or ''}
+                     for i, n, c in products.values_list('pk', 'name', 'barcode')],
         'suppliers': sorted(set(qs.values_list('supplier', flat=True))
                             | set(VendorSupplier.objects.filter(profile=profile).values_list('name', flat=True))),
         'supplier_info': list(VendorSupplier.objects.filter(profile=profile).values('name', 'phone', 'address')),

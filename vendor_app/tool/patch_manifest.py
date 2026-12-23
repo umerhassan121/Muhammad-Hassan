@@ -14,6 +14,8 @@ s = open(path, encoding='utf-8').read()
 # only foreground GPS (once, when the button is tapped) - ACCESS_FINE / COARSE.
 PERMS = [
     'android.permission.INTERNET',
+    # Purchases: barcode scan (mobile_scanner)
+    'android.permission.CAMERA',
     'android.permission.POST_NOTIFICATIONS',
     'android.permission.WAKE_LOCK',
     'android.permission.VIBRATE',
@@ -45,7 +47,7 @@ if add:
     s = s.replace('<application', add + '    <application', 1)
 
 # Phase V9-B: image_cropper's crop screen (UCrop) - without it the app crashes on crop.
-# The CAMERA permission is deliberately not added: the photo comes from the system camera app (no permission needed).
+# CAMERA is declared for barcode scanning; image_picker then asks for it before opening the system camera.
 UCROP = ('        <activity android:name="com.yalantis.ucrop.UCropActivity" android:screenOrientation="portrait" '
          'android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>')
 if 'com.yalantis.ucrop.UCropActivity' not in s:
