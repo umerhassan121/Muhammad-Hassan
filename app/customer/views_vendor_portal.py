@@ -701,6 +701,9 @@ def _save_new_product(request, profile, warehouse, data, user=None, force_pendin
             approval_status='approved' if live else 'pending',
             is_active=live,
         )
+        if data.get('barcode'):                      # app se diya hua packet ka barcode (warna auto banega)
+            product.barcode = data['barcode']
+            product.use_custom_barcode = True
         product.save()
         _add_stock(product, warehouse, data['stock'], cost, data['price'])
     return product
@@ -1440,6 +1443,9 @@ def _apply_product_edit(profile, product, data, warehouse):
     product.original_price = data['price']
     product.price = data['price']
     product.discount_percentage = data['discount']
+    if data.get('barcode'):
+        product.barcode = data['barcode']
+        product.use_custom_barcode = True
 
     if data['image']:
         product.image = data['image']

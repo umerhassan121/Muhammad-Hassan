@@ -17,6 +17,7 @@ import '../theme.dart';
 import '../utils.dart';
 import '../widgets/notice_card.dart';
 import '../widgets/skeleton.dart';
+import 'barcode_scan.dart';
 
 /// Phase V9: naya product / purana product edit - step-wise form (Basic -> Rate & Stock -> Photo -> Review).
 /// Phase V9-B: photo camera / gallery se, crop, upload se pehle compress, progress bar + retry.
@@ -75,6 +76,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final TextEditingController _discount = TextEditingController();
   final TextEditingController _purchase = TextEditingController(); // Phase V11: kharid rate (profit ke liye, optional)
   final TextEditingController _stock = TextEditingController();
+  final TextEditingController _barcode = TextEditingController();
   final ScrollController _scroll = ScrollController();
 
   ProductFormData? _data;
@@ -92,6 +94,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   String? _discErr;
   String? _purchaseErr;
   String? _stockErr;
+  String? _barcodeErr;
   String? _submitErr;
   bool _saving = false;
   bool _done = false;
@@ -128,6 +131,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _discount.dispose();
     _purchase.dispose();
     _stock.dispose();
+    _barcode.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -147,6 +151,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       if (v != null) {
         _name.text = v.name;
         _desc.text = v.description;
+        _barcode.text = v.barcode;
         _category = v.category;
         _brand = v.brand;
         _unit = v.unit;
@@ -183,6 +188,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _price.text.trim().isNotEmpty ||
       _purchase.text.trim().isNotEmpty ||
       _stock.text.trim().isNotEmpty ||
+      _barcode.text.trim().isNotEmpty ||
       _photo != null ||
       _category != null;
 
@@ -201,6 +207,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       'discount': _discount.text,
       'purchase_rate': _purchase.text,
       'stock': _stock.text,
+      'barcode': _barcode.text,
       'category': _category,
       'brand': _brand,
       'unit': _unit,
@@ -241,6 +248,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _discount.text = s(m['discount']);
       _purchase.text = s(m['purchase_rate']);
       _stock.text = s(m['stock']);
+      _barcode.text = s(m['barcode']);
       _category = exists(d.categories, cat) ? cat : null;
       _brand = exists(d.brands, brand) ? brand : null;
       _unit = exists(d.units, unit) ? unit : null;
@@ -280,13 +288,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _discount.clear();
       _purchase.clear();
       _stock.clear();
+      _barcode.clear();
       _category = null;
       _brand = null;
       _unit = null;
       _step = 0;
       _draftRestored = false;
       _requestKey = _newRequestKey();
-      _nameErr = _catErr = _priceErr = _discErr = _purchaseErr = _stockErr = _submitErr = null;
+      _nameErr = _catErr = _priceErr = _discErr = _purchaseErr = _stockErr = _barcodeErr = _submitErr = null;
     });
   }
 
@@ -337,11 +346,18 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final name = _name.text.trim();
     if (name.length < _lim.nameMin) n = 'Name must be at least ${_lim.nameMin} characters.';
     if (_category == null) c = 'Please select a category.';
+    String? b;
+    final code = _barcode.text.trim();
+    final unchanged = _editing && code == (_data?.product?.barcode ?? '');
+    if (code.isNotEmpty && !unchanged && !RegExp(r'^[A-Za-z0-9._-]{4,64}$').hasMatch(code)) {
+      b = 'Barcode must be 4 to 64 letters or numbers, without spaces.';
+    }
     setState(() {
       _nameErr = n;
       _catErr = c;
+      _barcodeErr = b;
     });
-    return n == null && c == null;
+    return n == null && c == null && b == null;
   }
 
   bool _validatePrice() {
@@ -446,6 +462,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       // Phase V11: khali bhejne par (edit mein) kharid rate hat jata hai; naye product mein khali = nahi dena
       'purchase_rate': _purchase.text.trim(),
       'stock': stock,
+      // Khali = naye product par server khud barcode banata hai; edit mein purana rehta hai
+      'barcode': _barcode.text.trim(),
     };
     final photoFile = _photo;
     final r = await st.saveProduct(
@@ -481,6 +499,15 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _submitErr = r.error;
     });
     _scheduleDraft(); // net ka masla ho to bhi data (aur photo) bacha rahe; retry par wohi request key
+  }
+
+  Future<void> _scanBarcode() async {
+    FocusScope.of(context).unfocus();
+    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const BarcodeScanScreen()));
+    if (code == null || !mounted) return;
+    _barcode.text = code;
+    _barcodeErr = null;
+    _changed();
   }
 
   // ------------------------------------------------------------ photo (Phase V9-B)
@@ -837,11 +864,32 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         onChanged: (_) => _changed(),
         decoration: const InputDecoration(labelText: 'Description (optional)', alignLabelWithHint: true),
       ),
-      if (v != null && v.barcode.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text('Barcode: ${v.barcode}', style: const TextStyle(color: Colors.black54, fontSize: 13)),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _barcode,
+        maxLength: 64,
+        autocorrect: false,
+        enableSuggestions: false,
+        onChanged: (_) {
+          if (_barcodeErr != null) _barcodeErr = null;
+          _changed();
+        },
+        decoration: InputDecoration(
+          labelText: 'Barcode (optional)',
+          helperText: _editing
+              ? 'Scan or type. Leave blank to keep the current barcode.'
+              : 'Scan or type the barcode on the packet. Leave blank to create one automatically.',
+          helperMaxLines: 2,
+          errorText: _barcodeErr,
+          errorMaxLines: 2,
+          counterText: '',
+          suffixIcon: IconButton(
+            tooltip: 'Scan barcode',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: _scanBarcode,
+          ),
         ),
+      ),
     ];
   }
 
@@ -1079,6 +1127,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           ('Category', _nameOf(d.categories, _category)),
           ('Brand', _nameOf(d.brands, _brand).isEmpty ? '-' : _nameOf(d.brands, _brand)),
           ('Unit', unit.isEmpty ? '-' : unit),
+          ('Barcode', _barcode.text.trim().isNotEmpty ? _barcode.text.trim() : (_editing ? (v?.barcode ?? '-') : 'Automatic')),
           if (_desc.text.trim().isNotEmpty) ('Description', _desc.text.trim()),
         ],
       ),

@@ -344,6 +344,27 @@ def _form_post(d, product=None):
     return out
 
 
+_BARCODE_RE = re.compile(r'^[A-Za-z0-9._-]{4,64}$')
+
+
+def _parse_barcode(d, product=None):
+    """Optional `barcode` (product ke packet wala). Returns (value, error).
+
+    Khali / na bheja ho -> '' (naye product par auto barcode, edit par purana hi rahe).
+    """
+    code = _raw(d.get('barcode'))
+    if not code or (product is not None and code == (product.barcode or '')):
+        return '', None
+    if not _BARCODE_RE.match(code):
+        return '', 'Barcode must be 4 to 64 letters or numbers, without spaces'
+    others = Product.objects.filter(barcode__iexact=code)
+    if product is not None:
+        others = others.exclude(pk=product.pk)
+    if others.exists():
+        return '', 'This barcode is already used by another product'
+    return code, None
+
+
 def _parse_purchase_rate(d):
     """Optional `purchase_rate` (vendor ka kharid rate). Returns (given, value, error).
 
@@ -467,6 +488,9 @@ def _product_create(request, profile):
         pr_given, pr_value, pr_err = _parse_purchase_rate(d)
         if pr_err:
             errors = list(errors) + [pr_err]
+        data['barcode'], bc_err = _parse_barcode(d)
+        if bc_err:
+            errors = list(errors) + [bc_err]
         if errors:
             return _validation_err(errors)
         no_photo = data['image'] is None
@@ -555,6 +579,9 @@ def api_product_edit(request, profile, pk):
         pr_given, pr_value, pr_err = _parse_purchase_rate(d)
         if pr_err:
             errors = list(errors) + [pr_err]
+        data['barcode'], bc_err = _parse_barcode(d, product)
+        if bc_err:
+            errors = list(errors) + [bc_err]
         if errors:
             return _validation_err(errors)
         had_photo = bool(product.image)

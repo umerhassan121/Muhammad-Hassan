@@ -411,3 +411,28 @@ class MasterTests(FormBase):
         r = self.add(self.form(category=mid))
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(Product.objects.get(name='Rice 5kg').category_id, mid)
+
+
+class BarcodeTests(FormBase):
+    def test_given_barcode_is_saved(self):
+        r = self.add(self.form(barcode='8964000101234'))
+        self.assertEqual(r.status_code, 200, r.content)
+        p = Product.objects.get(pk=r.json()['product']['id'])
+        self.assertEqual(p.barcode, '8964000101234')
+        self.assertTrue(p.use_custom_barcode)
+
+    def test_blank_barcode_is_generated(self):
+        r = self.add(self.form(barcode=''))
+        self.assertEqual(len(r.json()['product']['barcode']), 13)
+
+    def test_duplicate_and_invalid_rejected(self):
+        self.add(self.form(barcode='8964000101234'))
+        self.assertEqual(self.add(self.form(barcode='8964000101234'), profile=self.b).status_code, 400)
+        self.assertEqual(self.add(self.form(barcode='ab c')).status_code, 400)
+
+    def test_edit_changes_or_keeps_barcode(self):
+        pk = self.add(self.form(barcode='11112222')).json()['product']['id']
+        self.assertEqual(self.edit(pk, {'barcode': ''}).status_code, 200)
+        self.assertEqual(Product.objects.get(pk=pk).barcode, '11112222')
+        self.assertEqual(self.edit(pk, {'barcode': '33334444'}).status_code, 200)
+        self.assertEqual(Product.objects.get(pk=pk).barcode, '33334444')
