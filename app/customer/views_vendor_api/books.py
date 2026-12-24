@@ -4,14 +4,17 @@ Logic web wali `vendor_books` / `vendor_profit` hi hai. Ye naam `roles.py` ki li
 is liye staff ko apne aap 403 milta hai.
 """
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Sum
-from django.http import HttpResponse, JsonResponse
+from django.http import FileResponse, HttpResponse, JsonResponse
 from django.utils import timezone
 
-from ...models import Product, VendorExpense, VendorPurchase, VendorSupplier
+from ..views_vendor_portal import _stock_warehouse
+from ...models import Inventory, Product, VendorExpense, VendorPurchase, VendorPurchaseBillPhoto, VendorSupplier
 from .. import vendor_bill, vendor_books as books
 from ..vendor_profit import build_profit
 from ..views_vendor_books import _period
+from ..views_rider_onboarding import _clean_doc_file
 
 from .core import _data, _err, vendor_api
 from .orders import _parse_page
@@ -61,12 +64,18 @@ def api_purchases(request, profile):
     qs = VendorPurchase.objects.filter(profile=profile).prefetch_related('returns')
     rows, page, has_more = _page(qs, request)
     products = Product.objects.filter(vendor=profile.vendor, approval_status='approved').order_by('name')
+    stock = dict(Inventory.objects.filter(warehouse=_stock_warehouse(), product__in=products)
+                 .values_list('product_id', 'stock'))
+    # har product ka aakhri cost rate (purani se nayi, aakhri wala reh jata hai)
+    last_cost = dict(VendorPurchase.objects.filter(profile=profile, cancelled_at__isnull=True, product__isnull=False)
+                     .order_by('purchase_date', 'id').values_list('product_id', 'unit_cost'))
     return JsonResponse({
         'ok': True, 'purchases': [_purchase_json(r) for r in rows],
         'supplier_dues': [{'supplier': n, 'due': float(v)} for n, v in books.supplier_dues(profile)],
         'bills': {k: {'total': float(x['total']), 'paid': float(x['paid']), 'last_payment_id': x['last_payment_id']}
                   for k, x in books.bill_totals(profile, [r.bill_key for r in rows]).items()}, 'page': page, 'has_more': has_more,
-        'products': [{'id': i, 'name': n, 'barcode': c or '', 'serial_no': sn or '', 'price': float(op or pr or 0)}
+        'products': [{'id': i, 'name': n, 'barcode': c or '', 'serial_no': sn or '', 'price': float(op or pr or 0), 'stock': float(stock.get(i) or 0),
+                      'last_cost': float(last_cost.get(i) or 0)}
                      for i, n, c, sn, op, pr in products.values_list('pk', 'name', 'barcode', 'serial_no', 'original_price', 'price')],
         'suppliers': sorted(set(qs.values_list('supplier', flat=True))
                             | set(VendorSupplier.objects.filter(profile=profile).values_list('name', flat=True))),
@@ -144,6 +153,37 @@ def api_purchase_bill_pdf(request, profile):
     resp = HttpResponse(vendor_bill.render_bill_pdf(bill), content_type='application/pdf')
     resp['Content-Disposition'] = f'attachment; filename="purchase-{bill["date"]}.pdf"'
     return resp
+
+
+@vendor_api(['GET', 'POST'])
+def api_purchase_bill_photo(request, profile):
+    """GET ?bill_key= -> photo  |  POST multipart {bill_key, image}"""
+    source = request.POST if request.method == 'POST' else request.GET
+    bill_key = str(source.get('bill_key') or '').strip()
+    if vendor_bill.get_bill(profile, bill_key) is None:
+        return _err('Ye bill nahi mila.')
+    row = VendorPurchaseBillPhoto.objects.filter(profile=profile, bill_key=bill_key).first()
+    if request.method == 'GET':
+        if row is None or not row.image.storage.exists(row.image.name):
+            return _err('Is bill ki photo nahi hai.', 404)
+        return FileResponse(row.image.open('rb'), content_type='image/jpeg')
+    try:
+        f = _clean_doc_file(request.FILES.get('image'))
+    except ValueError as exc:
+        return _err(str(exc))
+    head = f.read(5)
+    f.seek(0)
+    if head == b'%PDF-':
+        return _err('Sirf photo lagayein.')
+    with transaction.atomic():
+        row, _ = VendorPurchaseBillPhoto.objects.select_for_update().get_or_create(profile=profile, bill_key=bill_key)
+        old = row.image.name
+        row.image = f
+        row.save()
+        if old:
+            storage = row.image.storage
+            transaction.on_commit(lambda: storage.delete(old))
+    return JsonResponse({'ok': True})
 
 
 @vendor_api(['GET', 'POST'])

@@ -251,7 +251,7 @@ class _VendorShellState extends State<VendorShell> with WidgetsBindingObserver {
                         body: const SalesScreen(),
                         floatingActionButton: FloatingActionButton.extended(
                           heroTag: null,
-                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NewSaleScreen())),
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewSaleScreen(vendorId: _state.vendor?.id ?? 0, shopName: _state.vendor?.name ?? ''))),
                           icon: const Icon(Icons.point_of_sale),
                           label: const Text('New Sale'),
                         ),

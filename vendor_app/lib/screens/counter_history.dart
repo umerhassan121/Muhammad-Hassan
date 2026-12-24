@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../services/api.dart';
 import '../utils.dart';
+import 'receipt.dart';
 import 'new_sale.dart' show newUuid;
 
 String receiptText(Map<String, dynamic> x) => [
@@ -60,7 +60,7 @@ class _CounterHistoryScreenState extends State<CounterHistoryScreen> {
           ListTile(
             title: Text('#${x['sale_no']} · ${rs(x['total'])}${x['cancelled'] == true ? ' (cancelled)' : ''}'),
             subtitle: Text('${dateTimeText('${x['created_at']}')} · ${x['payment_method']}'),
-            onTap: () => Share.share(receiptText(x)),
+            onTap: () => Navigator.push<void>(context, MaterialPageRoute(builder: (_) => ReceiptScreen(sale: x))),
           ),
         if (_error.isNotEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(_error)),
         if (_busy)

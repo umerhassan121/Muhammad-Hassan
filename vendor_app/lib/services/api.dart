@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -954,6 +955,26 @@ class Api {
   /// action: save_account | request | cancel.
   static Future<Map<String, dynamic>> payoutAction(Map<String, dynamic> body) =>
       _req('POST', '/api/vendor/payouts/', body: body);
+
+  /// Supplier ke bill ki photo.
+  static Future<void> uploadBillPhoto(String billKey, File file) async {
+    await _multipart('/api/vendor/purchases/bill/photo/', fields: {'bill_key': billKey}, file: file);
+  }
+
+  static Future<Uint8List> billPhoto(String billKey) async {
+    final http.Response resp;
+    try {
+      resp = await http.get(_u('/api/vendor/purchases/bill/photo/?${_q({'bill_key': billKey})}'),
+          headers: {if (token != null) 'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 60));
+    } catch (_) {
+      throw ApiException('Unable to connect to the internet or server', 0, code: 'network');
+    }
+    if (resp.statusCode >= 400) {
+      _decode(resp);
+      throw ApiException('Could not load the photo (${resp.statusCode}).', resp.statusCode);
+    }
+    return resp.bodyBytes;
+  }
 
   static Future<Map<String, dynamic>> purchases(int page) => _req('GET', '/api/vendor/purchases/?page=$page');
 

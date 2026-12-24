@@ -1,5 +1,6 @@
 """Vendor app ki purchase / kharch / profit API."""
 import json
+import tempfile
 import uuid
 
 from django.contrib.auth.models import User
@@ -30,6 +31,31 @@ class BooksApiTests(Base):
         pdf = self.call('get', '/api/vendor/purchases/bill/pdf/?bill_key=b9')
         self.assertTrue(pdf.content.startswith(b'%PDF'))
         self.assertEqual(self.call('get', '/api/vendor/purchases/bill/?bill_key=none').status_code, 400)
+
+    def test_bill_photo_and_last_cost(self):
+        import io
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from PIL import Image
+        self.buy(bill_key='p1', unit_cost='100')
+        self.buy(bill_key='p2', unit_cost='120')
+        listed = self.call('get', '/api/vendor/purchases/').json()
+        self.assertEqual([p['last_cost'] for p in listed['products'] if p['id'] == self.product.pk], [120.0])
+        img = io.BytesIO()
+        Image.new('RGB', (4, 4)).save(img, 'JPEG')
+        url = '/api/vendor/purchases/bill/photo/'
+        auth = {'HTTP_AUTHORIZATION': f'Bearer {_make_token(self.profile)}'}
+        def up(data, key='p1'):
+            return self.client.post(url, {'bill_key': key, 'image': SimpleUploadedFile('a.jpg', data)}, **auth)
+        with tempfile.TemporaryDirectory() as d, override_settings(MEDIA_ROOT=d):
+            self.assertEqual(up(b'not an image').status_code, 400)
+            self.assertEqual(up(b'%PDF-1.4').status_code, 400)
+            self.assertEqual(up(img.getvalue(), 'none').status_code, 400)
+            self.assertEqual(up(img.getvalue()).status_code, 200)
+            self.assertEqual(up(img.getvalue()).status_code, 200)
+            got = self.client.get(url + '?bill_key=p1', **auth)
+            self.assertEqual(b''.join(got.streaming_content), img.getvalue())
+            self.assertTrue(self.call('get', '/api/vendor/purchases/bill/?bill_key=p1').json()['bill']['has_photo'])
 
     def test_supplier_details(self):
         for name, phone in (('Ali', '0300'), ('ali', '0311')):

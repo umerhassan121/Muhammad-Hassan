@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -5,6 +8,7 @@ import '../services/api.dart';
 import '../services/app_state.dart';
 import '../theme.dart';
 import '../utils.dart';
+import '../widgets/bill_photo.dart';
 import '../widgets/load_view.dart';
 
 /// Ek purchase bill ki detail, PDF share ke saath.
@@ -19,6 +23,7 @@ class PurchaseBillScreen extends StatefulWidget {
 
 class _PurchaseBillScreenState extends State<PurchaseBillScreen> {
   bool _sharing = false;
+  Future<Uint8List>? _photo;
 
   Future<void> _share() async {
     if (_sharing) return;
@@ -33,6 +38,24 @@ class _PurchaseBillScreenState extends State<PurchaseBillScreen> {
       st.toast(e.message);
     } catch (_) {
       st.toast('Could not share. Please try again.');
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  Future<void> _addPhoto(Future<void> Function() reload) async {
+    final path = await pickBillPhoto(context);
+    if (path == null || !mounted) return;
+    final st = AppScope.read(context);
+    setState(() => _sharing = true);
+    try {
+      await Api.uploadBillPhoto(widget.billKey, File(path));
+      st.toast('Photo lag gayi.');
+      _photo = null;
+      await reload();
+    } on ApiException catch (e) {
+      if (await st.handleApiError(e)) return;
+      st.toast(e.message);
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -102,6 +125,23 @@ class _PurchaseBillScreenState extends State<PurchaseBillScreen> {
                     _row(due < 0 ? 'Extra paid' : 'Due', rs(due.abs())),
                   ]),
                 ),
+              ),
+              if (b['has_photo'] == true)
+                FutureBuilder(
+                  future: _photo ??= Api.billPhoto(widget.billKey),
+                  builder: (context, snap) => snap.hasData
+                      ? InteractiveViewer(child: Image.memory(snap.data!))
+                      : Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Center(
+                              child: snap.hasError
+                                  ? const Text('Photo load nahi hui.')
+                                  : const CircularProgressIndicator())),
+                ),
+              OutlinedButton.icon(
+                onPressed: _sharing ? null : () => _addPhoto(reload),
+                icon: const Icon(Icons.add_a_photo_outlined),
+                label: Text(b['has_photo'] == true ? 'Photo badlein' : 'Bill ki photo lagayein'),
               ),
             ],
           );

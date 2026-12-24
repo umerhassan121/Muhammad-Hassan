@@ -1,10 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../services/api.dart';
 import '../services/app_state.dart';
+import '../services/draft.dart';
 import '../theme.dart';
 import '../utils.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/bill_photo.dart';
 import '../widgets/entry_ui.dart';
 import '../widgets/load_view.dart';
 import 'barcode_scan.dart';
@@ -18,7 +22,7 @@ Future<void> openPurchasesScreen(BuildContext context) => pushScoped<void>(conte
 
 /// List mein pari item jo abhi save nahi hui.
 class _Item {
-  _Item(this.product, this.name, this.qty, this.cost, this.salePrice);
+  _Item(this.product, this.name, this.qty, this.cost, this.salePrice, [String? key]) : requestKey = key ?? newRequestKey();
 
   final String salePrice;
 
@@ -26,7 +30,7 @@ class _Item {
   final String name;
   final String qty;
   final String cost;
-  final String requestKey = newRequestKey();
+  final String requestKey;
 
   double get total => toD(qty) * toD(cost);
 }
@@ -47,12 +51,97 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   final TextEditingController _note = TextEditingController();
   final TextEditingController _billNo = TextEditingController();
   final TextEditingController _paid = TextEditingController();
-  final TextEditingController _search = TextEditingController();
   final Map<String, dynamic> _olderBills = {};
   final List<Map<String, dynamic>> _older = []; // page 2 se aage
   int _page = 1;
   bool? _olderHasMore;
   final List<_Item> _items = [];
+  String _draftKey = '';
+  bool _draftReady = false; // draft parhne se pehle kuch na likho
+  bool _restored = false;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_supplier, _billNo, _note, _paid, _qty, _cost, _sale]) {
+      c.addListener(_saveDraft);
+    }
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _saveDraft();
+  }
+
+  void _saveDraft() {
+    if (!_draftReady) return;
+    final empty = _items.isEmpty && _product == null && _qty.text.isEmpty && _cost.text.isEmpty;
+    Draft.write(
+        _draftKey,
+        empty
+            ? null
+            : {
+                'items': [
+                  for (final i in _items)
+                    {'product': i.product, 'name': i.name, 'qty': i.qty, 'cost': i.cost, 'sale': i.salePrice, 'key': i.requestKey}
+                ],
+                'bill_key': _billKey,
+                'supplier': _supplier.text,
+                'bill_no': _billNo.text,
+                'note': _note.text,
+                'paid': _paid.text,
+                'date': ymdOf(_date),
+                'product': _product,
+                'qty': _qty.text,
+                'cost': _cost.text,
+                'sale': _sale.text,
+                'photo': _photo,
+              });
+  }
+
+  Future<void> _restoreDraft() async {
+    _draftKey = 'draft_purchase_${AppScope.read(context).vendor?.id ?? 0}';
+    final d = await Draft.read(_draftKey);
+    if (!mounted || _draftReady) return;
+    if (d != null) {
+      for (final m in listOfMaps(d['items'])) {
+        _items.add(_Item(toI(m['product']), s(m['name']), s(m['qty']), s(m['cost']), s(m['sale']), s(m['key'])));
+      }
+      if (s(d['bill_key']).isNotEmpty) _billKey = s(d['bill_key']);
+      _supplier.text = s(d['supplier']);
+      _billNo.text = s(d['bill_no']);
+      _note.text = s(d['note']);
+      _paid.text = s(d['paid']);
+      _date = DateTime.tryParse(s(d['date'])) ?? _date;
+      if (_productIds.contains(toI(d['product']))) _product = toI(d['product']);
+      _qty.text = s(d['qty']);
+      _cost.text = s(d['cost']);
+      _sale.text = s(d['sale']);
+      final photo = s(d['photo']);
+      if (photo.isNotEmpty && File(photo).existsSync()) _photo = photo;
+      _restored = true;
+    }
+    _draftReady = true;
+  }
+
+  void _clearDraft() {
+    setState(() {
+      _items.clear();
+      _product = null;
+      _photo = null;
+      _billKey = newRequestKey();
+      _date = DateTime.now();
+      _restored = false;
+      _error = null;
+      for (final c in [_supplier, _billNo, _note, _paid, _qty, _cost, _sale]) {
+        c.clear();
+      }
+    });
+  }
+
+  String? _photo; // supplier ke bill ki photo (save ke baad upload)
+  List<Map<String, dynamic>> _products = [], _dues = [];
   String _billKey = newRequestKey(); // list ke saare items ek bill
   int? _product;
   Set<int> _productIds = {}; // aakhri load ke approved products
@@ -62,6 +151,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
 
   @override
   void dispose() {
+    _draftReady = false;
     _supplier.dispose();
     _qty.dispose();
     _cost.dispose();
@@ -69,7 +159,6 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     _note.dispose();
     _billNo.dispose();
     _paid.dispose();
-    _search.dispose();
     super.dispose();
   }
 
@@ -79,7 +168,10 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     _olderBills.clear();
     _page = 1;
     _olderHasMore = null;
+    _products = listOfMaps(d['products']);
+    _dues = listOfMaps(d['supplier_dues']);
     _productIds = listOfMaps(d['products']).map((p) => toI(p['id'])).toSet();
+    if (!_draftReady) await _restoreDraft();
     return d;
   }
 
@@ -139,6 +231,47 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     return true;
   }
 
+  Map<String, dynamic> _productOf(int? id) {
+    final m = _products.where((p) => toI(p['id']) == id);
+    return m.isEmpty ? <String, dynamic>{} : m.first;
+  }
+
+  double _dueOf(String supplier) {
+    final m = _dues.where((x) => s(x['supplier']).toLowerCase() == supplier.toLowerCase());
+    return m.isEmpty ? 0 : toD(m.first['due']);
+  }
+
+  /// Andaza munafa: (sale - cost) x qty. Sale khali ho to mojooda price.
+  double _profit(int product, String qty, String cost, String sale) {
+    final price = sale.trim().isEmpty ? toD(_productOf(product)['price']) : parseNum(sale);
+    return price <= 0 ? 0 : (price - parseNum(cost)) * parseNum(qty);
+  }
+
+  double get _itemsProfit =>
+      _items.fold<double>(0, (sum, i) => sum + _profit(i.product, i.qty, i.cost, i.salePrice));
+
+  /// Pichla rate aur andaza munafa, cost field ke neeche.
+  Widget _rateHint() {
+    if (_product == null) return const SizedBox.shrink();
+    final last = toD(_productOf(_product)['last_cost']);
+    final cost = parseNum(_cost.text);
+    final profit = cost > 0 ? _profit(_product!, _qty.text, _cost.text, _sale.text) : 0.0;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (last > 0) Text('Pichla cost rate: ${rs(last)}', style: const TextStyle(color: kMuted)),
+      if (last > 0 && cost > last)
+        Text('Rate ${rs(cost - last)} barh gaya hai',
+            style: const TextStyle(color: kBad, fontWeight: FontWeight.w700)),
+      if (profit != 0)
+        Text('${profit > 0 ? 'Andaza munafa' : 'Andaza nuqsan'}: ${rs(profit.abs())}',
+            style: TextStyle(color: profit > 0 ? kOk : kBad, fontWeight: FontWeight.w700)),
+    ]);
+  }
+
+  Future<void> _takePhoto() async {
+    final path = await pickBillPhoto(context);
+    if (path != null && mounted) setState(() => _photo = path);
+  }
+
   Future<void> _save(List<Map<String, dynamic>> products) async {
     if (_busy) return;
     // Line bhari hai magar + nahi dabaya: usay bhi shamil karo.
@@ -159,6 +292,19 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     final date = ymdOf(_date);
     final note = _note.text.trim();
     final billNo = _billNo.text.trim();
+    final total = _itemsTotal;
+    final paidNow = paid > 0 ? paid : 0.0;
+    final ok = await confirmSummary(context, 'Purchase save karein?', [
+      ('Supplier', supplier),
+      ('Items', '${_items.length}'),
+      ('Total', rs(total)),
+      ('Paid', rs(paidNow)),
+      ('Is bill ka baqi', rs(total - paidNow)),
+      ('Pichla baqaya', rs(_dueOf(supplier))),
+      ('Naya baqaya', rs(_dueOf(supplier) + total - paidNow)),
+    ]);
+    if (!ok || !mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     var saved = 0;
     await _run(() async {
       // Jo save ho jaye list se nikal jati hai; error par baqi list mein rehti hain.
@@ -185,19 +331,31 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       _billNo.clear();
       _paid.clear();
       _billKey = newRequestKey();
+      _restored = false;
+      var photoNote = '';
+      final photo = _photo;
+      if (photo != null) {
+        if (mounted) setState(() => _photo = null);
+        try {
+          await Api.uploadBillPhoto(billKey, File(photo));
+        } on ApiException catch (e) {
+          if (await st.handleApiError(e)) return;
+          photoNote = ' Photo upload nahi hui: History mein bill khol kar lagayein.';
+        }
+      }
       if (paid > 0) {
         try {
           await Api.payPurchase({'bill_key': billKey, 'amount': paidText, 'request_key': newRequestKey()});
         } on ApiException catch (e) {
           if (await st.handleApiError(e)) return;
           if (mounted) {
-            setState(() => _error = 'Items saved, but check the payment in History (use Add payment). ${e.message}');
+            setState(() => _error = 'Items saved, but check the payment in History (use Add payment). ${e.message}$photoNote');
           }
           _key.currentState?.reload();
           return;
         }
       }
-      st.toast('$saved item(s) saved, stock updated.');
+      st.toast('$saved item(s) saved, stock updated.$photoNote');
       _key.currentState?.reload();
     });
     if (mounted && _error != null && saved > 0 && _items.isNotEmpty) {
@@ -416,9 +574,15 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     if (name.isEmpty) return const SizedBox.shrink();
     final matches = all.where((x) => s(x['name']).toLowerCase() == name.toLowerCase());
     final info = matches.isEmpty ? <String, dynamic>{} : matches.first;
+    final due = _dueOf(name);
     final text = [s(info['phone']), s(info['address'])].where((v) => v.isNotEmpty).join('  -  ');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (text.isNotEmpty) Text(text, style: const TextStyle(color: kMuted)),
+      if (due != 0)
+        Text(due > 0 ? 'Pichla baqaya ${rs(due)}' : 'Extra paid ${rs(-due)}',
+            style: TextStyle(color: due > 0 ? kBad : kOk, fontWeight: FontWeight.w700))
+      else if (matches.isNotEmpty)
+        const Text('Koi baqaya nahi', style: TextStyle(color: kOk)),
       TextButton(
         onPressed: _busy ? null : () => _editSupplier(name, info),
         child: Text(text.isEmpty ? 'Add phone / address' : 'Edit supplier'),
@@ -459,49 +623,63 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         _error = missing;
       } else {
         _product = toI(matches.first['id']);
-        _search.clear();
         _error = null;
       }
     });
     if (matches.isEmpty) AppScope.read(context).toast(missing);
   }
 
-  /// Naam, serial ya barcode ke kisi hisse se dhoondo.
-  List<Widget> _searchFields(List<Map<String, dynamic>> products) {
-    final q = _search.text.trim().toLowerCase();
-    final found = q.isEmpty
-        ? const <Map<String, dynamic>>[]
-        : products
-            .where((p) => ['name', 'serial_no', 'barcode'].any((k) => s(p[k]).toLowerCase().contains(q)))
-            .toList();
-    return [
-      TextField(
-        controller: _search,
-        enabled: !_busy,
-        onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(labelText: 'Search name or serial', prefixIcon: Icon(Icons.search)),
-      ),
-      for (final p in found.take(8))
-        ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          title: Text(s(p['name'])),
-          subtitle: s(p['serial_no']).isEmpty ? null : Text('Serial: ${s(p['serial_no'])}'),
-          onTap: _busy
-              ? null
-              : () {
-                  FocusScope.of(context).unfocus();
-                  setState(() {
-                    _product = toI(p['id']);
-                    _search.clear();
-                    _error = null;
-                  });
-                },
+  Future<void> _pick(List<Map<String, dynamic>> products) async {
+    final id = await pickProduct(context, [
+      for (final p in products)
+        PickItem(
+          id: toI(p['id']),
+          name: s(p['name']),
+          price: toD(p['price']),
+          stock: p['stock'] == null ? null : toD(p['stock']),
+          code: '${s(p['serial_no'])} ${s(p['barcode'])}',
         ),
-      if (found.length > 8) Text('${found.length - 8} more. Type more to narrow.', style: const TextStyle(color: kMuted)),
-      if (q.isNotEmpty && found.isEmpty)
-        const Text('No approved product found. Check the name or serial.', style: TextStyle(color: kBad)),
-    ];
+    ]);
+    if (id == null || !mounted) return;
+    setState(() {
+      _product = id;
+      if (_qty.text.trim().isEmpty) _qty.text = '1';
+      _error = null;
+    });
+  }
+
+  void _removeItem(int n) {
+    final item = _items[n];
+    setState(() {
+      _items.removeAt(n);
+      if (_items.isEmpty) _billKey = newRequestKey();
+    });
+    final billKey = _billKey;
+    showUndo(context, item.name, () {
+      if (!mounted || _busy || _items.contains(item)) return;
+      setState(() {
+        if (_items.isEmpty) _billKey = billKey;
+        _items.insert(n > _items.length ? _items.length : n, item);
+      });
+    });
+  }
+
+  /// Item ko wapas neeche wali line mein lao taake badla ja sake.
+  void _editItem(int n) {
+    if (_product != null || _cost.text.trim().isNotEmpty) {
+      AppScope.read(context).toast('Pehle neeche wala item add karein.');
+      return;
+    }
+    final item = _items[n];
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(() {
+      _product = item.product;
+      _qty.text = item.qty;
+      _cost.text = item.cost;
+      _sale.text = item.salePrice;
+      _items.removeAt(n);
+      _error = null;
+    });
   }
 
   /// Mojooda product form kholo. Ye screen peeche zinda rehti hai, is liye bhari hui list nahi mit-ti.
@@ -556,35 +734,22 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         ),
       ]),
       const SizedBox(height: 10),
-      ..._searchFields(products),
-      const SizedBox(height: 10),
-      DropdownButtonFormField<int>(
-        value: selected,
-        isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Product'),
-        items: [
-          for (final p in products)
-            DropdownMenuItem(value: toI(p['id']), child: Text(s(p['name']), overflow: TextOverflow.ellipsis)),
-        ],
-        onChanged: _busy ? null : (v) => setState(() => _product = v),
+      ProductField(
+        name: selected == null ? null : s(products.firstWhere((p) => toI(p['id']) == selected)['name']),
+        onTap: _busy ? null : () => _pick(products),
       ),
       const SizedBox(height: 10),
-      Row(children: [
-        Expanded(
-          child: TextField(controller: _qty, enabled: !_busy, keyboardType: number,
-              decoration: const InputDecoration(labelText: 'Qty')),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: TextField(controller: _cost, enabled: !_busy, keyboardType: number,
-              decoration: const InputDecoration(labelText: 'Cost (Rs)')),
-        ),
-      ]),
+      QtyField(controller: _qty, enabled: !_busy, onChanged: () => setState(() {})),
+      const SizedBox(height: 10),
+      TextField(controller: _cost, enabled: !_busy, keyboardType: number, onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(labelText: 'Cost (Rs)')),
+      _rateHint(),
       const SizedBox(height: 10),
       TextField(
         controller: _sale,
         enabled: !_busy,
         keyboardType: number,
+        onChanged: (_) => setState(() {}),
         decoration: InputDecoration(labelText: 'Sale price (Rs)', helperText: _saleHint(products)),
       ),
       const SizedBox(height: 10),
@@ -598,20 +763,32 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         EntryItemTile(
           index: n + 1,
           name: _items[n].name,
-          detail: '${_qtyText(_items[n].qty)} x ${rs(_items[n].cost)}',
+          detail: '${_qtyText(_items[n].qty)} x ${rs(_items[n].cost)}'
+              '  -  munafa ${rs(_profit(_items[n].product, _items[n].qty, _items[n].cost, _items[n].salePrice))}',
           total: _items[n].total,
-          onRemove: _busy
-              ? null
-              : () => setState(() {
-                    _items.removeAt(n);
-                    if (_items.isEmpty) _billKey = newRequestKey();
-                  }),
+          onTap: _busy ? null : () => _editItem(n),
+          onRemove: _busy ? null : () => _removeItem(n),
         ),
     ];
   }
 
   List<Widget> _saveFields(List<Map<String, dynamic>> products) => [
-        TotalBox(label: 'Bill total', amount: _itemsTotal, note: '${_items.length} item(s)'),
+        TotalBox(label: 'Bill total', amount: _itemsTotal, note: '${_items.length} item(s)  -  andaza munafa ${rs(_itemsProfit)}'),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : _takePhoto,
+              icon: Icon(_photo == null ? Icons.add_a_photo_outlined : Icons.check_circle, color: _photo == null ? null : kOk),
+              label: Text(_photo == null ? 'Bill ki photo' : 'Photo lag gayi (badlein)'),
+            ),
+          ),
+          if (_photo != null)
+            IconButton(
+                tooltip: 'Photo hatayein',
+                icon: const Icon(Icons.close),
+                onPressed: _busy ? null : () => setState(() => _photo = null)),
+        ]),
         const SizedBox(height: 12),
         TextField(controller: _note, enabled: !_busy, maxLength: 200,
             decoration: const InputDecoration(labelText: 'Note (optional)')),
@@ -658,6 +835,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: [
+              if (_restored) DraftBar(onClear: _busy ? null : _clearDraft),
               if (wide)
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(

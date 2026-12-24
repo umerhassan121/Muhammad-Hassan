@@ -7,7 +7,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from ..models import VendorPurchase, VendorSupplier
+from ..models import VendorPurchase, VendorPurchaseBillPhoto, VendorSupplier
 from .vendor_books import bill_totals
 
 
@@ -26,7 +26,8 @@ def get_bill(profile, bill_key):
     return {
         'supplier': first.supplier, 'phone': info.phone if info else '', 'address': info.address if info else '',
         'bill_no': next((r.bill_no for r in rows if r.bill_no), ''), 'date': first.purchase_date.isoformat(),
-        'note': first.note, 'total': float(money['total']), 'paid': float(money['paid']),
+        'note': first.note,
+        'has_photo': VendorPurchaseBillPhoto.objects.filter(profile=profile, bill_key=bill_key).exists(), 'total': float(money['total']), 'paid': float(money['paid']),
         'items': [{'product': r.product_name, 'qty': float(r.qty), 'unit_cost': float(r.unit_cost),
                    'total': float(r.net_total), 'returned_qty': float(r.returned_qty),
                    'cancelled': r.cancelled_at is not None} for r in rows],

@@ -2,6 +2,7 @@
 
 `unit_cost` vendor ki asli khareed qeemat hai. StockBatch.price se alag hai (woh shop par vendor ka hissa hai).
 """
+import uuid
 from decimal import Decimal
 
 from django.conf import settings
@@ -113,3 +114,19 @@ class VendorExpense(models.Model):
         indexes = [models.Index(fields=['profile', '-expense_date'], name='vexpense_profile_date')]
         constraints = [models.UniqueConstraint(fields=['profile', 'request_key'], name='vexpense_once',
                                                condition=~models.Q(request_key=''))]
+
+
+def _bill_photo_path(instance, filename):
+    # naam andaze se na mile (media URL khula hota hai)
+    return f'vendor_bills/{uuid.uuid4().hex}.jpg'
+
+
+class VendorPurchaseBillPhoto(models.Model):
+    """Supplier ke bill ki photo, har bill_key par ek."""
+    profile = models.ForeignKey('VendorProfile', on_delete=models.CASCADE, related_name='bill_photos')
+    bill_key = models.CharField(max_length=64)
+    image = models.FileField(upload_to=_bill_photo_path)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['profile', 'bill_key'], name='vbillphoto_once')]

@@ -109,3 +109,174 @@ class TotalBox extends StatelessWidget {
         ]),
       );
 }
+
+/// Product chunne ki list ka ek item.
+class PickItem {
+  const PickItem({required this.id, required this.name, required this.price, this.stock, this.code = ''});
+
+  final int id;
+  final String name, code; // code: serial + barcode
+  final double price;
+  final double? stock;
+}
+
+String plainNum(double v) => v.toStringAsFixed(3).replaceAll(RegExp(r'\.?0+$'), '');
+
+double parseNum(String v) => double.tryParse(v.trim().replaceAll(',', '')) ?? 0;
+
+/// Neeche se khulne wali search list. Chuna hua product id wapas deta hai.
+Future<int?> pickProduct(BuildContext context, List<PickItem> items) {
+  FocusScope.of(context).unfocus();
+  var query = '';
+  return showModalBottomSheet<int>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) {
+      final q = query.trim().toLowerCase();
+      final found = items.where((p) => q.isEmpty || '${p.name} ${p.code}'.toLowerCase().contains(q)).toList();
+      return Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.7,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: TextField(
+                autofocus: true,
+                onChanged: (v) => refresh(() => query = v),
+                decoration: const InputDecoration(labelText: 'Product search', prefixIcon: Icon(Icons.search)),
+              ),
+            ),
+            Expanded(
+              child: found.isEmpty
+                  ? const Center(child: Text('Koi product nahi mila.'))
+                  : ListView.separated(
+                      itemCount: found.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, i) {
+                        final p = found[i];
+                        return ListTile(
+                          title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: p.stock == null ? null : Text('Stock: ${plainNum(p.stock!)}',
+                              style: TextStyle(color: p.stock! > 0 ? kMuted : kBad)),
+                          trailing: Text(rs(p.price), style: const TextStyle(fontWeight: FontWeight.w800)),
+                          onTap: () => Navigator.pop(ctx, p.id),
+                        );
+                      },
+                    ),
+            ),
+          ]),
+        ),
+      );
+    }),
+  );
+}
+
+/// Dropdown jaisa button jo search list kholta hai.
+class ProductField extends StatelessWidget {
+  const ProductField({super.key, required this.name, required this.onTap});
+
+  final String? name;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: InputDecorator(
+          decoration: const InputDecoration(labelText: 'Product', suffixIcon: Icon(Icons.expand_more)),
+          isEmpty: name == null,
+          child: name == null ? null : Text(name!, overflow: TextOverflow.ellipsis),
+        ),
+      );
+}
+
+/// Qty field, dono taraf - aur + button.
+class QtyField extends StatelessWidget {
+  const QtyField({super.key, required this.controller, this.enabled = true, this.onChanged});
+
+  final TextEditingController controller;
+  final bool enabled;
+  final VoidCallback? onChanged;
+
+  void _step(int by) {
+    final v = parseNum(controller.text) + by;
+    if (v <= 0) return;
+    controller.text = plainNum(v);
+    onChanged?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+        controller: controller,
+        enabled: enabled,
+        textAlign: TextAlign.center,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: (_) => onChanged?.call(),
+        decoration: InputDecoration(
+          labelText: 'Qty',
+          prefixIcon: IconButton(tooltip: 'Kam', icon: const Icon(Icons.remove), onPressed: enabled ? () => _step(-1) : null),
+          suffixIcon: IconButton(tooltip: 'Ziada', icon: const Icon(Icons.add), onPressed: enabled ? () => _step(1) : null),
+        ),
+      );
+}
+
+/// Save se pehle khulasa. `rows`: (naam, value). "Haan" par true.
+Future<bool> confirmSummary(BuildContext context, String title, List<(String, String)> rows, {String action = 'Save'}) async {
+  FocusScope.of(context).unfocus();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(r.$1, style: const TextStyle(color: kMuted)),
+                const SizedBox(width: 12),
+                Expanded(child: Text(r.$2, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w800))),
+              ]),
+            ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Wapas')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
+/// "Item hata diya" + Undo.
+void showUndo(BuildContext context, String name, VoidCallback undo) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text('$name hata diya'),
+      duration: const Duration(seconds: 4),
+      action: SnackBarAction(label: 'Undo', onPressed: undo),
+    ));
+}
+
+/// Draft wapas aane par upar wali patti.
+class DraftBar extends StatelessWidget {
+  const DraftBar({super.key, required this.onClear});
+
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+        decoration: BoxDecoration(color: kWarnBg, borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          const Expanded(child: Text('Adhura bill wapas aa gaya', style: TextStyle(color: kWarn, fontWeight: FontWeight.w700))),
+          TextButton(onPressed: onClear, child: const Text('Saaf karein')),
+        ]),
+      );
+}

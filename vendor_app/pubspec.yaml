@@ -30,6 +30,9 @@ dependencies:
   geolocator: ^13.0.2
   # Phase V11: sales report (CSV / PDF) WhatsApp / email par share
   share_plus: ^10.1.4
+  # Counter sale receipt: PDF aur print
+  pdf: ^3.11.1
+  printing: ^5.13.1
   # Purchases: product ka barcode camera se scan
   mobile_scanner: ^7.2.0
 

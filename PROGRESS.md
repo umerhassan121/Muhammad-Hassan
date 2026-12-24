@@ -102,3 +102,10 @@ Rule: jis item ki wapsi hui wo cancel nahi hota. Wapsi ka undo nahi. Web page pa
 ## Vendor app New Sale: purchase jaisi multiple-item entry - likha gaya, APP NOT RUN
 screens/new_sale.dart: Product | Qty | Price | + line, items list, total; price badla ja sakta hai. Server nahi badla.
 - New Purchase / New Sale ka naya design (widgets/entry_ui.dart). Hisaab nahi badla. APP NOT RUN.
+
+## Professional features (4 steps)
+Step 1 likha gaya (APP NOT RUN): search product list, qty -/+, item edit + Undo, confirm summary. Server: purchase list mein stock.
+Step 2 likha gaya (APP NOT RUN): receipt screen (WhatsApp, PDF, print), hold bill, % discount, udhaar baqaya. Naye packages pdf, printing.
+Step 3 likha gaya (APP NOT RUN): supplier baqaya, pichla rate, munafa, bill photo. Migration 0162. Server tests 17/17.
+Baqi: 4 draft save + jaanch.
+Step 4 likha gaya (APP NOT RUN): draft save (sale + purchase). 4 of 4 likha; phone test baqi.
