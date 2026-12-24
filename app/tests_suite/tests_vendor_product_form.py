@@ -160,9 +160,10 @@ class AddTests(FormBase):
         self.assertEqual(d['error'], d['errors'][0])
         self.assertFalse(Product.objects.filter(vendor=self.a.vendor).exists())
 
-    def test_zero_stock_rejected_on_add(self):
+    def test_add_without_stock_is_allowed(self):
+        # Stock is added later from Purchase
         r = self.add(self.form(stock=0))
-        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.status_code, 200)
 
     def test_bad_numbers(self):
         for bad in ({'price': 0}, {'price': -5}, {'price': 'NaN'}, {'price': 'Infinity'},

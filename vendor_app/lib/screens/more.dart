@@ -28,6 +28,7 @@ import 'permissions_help.dart';
 import 'profile.dart';
 import 'profit.dart';
 import 'purchases.dart';
+import 'returns.dart';
 import 'promote.dart';
 import 'reviews.dart';
 import 'rider_cash.dart';
@@ -126,6 +127,8 @@ class MoreScreen extends StatelessWidget {
                     () => openRiderCashScreen(context)
                   ),
                   ('vendor_my_performance', Icons.insights, 'Performance', () => openPerformanceScreen(context)),
+                  ('vendor_returns', Icons.assignment_return_outlined, 'Returns', () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => ReturnsScreen(purchases: !hidden.contains('vendor_purchases'))))),
                   ('vendor_purchases', Icons.shopping_cart_outlined, 'Purchases', () => openPurchasesScreen(context)),
                   ('vendor_expenses', Icons.receipt_outlined, 'Expenses', () => openExpensesScreen(context)),
                   ('vendor_profit', Icons.bar_chart, 'Profit', () => openProfitScreen(context)),

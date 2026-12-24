@@ -1,8 +1,8 @@
 """Counter sale API (vendor app). Commission nahi."""
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.http import JsonResponse
 
-from ...models import VendorCounterCustomer, VendorCounterSale
+from ...models import Inventory, Product, VendorCounterCustomer, VendorCounterSale, VendorCounterSaleItem
 from .. import vendor_counter as vc
 from ..views_vendor_portal import _stock_warehouse
 from .core import _data, _err, vendor_api
@@ -27,6 +27,25 @@ def _sale_json(s):
 
 def _customer_json(c):
     return {'id': c.pk, 'name': c.name, 'phone': c.phone, 'balance': float(vc.balance(c))}
+
+
+@vendor_api(['GET'])
+def api_counter_products(request, profile):
+    """POS ke liye saare approved products ek hi dafa; `sold` = counter par kitna bika (top items)."""
+    warehouse = _stock_warehouse()
+    products = Product.objects.filter(vendor=profile.vendor, approval_status='approved')
+    stock = {}
+    for pid, qty, held in (Inventory.objects.filter(warehouse=warehouse, product__in=products)
+                           .values_list('product_id', 'stock', 'reserved_stock')):
+        stock[pid] = max(float(qty or 0) - float(held or 0), 0)
+    sold = dict(VendorCounterSaleItem.objects
+                .filter(sale__vendor=profile.vendor, sale__cancelled_at__isnull=True)
+                .values_list('product_id').annotate(t=Sum('qty')))
+    return JsonResponse({'ok': True, 'products': [
+        {'id': pk, 'name': name, 'barcode': code or '', 'serial_no': serial or '', 'price': float(price or 0),
+         'stock': stock.get(pk, 0), 'sold': float(sold.get(pk) or 0)}
+        for pk, name, code, serial, price in
+        products.order_by('name').values_list('pk', 'name', 'barcode', 'serial_no', 'price')]})
 
 
 @vendor_api(['GET', 'POST'])

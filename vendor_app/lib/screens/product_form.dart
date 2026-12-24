@@ -66,7 +66,7 @@ class ProductFormScreen extends StatefulWidget {
 }
 
 class _ProductFormScreenState extends State<ProductFormScreen> {
-  static const List<String> _stepLabels = ['Basic', 'Price / Stock', 'Photo', 'Review'];
+  List<String> get _stepLabels => ['Basic', _editing ? 'Price / Stock' : 'Price', 'Photo', 'Review'];
   static const int _lastStep = 3;
   static const int _photoStepIndex = 2;
 
@@ -371,15 +371,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       d = 'Discount must be between 0 and ${_plainNum(_lim.maxDiscount)}.';
     }
     String? pu;
-    if (_purchase.text.trim().isNotEmpty) {
+    if (_editing && _purchase.text.trim().isNotEmpty) {
       final pr = _num(_purchase);
       if (pr == null || pr <= 0 || pr > _lim.maxPrice) pu = 'Enter a valid cost price (greater than 0) or leave it blank.';
     }
-    final stock = _stock.text.trim().isEmpty ? 0.0 : _num(_stock);
+    final stock = !_editing || _stock.text.trim().isEmpty ? 0.0 : _num(_stock);
     if (stock == null || stock < 0 || stock > _lim.maxStock) {
       st = 'Stock must be a valid number.';
-    } else if (!_editing && stock <= 0) {
-      st = 'Stock must be greater than 0.';
     }
     setState(() {
       _priceErr = p;
@@ -449,7 +447,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _submitErr = null;
       _upload = 0;
     });
-    final stock = _stock.text.trim().isEmpty ? 0.0 : (_num(_stock) ?? 0.0);
+    final stock = !_editing || _stock.text.trim().isEmpty ? 0.0 : (_num(_stock) ?? 0.0);
     final disc = _discount.text.trim().isEmpty ? 0.0 : (_num(_discount) ?? 0.0);
     final fields = <String, dynamic>{
       'name': _name.text.trim(),
@@ -459,9 +457,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       'unit': _unit ?? '',
       'price': _num(_price),
       'discount_percentage': disc,
-      // Phase V11: khali bhejne par (edit mein) kharid rate hat jata hai; naye product mein khali = nahi dena
-      'purchase_rate': _purchase.text.trim(),
-      'stock': stock,
+      // Cost price aur stock sirf edit mein; naye product ka maal Purchase se aata hai
+      if (_editing) 'purchase_rate': _purchase.text.trim(),
+      if (_editing) 'stock': stock,
       // Khali = naye product par server khud barcode banata hai; edit mein purana rehta hai
       'barcode': _barcode.text.trim(),
     };
@@ -926,23 +924,25 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         decoration: InputDecoration(
             labelText: 'Discount (0 - ${_plainNum(_lim.maxDiscount)})', hintText: '0', suffixText: '%', errorText: _discErr),
       ),
-      const SizedBox(height: 12),
-      TextField(
-        controller: _purchase,
-        keyboardType: kb,
-        inputFormatters: [nf],
-        onChanged: (_) {
-          if (_purchaseErr != null) _purchaseErr = null;
-          _changed();
-        },
-        decoration: InputDecoration(
-          labelText: 'Cost price (optional)',
-          prefixText: 'Rs ',
-          helperText: 'Used for profit calculation. Not shown to customers.',
-          helperMaxLines: 2,
-          errorText: _purchaseErr,
+      if (_editing) ...[
+        const SizedBox(height: 12),
+        TextField(
+          controller: _purchase,
+          keyboardType: kb,
+          inputFormatters: [nf],
+          onChanged: (_) {
+            if (_purchaseErr != null) _purchaseErr = null;
+            _changed();
+          },
+          decoration: InputDecoration(
+            labelText: 'Cost price (optional)',
+            prefixText: 'Rs ',
+            helperText: 'Used for profit calculation. Not shown to customers.',
+            helperMaxLines: 2,
+            errorText: _purchaseErr,
+          ),
         ),
-      ),
+      ],
       if (customer != null)
         Container(
           margin: const EdgeInsets.only(top: 12),
@@ -973,29 +973,33 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           padding: const EdgeInsets.only(bottom: 8),
           child: Text('Current stock: ${numText(v.currentStock)}', style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
-      TextField(
-        controller: _stock,
-        keyboardType: kb,
-        inputFormatters: [nf],
-        onChanged: (_) {
-          if (_stockErr != null) _stockErr = null;
-          _changed();
-        },
-        decoration: InputDecoration(
-          labelText: _editing ? 'Add new stock' : 'Stock (quantity available) *',
-          hintText: _editing ? '0' : null,
-          errorText: _stockErr,
+      if (_editing) ...[
+        TextField(
+          controller: _stock,
+          keyboardType: kb,
+          inputFormatters: [nf],
+          onChanged: (_) {
+            if (_stockErr != null) _stockErr = null;
+            _changed();
+          },
+          decoration: InputDecoration(
+            labelText: _editing ? 'Add new stock' : 'Stock (quantity available) *',
+            hintText: _editing ? '0' : null,
+            errorText: _stockErr,
+          ),
         ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(
-          _editing
-              ? 'This will be added to the current stock (existing stock is not reduced). Leave blank to keep stock unchanged.'
-              : 'This is the opening stock; you can increase it later from the Products tab.',
-          style: const TextStyle(fontSize: 12, color: Colors.black54),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            'This will be added to the current stock (existing stock is not reduced). Leave blank to keep stock unchanged.',
+            style: const TextStyle(fontSize: 12, color: Colors.black54),
+          ),
         ),
-      ),
+      ] else
+        const Text(
+          'Stock and cost price are added from Purchase.',
+          style: TextStyle(fontSize: 12, color: Colors.black54),
+        ),
     ];
   }
 
@@ -1133,15 +1137,15 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       ),
       const SizedBox(height: 12),
       _ReviewCard(
-        title: 'Price / Stock',
+        title: _editing ? 'Price / Stock' : 'Price',
         onEdit: () => _goStep(1),
         rows: [
           ('Price', _num(_price) == null ? '-' : rs(_num(_price)!)),
           ('Discount', disc > 0 ? '${_plainNum(disc)}%' : 'None'),
-          if (_num(_purchase) != null) ('Cost price', rs(_num(_purchase)!)),
+          if (_editing && _num(_purchase) != null) ('Cost price', rs(_num(_purchase)!)),
           if (customer != null) ('Customer price', rs(double.parse(customer.toStringAsFixed(2)))),
           if (share != null) ('You receive', rs(double.parse(share.toStringAsFixed(2)))),
-          (_editing ? 'New stock' : 'Stock', '${numText(stock)}${unit.isEmpty ? '' : ' $unit'}'),
+          if (_editing) ('New stock', '${numText(stock)}${unit.isEmpty ? '' : ' $unit'}'),
         ],
       ),
       const SizedBox(height: 12),

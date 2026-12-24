@@ -438,6 +438,11 @@ class Api {
   // Counter sale (dukaan ki bikri)
   static Future<Map<String, dynamic>> counterSave(Map<String, dynamic> body) =>
       _req('POST', '/api/vendor/counter/sales/', body: body);
+  static Future<Map<String, dynamic>> returnsList(bool sale, String q) =>
+      _req('GET', '/api/vendor/returns/${sale ? 'sale' : 'purchase'}/?q=${Uri.encodeQueryComponent(q)}');
+  static Future<Map<String, dynamic>> saveReturn(bool sale, Map<String, dynamic> body) =>
+      _req('POST', '/api/vendor/returns/${sale ? 'sale' : 'purchase'}/', body: body);
+  static Future<Map<String, dynamic>> counterProducts() => _req('GET', '/api/vendor/counter/products/');
   static Future<Map<String, dynamic>> counterSales(int page) => _req('GET', '/api/vendor/counter/sales/?page=$page');
   static Future<Map<String, dynamic>> counterCancel(int id) => _req('POST', '/api/vendor/counter/sales/$id/cancel/');
   static Future<Map<String, dynamic>> counterCustomers(String q) =>

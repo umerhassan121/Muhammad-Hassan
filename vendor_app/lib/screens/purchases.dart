@@ -45,7 +45,6 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   final TextEditingController _paid = TextEditingController();
   final TextEditingController _search = TextEditingController();
   final Map<String, dynamic> _olderBills = {};
-  final Map<String, String> _returnKeys = {}; // net atke to dobara wapsi na bane
   final List<Map<String, dynamic>> _older = []; // page 2 se aage
   int _page = 1;
   bool? _olderHasMore;
@@ -202,46 +201,6 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     });
   }
 
-  Future<void> _return(Map<String, dynamic> r) async {
-    final left = toD(r['qty']) - toD(r['returned_qty']);
-    var text = '';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Return to supplier'),
-        content: TextFormField(
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-              labelText: 'Qty (max ${_qtyText(left)})', helperText: 'Stock and bill amount will go down. No undo.'),
-          onChanged: (v) => text = v,
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Return')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    final qty = text.trim().replaceAll(',', '');
-    if (toD(qty) <= 0 || toD(qty) > left + 0.0001) {
-      setState(() => _error = 'Return quantity must be between 0 and ${_qtyText(left)}.');
-      AppScope.read(context).toast(_error!);
-      return;
-    }
-    // returned_qty key mein hai: kamyab wapsi ke baad agli wapsi ko nayi key milti hai.
-    final slot = '${r['id']}:${r['returned_qty']}:$qty';
-    final key = _returnKeys.putIfAbsent(slot, newRequestKey);
-    final st = AppScope.read(context);
-    await _run(() async {
-      await Api.returnPurchase(toI(r['id']), {'qty': qty, 'request_key': key});
-      _returnKeys.remove(slot);
-      st.toast('Returned. Stock updated.');
-      _key.currentState?.reload();
-    });
-    if (mounted && _error != null) st.toast(_error!);
-  }
-
   Future<void> _more() => _run(() async {
         final d = await Api.purchases(_page + 1);
         if (!mounted) return;
@@ -319,8 +278,6 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             trailing: r['cancelled'] == true
                 ? const Text('Cancelled', style: TextStyle(color: kMuted))
                 : Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (toD(r['qty']) - toD(r['returned_qty']) > 0.0001)
-                      TextButton(onPressed: _busy ? null : () => _return(r), child: const Text('Return')),
                     if (toD(r['returned_qty']) <= 0)
                       TextButton(onPressed: _busy ? null : () => _cancel(r), child: const Text('Cancel')),
                   ]),
@@ -563,8 +520,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         content: Text(added.isEmpty
             ? 'It is not in the purchase list yet. A new product appears here after it is approved. '
                 'If it is already approved, pull down to refresh.\n\nYour item list is unchanged.'
-            : 'The stock you entered in the product form is already added. '
-                'In this purchase, enter only extra quantity, otherwise stock is counted twice.'),
+            : 'Now enter the quantity and cost price in this purchase.'),
         actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
       ),
     );

@@ -54,6 +54,7 @@ class VendorPurchaseReturn(models.Model):
     purchase = models.ForeignKey(VendorPurchase, on_delete=models.CASCADE, related_name='returns')
     qty = models.DecimalField(max_digits=12, decimal_places=3)
     return_date = models.DateField()
+    reason = models.CharField(max_length=100, blank=True, default='')
     request_key = models.CharField(max_length=64, blank=True, default='')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)

@@ -3,11 +3,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../models/products.dart';
 import '../services/api.dart';
 import '../utils.dart';
 import 'barcode_scan.dart';
 import 'counter_history.dart';
+import 'returns.dart';
 
 /// Server ko UUID chahiye (double sale rokne ke liye).
 String newUuid() {
@@ -19,10 +19,29 @@ String newUuid() {
   return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
 }
 
+class _Item {
+  final int id;
+  final String name, barcode, serial;
+  final double price, sold;
+  double stock;
+
+  _Item.fromJson(Map<String, dynamic> m)
+      : id = toI(m['id']),
+        name = s(m['name']),
+        barcode = s(m['barcode']),
+        serial = s(m['serial_no']),
+        price = toD(m['price']),
+        sold = toD(m['sold']),
+        stock = toD(m['stock']);
+
+  bool matches(String q) => [name, barcode, serial].any((v) => v.toLowerCase().contains(q));
+  bool isCode(String q) => barcode.toLowerCase() == q || serial.toLowerCase() == q;
+}
+
 class _Line {
-  final VendorProduct p;
-  double qty = 1;
-  _Line(this.p);
+  final _Item p;
+  double qty;
+  _Line(this.p, this.qty);
 }
 
 class NewSaleScreen extends StatefulWidget {
@@ -37,11 +56,15 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   final _discount = TextEditingController();
   final _paid = TextEditingController();
   final List<_Line> _cart = [];
-  List<VendorProduct> _results = [];
+  final _focus = FocusNode();
+  final _received = TextEditingController();
+  List<_Item> _items = [];
+  Map<String, dynamic>? _lastSale;
+  bool _loading = true;
+  String _loadError = '';
   Map<String, dynamic>? _customer;
   String _method = 'cash';
   bool _busy = false;
-  int _searchNo = 0;
 
   /// Net fail hone par wahi request dobara jati hai, taake do sales na banein.
   Map<String, dynamic>? _pending;
@@ -50,7 +73,15 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   double get _total => max(0.0, _subtotal - (double.tryParse(_discount.text.trim()) ?? 0));
 
   @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
   void dispose() {
+    _focus.dispose();
+    _received.dispose();
     _search.dispose();
     _discount.dispose();
     _paid.dispose();
@@ -59,44 +90,73 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   void _snack(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
 
-  Future<void> _find(String q, {bool scanned = false}) async {
-    final no = ++_searchNo;
-    if (q.trim().isEmpty) {
-      setState(() => _results = []);
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _loadError = '';
+    });
+    try {
+      final d = await Api.counterProducts();
+      if (!mounted) return;
+      _items = [for (final m in listOfMaps(d['products'])) _Item.fromJson(m)];
+    } on ApiException catch (e) {
+      _loadError = e.message;
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// Cart mein ek aur daalo. Wapas: dikhane wala message.
+  String _put(_Item p) {
+    if (_pending != null) return 'Pehle Retry karein.';
+    final i = _cart.indexWhere((l) => l.p.id == p.id);
+    final have = i < 0 ? 0.0 : _cart[i].qty;
+    final left = p.stock - have;
+    if (left <= 0) return '${p.name}: stock khatam hai.';
+    final add = left < 1 ? left : 1.0;
+    setState(() {
+      if (i < 0) {
+        _cart.add(_Line(p, add));
+      } else {
+        _cart[i].qty += add;
+      }
+    });
+    return '${p.name} x ${numText(have + add)}';
+  }
+
+  void _add(_Item p) {
+    final before = _cart.fold<double>(0, (t, l) => t + l.qty);
+    final msg = _put(p);
+    if (_cart.fold<double>(0, (t, l) => t + l.qty) == before) {
+      _snack(msg);
       return;
     }
-    try {
-      final page = await Api.products('approved', q: q);
-      if (!mounted || no != _searchNo) return;
-      final exact = page.products.where((p) => p.barcode == q.trim()).toList();
-      if (scanned && exact.length == 1) {
-        _add(exact.first);
-      } else {
-        setState(() => _results = page.products);
-        if (page.products.isEmpty) _snack('Koi approved product nahi mila.');
-      }
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message);
+    setState(_search.clear);
+  }
+
+  String _addCode(String code) {
+    final q = code.trim().toLowerCase();
+    final found = _items.where((p) => p.isCode(q));
+    return found.isEmpty ? '$code: koi product nahi mila.' : _put(found.first);
+  }
+
+  /// Keyboard ka Search / Bluetooth scanner ka Enter: seedha cart mein.
+  void _submit(String text) {
+    final q = text.trim().toLowerCase();
+    if (q.isEmpty) return;
+    var found = _items.where((p) => p.isCode(q)).toList();
+    if (found.isEmpty) found = _items.where((p) => p.matches(q)).toList();
+    if (found.length == 1) {
+      _add(found.first);
+    } else if (found.isEmpty) {
+      _snack('Koi approved product nahi mila.');
     }
+    _focus.requestFocus();
   }
 
   Future<void> _scan() async {
-    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const BarcodeScanScreen()));
-    if (code != null && mounted) await _find(code, scanned: true);
-  }
-
-  void _add(VendorProduct p) {
-    if (_pending != null) return;
-    setState(() {
-      final i = _cart.indexWhere((l) => l.p.id == p.id);
-      if (i < 0) {
-        _cart.add(_Line(p));
-      } else {
-        _cart[i].qty += 1;
-      }
-      _results = [];
-      _search.clear();
-    });
+    FocusScope.of(context).unfocus();
+    await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => BarcodeScanScreen(onCode: _addCode)));
   }
 
   Future<void> _editQty(_Line l) async {
@@ -116,7 +176,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       ),
     );
     final q = double.tryParse(v?.trim() ?? '');
-    if (q != null && q > 0 && mounted) setState(() => l.qty = q);
+    if (q == null || q <= 0 || !mounted) return;
+    if (q > l.p.stock) _snack('Stock sirf ${numText(l.p.stock)} hai.');
+    setState(() => l.qty = min(q, l.p.stock));
   }
 
   Future<void> _pickCustomer() async {
@@ -146,23 +208,25 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       final sale = Map<String, dynamic>.from(d['sale'] as Map);
       setState(() {
         _pending = null;
+        for (final l in _cart) {
+          l.p.stock -= l.qty;
+        }
         _cart.clear();
         _customer = null;
+        _search.clear();
         _discount.clear();
         _paid.clear();
+        _received.clear();
         _method = 'cash';
       });
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text('Sale #${sale['sale_no']} save ho gayi'),
-          content: Text('Total: ${rs(sale['total'])}'),
-          actions: [
-            TextButton(onPressed: () => Share.share(receiptText(sale)), child: const Text('Share receipt')),
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
-          ],
-        ),
-      );
+      // Agli sale foran: dialog ki jagah neeche message; receipt upar list mein
+      setState(() => _lastSale = sale);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text('Sale #${sale['sale_no']} save - ${rs(sale['total'])}'),
+          duration: const Duration(seconds: 3),
+        ));
     } on ApiException catch (e) {
       if (!mounted) return;
       final unsure = e.status == 0 || e.status >= 500 || e.code == 'network';
@@ -176,6 +240,11 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   @override
   Widget build(BuildContext context) {
     final locked = _busy || _pending != null;
+    final q = _search.text.trim().toLowerCase();
+    final found = q.isEmpty ? <_Item>[] : _items.where((p) => p.matches(q)).toList();
+    final top = _items.where((p) => p.sold > 0 && p.stock > 0).toList()..sort((a, b) => b.sold.compareTo(a.sold));
+    if (top.length > 12) top.length = 12;
+    final received = double.tryParse(_received.text.trim());
     return PopScope(
       canPop: !locked,
       onPopInvokedWithResult: (didPop, _) {
@@ -183,6 +252,20 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       },
       child: Scaffold(
         appBar: AppBar(title: const Text('New Sale'), actions: [
+          IconButton(
+              tooltip: 'Products refresh',
+              icon: const Icon(Icons.refresh),
+              onPressed: locked || _cart.isNotEmpty ? null : _load),
+          IconButton(
+              tooltip: 'Sale return',
+              icon: const Icon(Icons.assignment_return_outlined),
+              onPressed: locked || _cart.isNotEmpty
+                  ? null
+                  : () async {
+                      await Navigator.push<void>(
+                          context, MaterialPageRoute(builder: (_) => const ReturnsScreen(purchases: false)));
+                      if (mounted) await _load();
+                    }),
           IconButton(
               tooltip: 'Purani sales',
               icon: const Icon(Icons.history),
@@ -199,19 +282,51 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           child: ListView(padding: const EdgeInsets.all(12), children: [
             TextField(
               controller: _search,
+              focusNode: _focus,
               textInputAction: TextInputAction.search,
-              onSubmitted: _find,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: _submit,
               decoration: InputDecoration(
-                  labelText: 'Product naam ya barcode',
+                  labelText: 'Search naam, serial ya barcode',
+                  prefixIcon: const Icon(Icons.search),
                   border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(icon: const Icon(Icons.qr_code_scanner), onPressed: _scan)),
+                  suffixIcon: IconButton(
+                      tooltip: 'Lagatar scan', icon: const Icon(Icons.qr_code_scanner), onPressed: _scan)),
             ),
-            for (final p in _results)
+            if (_loading) const LinearProgressIndicator(),
+            if (_lastSale != null && _cart.isEmpty && q.isEmpty)
               ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.check_circle_outline),
+                  title: Text('Pichli sale #${_lastSale!['sale_no']} - ${rs(_lastSale!['total'])}'),
+                  trailing: TextButton(
+                      onPressed: () => Share.share(receiptText(_lastSale!)), child: const Text('Receipt'))),
+            if (_loadError.isNotEmpty)
+              ListTile(
+                  title: Text(_loadError),
+                  trailing: TextButton(onPressed: _load, child: const Text('Dobara'))),
+            if (q.isEmpty && top.isNotEmpty) ...[
+              const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text('Ziada bikne wale', style: TextStyle(fontWeight: FontWeight.w800))),
+              Wrap(spacing: 8, children: [
+                for (final p in top)
+                  ActionChip(label: Text('${p.name} - ${rs(p.price)}'), onPressed: () => _add(p)),
+              ]),
+            ],
+            for (final p in found.take(8))
+              ListTile(
+                  dense: true,
                   title: Text(p.name),
-                  subtitle: Text('${rs(p.price)} · stock ${numText(p.stock)}'),
+                  subtitle: Text([
+                    rs(p.price),
+                    'stock ${numText(p.stock)}',
+                    if (p.serial.isNotEmpty) 'serial ${p.serial}',
+                  ].join(' - ')),
                   trailing: const Icon(Icons.add),
                   onTap: () => _add(p)),
+            if (q.isNotEmpty && found.isEmpty && !_loading)
+              const Padding(padding: EdgeInsets.all(8), child: Text('Koi approved product nahi mila.')),
             const Divider(),
             for (final l in _cart)
               ListTile(
@@ -223,7 +338,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   IconButton(
                       icon: const Icon(Icons.remove),
                       onPressed: () => setState(() => l.qty > 1 ? l.qty -= 1 : _cart.remove(l))),
-                  IconButton(icon: const Icon(Icons.add), onPressed: () => setState(() => l.qty += 1)),
+                  IconButton(icon: const Icon(Icons.add), onPressed: () => _add(l.p)),
                 ]),
               ),
             TextField(
@@ -250,6 +365,25 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   : IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _customer = null)),
               onTap: _pickCustomer,
             ),
+            if (_method == 'cash') ...[
+              TextField(
+                  controller: _received,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(labelText: 'Customer ne diye (optional)')),
+              Wrap(spacing: 8, children: [
+                for (final n in [100, 500, 1000, 5000])
+                  if (n >= _total)
+                    ActionChip(label: Text(rs(n)), onPressed: () => setState(() => _received.text = '$n')),
+              ]),
+              if (received != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                      received >= _total ? 'Wapas karein: ${rs(received - _total)}' : 'Kam hain: ${rs(_total - received)}',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                ),
+            ],
             if (_method == 'udhaar')
               TextField(
                   controller: _paid,

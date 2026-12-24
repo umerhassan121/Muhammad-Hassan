@@ -17,7 +17,7 @@ MANAGER = ORDERS | {
     'api_coupon_delete', 'api_offers', 'api_offer_products', 'api_offer_edit', 'api_offer_toggle',
     'api_offer_delete', 'api_reviews', 'api_review_reply', 'api_customer_create',
     'api_customer_resend_link',
-    'api_counter_sales', 'api_counter_sale_cancel', 'api_counter_customers', 'api_counter_customer_pay',
+    'api_counter_sales', 'api_sale_returns', 'api_counter_sale_cancel', 'api_counter_customers', 'api_counter_customer_pay',
 }
 
 

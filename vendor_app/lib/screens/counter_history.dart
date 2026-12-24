@@ -51,27 +51,6 @@ class _CounterHistoryScreenState extends State<CounterHistoryScreen> {
     }
   }
 
-  Future<void> _cancel(Map<String, dynamic> x) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Sale #${x['sale_no']} cancel karein?'),
-        content: const Text('Maal stock mein wapas aa jayega.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Nahi')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Haan, cancel')),
-        ],
-      ),
-    );
-    if (yes != true) return;
-    try {
-      await Api.counterCancel(toI(x['id']));
-      await _load(reset: true);
-    } on ApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -82,9 +61,6 @@ class _CounterHistoryScreenState extends State<CounterHistoryScreen> {
             title: Text('#${x['sale_no']} · ${rs(x['total'])}${x['cancelled'] == true ? ' (cancelled)' : ''}'),
             subtitle: Text('${dateTimeText('${x['created_at']}')} · ${x['payment_method']}'),
             onTap: () => Share.share(receiptText(x)),
-            trailing: x['cancelled'] == true
-                ? null
-                : IconButton(icon: const Icon(Icons.undo), tooltip: 'Cancel', onPressed: () => _cancel(x)),
           ),
         if (_error.isNotEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(_error)),
         if (_busy)

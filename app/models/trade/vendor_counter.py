@@ -58,3 +58,24 @@ class VendorCounterPayment(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['customer', 'client_uuid'], name='vcpay_customer_uuid')]
+
+
+class VendorCounterReturn(models.Model):
+    """Counter sale ki wapsi (poori ya kuch items). Asal sale record nahi badalta."""
+    vendor = models.ForeignKey('Vendor', on_delete=models.CASCADE, related_name='counter_returns')
+    sale = models.ForeignKey(VendorCounterSale, on_delete=models.CASCADE, related_name='returns')
+    return_no = models.PositiveIntegerField()
+    client_uuid = models.UUIDField()
+    method = models.CharField(max_length=10, default='cash')       # cash / online
+    reason = models.CharField(max_length=100)
+    total = models.DecimalField(max_digits=15, decimal_places=2)
+    credit = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0'))  # udhaar se kata
+    items = models.JSONField(default=list)  # [{item_id, product_id, name, qty, amount, cost}]
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-id']
+        constraints = [
+            models.UniqueConstraint(fields=['vendor', 'client_uuid'], name='counter_return_uuid_once'),
+            models.UniqueConstraint(fields=['vendor', 'return_no'], name='counter_return_no_once'),
+        ]

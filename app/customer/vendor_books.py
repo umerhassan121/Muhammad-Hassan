@@ -62,6 +62,8 @@ def add_purchase(profile, user, product_id, supplier, qty, unit_cost, purchase_d
     if status != 'ok':
         raise BooksError(data.get('error') or 'Stock update nahi ho saka.')
     product = Product.objects.get(pk=int(product_id), vendor=profile.vendor)
+    # Latest kharid rate hi product ka cost price hai (profit report isi se banti hai)
+    Product.objects.filter(pk=product.pk).update(purchase_rate=cost)
     return VendorPurchase.objects.create(
         profile=profile, product=product, product_name=product.name[:200], supplier=supplier, qty=amount,
         unit_cost=cost, purchase_date=day, note=(note or '').strip()[:200], request_key=request_key,

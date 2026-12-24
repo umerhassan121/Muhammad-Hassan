@@ -348,6 +348,10 @@ def api_sales_export(request, profile):
         w.writerow([f'C-{s.sale_no}', timezone.localtime(s.created_at).strftime('%Y-%m-%d %H:%M'),
                     _csv_safe(s.customer.name if s.customer else 'Walk-in'), 'Counter', s.get_payment_method_display(),
                     len(s.items.all()), f'{s.total:.2f}', '0.00', f'{s.total:.2f}'])
+    for x in vendor_counter.period_returns(vendor, r['start'], r['end'])[:SALES_EXPORT_MAX_ROWS]:
+        w.writerow([f'SR-{x.return_no}', timezone.localtime(x.created_at).strftime('%Y-%m-%d %H:%M'),
+                    _csv_safe(x.sale.customer.name if x.sale.customer else 'Walk-in'), 'Counter return',
+                    x.method.title(), len(x.items), f'{-x.total:.2f}', '0.00', f'{-x.total:.2f}'])
     return resp
 
 
@@ -387,13 +391,19 @@ def _sales_pdf(profile, r, pct, rows):
                            ('ALIGN', (5, 0), (-1, -1), 'RIGHT')]))
     els.append(t)
     counter = list(vendor_counter.period_sales(profile.vendor, r['start'], r['end'])[:SALES_EXPORT_MAX_ROWS])
-    if counter:
+    back = list(vendor_counter.period_returns(profile.vendor, r['start'], r['end'])[:SALES_EXPORT_MAX_ROWS])
+    if counter or back:
         rows_c = [['Counter sale', 'Date', 'Customer', 'Pay', 'Total']]
         for s in counter:
             rows_c.append([f'C-{s.sale_no}', timezone.localtime(s.created_at).strftime('%d-%m-%y %H:%M'),
                            safe((s.customer.name if s.customer else 'Walk-in')[:18]),
                            s.get_payment_method_display(), f'{s.total:,.0f}'])
-        rows_c.append(['Total (no commission)', '', '', '', f"{sum(s.total for s in counter):,.0f}"])
+        for x in back:
+            rows_c.append([f'SR-{x.return_no}', timezone.localtime(x.created_at).strftime('%d-%m-%y %H:%M'),
+                           safe((x.sale.customer.name if x.sale.customer else 'Walk-in')[:18]), 'Return',
+                           f'{-x.total:,.0f}'])
+        rows_c.append(['Total (no commission)', '', '', '',
+                       f"{sum(s.total for s in counter) - sum(x.total for x in back):,.0f}"])
         t2 = Table(rows_c, repeatRows=1)
         t2.setStyle(TableStyle([('GRID', (0, 0), (-1, -1), 0.3, colors.lightgrey), ('FONTSIZE', (0, 0), (-1, -1), 8),
                                 ('ALIGN', (4, 0), (4, -1), 'RIGHT')]))

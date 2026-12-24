@@ -166,7 +166,8 @@ def _validate_image(f):
     return None
 
 
-def _clean_product_form(request, editing=False, prefix='', post=None, files=None, require_image=None):
+def _clean_product_form(request, editing=False, prefix='', post=None, files=None, require_image=None,
+                        require_stock=True):
     """
     POST data validate karo. `prefix` multi-row form ke liye ("p3-" => p3-name, p3-price ...).
     Returns (data dict, errors list).
@@ -251,7 +252,7 @@ def _clean_product_form(request, editing=False, prefix='', post=None, files=None
     except ValueError:
         stock = 0
         errors.append('Stock must be a valid number')
-    if not editing and stock <= 0:
+    if require_stock and not editing and stock <= 0:
         errors.append('Enter stock greater than 0')
 
     image = files.get(prefix + 'image')

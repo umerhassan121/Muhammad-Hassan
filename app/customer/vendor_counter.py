@@ -7,7 +7,7 @@ from django.db.models import F, Sum
 from django.utils import timezone
 
 from ..models import (Inventory, Product, StockBatch, Vendor, VendorCounterCustomer, VendorCounterPayment,
-                      VendorCounterSale, VendorCounterSaleItem, VendorStockLog)
+                      VendorCounterReturn, VendorCounterSale, VendorCounterSaleItem, VendorStockLog)
 from .vendor_stock import parse_qty
 
 ZERO = Decimal('0.00')
@@ -41,7 +41,8 @@ def parse_uuid(raw):
 def balance(customer):
     due = customer.sales.filter(cancelled_at__isnull=True).aggregate(v=Sum(F('total') - F('paid')))['v'] or ZERO
     got = customer.payments.aggregate(v=Sum('amount'))['v'] or ZERO
-    return (Decimal(due) - Decimal(got)).quantize(Decimal('0.01'))
+    back = VendorCounterReturn.objects.filter(sale__customer=customer).aggregate(v=Sum('credit'))['v'] or ZERO
+    return (Decimal(due) - Decimal(got) - Decimal(back)).quantize(Decimal('0.01'))
 
 
 def own_customer(vendor, pk):
@@ -157,6 +158,8 @@ def cancel_sale(vendor, pk, warehouse):
         raise CounterError('Sale nahi mili.', 'not_found')
     if sale.cancelled_at:
         return sale
+    if sale.returns.exists():
+        raise CounterError('This sale has a return. Return the remaining items from the Returns screen.', 'has_return')
     if not warehouse:
         raise CounterError('Shop mein warehouse set nahi hai.', 'no_warehouse')
     for item in sale.items.select_related('product').order_by('product_id'):
@@ -191,12 +194,23 @@ def period_sales(vendor, start, end):
             .select_related('customer').order_by('-created_at', '-id'))
 
 
+def period_returns(vendor, start, end):
+    return (VendorCounterReturn.objects.filter(vendor=vendor, created_at__gte=start, created_at__lt=end)
+            .select_related('sale__customer').order_by('-created_at', '-id'))
+
+
 def summary(vendor, start, end):
     out = {'count': 0, 'total': ZERO, 'cash': ZERO, 'online': ZERO, 'udhaar': ZERO}
     for s in period_sales(vendor, start, end):
         out['count'] += 1
         out['total'] += s.total
         out[s.payment_method] += s.total
+    out['returns'] = ZERO
+    for r in period_returns(vendor, start, end):
+        out['returns'] += r.total
+        out['total'] -= r.total
+        out['udhaar'] -= r.credit
+        out[r.method] -= r.total - r.credit
     out['wasooli'] = (VendorCounterPayment.objects.filter(customer__vendor=vendor, created_at__gte=start,
                                                           created_at__lt=end).aggregate(v=Sum('amount'))['v'] or ZERO)
     return {k: (v if k == 'count' else float(v)) for k, v in out.items()}
@@ -208,6 +222,8 @@ def days(vendor, start, end):
         d = out.setdefault(timezone.localtime(s.created_at).date(), [0, ZERO])
         d[0] += 1
         d[1] += s.total
+    for r in period_returns(vendor, start, end):
+        out.setdefault(timezone.localtime(r.created_at).date(), [0, ZERO])[1] -= r.total
     return [{'date': k.isoformat(), 'count': n, 'total': float(t)} for k, (n, t) in sorted(out.items(), reverse=True)]
 
 
@@ -225,5 +241,13 @@ def profit(vendor, start, end, average_costs):
                 unknown += i.total * s.total / gross
             else:
                 cogs += Decimal(cost) * Decimal(str(i.qty))
+    for r in period_returns(vendor, start, end):
+        sales -= r.total
+        for i in r.items:
+            cost = average_costs.get(i['product_id'], i['cost'])
+            if cost is None:
+                unknown -= Decimal(i['amount'])
+            else:
+                cogs -= Decimal(cost) * Decimal(str(i['qty']))
     q = Decimal('0.01')
     return sales.quantize(q), cogs.quantize(q), unknown.quantize(q)

@@ -484,7 +484,7 @@ def _product_create(request, profile):
 
     try:
         data, errors = _clean_product_form(request, editing=False, post=_form_post(d), files=request.FILES,
-                                           require_image=False)
+                                           require_image=False, require_stock=False)
         pr_given, pr_value, pr_err = _parse_purchase_rate(d)
         if pr_err:
             errors = list(errors) + [pr_err]
