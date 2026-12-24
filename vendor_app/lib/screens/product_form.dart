@@ -66,9 +66,9 @@ class ProductFormScreen extends StatefulWidget {
 }
 
 class _ProductFormScreenState extends State<ProductFormScreen> {
-  List<String> get _stepLabels => ['Basic', _editing ? 'Price / Stock' : 'Price', 'Photo', 'Review'];
-  static const int _lastStep = 3;
-  static const int _photoStepIndex = 2;
+  List<String> get _stepLabels => ['Basic', if (_editing) 'Price / Stock', 'Photo', 'Review'];
+  int get _lastStep => _editing ? 3 : 2;
+  int get _photoStepIndex => _editing ? 2 : 1;
 
   final TextEditingController _name = TextEditingController();
   final TextEditingController _desc = TextEditingController();
@@ -365,7 +365,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     String? d;
     String? st;
     final price = _num(_price);
-    if (price == null || price <= 0 || price > _lim.maxPrice) p = 'Enter a valid price (greater than 0).';
+    // Jis product ki abhi purchase nahi hui uska price khali reh sakta hai
+    final unpriced = (_data?.product?.price ?? 0) <= 0 && _price.text.trim().isEmpty;
+    if (!unpriced && (price == null || price <= 0 || price > _lim.maxPrice)) p = 'Enter a valid price (greater than 0).';
     final disc = _discount.text.trim().isEmpty ? 0.0 : _num(_discount);
     if (disc == null || disc < 0 || disc > _lim.maxDiscount) {
       d = 'Discount must be between 0 and ${_plainNum(_lim.maxDiscount)}.';
@@ -395,7 +397,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   void _next() {
     FocusScope.of(context).unfocus();
     if (_step == 0 && !_validateBasic()) return;
-    if (_step == 1 && !_validatePrice()) return;
+    if (_editing && _step == 1 && !_validatePrice()) return;
     if (_step == _photoStepIndex && _photoBusy) {
       _snack('The photo is being prepared. Please wait a moment.');
       return;
@@ -432,7 +434,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       setState(() => _step = 0);
       return;
     }
-    if (!_validatePrice()) {
+    if (_editing && !_validatePrice()) {
       setState(() => _step = 1);
       return;
     }
@@ -455,8 +457,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       'category': _category,
       'brand': _brand ?? '',
       'unit': _unit ?? '',
-      'price': _num(_price),
-      'discount_percentage': disc,
+      if (_editing) 'price': _price.text.trim(),
+      if (_editing) 'discount_percentage': disc,
       // Cost price aur stock sirf edit mein; naye product ka maal Purchase se aata hai
       if (_editing) 'purchase_rate': _purchase.text.trim(),
       if (_editing) 'stock': stock,
@@ -756,7 +758,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     ),
                   ),
                 if (_step == 0) ..._basicStep(),
-                if (_step == 1) ..._priceStep(),
+                if (_editing && _step == 1) ..._priceStep(),
                 if (_step == _photoStepIndex) ..._photoStep(),
                 if (_step == _lastStep) ..._reviewStep(),
               ],
@@ -1136,8 +1138,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         ],
       ),
       const SizedBox(height: 12),
-      _ReviewCard(
-        title: _editing ? 'Price / Stock' : 'Price',
+      if (!_editing) const Text('Price, cost price and stock are set in Purchase.'),
+      if (_editing) _ReviewCard(
+        title: 'Price / Stock',
         onEdit: () => _goStep(1),
         rows: [
           ('Price', _num(_price) == null ? '-' : rs(_num(_price)!)),

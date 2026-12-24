@@ -167,7 +167,7 @@ def _validate_image(f):
 
 
 def _clean_product_form(request, editing=False, prefix='', post=None, files=None, require_image=None,
-                        require_stock=True):
+                        require_stock=True, require_price=True):
     """
     POST data validate karo. `prefix` multi-row form ke liye ("p3-" => p3-name, p3-price ...).
     Returns (data dict, errors list).
@@ -210,8 +210,11 @@ def _clean_product_form(request, editing=False, prefix='', post=None, files=None
             pass
 
     try:
-        price = Decimal(post.get(prefix + 'price', '').strip())
-        if price <= 0 or price > MAX_PRICE:
+        raw_price = post.get(prefix + 'price', '').strip()
+        if not require_price and raw_price in ('', '0', '0.0', '0.00'):
+            raw_price = None
+        price = Decimal(raw_price or '0') if raw_price is None else Decimal(raw_price)
+        if raw_price is not None and price <= 0 or price > MAX_PRICE or price > MAX_PRICE:
             raise InvalidOperation
         price = price.quantize(Decimal('0.01'))
     except (InvalidOperation, AttributeError):
@@ -252,6 +255,8 @@ def _clean_product_form(request, editing=False, prefix='', post=None, files=None
     except ValueError:
         stock = 0
         errors.append('Stock must be a valid number')
+    if stock > 0 and price == 0:
+        errors.append('Enter a price before adding stock')
     if require_stock and not editing and stock <= 0:
         errors.append('Enter stock greater than 0')
 
@@ -700,7 +705,7 @@ def _save_new_product(request, profile, warehouse, data, user=None, force_pendin
             image=data['image'],
             vendor=profile.vendor, created_by=user or request.user,
             approval_status='approved' if live else 'pending',
-            is_active=live,
+            is_active=live and data['price'] > 0,      # bina price shop par nahi; pehli purchase par khulta hai
         )
         if data.get('barcode'):                      # app se diya hua packet ka barcode (warna auto banega)
             product.barcode = data['barcode']

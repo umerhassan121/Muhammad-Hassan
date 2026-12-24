@@ -5,6 +5,7 @@ import '../services/app_state.dart';
 import '../theme.dart';
 import '../utils.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/entry_ui.dart';
 import '../widgets/load_view.dart';
 import 'barcode_scan.dart';
 import 'product_form.dart';
@@ -17,7 +18,9 @@ Future<void> openPurchasesScreen(BuildContext context) => pushScoped<void>(conte
 
 /// List mein pari item jo abhi save nahi hui.
 class _Item {
-  _Item(this.product, this.name, this.qty, this.cost);
+  _Item(this.product, this.name, this.qty, this.cost, this.salePrice);
+
+  final String salePrice;
 
   final int product;
   final String name;
@@ -40,6 +43,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   final TextEditingController _supplier = TextEditingController();
   final TextEditingController _qty = TextEditingController();
   final TextEditingController _cost = TextEditingController();
+  final TextEditingController _sale = TextEditingController();
   final TextEditingController _note = TextEditingController();
   final TextEditingController _billNo = TextEditingController();
   final TextEditingController _paid = TextEditingController();
@@ -61,6 +65,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     _supplier.dispose();
     _qty.dispose();
     _cost.dispose();
+    _sale.dispose();
     _note.dispose();
     _billNo.dispose();
     _paid.dispose();
@@ -98,6 +103,13 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     }
   }
 
+  String _saleHint(List<Map<String, dynamic>> products) {
+    final m = products.where((p) => toI(p['id']) == _product);
+    if (m.isEmpty) return 'Shop sale price per unit';
+    final now = toD(m.first['price']);
+    return now > 0 ? 'Current ${rs(now)}. Leave blank to keep it.' : 'Required: new product';
+  }
+
   /// Neeche wali line ko list mein daalo. Kuch adhura ho to false.
   bool _addItem(List<Map<String, dynamic>> products) {
     final qty = _qty.text.trim().replaceAll(',', '');
@@ -107,11 +119,21 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       setState(() => _error = 'Choose a product and enter quantity and unit cost.');
       return false;
     }
+    final sale = _sale.text.trim().replaceAll(',', '');
+    if (sale.isEmpty && toD(matches.first['price']) <= 0) {
+      setState(() => _error = 'This is a new product: enter its sale price.');
+      return false;
+    }
+    if (sale.isNotEmpty && toD(sale) < toD(cost)) {
+      setState(() => _error = 'Sale price cannot be less than cost.');
+      return false;
+    }
     setState(() {
-      _items.add(_Item(toI(matches.first['id']), s(matches.first['name']), qty, cost));
+      _items.add(_Item(toI(matches.first['id']), s(matches.first['name']), qty, cost, sale));
       _product = null;
       _qty.clear();
       _cost.clear();
+      _sale.clear();
       _error = null;
     });
     return true;
@@ -147,6 +169,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
           'supplier': supplier,
           'qty': item.qty,
           'unit_cost': item.cost,
+          'sale_price': item.salePrice,
           'purchase_date': date,
           'note': note,
           'request_key': item.requestKey,
@@ -227,19 +250,6 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
         ),
-      );
-
-  /// Product | Qty | Cost | button: header, items aur nayi line sab ek hi dhaanche mein.
-  Widget _line(Widget product, Widget qty, Widget cost, Widget action) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(children: [
-          Expanded(child: product),
-          const SizedBox(width: 6),
-          SizedBox(width: 62, child: qty),
-          const SizedBox(width: 6),
-          SizedBox(width: 72, child: cost),
-          SizedBox(width: 44, child: action),
-        ]),
       );
 
   /// Ek bill ke items ikatthe. Purani entries (bill_key khali) alag alag rehti hain.
@@ -417,11 +427,9 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   }
 
   List<Widget> _detailFields(List<String> suppliers, List<Map<String, dynamic>> info) => [
-        const Text('New purchase', style: TextStyle(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
         TextField(controller: _supplier, enabled: !_busy, maxLength: 100,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Supplier', counterText: '')),
+            decoration: const InputDecoration(labelText: 'Supplier', prefixIcon: Icon(Icons.store_outlined), counterText: '')),
         if (suppliers.isNotEmpty)
           Wrap(spacing: 6, children: [
             for (final n in suppliers.take(6))
@@ -430,7 +438,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         _supplierDetail(info),
         const SizedBox(height: 8),
         TextField(controller: _billNo, enabled: !_busy, maxLength: 30,
-            decoration: const InputDecoration(labelText: 'Bill number (optional)', counterText: '')),
+            decoration: const InputDecoration(labelText: 'Bill number (optional)', prefixIcon: Icon(Icons.tag), counterText: '')),
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text('Date: ${dateText(ymdOf(_date))}'),
@@ -529,78 +537,82 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   List<Widget> _itemFields(List<Map<String, dynamic>> products) {
     final selected = products.any((p) => toI(p['id']) == _product) ? _product : null;
     const number = TextInputType.numberWithOptions(decimal: true);
-    final total = _items.fold<double>(0, (sum, i) => sum + i.total);
     return [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        const Text('Items', style: TextStyle(fontWeight: FontWeight.w800)),
-        TextButton.icon(
-          onPressed: _busy ? null : () => _scan(products),
-          icon: const Icon(Icons.qr_code_scanner),
-          label: const Text('Scan barcode'),
-        ),
-      ]),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton.icon(
-          onPressed: _busy ? null : _newProduct,
-          icon: const Icon(Icons.add_box_outlined),
-          label: const Text('New product'),
-        ),
-      ),
-      for (final i in _items)
-        _line(
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(i.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(rs(i.total), style: const TextStyle(color: kMuted)),
-          ]),
-          Text(_qtyText(i.qty)),
-          Text(rs(i.cost)),
-          IconButton(
-            tooltip: 'Remove',
-            icon: const Icon(Icons.close, color: kBad),
-            onPressed: _busy
-                ? null
-                : () => setState(() {
-                      _items.remove(i);
-                      if (_items.isEmpty) _billKey = newRequestKey();
-                    }),
+      Row(children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: _busy ? null : () => _scan(products),
+            icon: const Icon(Icons.qr_code_scanner),
+            label: const Text('Scan'),
           ),
         ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: _busy ? null : _newProduct,
+            icon: const Icon(Icons.add_box_outlined),
+            label: const Text('New product'),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 10),
       ..._searchFields(products),
-      const SizedBox(height: 6),
-      _line(
-        DropdownButtonFormField<int>(
-          value: selected,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Product'),
-          items: [
-            for (final p in products)
-              DropdownMenuItem(value: toI(p['id']), child: Text(s(p['name']), overflow: TextOverflow.ellipsis)),
-          ],
-          onChanged: _busy ? null : (v) => setState(() => _product = v),
-        ),
-        TextField(controller: _qty, enabled: !_busy, keyboardType: number,
-            decoration: const InputDecoration(labelText: 'Qty')),
-        TextField(controller: _cost, enabled: !_busy, keyboardType: number,
-            decoration: const InputDecoration(labelText: 'Cost')),
-        IconButton.filled(
-          tooltip: 'Add item',
-          icon: const Icon(Icons.add),
-          onPressed: _busy ? null : () => _addItem(products),
-        ),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<int>(
+        value: selected,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Product'),
+        items: [
+          for (final p in products)
+            DropdownMenuItem(value: toI(p['id']), child: Text(s(p['name']), overflow: TextOverflow.ellipsis)),
+        ],
+        onChanged: _busy ? null : (v) => setState(() => _product = v),
       ),
-      if (_items.isNotEmpty) ...[
-        const Divider(),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Total', style: TextStyle(fontWeight: FontWeight.w800)),
-          Text(rs(total), style: const TextStyle(fontWeight: FontWeight.w800)),
-        ]),
-      ],
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(
+          child: TextField(controller: _qty, enabled: !_busy, keyboardType: number,
+              decoration: const InputDecoration(labelText: 'Qty')),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextField(controller: _cost, enabled: !_busy, keyboardType: number,
+              decoration: const InputDecoration(labelText: 'Cost (Rs)')),
+        ),
+      ]),
+      const SizedBox(height: 10),
+      TextField(
+        controller: _sale,
+        enabled: !_busy,
+        keyboardType: number,
+        decoration: InputDecoration(labelText: 'Sale price (Rs)', helperText: _saleHint(products)),
+      ),
+      const SizedBox(height: 10),
+      FilledButton.tonalIcon(
+        onPressed: _busy ? null : () => _addItem(products),
+        icon: const Icon(Icons.add),
+        label: const Text('Add item'),
+      ),
+      if (_items.isNotEmpty) const SizedBox(height: 14),
+      for (var n = 0; n < _items.length; n++)
+        EntryItemTile(
+          index: n + 1,
+          name: _items[n].name,
+          detail: '${_qtyText(_items[n].qty)} x ${rs(_items[n].cost)}',
+          total: _items[n].total,
+          onRemove: _busy
+              ? null
+              : () => setState(() {
+                    _items.removeAt(n);
+                    if (_items.isEmpty) _billKey = newRequestKey();
+                  }),
+        ),
     ];
   }
 
   List<Widget> _saveFields(List<Map<String, dynamic>> products) => [
-        const SizedBox(height: 8),
+        TotalBox(label: 'Bill total', amount: _itemsTotal, note: '${_items.length} item(s)'),
+        const SizedBox(height: 12),
         TextField(controller: _note, enabled: !_busy, maxLength: 200,
             decoration: const InputDecoration(labelText: 'Note (optional)')),
         Row(children: [
@@ -618,6 +630,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             child: Text(_error!, style: const TextStyle(color: kBad, fontWeight: FontWeight.w700)),
           ),
         FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: _busy ? null : () => _save(products),
           child: _busy
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -647,16 +660,31 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             children: [
               if (wide)
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(flex: 2, child: _card([..._detailFields(suppliers, listOfMaps(d['supplier_info'])), ..._saveFields(products)])),
-                  const SizedBox(width: 8),
-                  Expanded(flex: 3, child: _card(_itemFields(products))),
+                  Expanded(
+                    flex: 2,
+                    child: Column(children: [
+                      SectionCard(
+                          icon: Icons.store_outlined,
+                          title: 'Supplier',
+                          children: _detailFields(suppliers, listOfMaps(d['supplier_info']))),
+                      SectionCard(icon: Icons.payments_outlined, title: 'Payment', children: _saveFields(products)),
+                    ]),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 3,
+                    child: SectionCard(
+                        icon: Icons.inventory_2_outlined, title: 'Items', children: _itemFields(products)),
+                  ),
                 ])
-              else
-                _card([
-                  ..._detailFields(suppliers, listOfMaps(d['supplier_info'])),
-                  ..._itemFields(products),
-                  ..._saveFields(products),
-                ]),
+              else ...[
+                SectionCard(
+                    icon: Icons.store_outlined,
+                    title: 'Supplier',
+                    children: _detailFields(suppliers, listOfMaps(d['supplier_info']))),
+                SectionCard(icon: Icons.inventory_2_outlined, title: 'Items', children: _itemFields(products)),
+                SectionCard(icon: Icons.payments_outlined, title: 'Payment', children: _saveFields(products)),
+              ],
               if (listOfMaps(d['supplier_dues']).isNotEmpty) _duesCard(listOfMaps(d['supplier_dues'])),
               const Padding(
                 padding: EdgeInsets.fromLTRB(2, 12, 2, 4),

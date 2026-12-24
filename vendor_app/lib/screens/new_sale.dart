@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../services/api.dart';
 import '../utils.dart';
+import '../widgets/entry_ui.dart';
 import 'barcode_scan.dart';
 import 'counter_history.dart';
 import 'returns.dart';
@@ -41,7 +42,8 @@ class _Item {
 class _Line {
   final _Item p;
   double qty;
-  _Line(this.p, this.qty);
+  double price; // is sale ka rate (badla ja sakta hai)
+  _Line(this.p, this.qty, this.price);
 }
 
 class NewSaleScreen extends StatefulWidget {
@@ -69,7 +71,18 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   /// Net fail hone par wahi request dobara jati hai, taake do sales na banein.
   Map<String, dynamic>? _pending;
 
-  double get _subtotal => _cart.fold(0, (t, l) => t + l.p.price * l.qty);
+  /// Neeche wali line (purchase screen jaisi): product, qty, price, phir +.
+  final _qty = TextEditingController();
+  final _price = TextEditingController();
+  int? _product;
+  String? _error;
+
+  static double _parse(String v) => double.tryParse(v.trim().replaceAll(',', '')) ?? 0;
+  static String _num(double v) => v.toStringAsFixed(3).replaceAll(RegExp(r'\.?0+$'), '');
+
+  /// Bhari hui line jo abhi + se list mein nahi gayi.
+  double get _lineAmount => _product == null ? 0 : _parse(_qty.text) * _parse(_price.text);
+  double get _subtotal => _cart.fold(0.0, (t, l) => t + l.price * l.qty) + _lineAmount;
   double get _total => max(0.0, _subtotal - (double.tryParse(_discount.text.trim()) ?? 0));
 
   @override
@@ -85,6 +98,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     _search.dispose();
     _discount.dispose();
     _paid.dispose();
+    _qty.dispose();
+    _price.dispose();
     super.dispose();
   }
 
@@ -116,7 +131,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     final add = left < 1 ? left : 1.0;
     setState(() {
       if (i < 0) {
-        _cart.add(_Line(p, add));
+        _cart.add(_Line(p, add, p.price));
       } else {
         _cart[i].qty += add;
       }
@@ -131,7 +146,57 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       _snack(msg);
       return;
     }
-    setState(_search.clear);
+    setState(() {
+      _search.clear();
+      _error = null;
+    });
+  }
+
+  /// Product ko neeche wali line mein bharo.
+  void _select(int? id) {
+    final m = _items.where((p) => p.id == id);
+    if (m.isEmpty) return;
+    final inCart = _cart.where((l) => l.p.id == id);
+    setState(() {
+      _product = id;
+      _qty.text = m.first.stock > 0 && m.first.stock < 1 ? _num(m.first.stock) : '1';
+      _price.text = _num(inCart.isEmpty ? m.first.price : inCart.first.price);
+      _search.clear();
+      _error = null;
+    });
+  }
+
+  /// Neeche wali line ko list mein daalo. Kuch ghalat ho to false.
+  bool _addLine() {
+    final matches = _items.where((p) => p.id == _product);
+    final qty = _parse(_qty.text);
+    final price = _parse(_price.text);
+    if (matches.isEmpty || qty <= 0 || price <= 0) {
+      setState(() => _error = 'Product chunein aur quantity aur price likhein.');
+      return false;
+    }
+    final p = matches.first;
+    final i = _cart.indexWhere((l) => l.p.id == p.id);
+    final have = i < 0 ? 0.0 : _cart[i].qty;
+    if (have + qty > p.stock + 1e-9) {
+      setState(() => _error = '${p.name}: stock sirf ${_num(p.stock)} hai'
+          '${have > 0 ? ' (${_num(have)} list mein hai)' : ''}.');
+      return false;
+    }
+    setState(() {
+      if (i < 0) {
+        _cart.add(_Line(p, qty, price));
+      } else {
+        // Server ek product ki ek hi line leta hai: qty jama, price naya wala.
+        _cart[i].qty += qty;
+        _cart[i].price = price;
+      }
+      _product = null;
+      _qty.clear();
+      _price.clear();
+      _error = null;
+    });
+    return true;
   }
 
   String _addCode(String code) {
@@ -193,13 +258,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       _snack('Udhaar ke liye customer chunein.');
       return;
     }
+    // Line bhari hai magar + nahi dabaya: usay bhi shamil karo.
+    if (_pending == null && (_product != null || _qty.text.trim().isNotEmpty) && !_addLine()) return;
+    if (_cart.isEmpty) return;
     _pending ??= {
       'client_uuid': newUuid(),
       'payment_method': _method,
       'customer_id': _customer?['id'],
       'discount': _discount.text.trim(),
       'paid': _paid.text.trim(),
-      'items': [for (final l in _cart) {'product_id': l.p.id, 'qty': l.qty, 'price': l.p.price}],
+      'items': [for (final l in _cart) {'product_id': l.p.id, 'qty': l.qty, 'price': l.price}],
     };
     setState(() => _busy = true);
     try {
@@ -280,6 +348,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         body: AbsorbPointer(
           absorbing: locked,
           child: ListView(padding: const EdgeInsets.all(12), children: [
+            SectionCard(icon: Icons.inventory_2_outlined, title: 'Products', children: [
             TextField(
               controller: _search,
               focusNode: _focus,
@@ -324,28 +393,69 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     if (p.serial.isNotEmpty) 'serial ${p.serial}',
                   ].join(' - ')),
                   trailing: const Icon(Icons.add),
-                  onTap: () => _add(p)),
+                  onTap: () => _select(p.id)),
             if (q.isNotEmpty && found.isEmpty && !_loading)
               const Padding(padding: EdgeInsets.all(8), child: Text('Koi approved product nahi mila.')),
-            const Divider(),
-            for (final l in _cart)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l.p.name),
-                subtitle: Text('${numText(l.qty)} x ${rs(l.p.price)} = ${rs(l.p.price * l.qty)}'),
-                onTap: () => _editQty(l),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(
-                      icon: const Icon(Icons.remove),
-                      onPressed: () => setState(() => l.qty > 1 ? l.qty -= 1 : _cart.remove(l))),
-                  IconButton(icon: const Icon(Icons.add), onPressed: () => _add(l.p)),
-                ]),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<int>(
+              value: _items.any((p) => p.id == _product) ? _product : null,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Product'),
+              items: [
+                for (final p in _items)
+                  DropdownMenuItem(value: p.id, child: Text(p.name, overflow: TextOverflow.ellipsis)),
+              ],
+              onChanged: _select,
+            ),
+            for (final p in _items.where((p) => p.id == _product))
+              Padding(
+                  padding: const EdgeInsets.only(top: 4, left: 4),
+                  child: Text('Stock: ${_num(p.stock)}')),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: TextField(
+                    controller: _qty,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(labelText: 'Qty')),
               ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                    controller: _price,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(labelText: 'Price (Rs)')),
+              ),
+            ]),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_error!,
+                    style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w700)),
+              ),
+            const SizedBox(height: 10),
+            FilledButton.tonalIcon(onPressed: _addLine, icon: const Icon(Icons.add), label: const Text('Add item')),
+            ]),
+            if (_cart.isNotEmpty)
+              SectionCard(icon: Icons.shopping_bag_outlined, title: 'Items (${_cart.length})', children: [
+                for (var n = 0; n < _cart.length; n++)
+                  EntryItemTile(
+                    index: n + 1,
+                    name: _cart[n].p.name,
+                    detail: '${_num(_cart[n].qty)} x ${rs(_cart[n].price)}',
+                    total: _cart[n].price * _cart[n].qty,
+                    onTap: () => _editQty(_cart[n]),
+                    onRemove: () => setState(() => _cart.removeAt(n)),
+                  ),
+              ]),
+            SectionCard(icon: Icons.payments_outlined, title: 'Payment', children: [
             TextField(
                 controller: _discount,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(labelText: 'Discount (Rs)')),
+                decoration: const InputDecoration(labelText: 'Discount (Rs)', prefixIcon: Icon(Icons.local_offer_outlined))),
             const SizedBox(height: 12),
             SegmentedButton<String>(
               segments: const [
@@ -389,14 +499,27 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   controller: _paid,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(labelText: 'Abhi kitne wasool hue (optional)')),
+            ]),
           ]),
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: FilledButton(
-              onPressed: _busy || _cart.isEmpty ? null : _save,
-              child: Text(_busy ? 'Saving...' : '${_pending != null ? 'Retry' : 'Save Sale'} · ${rs(_total)}'),
+        bottomNavigationBar: Material(
+          color: Colors.white,
+          elevation: 8,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                TotalBox(
+                    label: 'Total',
+                    amount: _total,
+                    note: '${_cart.length} item(s)'),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: _busy || (_cart.isEmpty && _product == null) ? null : _save,
+                  icon: const Icon(Icons.check),
+                  label: Text(_busy ? 'Saving...' : (_pending != null ? 'Retry' : 'Save Sale')),
+                ),
+              ]),
             ),
           ),
         ),

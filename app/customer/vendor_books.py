@@ -8,6 +8,7 @@ from django.utils import timezone
 from ..models import (Product, VendorExpense, VendorProfile, VendorPurchase, VendorPurchasePayment,
                       VendorPurchaseReturn, VendorSupplier)
 from . import vendor_stock
+from .vendor_commission import commission_percent, reprice_open_batches
 from .views_vendor_portal import MAX_PRICE, _stock_warehouse
 
 
@@ -37,8 +38,30 @@ def _date(raw):
     return value
 
 
+def _set_sale_price(profile, product_id, raw, cost):
+    """Purchase ke saath sale price (discount se pehle). Naye (bina price) product ke liye zaroori."""
+    product = Product.objects.select_for_update().filter(pk=product_id, vendor=profile.vendor).first()
+    if product is None:
+        return                                        # adjust_stock khud 'nahi mila' batata hai
+    if raw in (None, ''):
+        if product.price <= 0:
+            raise BooksError('Naye product ka sale price likhein.')
+        return
+    price = _cost(raw, 'Sale price')
+    if price < cost:
+        raise BooksError('Sale price cost se kam nahi ho sakta.')
+    first_time = product.price <= 0
+    product.original_price = price
+    product.price = price
+    product._image_processed = True
+    if first_time and product.approval_status == 'approved':
+        product.is_active = True
+    product.save()
+    reprice_open_batches(product, price, product.discount_percentage or 0, commission_percent(profile))
+
+
 @transaction.atomic
-def add_purchase(profile, user, product_id, supplier, qty, unit_cost, purchase_date=None, note='', request_key='', bill_key='', bill_no=''):
+def add_purchase(profile, user, product_id, supplier, qty, unit_cost, purchase_date=None, note='', request_key='', bill_key='', bill_no='', sale_price=None):
     """Purchase likho aur stock barhao. Wahi request_key dobara aaye to kuch nahi badalta."""
     VendorProfile.objects.select_for_update().get(pk=profile.pk)          # double tap ek ke baad ek
     request_key = (request_key or '').strip()[:64]
@@ -56,6 +79,7 @@ def add_purchase(profile, user, product_id, supplier, qty, unit_cost, purchase_d
         raise BooksError('Quantity sahi likhein.')
     if not str(product_id or '').isdigit():
         raise BooksError('Product chunein.')
+    _set_sale_price(profile, int(product_id), sale_price, cost)
     status, data = vendor_stock.adjust_stock(profile, int(product_id), 'add', amount, reason='purchase',
                                              note=f'Supplier: {supplier}', warehouse=_stock_warehouse(),
                                              source='purchase')

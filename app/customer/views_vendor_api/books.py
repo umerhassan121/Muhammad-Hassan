@@ -53,7 +53,8 @@ def api_purchases(request, profile):
             row = books.add_purchase(profile, profile.user, d.get('product'), str(d.get('supplier') or ''),
                                      d.get('qty'), d.get('unit_cost'), d.get('purchase_date'),
                                      str(d.get('note') or ''), str(d.get('request_key') or ''),
-                                     str(d.get('bill_key') or ''), str(d.get('bill_no') or ''))
+                                     str(d.get('bill_key') or ''), str(d.get('bill_no') or ''),
+                                     sale_price=d.get('sale_price'))
         except books.BooksError as exc:
             return _err(str(exc))
         return JsonResponse({'ok': True, 'purchase': _purchase_json(row)})
@@ -65,8 +66,8 @@ def api_purchases(request, profile):
         'supplier_dues': [{'supplier': n, 'due': float(v)} for n, v in books.supplier_dues(profile)],
         'bills': {k: {'total': float(x['total']), 'paid': float(x['paid']), 'last_payment_id': x['last_payment_id']}
                   for k, x in books.bill_totals(profile, [r.bill_key for r in rows]).items()}, 'page': page, 'has_more': has_more,
-        'products': [{'id': i, 'name': n, 'barcode': c or '', 'serial_no': sn or ''}
-                     for i, n, c, sn in products.values_list('pk', 'name', 'barcode', 'serial_no')],
+        'products': [{'id': i, 'name': n, 'barcode': c or '', 'serial_no': sn or '', 'price': float(op or pr or 0)}
+                     for i, n, c, sn, op, pr in products.values_list('pk', 'name', 'barcode', 'serial_no', 'original_price', 'price')],
         'suppliers': sorted(set(qs.values_list('supplier', flat=True))
                             | set(VendorSupplier.objects.filter(profile=profile).values_list('name', flat=True))),
         'supplier_info': list(VendorSupplier.objects.filter(profile=profile).values('name', 'phone', 'address')),

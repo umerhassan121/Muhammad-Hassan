@@ -98,3 +98,7 @@ Camera permission vendor_app/tool/patch_manifest.py mein pehle se hai. Migration
 ## Purchases Step 7 (supplier ko wapsi) - server tests; APP NOT RUN
 Nayi table VendorPurchaseReturn (migration lagayein). Stock, bill total, supplier baqi, profit average, bill/PDF update.
 Rule: jis item ki wapsi hui wo cancel nahi hota. Wapsi ka undo nahi. Web page par sirf dikhti hai, wapsi app se.
+
+## Vendor app New Sale: purchase jaisi multiple-item entry - likha gaya, APP NOT RUN
+screens/new_sale.dart: Product | Qty | Price | + line, items list, total; price badla ja sakta hai. Server nahi badla.
+- New Purchase / New Sale ka naya design (widgets/entry_ui.dart). Hisaab nahi badla. APP NOT RUN.
