@@ -280,3 +280,118 @@ class DraftBar extends StatelessWidget {
         ]),
       );
 }
+
+/// Ek line me: Product | Qty | Price | Total | action.
+class EntryRow extends StatelessWidget {
+  const EntryRow({super.key, required this.product, required this.qty, required this.price, required this.total, this.action});
+
+  final Widget product, qty, price, total;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          Expanded(child: product),
+          const SizedBox(width: 4),
+          SizedBox(width: 46, child: qty),
+          const SizedBox(width: 4),
+          SizedBox(width: 60, child: price),
+          const SizedBox(width: 4),
+          SizedBox(width: 56, child: total),
+          SizedBox(width: 32, child: action),
+        ]),
+      );
+}
+
+/// Columns ke naam.
+class EntryHeader extends StatelessWidget {
+  const EntryHeader({super.key, this.price = 'Price'});
+
+  final String price;
+
+  @override
+  Widget build(BuildContext context) {
+    const st = TextStyle(fontSize: 12, color: kMuted, fontWeight: FontWeight.w700);
+    return EntryRow(
+      product: const Text('Product', style: st),
+      qty: const Text('Qty', textAlign: TextAlign.center, style: st),
+      price: Text(price, textAlign: TextAlign.center, style: st),
+      total: const Text('Total', textAlign: TextAlign.end, style: st),
+    );
+  }
+}
+
+/// Dabane wala khana (product ya pehle se lagi qty/price).
+class EntryCell extends StatelessWidget {
+  const EntryCell(this.text, {super.key, this.onTap, this.center = false});
+
+  final String text;
+  final VoidCallback? onTap;
+  final bool center;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          alignment: center ? Alignment.center : Alignment.centerLeft,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kBorder)),
+          child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: kInk)),
+        ),
+      );
+}
+
+/// Chhota number khana (nayi line ke liye).
+class EntryInput extends StatelessWidget {
+  const EntryInput({super.key, required this.controller, this.enabled = true, this.onChanged});
+
+  final TextEditingController controller;
+  final bool enabled;
+  final VoidCallback? onChanged;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 48,
+        child: TextField(
+          controller: controller,
+          enabled: enabled,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => onChanged?.call(),
+          decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 14)),
+        ),
+      );
+}
+
+/// Line ka total: bari raqam chhoti ho kar fit hoti hai.
+class EntryTotal extends StatelessWidget {
+  const EntryTotal(this.amount, {super.key});
+
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Text(rs(amount), style: const TextStyle(fontWeight: FontWeight.w800, color: kInk)),
+      );
+}
+
+class EntryRemove extends StatelessWidget {
+  const EntryRemove({super.key, required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: 'Remove',
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 32, minHeight: 48),
+        icon: const Icon(Icons.close, size: 20, color: kBad),
+        onPressed: onPressed,
+      );
+}

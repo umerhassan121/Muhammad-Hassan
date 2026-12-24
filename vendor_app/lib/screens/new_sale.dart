@@ -692,22 +692,27 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             if (q.isNotEmpty && found.isEmpty && !_loading)
               const Padding(padding: EdgeInsets.all(8), child: Text('Koi approved product nahi mila.')),
             const SizedBox(height: 10),
-            ProductField(
-              name: _items.any((p) => p.id == _product) ? _items.firstWhere((p) => p.id == _product).name : null,
-              onTap: _pick,
+            const EntryHeader(),
+            for (var n = 0; n < _cart.length; n++)
+              EntryRow(
+                product: EntryCell(_cart[n].p.name),
+                qty: EntryCell(_num(_cart[n].qty), center: true, onTap: () => _editQty(_cart[n])),
+                price: EntryCell(_num(_cart[n].price), center: true, onTap: () => _editQty(_cart[n])),
+                total: EntryTotal(_cart[n].price * _cart[n].qty),
+                action: EntryRemove(onPressed: () => _removeLine(n)),
+              ),
+            EntryRow(
+              product: EntryCell(
+                  _items.any((p) => p.id == _product) ? _items.firstWhere((p) => p.id == _product).name : 'Chunein ▾',
+                  onTap: _pick),
+              qty: EntryInput(controller: _qty, onChanged: () => setState(() {})),
+              price: EntryInput(controller: _price, onChanged: () => setState(() {})),
+              total: EntryTotal(_lineAmount),
             ),
             for (final p in _items.where((p) => p.id == _product))
               Padding(
-                  padding: const EdgeInsets.only(top: 4, left: 4),
+                  padding: const EdgeInsets.only(left: 4),
                   child: Text('Stock: ${_num(p.stock)}')),
-            const SizedBox(height: 10),
-            QtyField(controller: _qty, onChanged: () => setState(() {})),
-            const SizedBox(height: 10),
-            TextField(
-                controller: _price,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(labelText: 'Price (Rs)')),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -715,21 +720,10 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w700)),
               ),
             const SizedBox(height: 10),
-            FilledButton.tonalIcon(onPressed: _addLine, icon: const Icon(Icons.add), label: const Text('Add item')),
-            ]),
+            FilledButton.tonalIcon(onPressed: _addLine, icon: const Icon(Icons.add), label: const Text('Add row')),
             if (_cart.isNotEmpty)
-              SectionCard(icon: Icons.shopping_bag_outlined, title: 'Items (${_cart.length})', trailing: TextButton.icon(
-                  onPressed: _hold, icon: const Icon(Icons.pause), label: const Text('Hold')), children: [
-                for (var n = 0; n < _cart.length; n++)
-                  EntryItemTile(
-                    index: n + 1,
-                    name: _cart[n].p.name,
-                    detail: '${_num(_cart[n].qty)} x ${rs(_cart[n].price)}',
-                    total: _cart[n].price * _cart[n].qty,
-                    onTap: () => _editQty(_cart[n]),
-                    onRemove: () => _removeLine(n),
-                  ),
-              ]),
+              TextButton.icon(onPressed: _hold, icon: const Icon(Icons.pause), label: const Text('Hold')),
+            ]),
             SectionCard(icon: Icons.payments_outlined, title: 'Payment', children: [
             TextField(
                 controller: _discount,

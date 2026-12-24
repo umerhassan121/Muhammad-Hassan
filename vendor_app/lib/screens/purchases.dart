@@ -734,15 +734,29 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         ),
       ]),
       const SizedBox(height: 10),
-      ProductField(
-        name: selected == null ? null : s(products.firstWhere((p) => toI(p['id']) == selected)['name']),
-        onTap: _busy ? null : () => _pick(products),
+      const EntryHeader(price: 'Cost'),
+      for (var n = 0; n < _items.length; n++) ...[
+        EntryRow(
+          product: EntryCell(_items[n].name, onTap: _busy ? null : () => _editItem(n)),
+          qty: EntryCell(_qtyText(_items[n].qty), center: true, onTap: _busy ? null : () => _editItem(n)),
+          price: EntryCell(_qtyText(_items[n].cost), center: true, onTap: _busy ? null : () => _editItem(n)),
+          total: EntryTotal(_items[n].total),
+          action: EntryRemove(onPressed: _busy ? null : () => _removeItem(n)),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text('munafa ${rs(_profit(_items[n].product, _items[n].qty, _items[n].cost, _items[n].salePrice))}',
+              style: const TextStyle(fontSize: 12, color: kMuted)),
+        ),
+      ],
+      EntryRow(
+        product: EntryCell(
+            selected == null ? 'Chunein ▾' : s(products.firstWhere((p) => toI(p['id']) == selected)['name']),
+            onTap: _busy ? null : () => _pick(products)),
+        qty: EntryInput(controller: _qty, enabled: !_busy, onChanged: () => setState(() {})),
+        price: EntryInput(controller: _cost, enabled: !_busy, onChanged: () => setState(() {})),
+        total: EntryTotal(parseNum(_qty.text) * parseNum(_cost.text)),
       ),
-      const SizedBox(height: 10),
-      QtyField(controller: _qty, enabled: !_busy, onChanged: () => setState(() {})),
-      const SizedBox(height: 10),
-      TextField(controller: _cost, enabled: !_busy, keyboardType: number, onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Cost (Rs)')),
       _rateHint(),
       const SizedBox(height: 10),
       TextField(
@@ -756,19 +770,8 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       FilledButton.tonalIcon(
         onPressed: _busy ? null : () => _addItem(products),
         icon: const Icon(Icons.add),
-        label: const Text('Add item'),
+        label: const Text('Add row'),
       ),
-      if (_items.isNotEmpty) const SizedBox(height: 14),
-      for (var n = 0; n < _items.length; n++)
-        EntryItemTile(
-          index: n + 1,
-          name: _items[n].name,
-          detail: '${_qtyText(_items[n].qty)} x ${rs(_items[n].cost)}'
-              '  -  munafa ${rs(_profit(_items[n].product, _items[n].qty, _items[n].cost, _items[n].salePrice))}',
-          total: _items[n].total,
-          onTap: _busy ? null : () => _editItem(n),
-          onRemove: _busy ? null : () => _removeItem(n),
-        ),
     ];
   }
 
