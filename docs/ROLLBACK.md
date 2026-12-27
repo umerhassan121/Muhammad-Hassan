@@ -37,3 +37,20 @@ api.dart, more.dart, auth.py step11 ZIP se wapas rakhein; profit.dart aur purcha
 
 ## VENDOR APP step 3
 api.dart, more.dart, statements.dart, auth.py step12 ZIP se wapas rakhein; expenses.dart hata dein.
+
+## FIX BLOCKER (25 Dec 2026)
+Pehle backup. Koi migration nahi, database mein kuch nahi badalta.
+Pichli ZIP (project_full_updated_3) se ye files wapas rakhein: P1/settings.py, requirements.txt, Dockerfile, README.md,
+app/customer/vendor_support.py, app/customer/views_vendor_tools.py.
+app/middleware/office_access.py aur app/tests_suite/tests_blocker_fixes.py hata dein.
+Wapas jane par daftar ka data dobara bahar walon ko dikhne lagega.
+
+## FIX MAJOR (26 Dec 2026)
+Migration nahi, database nahi badla. Wapas jane ke liye pichli ZIP (project_step10_v1) ki files wapas lagayein.
+- Purani file app/templates/admin/Button.html ka naam ab button.html hai. Lagane se pehle purani Button.html delete karein
+  (Windows purana naam rakh sakta hai).
+- Account lock ab on hai. Agar masla ho to P1/settings.py se AccountLockoutMiddleware wali line hata dein.
+
+## FIX MAJOR 2 (27 Dec 2026)
+Migration nahi, database nahi badla. Wapas jane ke liye project_step11_v1 ki files lagayein.
+Naye on hue hisse band karne ke liye P1/settings.py ki MIDDLEWARE list se un ki line hata dein.

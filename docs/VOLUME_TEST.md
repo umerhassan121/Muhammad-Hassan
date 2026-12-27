@@ -37,3 +37,11 @@ Seed: tools/seed_all.py (sirf 'test' naam wale folder mein chalta hai; dusre fol
 Haath se milaya: share 360,000 (400,000 - 10% commission; statement se match); khareed 200,000; kharch 10,000;
 profit 150,000; debit = credit = 2,260,000.
 NOT TESTED: phone / browser par shakal, ek saath kai users, PostgreSQL, asli server.
+
+## FIX MAJOR ke baad (1,000 entries, test machine, RAN)
+Business ratios 0.53s, vendor pricing export 0.62s, BI 0.95s, yearly summary 0.76s. Page ke numbers fix se pehle jaise.
+Ab bhi 1 second se upar: accounts/ledger (7 MB), admin dashboard, ceo, kuch admin "add" forms. Target nahi diya gaya.
+
+## FIX MAJOR 2 (1,000 entries, test machine, RAN)
+Balances: bulk aur model method 1,003 customer / 1,004 vendor par barabar. customers 0.9s, vendors 0.2s,
+vendor-wise 0.4s, business ratios 0.5s, BI 2.1s, pricing export 1.0s.

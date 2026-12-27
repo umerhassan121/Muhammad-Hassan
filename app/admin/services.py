@@ -32,6 +32,7 @@ class ServiceCategoryAdmin(admin.ModelAdmin):
 @admin.register(Service, site=admin.site)
 class ServiceAdmin(admin.ModelAdmin):
     list_display = ('service_code', 'name', 'service_type', 'price', 'pricing_type', 'is_active')
+    readonly_fields = ('service_code', 'created_at', 'updated_at')
     list_filter = ('service_type', 'pricing_type', 'is_active', 'category')
     search_fields = ('service_code', 'name', 'description')
     list_editable = ('price', 'is_active')

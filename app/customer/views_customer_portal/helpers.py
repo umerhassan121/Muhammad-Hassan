@@ -231,7 +231,7 @@ def enrich_recently_viewed_with_prices(recently_viewed, cart=None):
             base_price = rv_price_map[product.id]
             product.has_batch_price = True
         else:
-            base_price = product.price
+            base_price = _list_price(product)
             product.has_batch_price = False
         
         if product.discount_percentage and product.discount_percentage > 0:
@@ -262,6 +262,18 @@ def store_closed_message(product):
     return unavailable_message(product)
 
 
+def _list_price(product):
+    """Discount se PEHLE ka rate, jab koi batch na ho.
+
+    Product.save() discount wale product ka `price` pehle hi ghata kar rakhta hai; us par dobara
+    discount lagane se qeemat do dafa kam hoti thi. Is liye `original_price` se shuru karein.
+    """
+    own = getattr(product, '_offer_real_discount', product.discount_percentage)
+    if own and own > 0 and product.original_price and product.original_price > 0:
+        return product.original_price
+    return product.price
+
+
 def get_product_final_price(product):
     batch = StockBatch.objects.filter(
         product=product,
@@ -272,10 +284,14 @@ def get_product_final_price(product):
     if batch:
         base_price = batch.selling_price
     else:
-        base_price = product.price
+        base_price = _list_price(product)
     
-    if product.discount_percentage and product.discount_percentage > 0:
-        discount_amount = base_price * (product.discount_percentage / Decimal('100'))
+    # vendor ka chalu offer bhi lagao: max(product ka apna discount, offer). Jama nahi hote.
+    discount = product.discount_percentage
+    if product.vendor_id and not getattr(product, 'has_offer', False):
+        discount = vendor_offers.effective_discount(product)
+    if discount and discount > 0:
+        discount_amount = base_price * (discount / Decimal('100'))
         return base_price - discount_amount
     return base_price
 
@@ -369,7 +385,7 @@ def _price_products(items):
     stock = {s['product_id']: s['total_stock'] or 0 for s in Inventory.objects.filter(
         product_id__in=ids).values('product_id').annotate(total_stock=Sum('stock'))}
     for p in items:
-        base = best.get(p.id, p.price)
+        base = best.get(p.id) or _list_price(p)
         if p.discount_percentage and p.discount_percentage > 0:
             p.original_price = base
             p.price = base - base * (p.discount_percentage / Decimal('100'))

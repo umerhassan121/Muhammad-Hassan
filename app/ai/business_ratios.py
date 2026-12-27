@@ -4,6 +4,7 @@ Professional CFO-Level Financial Analysis
 35+ Business Ratios + DuPont Analysis
 """
 
+from app.utils.bulk_totals import customer_balances, inventory_value as bulk_inventory_value, vendor_balances
 from decimal import Decimal
 from datetime import date, timedelta
 from django.db.models import Sum, Avg, Count, Q, F
@@ -83,20 +84,17 @@ class BusinessRatios:
         
         # Inventory Value
         inventory_value = Decimal('0')
-        for inv in self.Inventory.objects.all():
-            inventory_value += inv.stock_value()
+        inventory_value += bulk_inventory_value()
         
         # Receivables
         receivables = Decimal('0')
-        for cust in self.Customer.objects.all():
-            bal = cust.adjusted_outstanding_balance()
+        for bal in customer_balances().values():
             if bal > 0:
                 receivables += bal
         
         # Payables
         payables = Decimal('0')
-        for vend in self.Vendor.objects.all():
-            bal = vend.outstanding_balance()
+        for bal in vendor_balances().values():
             if bal > 0:
                 payables += bal
         
@@ -196,8 +194,7 @@ class BusinessRatios:
         
         # Assets (for ROA)
         total_assets = Decimal(str(self.CashBalance.get_balance()))
-        for inv in self.Inventory.objects.all():
-            total_assets += inv.stock_value()
+        total_assets += bulk_inventory_value()
         
         assets_safe = float(total_assets) if float(total_assets) > 0 else 1
         
@@ -283,20 +280,17 @@ class BusinessRatios:
         
         # Average Inventory
         total_inventory = Decimal('0')
-        for inv in self.Inventory.objects.all():
-            total_inventory += inv.stock_value()
+        total_inventory += bulk_inventory_value()
         
         # Receivables
         receivables = Decimal('0')
-        for cust in self.Customer.objects.all():
-            bal = cust.adjusted_outstanding_balance()
+        for bal in customer_balances().values():
             if bal > 0:
                 receivables += bal
         
         # Payables
         payables = Decimal('0')
-        for vend in self.Vendor.objects.all():
-            bal = vend.outstanding_balance()
+        for bal in vendor_balances().values():
             if bal > 0:
                 payables += bal
         
@@ -400,11 +394,9 @@ class BusinessRatios:
         
         # Assets
         total_assets = Decimal(str(self.CashBalance.get_balance()))
-        for inv in self.Inventory.objects.all():
-            total_assets += inv.stock_value()
+        total_assets += bulk_inventory_value()
         
-        for cust in self.Customer.objects.all():
-            bal = cust.adjusted_outstanding_balance()
+        for bal in customer_balances().values():
             if bal > 0:
                 total_assets += bal
         
@@ -681,12 +673,10 @@ class BusinessRatios:
         total_assets = Decimal(str(self.CashBalance.get_balance()))
         
         # Inventory
-        for inv in self.Inventory.objects.all():
-            total_assets += inv.stock_value()
+        total_assets += bulk_inventory_value()
         
         # Receivables
-        for cust in self.Customer.objects.all():
-            bal = cust.adjusted_outstanding_balance()
+        for bal in customer_balances().values():
             if bal > 0:
                 total_assets += bal
         

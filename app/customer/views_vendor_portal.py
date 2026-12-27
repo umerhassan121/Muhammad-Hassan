@@ -20,6 +20,7 @@ Optional settings (settings.py):
 """
 import json
 import logging
+import math
 import re
 from datetime import time as dtime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -250,7 +251,7 @@ def _clean_product_form(request, editing=False, prefix='', post=None, files=None
 
     try:
         stock = float(post.get(prefix + 'stock', '').strip() or '0')
-        if stock < 0 or stock > 1_000_000:
+        if not math.isfinite(stock) or stock < 0 or stock > 1_000_000:
             raise ValueError
     except ValueError:
         stock = 0

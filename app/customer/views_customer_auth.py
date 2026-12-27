@@ -127,11 +127,8 @@ def auto_place_order(request, customer):
                 payment_method = 'cod'
             
             # Step 4: Duplicate check (30 sec)
-            recent_order = SaleOrder.objects.filter(
-                customer=customer,
-                created_at__gte=now() - timedelta(seconds=30),
-                status='pending'
-            ).first()
+            from . import store_orders
+            recent_order = store_orders.recent_duplicate(customer, cart)
             
             if recent_order:
                 logger.info(f"Duplicate detected: {recent_order.order_no}")

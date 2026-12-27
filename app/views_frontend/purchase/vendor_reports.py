@@ -43,29 +43,14 @@ def vendor_wise_report(request):
         to_date_obj = date.today()
     
     # ✅ FIX: Annotate vendors directly
+    from app.models import Purchase, PurchaseItem
+    from app.utils.bulk_totals import child_sum
     vendors = Vendor.objects.annotate(
-        total_purchases=Coalesce(
-            Sum(
-                'purchase__purchaseitem__total_amt',
-                filter=Q(
-                    purchase__pur_date__date__gte=from_date_obj,
-                    purchase__pur_date__date__lte=to_date_obj
-                ),
-                output_field=DecimalField(max_digits=20, decimal_places=2)
-            ),
-            Value(Decimal('0.0'))
-        ),
-        total_paid=Coalesce(
-            Sum(
-                'purchase__paid',
-                filter=Q(
-                    purchase__pur_date__date__gte=from_date_obj,
-                    purchase__pur_date__date__lte=to_date_obj
-                ),
-                output_field=DecimalField(max_digits=20, decimal_places=2)
-            ),
-            Value(Decimal('0.0'))
-        ),
+        total_purchases=child_sum(PurchaseItem, 'purchase__vendor', 'total_amt',
+                                  purchase__pur_date__date__gte=from_date_obj,
+                                  purchase__pur_date__date__lte=to_date_obj),
+        total_paid=child_sum(Purchase, 'vendor', 'paid',
+                             pur_date__date__gte=from_date_obj, pur_date__date__lte=to_date_obj),
         po_count=Count(
             'purchase',
             filter=Q(
@@ -114,11 +99,9 @@ def vendor_ledger(request, pk):
             Sum('purchaseitem__total_amt'),
             Value(Decimal('0.00'))
         ),
-        total_paid=Coalesce(
-            Sum('paid'),
-            Value(Decimal('0.00'))
-        ),
     )
+    purchase_totals.update(total_paid=Purchase.objects.filter(vendor=vendor).aggregate(
+        t=Coalesce(Sum('paid'), Value(Decimal('0.00'))))['t'])
     
     return_totals = PurchaseRetrn.objects.filter(vendor=vendor).aggregate(
         total_returns=Coalesce(
@@ -417,6 +400,11 @@ def vendor_pricing_report_export(request):
     
     # ========== DATA ROWS ==========
     row_num = 5
+    # har (vendor, product) ki sab se nayi khareed, ek hi query mein
+    latest_items = {}
+    for item in PurchaseItem.objects.filter(purchase__vendor__in=vendors, product__in=products).select_related(
+            'purchase').order_by('-purchase__pur_date').iterator():
+        latest_items.setdefault((item.purchase.vendor_id, item.product_id), item)
     for idx, product in enumerate(products, 1):
         ws.cell(row=row_num, column=1, value=idx).alignment = Alignment(horizontal='center')
         ws.cell(row=row_num, column=2, value=product.name)
@@ -425,10 +413,7 @@ def vendor_pricing_report_export(request):
         prices = []
         
         for vendor in vendors:
-            latest = PurchaseItem.objects.filter(
-                purchase__vendor=vendor,
-                product=product
-            ).order_by('-purchase__pur_date').first()
+            latest = latest_items.get((vendor.id, product.id))
             
             if latest:
                 price_val = float(latest.price)

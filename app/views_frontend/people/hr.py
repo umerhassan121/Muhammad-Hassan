@@ -41,13 +41,16 @@ def employee_performance_report(request):
     ).annotate(
         total_sales=Sum('saleitem__total_amt'),
         total_profit=Sum('saleitem__profit'),
-        sale_count=Count('id'),
-        total_discount=Sum('discount_value')
+        sale_count=Count('id', distinct=True),
     ).order_by('-total_sales')
+    discounts = dict(Sale.objects.filter(
+        sale_date__date__gte=from_date_obj, sale_date__date__lte=to_date_obj, created_by__isnull=False,
+    ).order_by().values_list('created_by__username').annotate(t=Sum('discount_value')))
     
     for i, emp in enumerate(employee_sales, 1):
         emp['rank'] = i
-        net_profit = (emp['total_profit'] or 0) - (emp['total_discount'] or 0)
+        emp['total_discount'] = discounts.get(emp['created_by__username']) or 0
+        net_profit = (emp['total_profit'] or 0) - emp['total_discount']
         emp['net_profit'] = net_profit
     
     context = {

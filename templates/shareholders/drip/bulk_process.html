@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Bulk Process DRIP{% endblock %}
+{% block content %}
+<div class="container-fluid mt-4">
+  <div class="card shadow-sm"><div class="card-body">
+    <h4>Bulk Process DRIP</h4>
+    <p>Pending dividend payments: <strong>{{ pending_payments }}</strong></p>
+    <form method="post" onsubmit="return confirm('Sab pending DRIP process karein?');">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-warning">Process DRIPs</button>
+      <a href="{% url 'dividend_list' %}" class="btn btn-outline-secondary">Back</a>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

@@ -491,10 +491,13 @@ class AIOperationsEngine:
             count += 1
         
         # Suggestion 3: Payment collection
+        from app.models import Sale, SaleItem
+        from app.utils.bulk_totals import child_sum
         overdue_customers = self.Customer.objects.filter(
-            sale__saleitem__isnull=False
+            pk__in=SaleItem.objects.values('sale__customer_id')
         ).annotate(
-            total_outstanding=Sum('sale__saleitem__total_amt') - Sum('sale__paid')
+            total_outstanding=(child_sum(SaleItem, 'sale__customer', 'total_amt')
+                               - child_sum(Sale, 'customer', 'paid'))
         ).filter(total_outstanding__gt=10000)[:2]
         
         for customer in overdue_customers:

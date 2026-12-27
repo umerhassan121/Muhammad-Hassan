@@ -99,6 +99,8 @@ def api_rider_cash_action(request, profile, pk, action):
     if raw_amt not in (None, ''):
         try:
             seen = Decimal(str(raw_amt).strip().replace(',', '')).quantize(CENT, ROUND_HALF_UP)
+            if not seen.is_finite():
+                raise ValueError('not a number')
         except Exception:
             return _err('Invalid amount.', 400, code='validation')
         cur = RiderCashHandover.objects.filter(pk=pk).values_list('amount', flat=True).first()

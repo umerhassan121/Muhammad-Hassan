@@ -24,3 +24,15 @@ Versions is test machine ke hain (READ-ONLY metadata). Is fix mein koi naya pack
 | whitenoise | 6.12.0 | MIT |
 | argon2-cffi | 25.1.0 | MIT |
 | redis | 8.2.1 | MIT |
+
+## FIX BLOCKER
+| Package | Version | Licence |
+|---|---|---|
+| cryptography | 51.0.1 (requirements: >=42) | Apache-2.0 OR BSD-3-Clause |
+
+## FIX MAJOR
+| Package | Version (install hua) | License | Kyun |
+|---|---|---|---|
+| pywebpush>=2.0 | 2.5.0 | MPL-2.0 | browser notification |
+| firebase-admin>=6.5 | 7.8.0 | Apache 2.0 | app notification |
+| google-auth>=2.29 | 2.63.7 | Apache 2.0 | firebase login |

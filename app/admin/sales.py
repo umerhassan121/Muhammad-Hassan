@@ -988,12 +988,9 @@ class SaleAdmin(admin.ModelAdmin):
     generate_html_report.short_description = 'Generate HTML Report'
 
     def generate_customer_ledger(self, request, queryset):
-        total_outstanding = queryset.aggregate(
-            total_outstanding=ExpressionWrapper(
-            Sum('saleitem__total_amt') - Sum('paid'),
-            output_field=DecimalField()
-            )
-            )['total_outstanding'] or 0
+        from app.utils.bulk_totals import bill_sums
+        items = queryset.aggregate(t=Sum('saleitem__total_amt'))['t'] or 0
+        total_outstanding = items - bill_sums(queryset, 'paid')['paid']
         context = {'sales': queryset, 'date': datetime.now(), 'total_outstanding': total_outstanding}
         html = render_to_string('admin/customer_ledger_report.html', context)
         response = HttpResponse(html, content_type='text/html')

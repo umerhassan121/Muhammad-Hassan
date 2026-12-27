@@ -292,9 +292,9 @@ def api_key_management(request):
 def change_password_security(request):
     """Change password with security validation"""
     if request.method == 'POST':
-        current_password = request.POST.get('current_password')
-        new_password = request.POST.get('new_password')
-        confirm_password = request.POST.get('confirm_password')
+        current_password = request.POST.get('current_password') or ''
+        new_password = request.POST.get('new_password') or ''
+        confirm_password = request.POST.get('confirm_password') or ''
         
         if not request.user.check_password(current_password):
             messages.error(request, '❌ Current password is incorrect!')

@@ -96,20 +96,8 @@ class Customer(models.Model):
         return self.name
 
     def adjusted_outstanding_balance(self):
-        # Calculate the total outstanding balance from sales
-        total_outstanding = self.sale_set.aggregate(
-            total=(Sum('saleitem__total_amt') - Sum('discount_value')) - Sum('paid')
-        )['total'] or Decimal('0.0')
-
-        # Calculate the total amount returned in sale returns
-        total_returned = SaleRetrn.objects.filter(sale__customer=self).aggregate(
-            total_returned=Sum('return_items__total_amt')
-        )['total_returned'] or Decimal('0.0')
-
-        # Subtract the returned amount from the outstanding balance
-        adjusted_balance = total_outstanding - total_returned
-
-        return adjusted_balance
+        # items, discount, paid aur returns alag alag jor (join se raqam zarb na ho)
+        return self._invoice_outstanding()
 
     @property
     def is_wholesale(self):

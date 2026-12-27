@@ -274,6 +274,31 @@ def store_order_fields(cart, cart_data, payment_method):
 OPEN_ORDER_STATUSES = ('pending', 'confirmed', 'processing', 'ready')
 
 
+def recent_duplicate(customer, cart, seconds=30, **filters):
+    """Double click se bana doosra order: pichhle `seconds` mein isi customer ka wohi (product, qty) wala
+    pending order. Cart alag ho to None (naya order banne dein). Cart khali ho to pichhla order hi duplicate hai.
+    Muft (price 0) deal items ginti mein nahi.
+    """
+    from datetime import timedelta
+    from django.utils import timezone
+    from ..models import SaleOrder
+
+    def totals(pairs):
+        out = {}
+        for pid, qty in pairs:
+            out[int(pid)] = round(out.get(int(pid), 0) + float(qty), 3)
+        return out
+
+    want = totals((i['product_id'], i['quantity']) for i in (cart or {}).values())
+    recent = SaleOrder.objects.filter(customer=customer, status='pending',
+                                      created_at__gte=timezone.now() - timedelta(seconds=seconds),
+                                      **filters).order_by('-id').prefetch_related('items')
+    for order in recent:
+        if not want or totals((i.product_id, i.qty) for i in order.items.all() if i.price > 0) == want:
+            return order
+    return None
+
+
 def check_and_lock_stock(cart, warehouse):
     """
     Order se pehle stock check + lock. Sirf transaction.atomic ke ANDAR chalayein.

@@ -1,5 +1,6 @@
 """Frontend views: reports."""
 from ...security.permissions import perm_required
+from app.utils.bulk_totals import bill_sums
 from django.utils.timezone import localdate
 from django.db.models.functions import Coalesce
 from django.db.models import ExpressionWrapper
@@ -161,15 +162,15 @@ def reports_dashboard(request):
     # ✅ FIX: Customer outstanding in ONE query
     customer_agg = Sale.objects.aggregate(
         total_amt=Coalesce(Sum('saleitem__total_amt', output_field=DecimalField(max_digits=20, decimal_places=2)), Value(Decimal('0.0'))),
-        total_paid=Coalesce(Sum('paid', output_field=DecimalField(max_digits=20, decimal_places=2)), Value(Decimal('0.0')))
     )
+    customer_agg['total_paid'] = bill_sums(Sale.objects.all(), 'paid')['paid']
     total_customer_outstanding = customer_agg['total_amt'] - customer_agg['total_paid']
     
     # ✅ FIX: Vendor outstanding in ONE query
     vendor_agg = Purchase.objects.aggregate(
         total_amt=Coalesce(Sum('purchaseitem__total_amt', output_field=DecimalField(max_digits=20, decimal_places=2)), Value(Decimal('0.0'))),
-        total_paid=Coalesce(Sum('paid', output_field=DecimalField(max_digits=20, decimal_places=2)), Value(Decimal('0.0')))
     )
+    vendor_agg['total_paid'] = bill_sums(Purchase.objects.all(), 'paid')['paid']
     opening_balance_total = Vendor.objects.aggregate(
         total=Coalesce(Sum('opening_balance', output_field=DecimalField(max_digits=20, decimal_places=2)), Value(Decimal('0.0')))
     )['total']
@@ -226,12 +227,9 @@ def business_health(request):
             Value(Decimal('0.00')),
             output_field=DecimalField(max_digits=20, decimal_places=2)
         ),
-        total_discount=Coalesce(
-            Sum('discount_value', output_field=DecimalField(max_digits=20, decimal_places=2)),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        )
     )
+    sales_agg['total_discount'] = bill_sums(
+        Sale.objects.filter(sale_date__date__gte=month_start), 'discount_value')['discount_value']
     total_sales = sales_agg['total_sales']
     net_profit = sales_agg['total_profit'] - sales_agg['total_discount']
     
@@ -244,12 +242,8 @@ def business_health(request):
             Value(Decimal('0.00')),
             output_field=DecimalField(max_digits=20, decimal_places=2)
         ),
-        total_paid=Coalesce(
-            Sum('paid', output_field=DecimalField(max_digits=20, decimal_places=2)),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        )
     )
+    customer_agg['total_paid'] = bill_sums(Sale.objects.all(), 'paid')['paid']
     total_customer_outstanding = customer_agg['total_amt'] - customer_agg['total_paid']
     outstanding_percentage = float((total_customer_outstanding / total_sales * 100)) if total_sales > 0 else 0
     
@@ -357,14 +351,10 @@ def profit_loss_report(request):
             Value(Decimal('0.00')),
             output_field=DecimalField(max_digits=20, decimal_places=2)
         ),
-        total_discount=Coalesce(
-            Sum('discount_value'),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
     )
     total_sales = sales_agg['total_sales']
-    total_discount = sales_agg['total_discount']
+    total_discount = bill_sums(Sale.objects.filter(
+        sale_date__date__gte=from_date_obj, sale_date__date__lte=to_date_obj), 'discount_value')['discount_value']
     net_sales = total_sales - total_discount
     
     # ✅ Purchases (1 query)
@@ -522,18 +512,13 @@ def sales_summary_report(request):
             Value(Decimal('0.00')),
             output_field=DecimalField(max_digits=20, decimal_places=2)
         ),
-        total_paid=Coalesce(
-            Sum('paid', output_field=DecimalField(max_digits=20, decimal_places=2)),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
         total_count=Count('id', distinct=True),
         total_items=Count('saleitem__id', distinct=True),
     )
     
     total_amount = totals['total_amount']
     total_profit = totals['total_profit']
-    total_paid = totals['total_paid']
+    total_paid = bill_sums(sales, 'paid')['paid']
     total_count = totals['total_count']
     total_items = totals['total_items']
     total_outstanding = total_amount - total_paid
@@ -784,6 +769,18 @@ def sales_by_day_report(request):
     return render(request, 'reports/sales_by_day.html', context)
 
 
+def _oldest_unpaid(bills_newest_first, balance):
+    """Payments sab se purane bill par pehle lagti hain: jin naye bills se balance poora ho,
+    un mein sab se purana bill 'oldest unpaid' hai. Koi bill na ho to None."""
+    covered, oldest = 0, None
+    for bill in bills_newest_first:
+        oldest = bill
+        covered += bill.total_amount()
+        if covered >= balance:
+            break
+    return oldest
+
+
 @login_required
 @perm_required('view_reports')
 def accounts_receivable_aging(request):
@@ -796,9 +793,8 @@ def accounts_receivable_aging(request):
     for customer in Customer.objects.all():
         balance = customer.adjusted_outstanding_balance()
         if balance > 0:
-            oldest_sale = customer.sale_set.filter(
-                outstanding_balance__gt=0
-            ).order_by('sale_date').first()
+            oldest_sale = _oldest_unpaid(
+                customer.sale_set.order_by('-sale_date', '-id').prefetch_related('saleitem_set'), balance)
             
             if oldest_sale:
                 days_old = (today - oldest_sale.sale_date.date()).days
@@ -931,7 +927,7 @@ def stock_aging_report(request):
     batches = StockBatch.objects.filter(remaining_qty__gt=0).select_related('product', 'warehouse')
     
     for batch in batches:
-        value = batch.remaining_qty * batch.price
+        value = Decimal(str(batch.remaining_qty)) * batch.price
         stock_data.append({
             'warehouse': batch.warehouse.name,
             'product': batch.product.name,
@@ -1236,9 +1232,9 @@ def sales_tax_summary(request):
         sale_date__date__lte=to_date_obj
     )
     
-    total_taxable = sum(s.total_amount() for s in sales)
+    total_taxable = sum((s.total_amount() for s in sales.prefetch_related('saleitem_set')), Decimal('0'))
     tax_rate = 16
-    total_tax = total_taxable * (tax_rate / 100)
+    total_tax = (total_taxable * tax_rate / Decimal('100')).quantize(Decimal('0.01'))
     
     context = {
         'company_name': CompanyInfo.objects.first().name if CompanyInfo.objects.exists() else 'ERP System',
@@ -1300,9 +1296,8 @@ def accounts_payable_aging(request):
     for vendor in Vendor.objects.all():
         balance = vendor.outstanding_balance()
         if balance > 0:
-            oldest_purchase = vendor.purchase_set.filter(
-                outstanding_balance__gt=0
-            ).order_by('pur_date').first()
+            oldest_purchase = _oldest_unpaid(
+                vendor.purchase_set.order_by('-pur_date', '-id').prefetch_related('purchaseitem_set'), balance)
             
             if oldest_purchase:
                 days_old = (today - oldest_purchase.pur_date.date()).days
@@ -1517,8 +1512,8 @@ def yearly_summary_report(request):
     start_date = date(year, 1, 1)
     end_date = date(year, 12, 31)
     
-    sales = Sale.objects.filter(sale_date__date__gte=start_date, sale_date__date__lte=end_date)
-    purchases = Purchase.objects.filter(pur_date__date__gte=start_date, pur_date__date__lte=end_date)
+    sales = Sale.objects.filter(sale_date__date__gte=start_date, sale_date__date__lte=end_date).prefetch_related('saleitem_set')
+    purchases = Purchase.objects.filter(pur_date__date__gte=start_date, pur_date__date__lte=end_date).prefetch_related('purchaseitem_set')
     
     total_sales = sum(s.total_amount() for s in sales)
     total_profit = sum(s.total_profit() for s in sales)
@@ -1745,7 +1740,6 @@ def sales_report(request):
     totals = sales.aggregate(
         total_amount=Coalesce(Sum('saleitem__total_amt'), Value(Decimal('0.00'))),
         total_profit=Coalesce(Sum('saleitem__profit'), Value(Decimal('0.00'))),
-        total_paid=Coalesce(Sum('paid'), Value(Decimal('0.00'))),
         total_subtotal=Coalesce(
             Sum(
                 F('saleitem__qty') * F('saleitem__price'),
@@ -1753,16 +1747,16 @@ def sales_report(request):
             ),
             Value(Decimal('0.00'))
         ),
-        total_discount=Coalesce(Sum('discount_value'), Value(Decimal('0.00'))),
         total_items=Count('saleitem__id', distinct=True),
         count=Count('id', distinct=True),
     )
     
     total_amount = totals['total_amount']
     total_profit = totals['total_profit']
-    total_paid = totals['total_paid']
+    bills = bill_sums(sales, 'paid', 'discount_value')
+    total_paid = bills['paid']
     total_subtotal = totals['total_subtotal']
-    total_discount = totals['total_discount']
+    total_discount = bills['discount_value']
     total_outstanding = total_amount - total_paid
     total_items = totals['total_items']
     count = totals['count']

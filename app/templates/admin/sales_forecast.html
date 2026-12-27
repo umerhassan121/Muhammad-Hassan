@@ -1,0 +1,10 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h1>Sales Forecast</h1>
+<p>Pichle 7 din ki average par agle 7 din ka andaza.</p>
+{% if forecast %}
+<table><thead><tr><th>Date</th><th>Andaza (Rs.)</th></tr></thead><tbody>
+{% for f in forecast %}<tr><td>{{ f.date }}</td><td>{{ f.amount }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p>Andaze ke liye data kaafi nahi.</p>{% endif %}
+{% endblock %}

@@ -247,10 +247,11 @@ def track_login_attempt(username, ip_address, user_agent, is_success, failure_re
         from app.security.new_device import prior_user_agents
         previous_agents = prior_user_agents(user)      # read BEFORE this login is recorded
 
+    ip_known = bool(ip_address)          # proxy / test / socket ke peeche IP khali aa sakti hai
     LoginAttempt.objects.create(
         user=user,
         username=username,
-        ip_address=ip_address,
+        ip_address=ip_address or '0.0.0.0',
         user_agent=(user_agent or "")[:255],
         is_success=is_success,
         failure_reason=failure_reason,
@@ -261,7 +262,8 @@ def track_login_attempt(username, ip_address, user_agent, is_success, failure_re
         notify_if_new_device(user, ip_address, user_agent, previous_agents)
 
     if not is_success:
-        check_brute_force(username, ip_address)
+        if ip_known:                     # namaloom IP ko block karna sab anjaan IP walon ko block kar deta
+            check_brute_force(username, ip_address)
         from app.security.account_lock import alert_if_just_locked
         alert_if_just_locked(username, ip_address)
 

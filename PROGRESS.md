@@ -1,5 +1,28 @@
 # Progress
 
+FIX MAJOR (27 Dec 2026): masle 16-19 DONE (RAN). Masla 9 OPEN (113 fail), masla 11 NOT POSSIBLE. User ki qubooliyat baqi.
+
+## Baqi kaam
+1. FIX MAJOR: masle 20 (IP block) aur 21 (dashboard udhaar).
+2. FIX MAJOR: masla 9, baqi 113 fail tests.
+3. User ka kaam: server par backup, `pip install -r requirements.txt`, 2-3 khaton ka hisab milayein; Drive: `python manage.py backup_db status`.
+4. FIX MINOR (NOT REQUESTED).
+5. FIX SENIOR / ARCHITECT / STRATEGIST (NOT REQUESTED).
+
+---
+(Neeche purani progress; us ki "Baqi kaam" ab upar wali list se badal gayi.)
+
+FIX BLOCKER (25 Dec 2026): 3 mein se 3 DONE (RAN). User ki qubooliyat baqi.
+
+## Baqi kaam
+1. FIX MAJOR (NOT REQUESTED, still open): docs/PROJECT_CHECK.md masle 4-11.
+2. FIX MINOR (NOT REQUESTED, still open): masle 12-15.
+3. FIX SENIOR / ARCHITECT / STRATEGIST (NOT REQUESTED).
+4. User ka kaam: nayi ZIP server par lagane se pehle backup; lagane ke baad vendor login se `/` khol kar dekhein.
+5. User ka kaam: dekhein ke pehle kisi anjaan vendor ne account banaya ya nahi (vendor list).
+
+# Purani progress
+
 Steps: FIX BLOCKER aur FIX 2 (ledger) mukammal (ZIP diye). Jaanch ke steps 1-6 abhi baqi (0 of 6). User ne is step ko abhi accept nahi kiya.
 
 ## Baqi kaam

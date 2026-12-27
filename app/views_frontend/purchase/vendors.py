@@ -146,31 +146,12 @@ def vendor_list(request):
     from django.db.models.functions import Coalesce
     
     # ✅ Annotate all totals in one query
+    from app.models import Purchase, PurchaseItem, PurchaseRetrnItem
+    from app.utils.bulk_totals import child_sum
     vendors = Vendor.objects.select_related('group').annotate(
-        total_purchases=Coalesce(
-            Sum(
-                'purchase__purchaseitem__total_amt',
-                output_field=DecimalField(max_digits=20, decimal_places=2)
-            ),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
-        total_paid=Coalesce(
-            Sum(
-                'purchase__paid',
-                output_field=DecimalField(max_digits=20, decimal_places=2)
-            ),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
-        total_returns=Coalesce(
-            Sum(
-                'purchaseretrn__return_items__total_amt',
-                output_field=DecimalField(max_digits=20, decimal_places=2)
-            ),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
+        total_purchases=child_sum(PurchaseItem, 'purchase__vendor', 'total_amt'),
+        total_paid=child_sum(Purchase, 'vendor', 'paid'),
+        total_returns=child_sum(PurchaseRetrnItem, 'purchase_return__vendor', 'total_amt'),
         purchase_count=Count('purchase', distinct=True),
     ).annotate(
         # ✅ Outstanding = opening + purchases - paid - returns

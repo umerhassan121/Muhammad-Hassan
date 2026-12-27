@@ -198,7 +198,7 @@ def vendor_reports(request):
 
     sort = 'revenue' if request.GET.get('top') == 'revenue' else 'qty'
     top_qs = (items.values('product_id', 'product__name')
-              .annotate(qty=Sum('qty'), revenue=Sum(LINE_TOTAL))
+              .annotate(revenue=Sum(LINE_TOTAL), qty=Sum('qty'))
               .order_by('-revenue' if sort == 'revenue' else '-qty', 'product__name'))
 
     # Din ke hisaab se bikri (31 din tak roz; us se lamba ho to hafte ke hisaab se)

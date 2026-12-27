@@ -102,6 +102,18 @@ def open_count(profile):
     return SupportTicket.objects.filter(profile=profile).exclude(status='closed').count()
 
 
+def unread_count(profile):
+    """Admin ke naye jawab wale ticket jo vendor ne abhi nahi dekhe."""
+    from app.models import SupportTicket
+    return SupportTicket.objects.filter(profile=profile, vendor_unread=True).count()
+
+
+def categories():
+    """(key, label) ki list, ticket form ke dropdown ke liye."""
+    from app.models import SupportTicket
+    return SupportTicket.CATEGORY_CHOICES
+
+
 @transaction.atomic
 def create_ticket(profile, user, subject, category, body):
     from app.models import SupportMessage, SupportTicket

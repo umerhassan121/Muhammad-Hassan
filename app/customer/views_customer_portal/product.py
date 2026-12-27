@@ -9,7 +9,7 @@ from decimal import Decimal
 from ...models import Product, CompanyInfo, Inventory, StockBatch, RecentlyViewed
 
 from .delivery import get_delivery_settings
-from .helpers import _wishlist_ids, enrich_recently_viewed_with_prices, get_cart_count_value
+from .helpers import _list_price, _wishlist_ids, enrich_recently_viewed_with_prices, get_cart_count_value
 
 logger = logging.getLogger('app.customer.views_customer_portal')
 
@@ -46,7 +46,7 @@ def product_detail(request, pk):
         base_price = batch.selling_price
         product.has_batch_price = True
     else:
-        base_price = product.price
+        base_price = _list_price(product)
         product.has_batch_price = False
     
     if product.discount_percentage and product.discount_percentage > 0:
@@ -89,7 +89,7 @@ def product_detail(request, pk):
                 rp_base_price = related_price_map[rp.id]
                 rp.has_batch_price = True
             else:
-                rp_base_price = rp.price
+                rp_base_price = _list_price(rp)
                 rp.has_batch_price = False
             
             if rp.discount_percentage and rp.discount_percentage > 0:

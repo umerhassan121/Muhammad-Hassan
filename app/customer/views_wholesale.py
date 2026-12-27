@@ -191,9 +191,7 @@ def place_order(request):
             customer = Customer.objects.select_for_update().get(pk=request.wh_customer.pk)
             request.wh_customer = customer
 
-            recent = SaleOrder.objects.filter(
-                customer=customer, order_source='wholesale_portal', status='pending',
-                created_at__gte=now() - timedelta(seconds=30)).first()
+            recent = store_orders.recent_duplicate(customer, _get_cart(request), order_source='wholesale_portal')
             if recent:
                 messages.warning(request, f'Aap ka order #{recent.order_no} abhi bheja ja chuka hai.')
                 return redirect('wh_my_orders')

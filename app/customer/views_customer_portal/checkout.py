@@ -207,11 +207,7 @@ def place_order(request):
             messages.error(request, stock_error)
             return redirect('cart_view')
         
-        recent_order = SaleOrder.objects.filter(
-            customer=customer,
-            created_at__gte=now() - timedelta(seconds=30),
-            status='pending'
-        ).first()
+        recent_order = store_orders.recent_duplicate(customer, cart)
         
         if recent_order:
             messages.warning(

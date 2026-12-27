@@ -15,6 +15,11 @@ python-barcode>=0.15
 qrcode>=7.4
 num2words>=0.5
 requests>=2.31
+cryptography>=42       # encrypted fields (app/security/field_crypto.py)
+# Phone / browser notifications (keys .env mein na hon to chupchap band rehte hain)
+pywebpush>=2.0          # web push
+firebase-admin>=6.5     # Android app push (customer / vendor)
+google-auth>=2.29       # rider app push
 tzdata                 # time zones on Windows (TIME_ZONE = Asia/Karachi)
 
 # Serving the site (deploy/run_server.py) and static files with DEBUG=False

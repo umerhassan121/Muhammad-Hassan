@@ -59,12 +59,9 @@ class Vendor(models.Model):
 
     def outstanding_balance(self):
         """Calculate total outstanding including opening balance"""
-        totals = self.purchase_set.aggregate(
-            total_amount=Sum('purchaseitem__total_amt'),
-            total_paid=Sum('paid')
-        )
-        total_purchases = totals['total_amount'] or Decimal('0.0')
-        total_paid = totals['total_paid'] or Decimal('0.0')
+        # items aur paid alag alag: ek query mein jorne se paid har item par dobara ginta tha
+        total_purchases = self.purchase_set.aggregate(t=Sum('purchaseitem__total_amt'))['t'] or Decimal('0.0')
+        total_paid = self.purchase_set.aggregate(t=Sum('paid'))['t'] or Decimal('0.0')
         purchase_returns = self.purchaseretrn_set.aggregate(
             total_return=Sum('return_items__total_amt')
         )['total_return'] or Decimal('0.0')

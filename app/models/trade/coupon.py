@@ -88,7 +88,8 @@ class Coupon(models.Model):
     def badge(self):
         if self.title:
             return self.title
-        v = self.value.normalize() if self.value == self.value.to_integral() else self.value
+        v = f"{self.value:f}"
+        v = v.rstrip('0').rstrip('.') if '.' in v else v       # normalize() 20 ko "2E+1" likhta tha
         return f"{v}% off" if self.discount_type == self.TYPE_PERCENT else f"{v} off"
 
     # ---- state ----

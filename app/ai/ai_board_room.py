@@ -221,9 +221,9 @@ class AIBoardRoom:
         
         monthly_profit = Sale.objects.filter(
             sale_date__date__gte=self.month_start
-        ).aggregate(
-            total=Sum('saleitem__profit') - Sum('discount_value')
-        )['total'] or Decimal('0')
+        )
+        monthly_profit = ((monthly_profit.aggregate(total=Sum('saleitem__profit'))['total'] or Decimal('0'))
+                          - (monthly_profit.aggregate(total=Sum('discount_value'))['total'] or Decimal('0')))
         
         prev_month_start = (self.month_start - timedelta(days=1)).replace(day=1)
         prev_month_sales = Sale.objects.filter(
@@ -1285,9 +1285,9 @@ class AIBoardRoom:
             
             monthly_profit = Sale.objects.filter(
                 sale_date__date__gte=self.month_start
-            ).aggregate(
-                total=Sum('saleitem__profit') - Sum('discount_value')
-            )['total'] or Decimal('0')
+            )
+            monthly_profit = ((monthly_profit.aggregate(total=Sum('saleitem__profit'))['total'] or Decimal('0'))
+                              - (monthly_profit.aggregate(total=Sum('discount_value'))['total'] or Decimal('0')))
             
             AIBoardKPI.objects.update_or_create(
                 date=self.today,

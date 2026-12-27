@@ -16,6 +16,7 @@ from datetime import timedelta
 from decimal import Decimal
 from functools import wraps
 
+from axes.utils import reset as axes_reset
 from django.contrib.auth import authenticate
 from django.core import signing
 from django.conf import settings
@@ -165,6 +166,8 @@ def api_login(request):
         cache.set(key, cache.get(key, 0) + 1, LOGIN_LOCK_SECONDS)
         return _err('Phone ya password ghalat hai', 401)
     cache.delete(key)
+    # sahi password: pichli ghaltiyan na jurti rahein (token login, session nahi)
+    axes_reset(username=rider.user.username)
     rider.last_login_at = now()
     rider.save(update_fields=['last_login_at'])
     return JsonResponse({'ok': True, 'token': _make_token(rider), 'rider': _profile(rider)})

@@ -614,12 +614,9 @@ class PurchaseAdmin(admin.ModelAdmin):
     generate_aging_report.short_description = "Generate Aging Report"
 
     def generate_vendor_ledger(self, request, queryset):
-        total_outstanding = queryset.aggregate(
-            total_outstanding=ExpressionWrapper(
-            Sum('purchaseitem__total_amt') - Sum('paid'),
-            output_field=DecimalField()
-            )
-            )['total_outstanding'] or 0
+        from app.utils.bulk_totals import bill_sums
+        items = queryset.aggregate(t=Sum('purchaseitem__total_amt'))['t'] or 0
+        total_outstanding = items - bill_sums(queryset, 'paid')['paid']
         context = {
         'purchases': queryset,
         'date': datetime.now(),

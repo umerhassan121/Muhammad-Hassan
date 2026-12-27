@@ -256,7 +256,7 @@ class DividendAdmin(admin.ModelAdmin):
     list_filter = ('status', 'is_interim', 'declaration_date')
     search_fields = ('dividend_no', 'notes')
     inlines = [DividendPaymentInline]
-    readonly_fields = ('dividend_no', 'total_amount', 'created_at')
+    readonly_fields = ('dividend_no', 'total_amount', 'created_at', 'updated_at')
     actions = ['generate_dividend_payments', 'mark_paid_bulk']
     
     fieldsets = (

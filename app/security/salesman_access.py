@@ -19,6 +19,7 @@ from .permissions import has_matrix_perm
 
 TAKE_ORDERS_PERM = 'take_salesman_orders'
 OWNER_GROUP = 'Owner'
+SALESMAN_GROUP = 'Salesman'
 
 
 def is_route_admin(user):
@@ -30,6 +31,22 @@ def is_route_admin(user):
 
 def can_take_orders(user):
     return is_route_admin(user) or has_matrix_perm(user, TAKE_ORDERS_PERM)
+
+
+def office_challan_only(view):
+    """Daftar ke challan page: sirf-salesman yahan na aaye (us ke apne challan /salesman/ par hain).
+
+    Owner / superuser, ya jis ke paas 'manage_orders' ho (salesman ke sath daftar ka role), pehle ki tarah.
+    """
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        user = request.user
+        if (user.is_authenticated and not is_route_admin(user)
+                and user.groups.filter(name=SALESMAN_GROUP).exists()
+                and not has_matrix_perm(user, 'manage_orders')):
+            raise PermissionDenied('Challan pages are for office staff. Use your Deliveries page.')
+        return view(request, *args, **kwargs)
+    return wrapper
 
 
 def salesman_required(view):

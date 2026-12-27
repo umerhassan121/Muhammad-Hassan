@@ -27,3 +27,15 @@ VENDOR APP step 1: nayi customer/views_vendor_api/books.py, tests_suite/tests_ve
 VENDOR APP step 2: nayi vendor_app/lib/screens/profit.dart, purchases.dart; badli: vendor_app/lib/services/api.dart, screens/more.dart, views_vendor_api/auth.py, tests_vendor_books_api.py.
 
 VENDOR APP step 3: nayi vendor_app/lib/screens/expenses.dart; badli: services/api.dart, screens/more.dart, screens/statements.dart, views_vendor_api/auth.py, tests_vendor_books_api.py.
+
+FIX BLOCKER: badli files P1/settings.py, requirements.txt, Dockerfile, README.md, app/customer/vendor_support.py,
+app/customer/views_vendor_tools.py. Nayi: app/middleware/office_access.py, app/tests_suite/tests_blocker_fixes.py.
+
+FIX MAJOR: nayi app/utils/bulk_totals.py, app/tests_suite/tests_major_fixes.py, templates/reports/sales_tax_summary.html,
+templates/reports/gl_aging.html, templates/shareholders/drip/bulk_process.html, app/templates/admin/sales_forecast.html;
+naam badla: app/templates/admin/Button.html -> button.html. Baqi badli files: reports, admin, shareholder, security,
+customer (offer/price/stores/vendor portal), models/trade/sales.py, utils/bi.py, ai/business_ratios.py, P1/settings.py, requirements.txt.
+
+FIX MAJOR 2: badli files: utils/bulk_totals.py, models (customers, vendors, sales, coupon), reports / lists / ledgers,
+admin (sales, purchasing), ai (board room, operations), security (salesman_access, views_security), customer APIs (login,
+areas, cash), checkout duplicate check, wholesale khata template, P1/settings.py, tests_major_fixes.py, .env.example.

@@ -41,8 +41,8 @@ SALT_KEY = os.environ.get('DJANGO_SALT_KEY', '')
 if not DEBUG:
     for _name, _value in (('DJANGO_SECRET_KEY', SECRET_KEY), ('DJANGO_SALT_KEY', SALT_KEY)):
         if not _value or 'insecure' in _value or 'fallback' in _value or 'change-me' in _value:
-            raise ImproperlyConfigured(f'{_name} is missing or a placeholder. Run deploy/setup_install.py (it writes a .env '
-                                       f'with random keys) or set it in the .env file.')
+            raise ImproperlyConfigured(f'{_name} is missing or a placeholder. Set a long random value in the .env file '
+                                       f'(see README.md).')
 else:
     SECRET_KEY = SECRET_KEY or 'django-insecure-dev-only-key'
     SALT_KEY = SALT_KEY or 'dev-only-salt-key'
@@ -189,14 +189,21 @@ CLOUDINARY_STORAGE = {
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'app.middleware.security_headers.SecurityHeadersMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'app.middleware.account_lockout.AccountLockoutMiddleware',   # kai IP se password try ho to account lock
+    'app.middleware.office_access.OfficeAccessMiddleware',   # vendor / rider / customer daftar ke pages na khol sakein
     'app.module_access.ModuleAccessMiddleware',   # blocks URLs of OFF modules / roles without access
     'axes.middleware.AxesMiddleware',
     'app.middleware.SecurityMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'app.middleware.message_i18n.MessageTranslationMiddleware',
+    'app.middleware.request_context.CurrentRequestMiddleware',
+    'app.middleware.password_expiry.PasswordExpiryMiddleware',
+    'app.middleware.audit_log.AuditLogMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'app.middleware.license_gate.LicenseMiddleware',
   #  "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -215,6 +222,11 @@ try:                                   # serves /static/ when DEBUG is False (pi
     MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
 except ImportError:
     pass
+
+# app/middleware/security_headers.py
+SECURITY_PERMISSIONS_POLICY = "camera=(self), microphone=(self), geolocation=(self), payment=()"   # voice search
+# HSTS ek dafa browser mein jaye to wapas lena mushkil hai; HTTPS pakka hone par .env mein 31536000 likhein
+SECURITY_HSTS_SECONDS = int(os.environ.get('SECURITY_HSTS_SECONDS', '0') or 0)
 
 AUTHENTICATION_BACKENDS = [
     'axes.backends.AxesStandaloneBackend',

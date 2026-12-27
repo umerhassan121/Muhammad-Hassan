@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-auto"><input type="date" name="as_of" value="{{ as_of|date:'Y-m-d' }}" class="form-control"></div>
+    {% if only_overdue %}<input type="hidden" name="overdue" value="1">{% endif %}
+    <div class="col-auto"><button class="btn btn-primary">Show</button>
+      <a class="btn btn-outline-secondary" href="?as_of={{ as_of|date:'Y-m-d' }}&export=csv{% if only_overdue %}&overdue=1{% endif %}">CSV</a></div>
+  </form>
+  <div class="table-responsive">
+    <table class="table table-sm table-striped">
+      <thead><tr><th>{{ party_label }}</th>{% for b in buckets %}<th class="text-end">{{ b }}</th>{% endfor %}
+        <th class="text-end">Total</th><th class="text-end">Paid in advance</th></tr></thead>
+      <tbody>
+        {% for r in rep.rows %}
+        <tr><td>{% if r.party %}{{ r.party.name }}{% else %}#{{ r.party_id }}{% endif %}</td>
+          {% for v in r.cells %}<td class="text-end">{{ v }}</td>{% endfor %}
+          <td class="text-end">{{ r.balance }}</td><td class="text-end">{{ r.advance }}</td></tr>
+        {% empty %}<tr><td colspan="7">Koi baqaya nahi.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><th>Total</th>{% for v in rep.totals_list %}<th class="text-end">{{ v }}</th>{% endfor %}
+        <th class="text-end">{{ rep.total }}</th><th class="text-end">{{ rep.advance }}</th></tr></tfoot>
+    </table>
+  </div>
+</div>
+{% endblock %}

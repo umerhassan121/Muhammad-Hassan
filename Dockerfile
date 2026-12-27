@@ -14,7 +14,9 @@ RUN pip install --no-cache-dir -r requirements.txt gunicorn
 COPY . .
 
 # Static files collect
-RUN python manage.py collectstatic --noinput
+# Keys sirf is build step ke liye; chalte waqt asli keys environment se dein.
+RUN DJANGO_SECRET_KEY=build-only-collectstatic-key DJANGO_SALT_KEY=build-only-collectstatic-salt \
+    python manage.py collectstatic --noinput
 
 EXPOSE 8000
 

@@ -1,3 +1,4 @@
+from app.utils.bulk_totals import customer_balances, inventory_value as bulk_inventory_value, vendor_balances
 from decimal import Decimal
 from datetime import datetime, timedelta,date
 from django.db.models import Sum, Count, Avg, Q, F
@@ -19,7 +20,7 @@ def get_sales_data(days=30):
     sales = Sale.objects.filter(
         sale_date__date__gte=start_date,
         sale_date__date__lte=end_date
-    )
+    ).prefetch_related('saleitem_set')
     
     total_sales = sum(s.total_amount() for s in sales)
     total_profit = sum(s.total_profit() for s in sales)
@@ -80,18 +81,17 @@ def get_financial_data():
     
     # Inventory value
     inventory_value = 0
-    for inv in Inventory.objects.all():
-        inventory_value += inv.stock_value()
+    inventory_value += bulk_inventory_value()
     
     # Customer outstanding
     customer_outstanding = 0
-    for customer in Customer.objects.all():
-        customer_outstanding += customer.adjusted_outstanding_balance()
+    for bal in customer_balances().values():
+        customer_outstanding += bal
     
     # Vendor outstanding
     vendor_outstanding = 0
-    for vendor in Vendor.objects.all():
-        vendor_outstanding += vendor.outstanding_balance()
+    for bal in vendor_balances().values():
+        vendor_outstanding += bal
     
     return {
         'total_sales': float(total_sales),
@@ -151,8 +151,7 @@ def get_inventory_data():
     out_of_stock = Inventory.objects.filter(stock=0).count()
     
     total_value = 0
-    for inv in Inventory.objects.all():
-        total_value += inv.stock_value()
+    total_value += bulk_inventory_value()
     
     return {
         'total_products': total_products,

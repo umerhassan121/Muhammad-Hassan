@@ -86,7 +86,7 @@ def _store_settings_json(profile):
         'delivery_time_max': profile.delivery_time_max,
         'areas': chosen,
         'area_groups': groups,
-        'areas_extra': extra,
+        'areas_extra': ', '.join(extra),     # app is ko text khane mein dikhati aur wapas bhejti hai
         'logo': _media_url(profile.logo),
         'cover': _media_url(profile.cover_image),
         'location': _location_json(profile),

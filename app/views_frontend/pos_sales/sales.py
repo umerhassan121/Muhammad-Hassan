@@ -2,6 +2,8 @@
 from ...security.permissions import perm_required
 from django.views.decorators.http import require_POST
 from django.db.models.functions import Coalesce
+from app.security.salesman_access import office_challan_only
+from app.utils.bulk_totals import bill_sums, child_sum
 from django.db.models import Subquery, OuterRef
 from ...models import *
 from ...utils.phone_utils import find_by_phone, phone_changed
@@ -405,14 +407,13 @@ def sale_list(request):
     totals = sales.aggregate(
         total_amount=Coalesce(Sum('saleitem__total_amt'), Value(Decimal('0.00'))),
         total_profit=Coalesce(Sum('saleitem__profit'), Value(Decimal('0.00'))),
-        total_paid=Coalesce(Sum('paid'), Value(Decimal('0.00'))),
-        total_discount=Coalesce(Sum('discount_value'), Value(Decimal('0.00'))),
         total_count=Count('id', distinct=True),
     )
     
     total_amount = totals['total_amount']
-    total_paid = totals['total_paid']
-    total_profit = totals['total_profit'] - totals['total_discount']
+    bills = bill_sums(sales, 'paid', 'discount_value')
+    total_paid = bills['paid']
+    total_profit = totals['total_profit'] - bills['discount_value']
     total_outstanding = total_amount - total_paid
     total_count = totals['total_count']
     
@@ -478,39 +479,12 @@ def customer_list(request):
     from django.db.models.functions import Coalesce
     
     # ✅ Base queryset with annotate — NO loop queries
+    from app.models import Sale, SaleItem, SaleRetrnItem
     customers = Customer.objects.select_related('group', 'portal_profile').annotate(
-        total_sales=Coalesce(
-            Sum(
-                'sale__saleitem__total_amt',
-                output_field=DecimalField(max_digits=20, decimal_places=2)
-            ),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
-        total_discount=Coalesce(
-            Sum(
-                'sale__discount_value',
-                output_field=DecimalField(max_digits=20, decimal_places=2)
-            ),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
-        total_paid=Coalesce(
-            Sum(
-                'sale__paid',
-                output_field=DecimalField(max_digits=20, decimal_places=2)
-            ),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
-        total_returns=Coalesce(
-            Sum(
-                'saleretrn__return_items__total_amt',
-                output_field=DecimalField(max_digits=20, decimal_places=2)
-            ),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
+        total_sales=child_sum(SaleItem, 'sale__customer', 'total_amt'),
+        total_discount=child_sum(Sale, 'customer', 'discount_value'),
+        total_paid=child_sum(Sale, 'customer', 'paid'),
+        total_returns=child_sum(SaleRetrnItem, 'sale_return__customer', 'total_amt'),
         sale_count=Count('sale', distinct=True),
     ).annotate(
         # ✅ Outstanding balance in single annotate
@@ -893,12 +867,8 @@ def customer_ledger(request, pk):
             Value(Decimal('0.00')),
             output_field=DecimalField(max_digits=15, decimal_places=2)
         ),
-        total_paid=Coalesce(
-            Sum('paid'),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=15, decimal_places=2)
-        ),
     )
+    sale_totals['total_paid'] = bill_sums(Sale.objects.filter(customer=customer), 'paid')['paid']
     
     return_totals = SaleRetrn.objects.filter(customer=customer).aggregate(
         total_returns=Coalesce(
@@ -1101,6 +1071,7 @@ def sale_order_list(request):
 # ============================================
 @login_required
 @perm_required('view_sales', 'manage_orders')
+@office_challan_only
 def challan_list(request):
     """Delivery Challan List with filters and stats"""
     
@@ -1160,6 +1131,7 @@ def challan_list(request):
 
 @login_required
 @perm_required('view_sales', 'manage_orders')
+@office_challan_only
 def challan_detail(request, pk):
     """Delivery Challan Detail View"""
     challan = get_object_or_404(
@@ -1689,6 +1661,7 @@ def parse_copies(request):
 
 @login_required
 @perm_required('view_sales', 'manage_orders')
+@office_challan_only
 def challan_print(request, pk):
     """Challan ka A4 print page: company, customer, items, gari no, driver, salesman/route, receiver ke dastkhat."""
     challan = get_object_or_404(
@@ -1906,6 +1879,7 @@ def customer_ledger_pay(request, pk):
 
 @login_required
 @perm_required('view_sales', 'manage_orders')
+@office_challan_only
 def challan_pdf(request, pk):
     """Generate Delivery Challan PDF"""
     challan = get_object_or_404(

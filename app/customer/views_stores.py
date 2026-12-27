@@ -22,6 +22,7 @@ from .views_reviews import store_rating_map, store_reviews
 from .views_favorites import current_customer, favorite_store_ids
 from . import coupons as coupon_logic
 from . import delivery_pricing
+from . import product_offers as vendor_offers
 from .geo import add_nearby, get_customer_location
 from .voice_terms import q_any
 
@@ -353,6 +354,7 @@ def store_detail(request, pk):
         product__in=list(page_obj) + popular, is_active=True).values_list('product_id', flat=True))
     from .item_schedule import annotate as annotate_schedule
     annotate_schedule(list(page_obj) + popular)      # p.sched_off / p.sched_text (item schedule)
+    vendor_offers.overlay(list(page_obj) + popular)  # chalu offer (sirf memory mein), badge aur purani qeemat ke liye
     for p in list(page_obj) + popular:
         p.has_options = p.id in option_pids   # size / extras wala product: card se nahi, product page se
         p.final_price = get_product_final_price(p)

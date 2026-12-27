@@ -771,9 +771,17 @@ class CustomAdminSite(admin.AdminSite):
         from_date = request.GET.get('from_date')
         to_date = request.GET.get('to_date')
         report_type = request.GET.get('report_type', 'sales')
-        
-        from_date_obj = datetime.strptime(from_date, '%Y-%m-%d').date()
-        to_date_obj = datetime.strptime(to_date, '%Y-%m-%d').date()
+
+        # tareekh na di ho ya ghalat ho to pichle 30 din
+        def _day(value, fallback):
+            try:
+                return datetime.strptime(value or '', '%Y-%m-%d').date()
+            except ValueError:
+                return fallback
+        today = now().date()
+        from_date_obj = _day(from_date, today - timedelta(days=30))
+        to_date_obj = _day(to_date, today)
+        from_date, to_date = from_date_obj.isoformat(), to_date_obj.isoformat()
         
         buffer = io.BytesIO()
         doc = SimpleDocTemplate(buffer, pagesize=A4)
@@ -813,7 +821,7 @@ class CustomAdminSite(admin.AdminSite):
                 customer = Customer.objects.get(id=customer_id)
                 WhatsAppSender.send_direct_message(customer.contact_number, request.POST.get('message', 'Payment reminder'))
                 messages.success(request, "✅ Link generated!")
-        return TemplateResponse(request, "admin/whatsapp_reminders.html", {
+        return TemplateResponse(request, "admin/whats_reminders.html", {
             **self.each_context(request), "title": "💰 Payment Reminders",
             "customers": WhatsAppBulkSender.generate_reminder_links(),
         })

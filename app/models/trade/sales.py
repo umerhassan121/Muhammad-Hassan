@@ -62,8 +62,11 @@ class Sale(models.Model):
         return total - discount
 
     def total_profit(self):
-        total_profit = self.saleitem_set.aggregate(total=Sum('profit'))['total']
-        total_profit = total_profit if total_profit is not None else Decimal('0.0')
+        if 'saleitem_set' in getattr(self, '_prefetched_objects_cache', {}):      # reports: pehle se laye hue items
+            total_profit = sum((i.profit for i in self.saleitem_set.all() if i.profit is not None), Decimal('0.0'))
+        else:
+            total_profit = self.saleitem_set.aggregate(total=Sum('profit'))['total']
+            total_profit = total_profit if total_profit is not None else Decimal('0.0')
         return total_profit - self.discount_value
     
     def outstanding_balance(self):
@@ -128,11 +131,10 @@ class Sale(models.Model):
         
         # Calculate previous balance for new sales
         if not self.pk:
-            previous_sales_balance = self.customer.sale_set.annotate(
-                total_amount=Sum('saleitem__total_amt')
-            ).aggregate(
-                total_balance=Sum(F('saleitem__total_amt')) - Sum(F('discount_value')) - Sum(F('paid'))
-            )['total_balance']
+            old = self.customer.sale_set
+            items_total = old.aggregate(t=Sum('saleitem__total_amt'))['t'] or Decimal('0.0')
+            bills = old.aggregate(d=Sum('discount_value'), p=Sum('paid'))
+            previous_sales_balance = items_total - (bills['d'] or 0) - (bills['p'] or 0)
 
             self.previous_balance = previous_sales_balance if previous_sales_balance else Decimal('0.0')
             if self.created_by is None:

@@ -140,6 +140,16 @@ def purchase_deduction_details(request, pk):
     return render(request, 'shareholders/deduction/details.html', context)
 
 
+def _back_to(request):
+    """Jis page se button dabaya wahin wapas (sirf apni site), warna dashboard."""
+    from django.urls import reverse
+    from django.utils.http import url_has_allowed_host_and_scheme
+    ref = request.META.get('HTTP_REFERER', '')
+    if ref and url_has_allowed_host_and_scheme(ref, {request.get_host()}, require_https=request.is_secure()):
+        return ref
+    return reverse('dashboard')
+
+
 @login_required
 @perm_required('manage_shareholder_cash')
 def toggle_shareholder_deduction(request):
@@ -154,9 +164,9 @@ def toggle_shareholder_deduction(request):
         new_value = SystemSetting.toggle('enable_shareholder_purchase_deduction', request.user)
         status = 'enabled' if new_value else 'disabled'
         messages.success(request, f'✅ Shareholder purchase deduction {status}!')
-        return redirect('system_settings')
+        return redirect(_back_to(request))
     
-    return redirect('system_settings')
+    return redirect(_back_to(request))
 
 
 @login_required

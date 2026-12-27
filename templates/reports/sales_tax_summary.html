@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Sales Tax Summary{% endblock %}
+{% block page_title %}Sales Tax Summary{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-auto"><input type="date" name="from_date" value="{{ from_date }}" class="form-control"></div>
+    <div class="col-auto"><input type="date" name="to_date" value="{{ to_date }}" class="form-control"></div>
+    <div class="col-auto"><button class="btn btn-primary">Show</button></div>
+  </form>
+  <table class="table table-bordered" style="max-width:520px">
+    <tr><th>Taxable sales</th><td class="text-end">Rs. {{ total_taxable|floatformat:2|intcomma }}</td></tr>
+    <tr><th>Tax rate</th><td class="text-end">{{ tax_rate }}%</td></tr>
+    <tr><th>Tax (andaza)</th><td class="text-end">Rs. {{ total_tax|floatformat:2|intcomma }}</td></tr>
+  </table>
+</div>
+{% endblock %}

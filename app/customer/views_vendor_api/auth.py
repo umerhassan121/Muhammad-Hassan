@@ -1,5 +1,6 @@
 """auth - part of views_vendor_api (split from the old single file; logic unchanged)."""
 
+from axes.utils import reset as axes_reset
 from django.contrib.auth import authenticate
 from django.conf import settings
 from django.core.cache import cache
@@ -45,6 +46,7 @@ def api_login(request):
         if rec and rec.store.user and not (rec.user.is_staff or rec.user.is_superuser):
             if authenticate(request, username=rec.user.username, password=password):
                 cache.delete(key)
+                axes_reset(username=rec.user.username)
                 store = rec.store
                 out = {'ok': True, 'token': _make_staff_token(rec), 'vendor': _vendor_json(store)}
                 if not store.is_approved:
@@ -58,6 +60,8 @@ def api_login(request):
         return _err('Incorrect phone or password', 401, code='bad_login')
 
     cache.delete(key)
+    # sahi password: pichli ghaltiyan na jurti rahein (token login, session nahi)
+    axes_reset(username=profile.user.username)
     profile.last_login_at = now()
     profile.save(update_fields=['last_login_at'])
     out = {'ok': True, 'token': _make_token(profile), 'vendor': _vendor_json(profile)}

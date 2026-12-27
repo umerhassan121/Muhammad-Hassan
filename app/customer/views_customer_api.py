@@ -28,6 +28,7 @@ import logging
 import time
 from functools import wraps
 
+from axes.utils import reset as axes_reset
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
@@ -418,14 +419,15 @@ def api_login(request):
     user = profile.user if profile else None
     if user and (user.is_staff or user.is_superuser):
         user = None                                   # admin account is raste se kabhi nahi
+    if user and not user.is_active and user.check_password(password):
+        return _err(BLOCKED_MSG, 403, code='blocked')   # sahi password, account band: koshish gini nahi jati
     authed = authenticate(request, username=user.username, password=password) if user else None
     if not authed:
-        if user and not user.is_active and user.check_password(password):
-            return _err(BLOCKED_MSG, 403, code='blocked')   # sahi password, account band: koshish gini nahi jati
         cache.set(key, cache.get(key, 0) + 1, LOGIN_LOCK_SECONDS)
         return _err(BAD_LOGIN_MSG, 401, code='bad_login')
 
     cache.delete(key)
+    axes_reset(username=user.username)    # sahi password: pichli ghaltiyan na jurti rahein (token login, session nahi)
     profile.last_login_at = now()
     profile.save(update_fields=['last_login_at'])
     return JsonResponse({'ok': True, 'token': _make_token(profile), 'customer': _customer_json(profile)})

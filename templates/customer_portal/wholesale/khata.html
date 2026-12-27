@@ -52,7 +52,7 @@
         <tr>
             <td>{{ p.payment_date|date:"d M Y" }}</td>
             <td>{{ p.payment_method.name|default:"-" }}</td>
-            <td>{{ p.reference_no|default:p.sale.bill_no|default:"-" }}</td>
+            <td>{% if p.reference_no %}{{ p.reference_no }}{% elif p.sale %}{{ p.sale.bill_no }}{% else %}-{% endif %}</td>
             <td class="text-end">Rs {{ p.amount|floatformat:2|intcomma }}</td>
         </tr>
         {% empty %}

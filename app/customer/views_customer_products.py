@@ -94,7 +94,7 @@ def _serving_vendor_ids(area):
     """Un stores ke vendor ids jo `area` mein deliver karte hain (area khali ho to None = koi hadd nahi)."""
     if not area:
         return None
-    return [st.vendor_id for st in _live_stores_qs().only('vendor_id', 'city', 'delivery_areas')
+    return [st.vendor_id for st in _live_stores_qs()
             if store_serves_area(st.city, area, st.delivery_areas)]
 
 

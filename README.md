@@ -3,6 +3,10 @@
 ## Chalane ke liye
     pip install -r requirements.txt
     (.env.example ko .env naam se copy karein aur values bharein)
+    Kam se kam ye do lazmi hain. Har ek ke liye alag random value is command se banayein:
+        python -c "import secrets; print(secrets.token_urlsafe(50))"
+    .env mein likhein:  DJANGO_SECRET_KEY=...   aur   DJANGO_SALT_KEY=...
+    Pehle se chalti site ki keys kabhi na badlein (purana encrypted data na khulega).
     python manage.py migrate
     python manage.py runserver
 
