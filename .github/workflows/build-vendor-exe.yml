@@ -1,0 +1,41 @@
+name: Build Vendor exe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Nuitka
+        run: pip install nuitka
+
+      - name: Read config
+        shell: pwsh
+        run: |
+          $cfg = Get-Content vendor_desktop/config.json -Raw | ConvertFrom-Json
+          if ($cfg.server_url -like "*apni-website.com*") { throw "vendor_desktop/config.json mein server_url likhein" }
+          $exe = $cfg.exe_name -replace '[^A-Za-z0-9_-]', ''
+          "EXE_NAME=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build exe
+        run: |
+          python -m nuitka `
+            --onefile `
+            --assume-yes-for-downloads `
+            --windows-console-mode=disable `
+            --include-data-files=vendor_desktop/config.json=config.json `
+            --output-dir=dist `
+            --output-filename="$env:EXE_NAME.exe" `
+            vendor_desktop/launcher.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.EXE_NAME }}
+          path: dist/${{ env.EXE_NAME }}.exe

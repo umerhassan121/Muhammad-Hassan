@@ -60,6 +60,9 @@ flutter:
         - asset: assets/fonts/DMSans-Black.ttf
           weight: 900
     # Urdu (site wala font)
+    - family: JameelNoori
+      fonts:
+        - asset: assets/fonts/JameelNooriNastaleeq.ttf
     - family: Fraunces
       fonts:
         - asset: assets/fonts/Fraunces-SemiBold.ttf
