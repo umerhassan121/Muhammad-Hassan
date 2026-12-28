@@ -17,24 +17,24 @@
     <p><a href="{% url 'vendor_dashboard' %}">&larr; Dashboard</a></p>
     <h3>Mera Kharch</h3>
     <div class="vp-card">
-        <p>Is mahine ka kharch: <b>Rs. {{ month_total }}</b>. Maal ki khareed yahan nahi, "Meri Purchase" mein likhein.</p>
+        <p>This month expenses: <b>Rs. {{ month_total }}</b>. Do not enter stock purchases here; use "My Purchases".</p>
         <form method="post">
             {% csrf_token %}
             <input type="hidden" name="request_key" value="{{ request_key }}">
             <div class="vp-grid">
                 <label>Qism
                     <select name="category" required>
-                        <option value="">-- chunein --</option>
+                        <option value="">-- select --</option>
                         {% for key, label in categories %}<option value="{{ key }}" {% if form.category == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
                     </select></label>
                 <label>Raqam (Rs.)
                     <input type="number" name="amount" min="0.01" step="0.01" required value="{{ form.amount }}"></label>
                 <label>Tareekh
                     <input type="date" name="expense_date" max="{{ today }}" value="{{ form.expense_date|default:today }}"></label>
-                <label>Note ("Doosra" ke liye zaroori)
+                <label>Note (required for "Other")
                     <input name="note" maxlength="200" value="{{ form.note }}"></label>
             </div>
-            <p><button type="submit" class="btn btn-primary">Kharch likhein</button></p>
+            <p><button type="submit" class="btn btn-primary">Add expense</button></p>
         </form>
     </div>
     <div class="vp-card vp-scroll">
@@ -44,10 +44,10 @@
             <tr {% if r.cancelled_at %}class="vp-off"{% endif %}>
                 <td>{{ r.expense_date|date:"d M Y" }}</td><td>{{ r.get_category_display }}</td><td>{{ r.amount }}</td><td>{{ r.note }}</td>
                 <td>{% if r.cancelled_at %}Cancel{% else %}
-                    <form method="post" action="{% url 'vendor_expense_cancel' r.pk %}" onsubmit="return confirm('Ye kharch cancel karein?');">
+                    <form method="post" action="{% url 'vendor_expense_cancel' r.pk %}" onsubmit="return confirm('Cancel this expense?');">
                         {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button></form>{% endif %}</td>
             </tr>
-            {% empty %}<tr><td colspan="5">Abhi koi kharch nahi likha.</td></tr>{% endfor %}
+            {% empty %}<tr><td colspan="5">No expenses recorded yet.</td></tr>{% endfor %}
         </table>
         {% if page.has_other_pages %}<p>
             {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">&larr; Naye</a>{% endif %}

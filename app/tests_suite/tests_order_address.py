@@ -23,6 +23,15 @@ def _o(status='pending', own='', cust='Customer Addr'):
     return SimpleNamespace(status=status, delivery_address=own, customer=SimpleNamespace(address=cust))
 
 
+def _source(rel):
+    """File ya package (folder ki sab .py files) ka source."""
+    p = Path(__file__).resolve().parents[2] / rel
+    if not p.exists() and p.suffix != '.py':
+        p = p.with_suffix('.py')
+    files = sorted(p.rglob('*.py')) if p.is_dir() else [p]
+    return '\n'.join(f.read_text(encoding='utf-8') for f in files)
+
+
 class OrderAddressModelTests(SimpleTestCase):
     def test_ship_address_prefers_order_copy(self):
         self.assertEqual(SaleOrder.ship_address(_o(own='  Order Addr ')), 'Order Addr')
@@ -47,7 +56,7 @@ class OrderAddressWiringTests(SimpleTestCase):
         return p.read_text(encoding='utf-8')
 
     def test_place_order_saves_address_on_order(self):
-        self.assertIn('delivery_address=', self._read('app/customer/views_customer_portal'))
+        self.assertIn('delivery_address=', _source('app/customer/views_customer_portal'))
 
     def test_change_view_url_exists(self):
         self.assertIn('change_order_address', _urls_text())
@@ -98,16 +107,16 @@ class AddressChangeFeeTests(SimpleTestCase):
 
     def test_view_and_vendor_page_wired(self):
         root = Path(__file__).resolve().parents[2]
-        self.assertIn('address_change.fee_for_change', self._read('app/customer/views_customer_portal'))
+        self.assertIn('address_change.fee_for_change', _source('app/customer/views_customer_portal'))
         self.assertIn('ADDRESS CHANGED', (root / 'templates/customer_portal/vendor/orders.html').read_text(encoding='utf-8'))
 
 
 class AddressChangePinTests(SimpleTestCase):
     def _read(self, rel):
-        return (Path(__file__).resolve().parents[2] / rel).read_text(encoding='utf-8')
+        return _source(rel)
 
     def test_view_reads_pin_and_uses_distance_plan(self):
-        t = self._read('app/customer/views_customer_portal')
+        t = _source('app/customer/views_customer_portal')
         self.assertIn('address_change.distance_plan', t)
         self.assertIn("parse_coords(request.POST.get('lat')", t)
 

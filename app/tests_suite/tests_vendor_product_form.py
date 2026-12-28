@@ -26,7 +26,7 @@ def png_file(name='p.png', size=(10, 10)):
     return SimpleUploadedFile(name, buf.getvalue(), content_type='image/png')
 
 
-@override_settings(CACHES=LOCMEM)
+@override_settings(CACHES=LOCMEM, VENDOR_DEFAULT_COMMISSION_PERCENT=20)   # test ke hisab 20% par hain (default 10%)
 class FormBase(ProductsBase):
     def setUp(self):
         super().setUp()
@@ -82,8 +82,8 @@ class FormDataTests(FormBase):
         self.assertNotIn('product', d)
 
     def test_can_add_false_without_warehouse(self):
-        self.wh.delete()
-        self.assertFalse(self.form_data().json()['can_add'])
+        self.wh.delete()                                   # default warehouse khud ban jata hai
+        self.assertTrue(self.form_data().json()['can_add'])
 
     def test_product_values_for_edit(self):
         p = self.mk(self.a, 'Aata', price='200', stock=7)
@@ -188,8 +188,9 @@ class AddTests(FormBase):
     def test_no_warehouse(self):
         self.wh.delete()
         r = self.add()
-        self.assertEqual(r.status_code, 409)
-        self.assertEqual(r.json()['code'], 'no_warehouse')
+        self.assertEqual(r.status_code, 200, r.content)
+        p = Product.objects.get(name='Rice 5kg')
+        self.assertEqual(Inventory.objects.get(product=p).stock, 20)   # naye default warehouse mein
 
     def test_request_key_prevents_duplicate(self):
         body = self.form(request_key='abcd1234efgh')

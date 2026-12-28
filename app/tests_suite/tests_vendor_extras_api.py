@@ -146,7 +146,7 @@ class DisputeTests(ExtrasBase):
         r = self.get('vendor_api_disputes')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()['pending'], 1)
-        self.assertEqual(r.json()['items'][0]['customer'], 'Zara')
+        self.assertEqual(r.json()['items'][0]['customer'], 'Zara K.')      # privacy: surname ka pehla harf
         r = self.get('vendor_api_dispute_detail', args=[dp.pk])
         self.assertTrue(r.json()['dispute']['needs_response'])
         r = self.post('vendor_api_dispute_detail', {'response': 'Humne theek saman bheja tha'}, args=[dp.pk])

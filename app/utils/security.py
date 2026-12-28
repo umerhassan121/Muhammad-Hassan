@@ -48,6 +48,8 @@ OTP_MAX_FAILED_ATTEMPTS = 5
 OTP_ATTEMPT_WINDOW_SECONDS = 600
 
 BRUTE_FORCE_WINDOW_MINUTES = 5
+IP_BLOCK_MIN_USERNAMES = 3   # itne alag accounts try hon to IP block
+IP_BLOCK_HARD_FACTOR = 6     # ek hi account par max_login_attempts x 6 ghaltiyan: tab bhi IP block
 
 # A "special character" is anything that is not an ASCII letter, digit or
 # whitespace. The change-password page uses the same rule in JavaScript.
@@ -290,6 +292,12 @@ def check_brute_force(username, ip_address):
     ).count()
 
     if failed_attempts < policy.max_login_attempts:
+        return
+    # Ek IP par bohat log ho sakte hain (mobile network). Ek hi account par ghaltiyan us account ke
+    # lock (axes / account_lock) ka kaam hai; IP tab band ho jab kai accounts try hon, ya ghaltiyan bohat zyada.
+    names = (LoginAttempt.objects.filter(ip_address=ip_address, is_success=False, attempted_at__gte=window_start)
+             .order_by().values('username').distinct().count())
+    if names < IP_BLOCK_MIN_USERNAMES and failed_attempts < policy.max_login_attempts * IP_BLOCK_HARD_FACTOR:
         return
 
     reason = f"Brute force attack detected - {failed_attempts} failed attempts"

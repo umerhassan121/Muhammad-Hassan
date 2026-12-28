@@ -100,6 +100,12 @@
                         </tr>
                         {% endfor %}
                     </tbody>
+                    {% if summary.hidden %}
+                    <caption class="px-3 d-print-none" style="caption-side:top;">
+                        {{ summary.hidden }} older entries are not shown (totals include them).
+                        <a href="?from_date={{ from_date }}&to_date={{ to_date }}&account={{ account_id }}&all=1">Show all</a>
+                    </caption>
+                    {% endif %}
                     <tfoot class="table-light">
                         <tr>
                             <th colspan="3" class="text-end">TOTAL</th>

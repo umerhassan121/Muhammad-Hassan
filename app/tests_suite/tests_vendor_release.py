@@ -16,6 +16,7 @@ from django.test import TestCase, override_settings
 from django.urls import NoReverseMatch, get_resolver, reverse
 
 from app.customer import views_vendor_api as api
+from app.customer.views_vendor_api import core as api_core
 from app.customer.thumbs import THUMB_SIZE, thumb_url
 from app.tests_suite.tests_vendor_api import PASSWORD, PHONE_A, PHONE_B, VendorApiBase
 
@@ -121,12 +122,12 @@ class TokenAuditTests(VendorApiBase):
 
     def test_expired_token_rejected(self):
         tok = api._make_token(self.a)
-        orig = api.TOKEN_MAX_AGE
-        api.TOKEN_MAX_AGE = -1
+        orig = api_core.TOKEN_MAX_AGE
+        api_core.TOKEN_MAX_AGE = -1
         try:
             r = self.client.get(reverse('vendor_api_me'), HTTP_AUTHORIZATION='Bearer ' + tok)
         finally:
-            api.TOKEN_MAX_AGE = orig
+            api_core.TOKEN_MAX_AGE = orig
         self.assertEqual(r.status_code, 401)
         self.assertEqual(r.json()['code'], 'auth')
 
@@ -145,10 +146,12 @@ class TokenAuditTests(VendorApiBase):
 
 class LoggingTests(TestCase):
     """Source scan: logger / print mein password ya token kabhi na jaye."""
-    FILES = ['customer/views_vendor_api.py', 'vendor_push.py', 'vendor_push_signals.py', 'customer/thumbs.py']
+    FILES = ['customer/views_vendor_api/' + p.name for p in sorted(
+                 (Path(__file__).resolve().parents[1] / 'customer' / 'views_vendor_api').glob('*.py'))] + \
+            ['customer/vendor_push.py', 'customer/vendor_push_signals.py', 'customer/thumbs.py']
 
     def test_no_secret_in_log_calls(self):
-        base = Path(__file__).resolve().parent
+        base = Path(__file__).resolve().parents[1]                 # app/
         pat = re.compile(r'(logger\.\w+|print)\((.*)', re.I)
         for rel in self.FILES:
             for n, line in enumerate((base / rel).read_text(encoding='utf-8').splitlines(), 1):

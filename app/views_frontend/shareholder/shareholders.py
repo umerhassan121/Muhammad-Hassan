@@ -92,6 +92,8 @@ def shareholder_list(request):
         shareholder.ownership_percent = shareholder.ownership_percentage(total_shares)
         shareholder.total_shares_count = shareholder.total_shares()
     
+    if not shareholders.ordered:                        # tarteeb na ho to ek entry do pages par aa sakti hai
+        shareholders = shareholders.order_by('-pk')
     paginator = Paginator(shareholders, 25)
     page = request.GET.get('page', 1)
     page_obj = paginator.get_page(page)

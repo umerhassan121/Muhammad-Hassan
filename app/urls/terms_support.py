@@ -31,8 +31,8 @@ urlpatterns = [
     # ========================================== #
     # ADMIN SUPPORT URLS                         #
     # ========================================== #
-    path('admin/support/tickets/', views_frontend.admin_support_tickets, name='admin_support_tickets'),
-    path('admin/support/ticket/<int:pk>/', views_frontend.admin_support_ticket_detail, name='admin_support_ticket_detail'),
+    path('support-desk/tickets/', views_frontend.admin_support_tickets, name='admin_support_tickets'),
+    path('support-desk/ticket/<int:pk>/', views_frontend.admin_support_ticket_detail, name='admin_support_ticket_detail'),
     path('terms/acceptances/', views_frontend.terms_acceptance_list, name='terms_acceptance_list'),
     path('terms/acceptances/<int:pk>/', views_frontend.terms_acceptance_detail, name='terms_acceptance_detail'),
     path('terms/acceptances/export/', views_frontend.terms_acceptance_export, name='terms_acceptance_export'),

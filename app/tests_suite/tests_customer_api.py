@@ -191,6 +191,7 @@ class TokenTests(CustomerApiBase):
             r = self.client.get(reverse('customer_api_me'), **h)
             self.assertEqual((r.status_code, r.json()['code']), (401, 'auth'))
 
+    @override_settings(ORDER_OTP_REQUIRED=True)
     def test_me_returns_own_data_only(self):
         d = self.client.get(reverse('customer_api_me'), **self.bearer(self.a)).json()
         self.assertEqual(d['customer']['name'], 'Ali')
@@ -282,6 +283,7 @@ class OwnershipTests(CustomerApiBase):
         self.assertEqual(view(self.rf.get('/x/')).status_code, 401)
 
 
+@override_settings(ORDER_OTP_REQUIRED=True)        # OTP by default band hai
 class OtpTests(CustomerApiBase):
     def send(self, profile=None):
         return self.client.post(reverse('customer_api_otp_send'), **self.bearer(profile or self.a))

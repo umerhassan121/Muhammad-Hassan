@@ -44,7 +44,7 @@ class ApiRoutesSmoke(TestCase):
         self.assertEqual(problems, [], '\n' + '\n'.join(problems[:60]))
 
     def test_all_routes_loaded(self):
-        expected = 119
+        expected = 172
         loaded = len([p for p in urls_api.urlpatterns if hasattr(p, 'pattern')])
         self.assertEqual(loaded, expected, f'{expected - loaded} API routes load nahi hue')
 

@@ -190,7 +190,7 @@ class QuickUpdateTests(ProductsBase):
         d = self.qu([{'id': p.pk, 'price': '100'}]).json()
         self.assertEqual(d['changed'], 0)
         self.assertEqual(d['results'][0]['status'], 'same')
-        self.assertEqual(d['message'], 'Koi tabdeeli nahi mili.')
+        self.assertEqual(d['message'], 'No changes found.')
 
     def test_validation_limits_like_web(self):
         p = self.mk(self.a, 'Aata', price='100', stock=5)

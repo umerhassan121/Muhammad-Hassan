@@ -1,3 +1,120 @@
+# FIX MINOR ke baad (28 Dec 2026)
+
+MINOR = chhota masla, kaam rukta nahi. MAJOR = bara masla, kaam ya hisab par asar.
+
+## Pehle / Ab
+| # | Masla | Pehle | Ab | Halat | Fayda |
+|---|---|---|---|---|---|
+| 12a | Package versions pin nahi | sirf minimum | constraints.txt mein 35 versions | DONE (READ-ONLY; is file se nayi install NOT RUN) | server par wahi versions |
+| 12b | Pillow ki maloom kamzori (CVE-2026-137940) | 13.0.0 | 13.0.0 (naya version abhi nahi, RAN) | NOT POSSIBLE | app us hisse (ImageMath) ko use nahi karta (READ-ONLY) |
+| 13 | General ledger page bhari | 9,373 KB (3,000 entries) | 682 KB | DONE (RAN) | andaza: page jaldi khulta hai |
+| 14a | Raste wale pages ki template file nahi | 19 pages crash | 19 khulte hain | DONE (RAN, automatic test; browser mein hath se NOT RUN) | pages kaam karte hain |
+| 14b | Khali naam par template crash | 5 jagah | theek | DONE (1 page RAN, baqi READ-ONLY) | adhoore record par page nahi girta |
+| 14c | Be-kaar / dohri files | 8 files | hata di | DONE (RAN) | ghalat file edit hone ka khatra kam |
+| 14d | Stores transfer wali adhoori files import nahi hotin | - | chheri nahi | OPEN (hatana ya poora karna aap ka faisla) | - |
+| 15 | Lists bina tarteeb | 7 pages | 0 | DONE (RAN) | agle page par record dohre/ghayab nahi |
+| - | 3 harf ke naam wala password | chalta tha | rukta hai | DONE (RAN) | kamzor password kam |
+| - | Customer / rider Urdu, vendor pages ka Roman Urdu | 3 tests fail | pass | DONE (RAN) | ek page ek zaban |
+| - | Parallel test mein login-lock fail | kabhi fail | pass | DONE (RAN) | test par bharosa |
+| - | Poora test | 2,375 mein 10 fail | 2,383 mein 5 fail | OPEN (neeche) | - |
+
+## Baqi 5 fail tests (RAN)
+| Test | Wajah | Halat |
+|---|---|---|
+| migration 0069 | file ab project mein nahi (table 0141 mein hai) | NOT POSSIBLE (test badle baghair) |
+| deploy.yml (rider APK) | .github/workflows/deploy.yml ZIP mein nahi | NOT POSSIBLE: file aap ke paas ho to bhejein |
+| shop home tarteeb; menu mein 4 ki jagah 5 button | screen baad mein badli, test purana | OPEN: aap ka faisla |
+| vendor.css mein v- ke baghair selector | loading spinner aur mobile input ke rules | OPEN: screen na bigre is liye nahi chhera |
+
+tests/ folder ki pytest files (Django suite se alag): 24 fail, 23 load nahi huin (pytest ko Django ke baghair chalaya). Is step se pehle 25 fail thay. OPEN.
+
+## Kaam ke dauran theek kiya (MINOR list se bahar, pages ke liye zaroori)
+- Manual journal entry "Post" karne par error aata tha, aur accounting on ho to store issue ruk sakta tha (MAJOR). DONE (post RAN; store issue READ-ONLY).
+- Admin Support Tickets ka address /admin/ ke neeche tha, is liye kabhi nahi khulta tha. Naya address /support-desk/tickets/. DONE (RAN).
+- Account Ledger ka running balance date filter aur loan/income khaton mein ghalat hota. DONE (RAN, loan khata).
+
+## Naye mile, theek NAHI kiye (CHANGE REQUEST chahiye)
+### A. Manual journal entry General Ledger mein nahi aati (MAJOR, RAN)
+- Masla kya hai: hath se likhi entry post hone par ledger ki line nahi banti.
+- Misaal (RAN): 5 rupay ki entry post ki, ledger rows 0.
+- Hona kya chahiye: post hote hi dono khaton mein line.
+- Nuqsan agar chhora: ledger aur account balance alag dikhenge; hisab ghalat samjha ja sakta hai.
+- Theek karne ka lafz: CHANGE REQUEST: journal ledger
+
+### B. Production mein kacha maal stock se nahi katta (MAJOR, READ-ONLY)
+- Masla kya hai: "consume stock" ka amal bana hi nahi.
+- Misaal (READ-ONLY): form bhejne par code kuch nahi karta.
+- Hona kya chahiye: istemal hua maal warehouse se kam ho.
+- Nuqsan agar chhora: stock asal se zyada dikhega. Production use nahi karte to asar nahi.
+- Theek karne ka lafz: CHANGE REQUEST: production stock
+
+Aur (MINOR, RAN): shareholder apne login se reinvestment (DRIP) page nahi khol sakta (portal par wapas bhej deta hai) - nuqsan: admin ko karna parta hai. Kuch report pages 6,000-8,000 database queries karte hain (2-3 second) - nuqsan: data barhne par slow. vendors/pricing-report page bahut bhari (17.8 MB, pichli jaanch) - nuqsan: mobile par ruk sakta hai.
+
+MAJOR abhi bhi khula: pickup order riders ko dikhta hai (FIX MAJOR).
+Expert scores wahi 4/10 (SENIOR, ARCHITECT, STRATEGIST nahi mange gaye). System ko "secure" nahi kaha ja sakta; kisi maahir se jaanch karwayein.
+
+# FIX PICKUP, 27 Dec 2026
+
+## Pehle / Ab
+| Kya | Pehle | Ab | Halat | Fayda |
+|---|---|---|---|---|
+| Pickup order utha nahi gaya | kisi ko khabar nahi | 60 min customer, 120 min vendor, 240 min admin; har ek ek dafa | DONE (RAN) | tayyar order bhoola nahi jata |
+| Pickup order par "rider nahi mila" alert | ghalat alert | nahi jata | DONE (RAN) | |
+| 1,000 pickup orders | - | pehli dafa 4.0s, dobara 2.1s | RAN | |
+
+Poora test (RAN): 2,375 mein se 9 asal fail + 1 jo sirf parallel run mein hota hai (login lock). Pehle 13 + 2.
+
+## Kaise chalta hai
+- `python manage.py marketplace_alerts` har minute cron se chalna chahiye. Cron na ho to koi alert nahi jata.
+- 48 ghante se purane tayyar orders par kuch nahi jata.
+- Customer code vendor ke orders page par dikhta hai; sirf pehchan ke liye, system check nahi karta.
+- Bina app wale (guest) customer ko message nahi pohanchta; vendor aur admin ko khabar jati hai.
+- Vendor ke mobile app mein code nahi dikhta. Asli phone notification NOT RUN.
+- Minute badalne hon to app/utils/marketplace_alert_rules.py (PICKUP_*).
+
+## Naya masla (mila; theek NAHI kiya)
+### Rider ko pickup order bhi job ke taur par dikhta hai (MAJOR, RAN)
+- Masla kya hai: checkout par "pickup" chuna order "Ready" hote hi riders ki job list mein aata hai.
+- Misaal (RAN): 1,000 tayyar pickup orders par rider list mein 20 (list ki hadd) aaye.
+- Hona kya chahiye: pickup order kisi rider ko na dikhe, aur customer ko "pickup ke liye tayyar" message jaye.
+- Nuqsan: rider order utha le jab ke customer khud lene aaye.
+- Theek karne ka lafz: FIX MAJOR
+
+# FIX MAJOR (teesri baar), 27 Dec 2026
+
+## Pehle / Ab
+| # | Masla | Pehle | Ab | Halat | Fayda |
+|---|---|---|---|---|---|
+| 20 | IP block | 1 aadmi ke ghalat password se poore IP ka block | 3 alag accounts (ya 30 ghalti) par | DONE (RAN) | dukan ke baqi log band nahi hote |
+| 21 | Dashboard / outstanding report ka udhaar | bill se ghalat | customer balance wala hisab | DONE (RAN) | har page par ek hi raqam |
+| 9 | Tests fail | 113 (2,369 mein se) | 13 asal + 2 sirf parallel run mein (2,371) | OPEN | |
+
+## Masla 9 mein theek hue asal bugs (RAN)
+- Vendor 'expire' (system ka kaam) khud chala kar order bina wajah cancel kar sakta tha (web aur app API).
+- Admin ke rider page par rider ke cash handover ko confirm/reject karne ka button hi nahi tha.
+- Vendor offer wala product save ho to offer ka discount pakka database mein likha ja sakta tha.
+- Coupon '5.50 off' ki jagah '5.5 off' (mere pichle fix ki ghalti).
+- Salesman collection: route badalne ki soorat mein error page (500) ho sakta tha (READ-ONLY).
+- Admin sales list ke upar total mein har bill ka sirf ek item ginta tha (200 ka bill 100).
+- Tarjuma list mein dohri lines; checkout page ka style apni CSS file mein.
+
+## Aap ko pata hona chahiye (behaviour badla)
+- Dashboard aur outstanding report ke udhaar ke number ab pehle se alag ho sakte hain (ab customer ke khate wale hain).
+- IP block ab der se lagta hai. Shared internet par block ab bhi mumkin hai, magar kam.
+- Server par kuch naya install / migration nahi.
+
+## Baqi fail tests (13)
+| Kya | Tests | Level |
+|---|---|---|
+| Pickup par na aane wale order ki yaad-dihani: code hi nahi | 4 | MAJOR |
+| Tarjuma adhoora / vendor pages par Roman Urdu | 3 | MINOR |
+| Shop home ki tarteeb aur menu ke 5 button (test 4 kehta hai) | 2 | MINOR |
+| vendor.css ke kuch selector | 1 | MINOR |
+| 3 harf ka naam (Ali) password mein chal jata hai | 1 | MINOR |
+| Purani migration 0069 wala test (file ab nahi) | 1 | MINOR |
+| .github/workflows/deploy.yml ZIP mein nahi | 1 | MINOR |
+| 2 login-lock tests: akele pass (RAN), parallel run mein fail (sanjha file cache) | +2 | test setup |
+
 # FIX MAJOR (doosri baar), 27 Dec 2026
 
 ## Pehle / Ab

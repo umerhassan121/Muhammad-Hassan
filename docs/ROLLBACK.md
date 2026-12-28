@@ -54,3 +54,19 @@ Migration nahi, database nahi badla. Wapas jane ke liye pichli ZIP (project_step
 ## FIX MAJOR 2 (27 Dec 2026)
 Migration nahi, database nahi badla. Wapas jane ke liye project_step11_v1 ki files lagayein.
 Naye on hue hisse band karne ke liye P1/settings.py ki MIDDLEWARE list se un ki line hata dein.
+
+## FIX MAJOR (27 Dec 2026)
+Migration nahi, database nahi badla. Wapas jane ke liye project_step12_v1 ki files wapas lagayein.
+
+## FIX PICKUP (27 Dec 2026)
+Migration nahi. Wapas jane ke liye project_step13_v1 ki files wapas lagayein.
+
+## FIX MINOR (28 Dec 2026)
+Migration nahi, database nahi badla. Wapas jane ke liye project_step14_v1 ki files wapas lagayein.
+
+Purani ZIP ke upar lagate waqt ye files server se delete karein (nayi ZIP mein nahi hain):
+app/urls.py, app/customer/views_vendor_api.py (folder views_vendor_api/ rahe),
+templates/components/sidebar.old.html, templates/components/sidebar (1).html,
+templates/production/cosume_stock.html, inspect1.py, fix_cols.py, fix_date.py.
+(fix_date.py asli sale ka data badal sakti thi.)
+Admin support tickets ka naya address: /support-desk/tickets/

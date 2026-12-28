@@ -39,10 +39,11 @@ class PageRulesTests(SimpleTestCase):
             self.assertFalse(sm.is_bar_hidden(_req(name)), name)
 
     def test_flags_context(self):
-        self.assertEqual(sm.menu_flags(_req('cart_view')), {'SHOP_MENU_ON': True, 'SHOP_BAR_ON': False})
-        self.assertEqual(sm.menu_flags(_req('shop_home')), {'SHOP_MENU_ON': True, 'SHOP_BAR_ON': True})
+        self.assertEqual(sm.menu_flags(_req('cart_view')), {'SHOP_MENU_ON': True, 'SHOP_BAR_ON': False, 'SHOP_AUTH_PAGE': False})
+        self.assertEqual(sm.menu_flags(_req('shop_home')),
+                         {'SHOP_MENU_ON': True, 'SHOP_BAR_ON': True, 'SHOP_AUTH_PAGE': False})
         self.assertEqual(sm.menu_flags(_req('vendor_orders', path='/shop/vendor/orders/')),
-                         {'SHOP_MENU_ON': False, 'SHOP_BAR_ON': False})
+                         {'SHOP_MENU_ON': False, 'SHOP_BAR_ON': False, 'SHOP_AUTH_PAGE': False})
 
 
 class TabTests(SimpleTestCase):

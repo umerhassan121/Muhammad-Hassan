@@ -51,7 +51,7 @@
 
 
     <form method="get" class="vq-filter">
-        <input type="text" name="q" value="{{ q }}" placeholder="Product ka naam talash karein...">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search by product name...">
         <label style="display:flex; gap:6px; align-items:center; margin:0;">
             <input type="checkbox" name="low" value="1" {% if only_low %}checked{% endif %} onchange="this.form.submit()"> Sirf kam stock
         </label>
@@ -59,8 +59,8 @@
     </form>
 
     <div class="vq-help">
-        Price aur discount badal kar neeche <b>Save</b> dabayein. <b>Naya stock</b> mein jo likhenge wo maujooda stock mein <b>jama</b> hoga.
-        Price/stock badalne par dobara admin review nahi hota. Shop commission: {{ commission|floatformat:"-2" }}%.
+        Change the price and discount, then press <b>Save</b> below. Anything you type in <b>New stock</b> is <b>added</b> to the current stock.
+        Changing price or stock does not need a new admin review. Shop commission: {{ commission|floatformat:"-2" }}%.
     </div>
 
     <form method="post" id="quickForm">
@@ -88,13 +88,13 @@
                 </div>
                 {% endwith %}
             {% empty %}
-                <div class="vq-empty">Koi product nahi mila.</div>
+                <div class="vq-empty">No product found.</div>
             {% endfor %}
         </div>
 
         {% if rows %}
         <div class="vq-bar">
-            <span id="changedCount" style="font-weight:600; color:#555;">Koi tabdeeli nahi</span>
+            <span id="changedCount" style="font-weight:600; color:#555;">No changes</span>
             <button type="submit" class="vq-btn pri" id="saveBtn" disabled>💾 Save</button>
         </div>
         {% endif %}
@@ -123,7 +123,7 @@
             row.classList.toggle('changed', dirty);
             if (dirty) changed++;
         });
-        if (counter) counter.textContent = changed ? (changed + ' product mein tabdeeli') : 'Koi tabdeeli nahi';
+        if (counter) counter.textContent = changed ? (changed + ' product(s) changed') : 'No changes';
         if (saveBtn) saveBtn.disabled = !changed;
     }
 

@@ -373,7 +373,7 @@ class SuggestTests(ProductsBase):
         cat = Category.objects.create(name='Cola Drinks')
         self.add_product(vp, 'Cola Max', category=cat)
         d = self.get(SUGGEST, q='cola').json()
-        self.assertEqual([p['name'] for p in d['products']], ['Cola Max'])
+        self.assertEqual([p['name'] for p in d['products']], ['Cola House item', 'Cola Max'])   # make_store ka item bhi 'cola' hai
         self.assertEqual([s['name'] for s in d['stores']], ['Cola House'])
         self.assertEqual([c['name'] for c in d['categories']], ['Cola Drinks'])
 

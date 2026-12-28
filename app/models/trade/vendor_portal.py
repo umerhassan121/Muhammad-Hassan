@@ -533,7 +533,7 @@ class StoreSponsorship(models.Model):
         from datetime import timedelta
         today = timezone.localdate()
         base = today
-        running = (StoreSponsorship.objects.filter(profile=self.profile, status='active', ends_on__gte=today)
+        running = (StoreSponsorship.objects.filter(profile_id=self.profile_id, status='active', ends_on__gte=today)
                    .exclude(pk=self.pk).order_by('-ends_on').first())
         if running:
             base = running.ends_on + timedelta(days=1)

@@ -1234,7 +1234,7 @@ def shareholder_support(request):
                 message=f"Ticket #{ticket.ticket_no} from {shareholder.name}: {subject[:50]}",
                 notification_type='info',
                 category='system',
-                link=f"/admin/support/ticket/{ticket.id}/"
+                link=f"/support-desk/ticket/{ticket.id}/"
             )
         
         messages.success(request, f'✅ Ticket #{ticket.ticket_no} created! We will respond soon.')

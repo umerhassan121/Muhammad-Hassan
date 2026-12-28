@@ -235,7 +235,7 @@
                                     <table class="table table-sm table-borderless mb-0">
                                         <tr>
                                             <td style="width: 40%;"><strong>Created By</strong></td>
-                                            <td>{{ dividend.created_by.get_full_name|default:dividend.created_by.username }}</td>
+                                            <td>{% firstof dividend.created_by.get_full_name dividend.created_by.username "-" %}</td>
                                         </tr>
                                         <tr>
                                             <td><strong>Created At</strong></td>

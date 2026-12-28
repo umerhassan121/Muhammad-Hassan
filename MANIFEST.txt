@@ -39,3 +39,15 @@ customer (offer/price/stores/vendor portal), models/trade/sales.py, utils/bi.py,
 FIX MAJOR 2: badli files: utils/bulk_totals.py, models (customers, vendors, sales, coupon), reports / lists / ledgers,
 admin (sales, purchasing), ai (board room, operations), security (salesman_access, views_security), customer APIs (login,
 areas, cash), checkout duplicate check, wholesale khata template, P1/settings.py, tests_major_fixes.py, .env.example.
+
+FIX MAJOR (27 Dec): nayi docs/TEST_CHANGES.md; badli utils/security.py, views_frontend/system/reports.py, pos_sales/sales.py,
+customer/store_orders.py, views_vendor_api/orders.py, utils/salesman_collections.py, models (catalog, coupon, vendor_portal),
+i18n (customer_step7, rider_step6), templates (checkout, rider/detail), static/css/shop_checkout.css, tests.
+
+FIX PICKUP: badli customer/marketplace_alerts.py, customer/pickup_code.py, customer/views_vendor_portal.py,
+utils/marketplace_alert_rules.py, utils/notification_rules.py, templates/customer_portal/vendor/orders.html,
+tests_suite/tests_pickup_noshow.py, README.md.
+
+FIX MINOR: nayi: constraints.txt, app/tests_missing_pages.py, 19 templates (accounts, departments, projects, production, shareholders, audit, services).
+Badli: finance/accounting.py (views, model), expense_masters.py, services.py, pagination wali views, password_policy.py, urls/terms_support.py, module_catalog.py, shareholder_portal.py, sidebar.html, i18n files, customer/rider/vendor templates, P1/settings.py, docs.
+Hataai: docs/ROLLBACK.md dekhein.

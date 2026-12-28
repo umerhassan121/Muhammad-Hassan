@@ -608,7 +608,7 @@
             {% endfor %}
         </select>
         {% endif %}
-        <input type="text" class="area-input" id="areaInput" maxlength="100" value="{{ delivery_area }}" placeholder="{% if delivery_area_groups %}Not in the list? Type it here{% else %}City or area{% endif %}" autocomplete="off">
+        {% if delivery_area_groups %}<input type="text" class="area-input" id="areaInput" maxlength="100" value="{{ delivery_area }}" placeholder="Not in the list? Type it here" autocomplete="off">{% else %}<input type="text" class="area-input" id="areaInput" maxlength="100" value="{{ delivery_area }}" placeholder="City or area" autocomplete="off">{% endif %}
         <div class="area-actions">
             <button type="button" class="area-clear" id="areaClear">Clear</button>
             <button type="button" class="area-save" id="areaSave">Save</button>

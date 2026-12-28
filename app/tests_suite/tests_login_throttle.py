@@ -52,6 +52,7 @@ class LoginThrottleTests(TestCase):
 
     def test_unknown_phone_and_wrong_password_look_the_same(self):
         a = msgs(self._login(phone='03009999999'))
+        self.client.cookies.clear()                  # pehle wala message cookie mein na rahe
         b = msgs(self._login())
         self.assertEqual(a, b)
 

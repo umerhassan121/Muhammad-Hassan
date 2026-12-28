@@ -75,7 +75,7 @@ class AddWithPhotoTests(PhotoBase):
         r = self.add_multipart(dict(self.form(), image=bad))
         self.assertEqual(r.status_code, 400)
         self.assertEqual(r.json()['code'], 'validation')
-        self.assertIn('Valid image', r.json()['message'])
+        self.assertIn('valid image', r.json()['message'])
         self.assertFalse(Product.objects.filter(vendor=self.a.vendor).exists())
 
     def test_oversize_gives_clear_message(self):
@@ -108,7 +108,7 @@ class AddWithPhotoTests(PhotoBase):
         self.assertTrue(d['photo_failed'])
         self.assertTrue(d['needs_photo'])
         self.assertFalse(d['live'])
-        self.assertIn('Photo', d['message'])
+        self.assertIn('photo could not be uploaded', d['message'])
         p = Product.objects.get(name='Rice 5kg')
         self.assertFalse(p.image)
         self.assertEqual(p.approval_status, 'pending')
@@ -145,7 +145,7 @@ class EditPhotoTests(PhotoBase):
         d = self.edit_multipart(pid, {'image': png_file()}).json()
         self.assertFalse(d['needs_photo'])
         self.assertFalse(d['live'])
-        self.assertIn('Admin approval', d['message'])
+        self.assertIn('admin approval', d['message'])
 
     @override_settings(VENDOR_AUTO_APPROVE_PRODUCTS=True)
     def test_photo_completes_live_message(self):
@@ -205,7 +205,7 @@ class EditPhotoTests(PhotoBase):
         with mock.patch.object(Product, 'save', flaky):
             r = self.edit_multipart(p.pk, {'image': png_file(), 'name': 'Naya naam'})
         self.assertEqual(r.status_code, 500)
-        self.assertIn('Photo', r.json()['message'])
+        self.assertIn('upload the photo', r.json()['message'])
         q = Product.objects.get(pk=p.pk)
         self.assertEqual(q.name, 'Aata')
         self.assertFalse(q.image)

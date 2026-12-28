@@ -272,6 +272,8 @@ def terms_acceptance_list(request):
     active_terms = TermsAndConditions.objects.filter(is_active=True).first()
     
     # Pagination
+    if not shareholders.ordered:                        # tarteeb na ho to ek entry do pages par aa sakti hai
+        shareholders = shareholders.order_by('-pk')
     paginator = Paginator(shareholders, 25)
     page = request.GET.get('page', 1)
     page_obj = paginator.get_page(page)

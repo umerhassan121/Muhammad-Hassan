@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}Enroll in {{ drip.plan_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><h5 class="mb-0">Enroll in {{ drip.plan_name }}</h5></div>
+                <div class="card-body">
+<form method="POST">
+{% csrf_token %}
+{% if is_admin %}<div class="mb-3"><label class="form-label">Shareholder</label><select name="shareholder_id" class="form-select" required>{% for s in shareholders %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></div>
+{% else %}<p>Shareholder: <strong>{{ shareholder.name }}</strong></p>{% endif %}
+<div class="mb-3"><label class="form-label">Minimum dividend to reinvest</label><input type="number" name="min_amount" class="form-control" value="500" step="0.01" min="0" required></div>
+<div class="mb-3 form-check"><input type="checkbox" class="form-check-input" name="auto_reinvest" id="id_auto_reinvest" checked><label class="form-check-label" for="id_auto_reinvest">Reinvest automatically</label></div>
+<button type="submit" class="btn btn-primary">Enroll</button>
+<a href="{% url 'drip_dashboard' %}" class="btn btn-secondary">Cancel</a>
+</form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

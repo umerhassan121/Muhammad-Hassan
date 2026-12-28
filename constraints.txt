@@ -1,0 +1,38 @@
+# Versions the tests were run with (Python 3.13). Install with:
+#   pip install -r requirements.txt -c constraints.txt
+# Not installed in the test machine, so not pinned: pywebpush, firebase-admin, google-auth (phone notifications).
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+asgiref==3.14.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+cloudinary==1.49.0
+cryptography==51.0.1
+diff-match-patch==20241021
+django==5.2.20
+django-axes==9.1.1
+django-cloudinary-storage==0.3.0
+django-dbbackup==5.4.5
+django-import-export==4.4.8
+django-pwa==2.0.1
+docopt==0.6.2
+et-xmlfile==2.0.0
+idna==3.22
+num2words==0.5.14
+openpyxl==3.1.5
+pillow==13.0.0
+pycparser==3.12
+python-barcode==0.16.1
+python-dotenv==1.2.4
+qrcode==8.3.1
+redis==8.2.1
+reportlab==5.2.0
+requests==2.34.2
+six==1.17.0
+sqlparse==0.6.1
+tablib==3.10.0
+tzdata==2026.6
+urllib3==2.8.1
+waitress==3.0.2
+whitenoise==6.12.0

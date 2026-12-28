@@ -94,7 +94,7 @@ class CartAddTests(CartBase):
         p = self.item(vp, 'Cola', stock=10)
         self.add(p.pk, 2)
         self.assertEqual(self.add(p.pk, 3).json()['cart']['count'], 5)
-        self.assertEqual(CustomerCart.objects.filter(customer=self.a).count(), 1)
+        self.assertEqual(CustomerCart.objects.filter(customer=self.a.customer).count(), 1)
 
     def test_cannot_exceed_stock(self):
         vp, _ = make_store('Shop')
@@ -143,7 +143,7 @@ class CartAddTests(CartBase):
         r = self.add(p.pk)
         self.assertEqual(r.status_code, 409)
         self.assertEqual(r.json()['code'], 'store_closed')
-        self.assertIn('band', r.json()['error'])
+        self.assertIn('is closed', r.json()['error'])
 
     def test_bad_inputs(self):
         vp, _ = make_store('Shop')
@@ -291,7 +291,7 @@ class CartPriceAndIssueTests(CartBase):
         self.assertTrue(line['price_changed'])
         self.assertEqual((line['price'], line['price_was']), (120.0, 100.0))
         self.assertEqual(c['subtotal'], 240.0)                                # total naye dam par
-        self.assertTrue(any('qeemat' in n for n in c['notices']))
+        self.assertTrue(any('prices have changed' in n for n in c['notices']))
         self.assertTrue(self.cart()['price_changed'])                         # ack tak alert bana rahe
         c = self.post(ACK, {}, self.ta).json()['cart']
         self.assertFalse(c['price_changed'])
@@ -333,7 +333,7 @@ class CartPriceAndIssueTests(CartBase):
         c = self.cart()
         self.assertEqual(c['items'][0]['issue'], 'store_closed')
         self.assertFalse(c['can_checkout'])
-        self.assertIn('band', c['checkout_message'])
+        self.assertIn('is closed', c['checkout_message'])
 
     def test_min_order_warning(self):
         self.vp.min_order_amount = D('500')

@@ -116,7 +116,7 @@
         {% if SHOP.shop_order_chat_enabled and o.status != 'cancelled' %}<div class="mb-2"><button type="button" class="btn btn-sm btn-outline-primary"
             onclick="OrderChat.open({{ o.id }}, 'vendor')">💬 {% if LANG_CODE == 'ur' %}گاہک سے بات{% else %}Chat with customer{% endif %}<span class="oc-badge" data-chat-badge="{{ o.id }}" data-chat-channel="vendor"></span></button></div>{% endif %}
         {% if row.sub_text %}<div class="vo-note info">🔁 If an item is out of stock, the customer chose: <b>{{ row.sub_text }}</b></div>{% endif %}
-        {% if o.notes and 'ADDRESS CHANGED' in o.notes %}<div class="vo-note info">📍 Customer ne address badla hai — naya address neeche dekhein.</div>{% endif %}
+        {% if o.notes and 'ADDRESS CHANGED' in o.notes %}<div class="vo-note info">📍 The customer changed the address. See the new address below.</div>{% endif %}
         <div class="vo-cust">
             <b><i class="bi bi-person"></i> {{ o.customer.name }}</b>
             {% if o.customer.contact_number %} &middot; {% if row.show_contact %}{{ o.customer.contact_number }}{% else %}{{ o.customer.contact_number|mask_phone }}{% endif %}{% endif %}
@@ -178,31 +178,36 @@
             {% elif o.status == 'confirmed' or o.status == 'processing' %}
                 {% if profile.is_approved %}
                 {% if o.big_vehicle_state == 'proposed' %}
-                <div class="vo-note info" style="flex-basis:100%;">🚚 Bari gari ({{ o.big_vehicle_type }}{% if o.big_vehicle_driver %}: {{ o.big_vehicle_driver.name }}{% endif %}): <b>Rs. {{ o.big_vehicle_fee|floatformat:0 }}</b> &mdash; customer ki manzoori ka intezar hai.{% if o.big_vehicle_driver %} Driver: {% if o.big_vehicle_driver_state == 'accepted' %}✅ accept kar liya{% else %}⏳ jawab ka intezar{% endif %}.{% endif %} Manzoori ke baad hi Ready kar sakte hain.</div>
+                <div class="vo-note info" style="flex-basis:100%;">🚚 Big vehicle ({{ o.big_vehicle_type }}{% if o.big_vehicle_driver %}: {{ o.big_vehicle_driver.name }}{% endif %}): <b>Rs. {{ o.big_vehicle_fee|floatformat:0 }}</b> &mdash; waiting for customer approval.{% if o.big_vehicle_driver %} Driver: {% if o.big_vehicle_driver_state == 'accepted' %}✅ accepted{% else %}⏳ waiting for reply{% endif %}.{% endif %} You can mark it Ready only after approval.</div>
                 <form method="post" action="{% url 'vendor_big_vehicle' o.id %}" style="display:inline;" onsubmit="return confirm('Gari ka kiraya wapas le kar order rider se bhejna hai?');">
                     {% csrf_token %}<input type="hidden" name="intent" value="rider">
-                    <button type="submit" class="vo-btn">🏍️ Rider se bhejein (gari nahi)</button>
+                    <button type="submit" class="vo-btn">🏍️ Send by rider (no vehicle)</button>
                 </form>
                 {% elif o.big_vehicle_state == 'approved' %}
-                <div class="vo-note info" style="flex-basis:100%;">🚚 Customer ne bari gari ({{ o.big_vehicle_type }}) ka kiraya <b>Rs. {{ o.big_vehicle_fee|floatformat:0 }}</b> manzoor kar liya hai. Yeh order rider ko nahi jayega.
-                    {% if o.big_vehicle_driver %}<br>🚚 {{ o.big_vehicle_driver.name }}: {% if o.big_vehicle_driver_state == 'accepted' %}✅ driver ne accept kar liya. Ab Ready kar sakte hain.{% else %}⏳ driver ke accept karne ka intezar &mdash; tab tak Ready nahi ho sakta.{% endif %}{% endif %}</div>
+                <div class="vo-note info" style="flex-basis:100%;">🚚 The customer approved the big vehicle ({{ o.big_vehicle_type }}) fare <b>Rs. {{ o.big_vehicle_fee|floatformat:0 }}</b> . This order will not go to a rider.
+                    {% if o.big_vehicle_driver %}<br>🚚 {{ o.big_vehicle_driver.name }}: {% if o.big_vehicle_driver_state == 'accepted' %}✅ The driver accepted. You can mark it Ready now.{% else %}⏳ Waiting for the driver to accept. It cannot be marked Ready until then.{% endif %}{% endif %}</div>
                 {% endif %}
                 {% if o.big_vehicle_state != 'proposed' and not o.big_vehicle_state == 'approved' or o.big_vehicle_state == 'approved' and not o.big_vehicle_driver_id or o.big_vehicle_state == 'approved' and o.big_vehicle_driver_state == 'accepted' %}
                 <form method="post" action="{% url 'vendor_order_action' o.id 'ready' %}" style="display:inline;">
                     {% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}">
-                    <button type="submit" class="vo-btn vo-readybtn">{% if o.big_vehicle_state == 'approved' %}📦 Ready (gari se){% else %}🏍️ Ready &mdash; rider se bhejein{% endif %}</button>
+                    <button type="submit" class="vo-btn vo-readybtn">{% if o.big_vehicle_state == 'approved' %}📦 Ready (by vehicle){% else %}🏍️ Ready &mdash; send by rider{% endif %}</button>
                 </form>
                 {% endif %}
                 {% if o.big_vehicle_state != 'approved' %}
-                <button type="button" class="vo-btn" onclick="voToggle('bv-{{ o.id }}')">🚚 {% if o.big_vehicle_state == 'proposed' %}Kiraya badlein{% else %}Gari se bhejein{% endif %}</button>
+                <button type="button" class="vo-btn" onclick="voToggle('bv-{{ o.id }}')">🚚 {% if o.big_vehicle_state == 'proposed' %}Change fare{% else %}Send by vehicle{% endif %}</button>
                 {% else %}
                 <button type="button" class="vo-btn" onclick="voToggle('bv-{{ o.id }}')">🚚 Gari ki detail</button>
                 {% endif %}
                 {% endif %}
             {% elif o.status == 'ready' and profile.is_approved %}
                 {% if o.big_vehicle_state == 'approved' %}
-                <div class="vo-note info" style="flex-basis:100%;">🚚 Bari gari ({{ o.big_vehicle_type }}){% if o.big_vehicle_driver %} &middot; {{ o.big_vehicle_driver.name }}{% endif %}, kiraya Rs. {{ o.big_vehicle_fee|floatformat:0 }}{% if o.vehicle_no %} &middot; Gari: <b>{{ o.vehicle_no }}</b>{% endif %}{% if o.big_vehicle_driver_phone %} &middot; Driver: {{ o.big_vehicle_driver_phone }}{% endif %}. Customer ko khud pohnchayein, phir "Delivered" dabayein.</div>
+                <div class="vo-note info" style="flex-basis:100%;">🚚 Big vehicle ({{ o.big_vehicle_type }}){% if o.big_vehicle_driver %} &middot; {{ o.big_vehicle_driver.name }}{% endif %}, kiraya Rs. {{ o.big_vehicle_fee|floatformat:0 }}{% if o.vehicle_no %} &middot; Gari: <b>{{ o.vehicle_no }}</b>{% endif %}{% if o.big_vehicle_driver_phone %} &middot; Driver: {{ o.big_vehicle_driver_phone }}{% endif %}. Customer ko khud pohnchayein, phir "Delivered" dabayein.</div>
                 <button type="button" class="vo-btn" onclick="voToggle('bv-{{ o.id }}')">🚚 Gari ki detail</button>
+                {% endif %}
+                {% if row.customer_code %}
+                    <div class="vo-note info" style="flex-basis:100%;">
+                        🛍️ Store pickup. Customer code: <b style="font-size:1.3em;letter-spacing:3px;">{{ row.customer_code }}</b>
+                    </div>
                 {% endif %}
                 {% if row.delivery and row.delivery.rider %}
                     <div class="vo-note info" style="flex-basis:100%;">
@@ -248,12 +253,12 @@
             {% csrf_token %}
             {% if o.big_vehicle_state == 'approved' %}
             {% if o.big_vehicle_driver_state != 'accepted' %}
-            <div class="vo-note info" style="margin-bottom:8px;">Gari badalni ho to neeche se chunein (driver abhi accept nahi kar saka / ya manual likhna ho).</div>
+            <div class="vo-note info" style="margin-bottom:8px;">To change the vehicle, choose below (if the driver cannot accept, or to enter it by hand).</div>
             <select form="bvf2-{{ o.id }}" name="driver_id" style="width:100%;padding:8px;border-radius:10px;border:1px solid #cbd5e1;">
-                <option value="">✍️ Manual &mdash; khud likhein</option>
+                <option value="">✍️ Manual &mdash; type it yourself</option>
                 {% for v in big_vehicles %}<option value="{{ v.id }}" {% if v.full and o.big_vehicle_driver_id != v.id %}disabled{% endif %} {% if o.big_vehicle_driver_id == v.id %}selected{% endif %}>{% if v.live %}🟢{% else %}⚫{% endif %} {{ v.name }}{% if v.vehicle %} &middot; {{ v.vehicle }}{% endif %}{% if v.vehicle_no %} &middot; {{ v.vehicle_no }}{% endif %}{% if v.dist_km is not None %} &middot; {{ v.dist_km }} km{% endif %}{% if v.rating %} &middot; ⭐{{ v.rating }} ({{ v.rating_n }}){% endif %}{% if v.full %} &middot; busy{% endif %}</option>{% endfor %}
             </select>
-            <div style="margin:6px 0 12px;"><button type="submit" form="bvf2-{{ o.id }}" class="vo-btn">🔁 Gari badlein</button></div>
+            <div style="margin:6px 0 12px;"><button type="submit" form="bvf2-{{ o.id }}" class="vo-btn">🔁 Change vehicle</button></div>
             {% endif %}
             <input type="hidden" name="intent" value="details">
             <label for="bvn-{{ o.id }}">Gari ka number (optional)</label>
@@ -262,10 +267,10 @@
             <input type="tel" id="bvp-{{ o.id }}" name="driver_phone" maxlength="20" value="{{ o.big_vehicle_driver_phone }}" placeholder="03XX XXXXXXX">
             <div style="margin-top:10px;"><button type="submit" class="vo-btn vo-accept">Save detail</button></div>
             {% else %}
-            <div class="vo-note info" style="margin-bottom:8px;">Online gari list se chunein, ya manually likhein. Kiraya likh kar customer ko bhejein; manzoori ke baad hi order aage chalega.</div>
-            <label for="bvd-{{ o.id }}">Gari chunein</label>
+            <div class="vo-note info" style="margin-bottom:8px;">Choose a vehicle from the online list, or type it yourself. Enter the fare and send it to the customer; the order moves on only after approval.</div>
+            <label for="bvd-{{ o.id }}">Choose vehicle</label>
             <select id="bvd-{{ o.id }}" name="driver_id" onchange="bvPick({{ o.id }}, this)" style="width:100%;padding:8px;border-radius:10px;border:1px solid #cbd5e1;">
-                <option value="">✍️ Manual &mdash; khud likhein</option>
+                <option value="">✍️ Manual &mdash; type it yourself</option>
                 {% if big_vehicles %}
                 <optgroup label="🟢 Online (nazdeek / behtar rating pehle)">
                     {% for v in big_vehicles %}{% if v.live %}<option value="{{ v.id }}" data-type="{{ v.vehicle }}" {% if v.full and o.big_vehicle_driver_id != v.id %}disabled{% endif %} {% if o.big_vehicle_driver_id == v.id %}selected{% endif %}>🟢 {{ v.name }}{% if v.vehicle %} &middot; {{ v.vehicle }}{% endif %}{% if v.vehicle_no %} &middot; {{ v.vehicle_no }}{% endif %}{% if v.dist_km is not None %} &middot; {{ v.dist_km }} km{% endif %}{% if v.rating %} &middot; ⭐{{ v.rating }} ({{ v.rating_n }}){% endif %}{% if v.full %} &middot; busy{% endif %}</option>{% endif %}{% endfor %}
@@ -275,14 +280,14 @@
                 </optgroup>
                 {% endif %}
             </select>
-            {% if not big_vehicles %}<small class="text-muted">Abhi koi gari registered nahi hai. Manual likh kar bhej sakte hain.</small>{% endif %}
+            {% if not big_vehicles %}<small class="text-muted">No vehicle is registered yet. You can type one in by hand.</small>{% endif %}
             <label for="bvt-{{ o.id }}" style="margin-top:8px;">Gari ki qism</label>
             <input type="text" id="bvt-{{ o.id }}" name="vehicle_type" maxlength="60" required value="{{ o.big_vehicle_type }}" placeholder="e.g. Suzuki, Pickup, Loader">
             <label for="bvf-{{ o.id }}" style="margin-top:8px;">Kiraya (Rs.)</label>
             <input type="number" id="bvf-{{ o.id }}" name="fee" min="1" step="1" required inputmode="numeric" value="{% if o.big_vehicle_state == 'proposed' %}{{ o.big_vehicle_fee|floatformat:0 }}{% endif %}" placeholder="e.g. 2500">
             <label for="bvo-{{ o.id }}" style="margin-top:8px;">Note (optional)</label>
             <input type="text" id="bvo-{{ o.id }}" name="note" maxlength="200" value="{{ o.big_vehicle_note }}" placeholder="e.g. Loading ka kharcha shamil">
-            <div style="margin-top:10px;"><button type="submit" class="vo-btn vo-accept">Customer ko bhejein</button></div>
+            <div style="margin-top:10px;"><button type="submit" class="vo-btn vo-accept">Send to customer</button></div>
             {% endif %}
         </form>
         {% endif %}

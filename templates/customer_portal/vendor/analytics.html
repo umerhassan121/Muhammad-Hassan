@@ -82,7 +82,7 @@
             {% endfor %}
         </div>
         <div class="va-axis"><span>{{ start_date|date:"d M" }}</span><span>{{ today|date:"d M" }}</span></div>
-        {% if not data.sales %}<div class="va-note">Is muddat mein abhi koi bikri nahi.</div>{% endif %}
+        {% if not data.sales %}<div class="va-note">No sales in this period yet.</div>{% endif %}
     </div>
 
     <div class="va-card">
@@ -94,7 +94,7 @@
                 <div class="va-amt">Rs. {{ t.total|floatformat:0 }}<br><small style="color:#888; font-weight:400;">{{ t.qty|floatformat:"-2" }} units</small></div>
             </div>
         {% empty %}
-            <div class="va-empty">Abhi koi product nahi bika.</div>
+            <div class="va-empty">No product has sold yet.</div>
         {% endfor %}
     </div>
 

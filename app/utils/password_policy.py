@@ -40,7 +40,7 @@ def password_errors(password, hints=()):
         if not h:
             continue
         h_digits = re.sub(r'\D', '', h)
-        if (len(h) >= 4 and h in low) or (len(h_digits) >= 6 and h_digits[-8:] in digits):
+        if (len(h) >= 3 and h in low) or (len(h_digits) >= 6 and h_digits[-8:] in digits):
             errors.append('Password must not contain your name, phone or username.')
             break
     return errors

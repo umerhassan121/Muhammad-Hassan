@@ -19,7 +19,7 @@
           <form method="post" action="{% url 'vendor_coupon_delete' c.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button></form>
         </div>
       </div>
-    {% empty %}<p>Abhi koi coupon nahi.</p>{% endfor %}
+    {% empty %}<p>No coupons yet.</p>{% endfor %}
   </div>
   <div class="box">
     <h4>New coupon</h4>

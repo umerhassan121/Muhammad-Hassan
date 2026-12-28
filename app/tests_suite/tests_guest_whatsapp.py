@@ -63,7 +63,7 @@ class GuestWhatsappTests(GuestBase):
         self.addCleanup(p.stop)
 
     def guest_order(self):
-        with self.captureOnCommitCallbacks(execute=True), mock.patch(SEND, return_value=(True, '')):
+        with mock.patch(SEND, return_value=(True, '')), self.captureOnCommitCallbacks(execute=True):
             r = self.order()
         self.assertEqual(r.status_code, 201, r.content)
         return SaleOrder.objects.get(pk=r.json()['order']['id'])
@@ -73,7 +73,7 @@ class GuestWhatsappTests(GuestBase):
             customer_push.notify_order_event(order.pk, name)
 
     def test_received_message_on_guest_order(self):
-        with self.captureOnCommitCallbacks(execute=True), mock.patch(SEND, return_value=(True, '')) as m:
+        with mock.patch(SEND, return_value=(True, '')) as m, self.captureOnCommitCallbacks(execute=True):
             r = self.order()
         order = SaleOrder.objects.get(pk=r.json()['order']['id'])
         m.assert_called_once()

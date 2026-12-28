@@ -485,7 +485,7 @@ class DeliveryEventTests(CustomerPushBase):
         self._set(di, status='picked_up')
         self._set(di, status='in_transit')
         self.assertEqual(self.types(), ['rider_assigned', 'order_on_the_way'])
-        self.assertIn('raste', self.sent()[1])
+        self.assertIn('on the way', self.sent()[1])
 
     def test_in_transit_directly_also_pushes(self):
         o = self._order(status='ready')

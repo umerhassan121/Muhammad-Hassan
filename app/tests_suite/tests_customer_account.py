@@ -67,7 +67,7 @@ class AuthTests(AccountBase):
 class ProfileTests(AccountBase):
     def test_get(self):
         p = self.call('get', PROFILE).json()['profile']
-        self.assertEqual((p['name'], p['phone'], p['gender'], p['date_of_birth']), ('Ali', '03001111111', '', ''))
+        self.assertEqual((p['name'], p['phone'], p['gender'], p['date_of_birth']), ('Ali', '+923001111111', '', ''))
         self.assertEqual(p['addresses_count'], 1)
         self.assertFalse(p['location_set'])
 
@@ -89,7 +89,7 @@ class ProfileTests(AccountBase):
     def test_phone_cannot_be_changed(self):
         self.call('post', PROFILE, {'name': 'Ali Raza', 'phone': '03009998888'})
         self.a.customer.refresh_from_db()
-        self.assertEqual(self.a.customer.contact_number, '03001111111')
+        self.assertEqual(self.a.customer.contact_number, '+923001111111')
 
     def test_partial_update_keeps_other_fields(self):
         self.call('post', PROFILE, {'gender': 'female'})
@@ -130,7 +130,7 @@ class AddressTests(AccountBase):
         r = self.call('post', ADDRS, self.addr_body())
         self.assertEqual(r.status_code, 201)
         a = CustomerAddress.objects.get(pk=r.json()['address']['id'])
-        self.assertEqual(a.phone, '03002223334')
+        self.assertEqual(a.phone, '+923002223334')
         self.assertFalse(a.is_default)
         self.assertEqual(a.customer_id, self.a.customer_id)
 

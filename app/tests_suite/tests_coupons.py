@@ -67,7 +67,7 @@ class CouponValidateTests(TestCase):
         self.assertEqual(discount, D('50.00'))
 
     def test_wrong_code(self):
-        self.assertEqual(logic.validate('NOPE', self.cust, 0, D('500'))[2], 'Yeh coupon code sahi nahi hai.')
+        self.assertEqual(logic.validate('NOPE', self.cust, 0, D('500'))[2], 'This coupon code is not valid.')
 
     def test_needs_login(self):
         self._coupon()

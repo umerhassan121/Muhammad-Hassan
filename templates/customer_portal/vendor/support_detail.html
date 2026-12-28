@@ -30,7 +30,7 @@
       &middot; {{ ticket.created_at|date:"d M Y, h:i A" }}</div>
     {% for m in thread %}
       <div class="vsd-msg {% if m.is_admin %}support{% else %}me{% endif %}">
-        <small>{% if m.is_admin %}Support{% else %}{{ m.author.get_full_name|default:m.author.username|default:"Aap" }}{% endif %} &middot; {{ m.created_at|date:"d M, h:i A" }}</small>{{ m.body }}
+        <small>{% if m.is_admin %}Support{% else %}{% firstof m.author.get_full_name m.author.username "Aap" %}{% endif %} &middot; {{ m.created_at|date:"d M, h:i A" }}</small>{{ m.body }}
       </div>
     {% endfor %}
   </div>
@@ -46,7 +46,7 @@
     <form method="post" class="vsd-form">
       {% csrf_token %}
       <input type="hidden" name="action" value="reply">
-      <textarea name="body" rows="4" maxlength="2000" placeholder="Apna jawab likhen..." required></textarea>
+      <textarea name="body" rows="4" maxlength="2000" placeholder="Write your reply..." required></textarea>
       <div style="margin-top:10px;"><button class="vsd-btn" type="submit">Send reply</button></div>
     </form>
     <form method="post" style="margin-top:10px;">{% csrf_token %}<input type="hidden" name="action" value="close">

@@ -441,4 +441,4 @@ class StoreOpenApiTests(DashBase):
         d = self.store_open(True).json()
         self.assertTrue(d['store']['switch_on'])
         self.assertFalse(d['store']['is_open'])
-        self.assertIn('timing', d['message'])
+        self.assertIn('outside your opening hours', d['message'])

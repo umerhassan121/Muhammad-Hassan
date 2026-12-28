@@ -147,7 +147,7 @@ class OrdersListTests(OrdersBase):
         r = self.post('customer_api_order_place',
                       {'idempotency_key': 'key-orders-0001', 'payment_method': 'cod', 'delivery_type': 'standard'},
                       self.ta)
-        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.status_code, 201, r.content)
         row = self.orders().json()['orders'][0]
         self.assertEqual(row['order_no'], r.json()['order']['order_no'])
         self.assertEqual(row['total'], r.json()['order']['total'])

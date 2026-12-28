@@ -3,7 +3,7 @@ from ...security.permissions import perm_required
 from django.views.decorators.http import require_POST
 from django.db.models.functions import Coalesce
 from app.security.salesman_access import office_challan_only
-from app.utils.bulk_totals import bill_sums, child_sum
+from app.utils.bulk_totals import bill_sums, child_sum, customer_balances
 from django.db.models import Subquery, OuterRef
 from ...models import *
 from ...utils.phone_utils import find_by_phone, phone_changed
@@ -114,54 +114,24 @@ def customer_wise_report(request):
 @login_required
 @perm_required('view_reports', 'view_customers')
 def customer_outstanding_report(request):
-    """Customer Outstanding Balance Report - OPTIMIZED"""
-    from django.db.models import Sum, Subquery, OuterRef, F, Value, DecimalField
-    from django.db.models.functions import Coalesce
-    
-    # Subquery for total sales
-    sales_subquery = Sale.objects.filter(
-        customer=OuterRef('pk')
-    ).values('customer').annotate(
-        total=Sum('saleitem__total_amt', output_field=DecimalField(max_digits=20, decimal_places=2))
-    ).values('total')[:1]
-    
-    # Subquery for total paid
-    paid_subquery = Sale.objects.filter(
-        customer=OuterRef('pk')
-    ).values('customer').annotate(
-        total=Sum('paid', output_field=DecimalField(max_digits=20, decimal_places=2))
-    ).values('total')[:1]
-    
-    # Annotate customers with outstanding balance
-    customers = Customer.objects.annotate(
-        total_sales=Coalesce(
-            Subquery(sales_subquery),
-            Value(Decimal('0.0')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
-        total_paid=Coalesce(
-            Subquery(paid_subquery),
-            Value(Decimal('0.0')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
-    ).annotate(
-        outstanding=F('total_sales') - F('total_paid')
-    ).filter(
-        outstanding__gt=0
-    ).order_by('-outstanding')
-    
+    """Customer Outstanding Balance Report: khate wala hi hisaab (items - discount - paid - returns)."""
+    balances = customer_balances()
+    owing = sorted(((due, pk) for pk, due in balances.items() if due > 0), reverse=True)
+    people = Customer.objects.select_related('group').in_bulk([pk for _, pk in owing])
+
     outstanding_data = []
     total_outstanding = Decimal('0.0')
-    
-    for customer in customers:
+
+    for due, pk in owing:
+        customer = people[pk]
         outstanding_data.append({
             'name': customer.name,
             'code': customer.customer_code,
             'phone': customer.contact_number or '-',
             'group': customer.group.name if customer.group else '-',
-            'outstanding': customer.outstanding,
+            'outstanding': due,
         })
-        total_outstanding += customer.outstanding
+        total_outstanding += due
     
     context = {
         'company_name': CompanyInfo.objects.first().name if CompanyInfo.objects.exists() else 'ERP System',
@@ -404,7 +374,8 @@ def sale_list(request):
         sales = sales.filter(warehouse_id=warehouse_id)
     
     # ✅ Aggregated totals — SINGLE query
-    totals = sales.aggregate(
+    # annotate wali queryset par aggregate karne se sirf ek item gina jata tha: saaf queryset se jor
+    totals = Sale.objects.filter(pk__in=sales.values('pk')).aggregate(
         total_amount=Coalesce(Sum('saleitem__total_amt'), Value(Decimal('0.00'))),
         total_profit=Coalesce(Sum('saleitem__profit'), Value(Decimal('0.00'))),
         total_count=Count('id', distinct=True),
@@ -414,7 +385,7 @@ def sale_list(request):
     bills = bill_sums(sales, 'paid', 'discount_value')
     total_paid = bills['paid']
     total_profit = totals['total_profit'] - bills['discount_value']
-    total_outstanding = total_amount - total_paid
+    total_outstanding = total_amount - bills['discount_value'] - total_paid
     total_count = totals['total_count']
     
     # ✅ Pagination
@@ -880,7 +851,8 @@ def customer_ledger(request, pk):
     total_sales = sale_totals['total_sales']
     total_paid = sale_totals['total_paid']
     total_returns = return_totals['total_returns']
-    total_outstanding = total_sales - total_paid - total_returns
+    total_discount = bill_sums(Sale.objects.filter(customer=customer), 'discount_value')['discount_value']
+    total_outstanding = total_sales - total_discount - total_paid - total_returns
     
     # ✅ Sales with annotate — 1 query
     sales = customer.sale_set.select_related('warehouse').prefetch_related(

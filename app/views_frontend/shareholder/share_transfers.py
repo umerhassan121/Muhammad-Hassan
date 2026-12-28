@@ -39,6 +39,8 @@ def share_list(request):
     total_shares = shares.aggregate(total=Sum('quantity'))['total'] or 0
     total_value = sum(share.total_value(latest_price.price if latest_price else None) for share in shares)
     
+    if not shares.ordered:                        # tarteeb na ho to ek entry do pages par aa sakti hai
+        shares = shares.order_by('-pk')
     paginator = Paginator(shares, 50)
     page = request.GET.get('page', 1)
     page_obj = paginator.get_page(page)

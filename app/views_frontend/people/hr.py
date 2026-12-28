@@ -180,6 +180,8 @@ def employee_list(request):
     total_salary_monthly = sum(emp.total_salary() for emp in employees)
     
     # Pagination
+    if not employees.ordered:                        # tarteeb na ho to ek entry do pages par aa sakti hai
+        employees = employees.order_by('-pk')
     paginator = Paginator(employees, 25)
     page = request.GET.get('page', 1)
     page_obj = paginator.get_page(page)

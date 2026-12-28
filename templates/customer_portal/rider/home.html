@@ -35,7 +35,7 @@
   {% endif %}
 
   {% if is_big_vehicle %}
-  <h3>🚚 Bari gari jobs ({{ bv_jobs|length }})</h3>
+  <h3>🚚 Big vehicle jobs ({{ bv_jobs|length }})</h3>
   {% if not rider.is_online %}
     <div class="card empty r-empty"><div class="r-empty__icon" aria-hidden="true">⚫</div><div class="r-empty__title">You are offline</div><div class="r-empty__text">Go <b>Online</b> using the switch above so stores can see your vehicle as available.</div></div>
   {% endif %}
@@ -57,8 +57,8 @@
     {% if j.map_cust %}<a class="hb l" href="{{ j.map_cust }}" target="_blank" rel="noopener">🗺️ Customer location</a>{% endif %}
     {% if j.approved %}
       {% if j.cust_name or j.cust_phone %}<div class="row"><span>👤 {{ j.cust_name }}</span>{% if j.cust_phone %}<a href="tel:{{ j.cust_phone }}">📞 {{ j.cust_phone }}</a>{% endif %}</div>{% endif %}
-      <div class="row"><small>{{ j.items_count }} item(s)</small>{% if j.is_cod %}<span class="pill g">🚚 Customer se kiraya lein: Rs. {{ j.fee|floatformat:0 }}</span>{% else %}<span class="pill">🚚 Kiraya Rs. {{ j.fee|floatformat:0 }}: customer online ada kar chuka</span>{% endif %}</div>
-      {% if j.is_cod and j.items_due %}<div class="row"><small>🏪 Items ka paisa (store ka): Rs. {{ j.items_due|floatformat:0 }}</small></div>{% endif %}
+      <div class="row"><small>{{ j.items_count }} item(s)</small>{% if j.is_cod %}<span class="pill g">🚚 Collect fare from customer: Rs. {{ j.fee|floatformat:0 }}</span>{% else %}<span class="pill">🚚 Fare Rs. {{ j.fee|floatformat:0 }}: customer already paid online</span>{% endif %}</div>
+      {% if j.is_cod and j.items_due %}<div class="row"><small>🏪 Money for items (store share): Rs. {{ j.items_due|floatformat:0 }}</small></div>{% endif %}
       {% if j.accepted and j.ready %}
       <form method="post" action="{% url 'rider_big_vehicle_delivered' j.order.id %}" onsubmit="return confirm('Did you hand the order to the customer{% if j.is_cod %} and take your fare of Rs. {{ j.fee|floatformat:0 }}{% endif %}?');">{% csrf_token %}
         <button class="hb">🎉 Delivered</button></form>

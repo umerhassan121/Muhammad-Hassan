@@ -83,6 +83,8 @@ def warehouse_list(request):
         total_products += wh.product_count
         low_stock_count += sum(1 for inv in inventory_items if inv.check_low_stock())
     
+    if not warehouses.ordered:                        # tarteeb na ho to ek entry do pages par aa sakti hai
+        warehouses = warehouses.order_by('-pk')
     paginator = Paginator(warehouses, 25)
     page = request.GET.get('page', 1)
     page_obj = paginator.get_page(page)
@@ -309,6 +311,8 @@ def warehouse_list_frontend(request):
         total_stock_value += stock_value
         warehouse.product_count = Inventory.objects.filter(warehouse=warehouse).count()
     
+    if not warehouses.ordered:                        # tarteeb na ho to ek entry do pages par aa sakti hai
+        warehouses = warehouses.order_by('-pk')
     paginator = Paginator(warehouses, 25)
     page = request.GET.get('page', 1)
     page_obj = paginator.get_page(page)

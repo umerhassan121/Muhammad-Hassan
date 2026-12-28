@@ -501,7 +501,7 @@ def service_request_appointment(request, pk):
     
     context = {
         'company_name': CompanyInfo.objects.first().name if CompanyInfo.objects.exists() else 'ERP System',
-        'request': service_request,
+        'service_request': service_request,
         'technicians': Employee.objects.filter(status='active', department='sales'),
     }
     return render(request, 'services/request_appointment.html', context)
@@ -545,7 +545,7 @@ def service_request_feedback(request, pk):
     
     context = {
         'company_name': CompanyInfo.objects.first().name if CompanyInfo.objects.exists() else 'ERP System',
-        'request': service_request,
+        'service_request': service_request,
     }
     return render(request, 'services/request_feedback.html', context)
 

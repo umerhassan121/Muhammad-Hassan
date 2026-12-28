@@ -1,5 +1,47 @@
 # Progress
 
+FIX MINOR (28 Dec 2026): pages, lists, ledger, tarjume, password DONE; Pillow CVE NOT POSSIBLE; 5 tests OPEN. User ki qubooliyat baqi.
+
+## Baqi kaam
+1. FIX MAJOR: pickup order riders ko dikhta hai.
+2. CHANGE REQUEST: journal ledger (manual entry ledger mein nahi aati); CHANGE REQUEST: production stock.
+3. User ka kaam: backup; nayi files lagate waqt docs/ROLLBACK.md wali 8 purani files delete; cron `marketplace_alerts`; `pip install -r requirements.txt -c constraints.txt`; purani Button.html delete; Drive: `python manage.py backup_db status`.
+4. User ka faisla: commission default 10%? shop home/menu ki nayi shakal theek hai? deploy.yml bhejein.
+5. FIX SENIOR / ARCHITECT / STRATEGIST (NOT REQUESTED).
+
+---
+(Neeche purani progress; us ki "Baqi kaam" ab upar wali list se badal gayi.)
+
+# Progress
+
+FIX PICKUP (27 Dec 2026): DONE (RAN). User ki qubooliyat baqi.
+
+## Baqi kaam
+1. FIX MAJOR: pickup order riders ko dikhta hai.
+2. User ka kaam: server par cron mein `marketplace_alerts` har minute chalayein; backup; purani Button.html delete; `pip install -r requirements.txt`; Drive: `python manage.py backup_db status`.
+3. FIX TARJUMA.
+4. User ka faisla: commission default 10%? aur docs/PROJECT_CHECK.md ki chhoti baatein.
+5. FIX MINOR / SENIOR / ARCHITECT / STRATEGIST (NOT REQUESTED).
+
+---
+(Neeche purani progress; us ki "Baqi kaam" ab upar wali list se badal gayi.)
+
+# Progress
+
+FIX MAJOR (27 Dec 2026): masle 20, 21 DONE (RAN). Masla 9 OPEN (113 se 13 asal fail). User ki qubooliyat baqi.
+
+## Baqi kaam
+1. FIX PICKUP: pickup order ki yaad-dihani banana (nayi cheez, aap ki manzoori chahiye).
+2. FIX TARJUMA: customer/rider Urdu aur vendor pages ka Roman Urdu (sirf alfaz).
+3. User ka faisla: docs/PROJECT_CHECK.md "Baqi fail tests" ki chhoti baatein; commission default 10% sahi hai?
+4. User ka kaam: server par backup, purani app/templates/admin/Button.html delete, `pip install -r requirements.txt`; Drive (masla 11): `python manage.py backup_db status`.
+5. FIX MINOR / SENIOR / ARCHITECT / STRATEGIST (NOT REQUESTED).
+
+---
+(Neeche purani progress; us ki "Baqi kaam" ab upar wali list se badal gayi.)
+
+# Progress
+
 FIX MAJOR (27 Dec 2026): masle 16-19 DONE (RAN). Masla 9 OPEN (113 fail), masla 11 NOT POSSIBLE. User ki qubooliyat baqi.
 
 ## Baqi kaam

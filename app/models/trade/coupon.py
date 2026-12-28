@@ -88,8 +88,8 @@ class Coupon(models.Model):
     def badge(self):
         if self.title:
             return self.title
-        v = f"{self.value:f}"
-        v = v.rstrip('0').rstrip('.') if '.' in v else v       # normalize() 20 ko "2E+1" likhta tha
+        # normalize() 20 ko "2E+1" likhta tha; poora number "20", warna paise ke sath "5.50"
+        v = int(self.value) if self.value == int(self.value) else self.value
         return f"{v}% off" if self.discount_type == self.TYPE_PERCENT else f"{v} off"
 
     # ---- state ----

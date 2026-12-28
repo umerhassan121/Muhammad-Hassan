@@ -27,7 +27,7 @@ class SalesmanCheckinTests(TestCase):
     def setUp(self):
         self.sm = User.objects.create_user('ali', password='x')
         self.sm.groups.add(Group.objects.get_or_create(name='Salesman')[0])
-        self.route = Route.objects.create(name='R', salesman=self.sm, days='mon')
+        self.route = Route.objects.create(name='R', salesman=self.sm, days='mon,tue,wed,thu,fri,sat,sun')
         self.shop = Customer.objects.create(name='Shop', customer_code='W-1', customer_type='wholesale',
                                             shop_lat=LAT, shop_lng=LNG)
         self.bare = Customer.objects.create(name='Bare', customer_code='W-3', customer_type='wholesale')

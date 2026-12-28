@@ -9,6 +9,33 @@
 <div class="container-fluid py-3">
   <a href="{% url 'rider_manage' %}" class="btn btn-sm btn-outline-secondary mb-3">← Riders</a>
 
+  {% if pending_admin_handovers or pending_vendor_handovers %}
+  <div class="card shadow-sm border-warning mb-3">
+    <div class="card-header fw-bold">🤝 Pending cash handovers</div>
+    <div class="card-body">
+      {% for h in pending_admin_handovers %}
+      <div class="mb-3 pb-2 border-bottom">
+        <div><b>Rs. {{ h.amount|floatformat:"-2" }}</b> <small class="text-muted">· {{ h.created_at|date:"d M, h:i A" }}{% if h.note %} · {{ h.note }}{% endif %}</small></div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="action" value="handover_confirm"><input type="hidden" name="handover_id" value="{{ h.id }}">
+            <button class="btn btn-success btn-sm">Cash received</button>
+          </form>
+          <form method="post" class="d-flex gap-2 flex-grow-1">{% csrf_token %}
+            <input type="hidden" name="action" value="handover_reject"><input type="hidden" name="handover_id" value="{{ h.id }}">
+            <input class="form-control form-control-sm" name="reason" maxlength="200" placeholder="Reason for rejecting" required>
+            <button class="btn btn-outline-danger btn-sm">Reject</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+      {% for h in pending_vendor_handovers %}
+      <div class="small text-muted">Rs. {{ h.amount|floatformat:"-2" }} → {{ h.vendor.name|default:"vendor" }} (the vendor confirms this)</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
   <div class="row g-3">
     <div class="col-6 col-lg-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="text-muted small">Total deliveries</div><div class="h4 mb-0">{{ b.deliveries }}</div></div></div></div>
     <div class="col-6 col-lg-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="text-muted small">⭐ Rating</div><div class="h4 mb-0">{% if rating.avg %}{{ rating.avg }}/5 <small class="text-muted">({{ rating.count }})</small>{% else %}—{% endif %}</div></div></div></div>

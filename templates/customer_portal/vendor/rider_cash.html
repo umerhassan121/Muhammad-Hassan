@@ -54,16 +54,16 @@
         </div>
         <div class="rc-form">
             <form method="post" action="{% url 'vendor_rider_cash_action' h.pk 'confirm' %}">{% csrf_token %}
-                <button class="rc-btn ok" onclick="return confirm('Rs. {{ h.amount|floatformat:0 }} mil gaye? Confirm karein.')">&#10003; Cash mil gaya</button>
+                <button class="rc-btn ok" onclick="return confirm('Rs. {{ h.amount|floatformat:0 }} received? Please confirm.')">&#10003; Cash received</button>
             </form>
             <form method="post" action="{% url 'vendor_rider_cash_action' h.pk 'reject' %}" class="rc-form" style="margin-top:0;flex:1;">{% csrf_token %}
-                <input type="text" name="reason" maxlength="200" placeholder="Reject ki wajah (zaroori)" required>
+                <input type="text" name="reason" maxlength="200" placeholder="Reason for rejecting (required)" required>
                 <button class="rc-btn no">Reject</button>
             </form>
         </div>
     </div>
     {% empty %}
-    <div class="rc-card" style="text-align:center;color:#6b7280;">Koi pending handover nahi.</div>
+    <div class="rc-card" style="text-align:center;color:#6b7280;">No pending handover.</div>
     {% endfor %}
 
     <h5 style="font-weight:700;margin-top:22px;">Purani history</h5>
@@ -78,7 +78,7 @@
         </div>
     </div>
     {% empty %}
-    <div class="rc-card" style="text-align:center;color:#6b7280;">Abhi koi history nahi.</div>
+    <div class="rc-card" style="text-align:center;color:#6b7280;">No history yet.</div>
     {% endfor %}
 </div>
 {% endblock %}

@@ -50,6 +50,25 @@ RIDER_DEFAULTS = [
     ('No internet', 'انٹرنیٹ نہیں ہے'),
     ('Saving location', 'لوکیشن محفوظ ہو رہی ہے'),
     ('It will be sent automatically when you are back online', 'انٹرنیٹ آتے ہی یہ خود بھیج دی جائے گی'),
+    # ---- FIX MINOR: baqi tarjume ----
+    ('🚚 Big vehicle jobs (', '🚚 بڑی گاڑی کے کام ('),
+    ('Go', 'جائیں'),
+    ('using the switch above so stores can see your vehicle as available.', 'اوپر والے سوئچ سے، تاکہ اسٹور آپ کی گاڑی کو دستیاب دیکھ سکیں۔'),
+    ('✅ Customer approved', '✅ کسٹمر نے منظور کر لیا'),
+    ('⏳ Waiting for customer', '⏳ کسٹمر کا انتظار'),
+    ('📦 Ready for pickup', '📦 اٹھانے کے لیے تیار'),
+    ('The store picked your vehicle. Please accept or reject this job.', 'اسٹور نے آپ کی گاڑی چنی ہے۔ یہ کام قبول یا رد کریں۔'),
+    ('✅ Accept job', '✅ کام قبول کریں'),
+    ('👍 You accepted', '👍 آپ نے قبول کیا'),
+    ('🗺️ Store location', '🗺️ اسٹور کی لوکیشن'),
+    ('🗺️ Customer location', '🗺️ کسٹمر کی لوکیشن'),
+    ('🚚 Collect fare from customer: Rs.', '🚚 کسٹمر سے کرایہ لیں: روپے'),
+    (': customer already paid online', ': کسٹمر آن لائن ادا کر چکا'),
+    ('🏪 Money for items (store share): Rs.', '🏪 سامان کے پیسے (اسٹور کے): روپے'),
+    ('Wait for the store to mark the order Ready, then pick it up.', 'اسٹور کے آرڈر تیار کرنے کا انتظار کریں، پھر اٹھائیں۔'),
+    ('I cannot take this job', 'میں یہ کام نہیں لے سکتا'),
+    ('No jobs right now', 'ابھی کوئی کام نہیں'),
+    ('Stay online. When a store picks your vehicle you will get a notification.', 'آن لائن رہیں۔ جب کوئی اسٹور آپ کی گاڑی چنے گا تو اطلاع ملے گی۔'),
 ]
 
 RIDER_TAG = [
@@ -188,4 +207,6 @@ RIDER_CATALOG = [
     ('User not found.', 'صارف نہیں ملا۔'),
     ('Order #{} is yours. Pick it up from {}.', 'آرڈر #{} آپ کا ہو گیا۔ {} سے اٹھائیں۔'),
     ('You already have {} orders.', 'آپ کے پاس پہلے سے {} آرڈرز ہیں۔'),
+    ('🤝 Pending cash handovers', '🤝 زیرِ التوا کیش حوالگیاں'),
+    ('(the vendor confirms this)', '(اس کی تصدیق وینڈر کرے گا)'),
 ]

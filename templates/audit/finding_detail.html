@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Audit Finding: {{ finding.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><h5 class="mb-0">Audit Finding: {{ finding.title }}</h5></div>
+                <div class="card-body">
+<table class="table table-sm">
+<tr><th style="width:35%">Audit plan</th><td><a href="{% url 'audit_plan_detail' finding.audit_plan.pk %}">{{ finding.audit_plan.name }}</a></td></tr>
+<tr><th style="width:35%">Severity</th><td>{{ finding.get_severity_display }}</td></tr>
+<tr><th style="width:35%">Status</th><td>{{ finding.get_status_display }}</td></tr>
+<tr><th style="width:35%">Description</th><td>{{ finding.description|linebreaksbr }}</td></tr>
+<tr><th style="width:35%">Evidence</th><td>{{ finding.evidence|default_if_none:''|linebreaksbr }}</td></tr>
+<tr><th style="width:35%">Recommendation</th><td>{{ finding.recommendation|default_if_none:''|linebreaksbr }}</td></tr>
+<tr><th style="width:35%">Management response</th><td>{{ finding.management_response|default_if_none:''|linebreaksbr }}</td></tr>
+<tr><th style="width:35%">Found</th><td>{{ finding.found_date|date:'Y-m-d' }}</td></tr>
+<tr><th style="width:35%">Target date</th><td>{{ finding.target_completion_date|date:'Y-m-d' }}</td></tr>
+<tr><th style="width:35%">Attachment</th><td>{% if finding.attachment %}<a href="{{ finding.attachment.url }}" target="_blank">Open</a>{% endif %}</td></tr>
+</table>
+<a href="{% url 'audit_findings' finding.audit_plan.pk %}" class="btn btn-secondary">Back</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

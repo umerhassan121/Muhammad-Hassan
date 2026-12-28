@@ -27,12 +27,12 @@
     <div class="vp-card vp-scroll">
         <table>
             <tr><td>Aap ka hissa (commission, deals aur VAT ke baad)</td><td>Rs. {{ r.share }}</td></tr>
-            {% if r.incomplete %}<tr><td>Jin items ki khareed nahi likhi (hisaab se bahar)</td><td>&minus; Rs. {{ r.unknown_share }}</td></tr>{% endif %}
+            {% if r.incomplete %}<tr><td>Items with no purchase recorded (not counted)</td><td>&minus; Rs. {{ r.unknown_share }}</td></tr>{% endif %}
             <tr><td>Bike hue maal ki khareed</td><td>&minus; Rs. {{ r.cogs }}</td></tr>
             <tr><td>Kharch</td><td>&minus; Rs. {{ r.expenses }}</td></tr>
             <tr><th>{% if r.profit < 0 %}Nuqsan{% else %}Profit{% endif %}{% if r.incomplete %} (adhoora){% endif %}</th><th>Rs. {{ r.profit }}</th></tr>
         </table>
-        {% if r.incomplete %}<p>Kuch items ki khareed qeemat nahi likhi. <a href="{% url 'vendor_purchases' %}">Meri Purchase</a> mein likhein to profit poora hoga.</p>{% endif %}
+        {% if r.incomplete %}<p>Some items have no purchase price. <a href="{% url 'vendor_purchases' %}">My Purchases</a>: enter them there to get the full profit.</p>{% endif %}
         {% if r.returns %}<p>Is muddat mein Rs. {{ r.returns }} ki sale wapsi hui hai. Upar ka hissa aur khareed wapsi ghata kar hain.</p>{% endif %}
         <p><a href="{% url 'vendor_profit_export' %}?from={{ r.start|date:'Y-m-d' }}&to={{ r.end|date:'Y-m-d' }}">CSV download</a></p>
     </div>
@@ -41,8 +41,8 @@
             <tr><th>Item</th><th>Bika</th><th>Aap ka hissa</th><th>Avg khareed</th><th>Khareed</th><th>Profit</th></tr>
             {% for row in r.rows %}
             <tr><td>{{ row.name }}</td><td>{{ row.units }}</td><td>{{ row.share }}</td>
-                {% if row.cost is None %}<td colspan="3">qeemat maloom nahi</td>{% else %}<td>{{ row.avg_cost }}</td><td>{{ row.cost }}</td><td>{{ row.profit }}</td>{% endif %}</tr>
-            {% empty %}<tr><td colspan="6">Is muddat mein koi bikri nahi.</td></tr>{% endfor %}
+                {% if row.cost is None %}<td colspan="3">price unknown</td>{% else %}<td>{{ row.avg_cost }}</td><td>{{ row.cost }}</td><td>{{ row.profit }}</td>{% endif %}</tr>
+            {% empty %}<tr><td colspan="6">No sales in this period.</td></tr>{% endfor %}
         </table>
     </div>
 </div>

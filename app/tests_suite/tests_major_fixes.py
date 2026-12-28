@@ -127,8 +127,12 @@ class BalanceTests(TestCase):
     def test_report_totals(self):
         ctx = self._page('reports_dashboard').context
         self.assertEqual((ctx['total_customer_outstanding'], ctx['total_vendor_outstanding']),
-                         (Decimal('150'), Decimal('155')))     # is report ka formula: items - paid
-        self.assertEqual(self._page('business_health').context['total_customer_outstanding'], Decimal('150'))
+                         (Decimal('140'), Decimal('155')))     # khate wala hi number
+        self.assertEqual(self._page('business_health').context['total_customer_outstanding'], Decimal('140'))
+        self.assertEqual(self._page('sale_list').context['total_amount'], Decimal('200'))
+        for name in ('customer_outstanding_report', 'sale_list', 'sales_summary_report'):
+            self.assertEqual(self._page(name).context['total_outstanding'], Decimal('140'), name)
+        self.assertEqual(self._page('customer_ledger', self.c.pk).context['total_outstanding'], Decimal('140'))
         self.assertEqual(self._page('sales_summary_report').context['total_paid'], Decimal('50'))
         self.assertEqual(self._page('profit_loss_report').context['total_discount'], Decimal('10'))
         emp = list(self._page('employee_performance_report').context['employee_sales'])[0]
@@ -184,3 +188,23 @@ class TokenLoginTests(TestCase):
             self.assertEqual(go('wrong').status_code, 401)
         self.assertEqual(go('Secret-pass-77').status_code, 200)
         self.assertFalse(AccessAttempt.objects.filter(username='tok').exists())
+
+
+class IpBlockTests(TestCase):
+    """Ek account ki ghaltiyan poore IP ko band na karein; kai accounts try hon to block ho."""
+
+    def test_one_account_does_not_block_ip_but_spraying_does(self):
+        from app.models import IPBlacklist, SecuritySettings
+        from app.utils.security import track_login_attempt
+        s = SecuritySettings.get_settings()
+        s.max_login_attempts = 5
+        s.save()
+        for _ in range(8):
+            track_login_attempt('zara', '39.40.1.1', 'app', False, 'bad')
+        self.assertFalse(IPBlacklist.objects.filter(ip_address='39.40.1.1').exists())
+        track_login_attempt('bilal', '39.40.1.1', 'app', False, 'bad')
+        track_login_attempt('admin', '39.40.1.1', 'app', False, 'bad')
+        self.assertTrue(IPBlacklist.objects.filter(ip_address='39.40.1.1', is_active=True).exists())
+        for _ in range(30):
+            track_login_attempt('one', '39.40.2.2', 'bot', False, 'bad')
+        self.assertTrue(IPBlacklist.objects.filter(ip_address='39.40.2.2').exists())

@@ -344,7 +344,7 @@ class DeleteTests(CouponBase):
         r = self.delete(c.pk)
         self.assertEqual(r.status_code, 200)
         self.assertFalse(r.json()['deleted'])
-        self.assertIn('band kar diya', r.json()['message'])
+        self.assertIn('turned off', r.json()['message'])
         self.assertFalse(r.json()['coupon']['is_active'])
         self.assertTrue(Coupon.objects.filter(pk=c.pk).exists())
         self.assertTrue(CouponRedemption.objects.filter(pk=red.pk).exists())      # purane order ka record bacha

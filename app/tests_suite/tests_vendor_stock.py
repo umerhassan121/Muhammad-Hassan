@@ -197,7 +197,7 @@ class AdjustTests(StockBase):
         self.assertEqual(r.status_code, 200)          # ek lag gaya: ok
         d = r.json()
         self.assertEqual(d['changed'], 1)
-        self.assertIn('mein masla', d['message'])
+        self.assertIn('had problems', d['message'])
         self.assertEqual(self.stock_of(a), 10)
         self.assertEqual(self.stock_of(b), 2)
 
@@ -309,8 +309,8 @@ class StockPushTests(StockBase):
         self.assertEqual(self.push.call_count, 1)
         tokens, title, body, kw = self.sent()
         self.assertEqual(tokens, [TOK1])
-        self.assertIn('1 khatam', body)
-        self.assertIn('1 kam', body)
+        self.assertIn('1 out of stock', body)
+        self.assertIn('1 low', body)
         self.assertEqual(kw['data']['type'], 'stock_summary')
         call_command('vendor_stock_summary', stdout=out)           # dobara chalayein: spam nahi
         self.assertEqual(self.push.call_count, 1)

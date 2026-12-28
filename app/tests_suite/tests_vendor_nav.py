@@ -30,7 +30,7 @@ class NavMapTests(SimpleTestCase):
             if name in ('vendor_dispute_detail', 'vendor_statement', 'vendor_support_detail', 'vendor_order_action',
                         'vendor_order_receipt', 'vendor_order_escpos', 'vendor_assign_rider', 'vendor_product_edit',
                         'vendor_product_options', 'vendor_product_toggle', 'vendor_product_action', 'vendor_deal_end',
-                        'vendor_payout_cancel', 'vendor_branch_action', 'vendor_branch_copy', 'vendor_staff_action',
+                        'vendor_payout_cancel', 'vendor_coupon_delete', 'vendor_coupon_toggle', 'vendor_branch_action', 'vendor_branch_copy', 'vendor_staff_action',
                         'vendor_reply_review', 'vendor_statement_pdf'):
                 continue                      # inhein id/argument chahiye - sirf naam ka wujood neeche dekha
             reverse(name)

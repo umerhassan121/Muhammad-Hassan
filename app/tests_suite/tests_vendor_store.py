@@ -80,7 +80,7 @@ class GetTests(StoreBase):
         self.assertEqual(d['limits']['minutes_max'], 600)
 
     def test_categories_only_active(self):
-        StoreCategory.objects.create(name='Grocery', is_active=True)
+        StoreCategory.objects.update_or_create(name='Grocery', defaults={'is_active': True})[0]
         StoreCategory.objects.create(name='Purani', is_active=False)
         names = [c['name'] for c in self.get().json()['categories']]
         self.assertIn('Grocery', names)
@@ -138,7 +138,7 @@ class BasicTests(StoreBase):
         self.assertEqual(self.save('basic', store_category='abc').status_code, 400)
 
     def test_empty_category_clears(self):
-        cat = StoreCategory.objects.create(name='Grocery', is_active=True)
+        cat = StoreCategory.objects.update_or_create(name='Grocery', defaults={'is_active': True})[0]
         self.save('basic', store_category=cat.pk)
         self.assertEqual(self.save('basic', store_category='').status_code, 200)
         self.assertIsNone(self.fresh().store_category_id)

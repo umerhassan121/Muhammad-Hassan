@@ -118,7 +118,7 @@ MODULE_CATALOG = [
     {'key': 'system_tools', 'group': 'System', 'label': 'System Tools', 'icon': 'bi-sliders',
      'description': 'Whole System menu: users, settings, permission matrix, admin chat, support tickets',
      'shop': True, 'factory': True,
-     'prefixes': ['/permission-matrix/', '/api/permission-matrix/', '/admin-chat/', '/admin/support/',
+     'prefixes': ['/permission-matrix/', '/api/permission-matrix/', '/admin-chat/', '/support-desk/',
                   '/otp-management/']},
 ]
 

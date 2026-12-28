@@ -248,6 +248,8 @@ def self_expense_report(request):
     # ========================================== #
     # 12. PAGINATION FOR EXPENSES LIST          #
     # ========================================== #
+    if not expenses.ordered:                        # tarteeb na ho to ek entry do pages par aa sakti hai
+        expenses = expenses.order_by('-pk')
     paginator = Paginator(expenses, 25)
     page = request.GET.get('page', 1)
     page_obj = paginator.get_page(page)

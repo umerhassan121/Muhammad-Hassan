@@ -81,5 +81,5 @@ class TemplateTests(SimpleTestCase):
 
     def test_orders_role_has_no_more_button(self):
         html = self._render('orders')
-        self.assertNotIn('vnavMoreBtn', html)
+        self.assertNotIn('id="vnavMoreBtn"', html)     # JS mein naam hota hai, button nahi
         self.assertNotIn('/shop/vendor/staff/', html)

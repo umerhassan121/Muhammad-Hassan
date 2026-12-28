@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}Withdraw from Balance: {{ shareholder.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><h5 class="mb-0">Withdraw from Balance: {{ shareholder.name }}</h5></div>
+                <div class="card-body">
+<p>Shareholder balance: <strong>{{ current_balance|floatformat:2 }}</strong><br>Company cash: {{ main_balance|floatformat:2 }}</p>
+<form method="POST">
+{% csrf_token %}
+<div class="mb-3"><label class="form-label">Amount</label><input type="number" name="amount" class="form-control" value="" step="0.01" min="0.01" required></div>
+<div class="mb-3"><label class="form-label">Payment method</label><select name="payment_method" class="form-select"><option>Bank Transfer</option><option>Cash</option><option>Cheque</option></select></div>
+<div class="mb-3"><label class="form-label">Reference no.</label><input type="text" name="reference_no" class="form-control" value="" ></div>
+<div class="mb-3"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="3" ></textarea></div>
+<button type="submit" class="btn btn-primary">Withdraw</button>
+<a href="{% url 'shareholder_detail' shareholder.pk %}" class="btn btn-secondary">Cancel</a>
+</form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

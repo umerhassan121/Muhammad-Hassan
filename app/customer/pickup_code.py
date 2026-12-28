@@ -20,6 +20,13 @@ def code_for(order):
     return f'{int.from_bytes(digest[:4], "big") % 10000:04d}'
 
 
+def customer_code_for(order):
+    """Pickup par aane wale customer ka 4 digit code (rider wale code se alag)."""
+    msg = f'pickup-customer:{order.pk}:{order.order_no}'.encode()
+    digest = hmac.new(settings.SECRET_KEY.encode(), msg, hashlib.sha256).digest()
+    return f'{int.from_bytes(digest[:4], "big") % 10000:04d}'
+
+
 def _key(order_id):
     return f'pickup-code-wrong:{order_id}'
 

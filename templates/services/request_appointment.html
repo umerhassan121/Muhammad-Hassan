@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Schedule Appointment{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><h5 class="mb-0">Schedule Appointment</h5></div>
+                <div class="card-body">
+<p><strong>{{ service_request.request_no }}</strong> &middot; {{ service_request.service }} &middot; {{ service_request.customer }}</p>
+<form method="POST">
+{% csrf_token %}
+<div class="mb-3"><label class="form-label">Technician</label><select name="technician" class="form-select" required><option value="">---</option>{% for t in technicians %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}</select></div>
+<div class="mb-3"><label class="form-label">Date</label><input type="date" name="appointment_date" class="form-control" value="" required></div>
+<div class="mb-3"><label class="form-label">Start time</label><input type="time" name="start_time" class="form-control" value="" required></div>
+<div class="mb-3"><label class="form-label">End time</label><input type="time" name="end_time" class="form-control" value="" required></div>
+<div class="mb-3"><label class="form-label">Duration (hours)</label><input type="number" name="duration_hours" class="form-control" value="1" step="0.25" min="0"></div>
+<div class="mb-3"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="3" ></textarea></div>
+<button type="submit" class="btn btn-primary">Schedule</button>
+<a href="{% url 'service_request_detail' service_request.pk %}" class="btn btn-secondary">Cancel</a>
+</form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1179,6 +1179,15 @@ def _vendor_orders(vendor):
     return SaleOrder.objects.filter(vendor=vendor, awaiting_call=False)      # Step 6: hold wale order nahi
 
 
+def _customer_code_for(order, delivery):
+    """Pickup order tayyar ho to customer wala code (yaad dihani mein yehi jata hai)."""
+    from . import pickup_code
+    from .views_customer_orders import _delivery_type
+    if order.status != 'ready' or (delivery and delivery.rider_id) or _delivery_type(order, delivery) != 'pickup':
+        return ''
+    return pickup_code.customer_code_for(order)
+
+
 def _pickup_code_for(order, delivery):
     """Store ko dikhane wala pickup code: switch ON, rider assign ho aur abhi order le kar na gaya ho."""
     if not shop_flag('rider_pickup_code_required'):
@@ -1254,6 +1263,7 @@ def vendor_orders(request):
             'is_cod': (o.payment_method or 'cod') == 'cod',
             'delivery': delivery,
             'pickup_code': _pickup_code_for(o, delivery),
+            'customer_code': _customer_code_for(o, delivery),
             'accept_deadline': store_orders.accept_deadline(o),
         })
 

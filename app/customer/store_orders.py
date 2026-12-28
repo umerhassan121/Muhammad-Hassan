@@ -51,6 +51,8 @@ ACTIONS = {
     # system action: vendor ne waqt par jawab nahi diya -> order khud cancel (user=None)
     'expire': (('pending',), 'cancelled'),
 }
+SYSTEM_ACTIONS = ('expire',)                                   # vendor ko na dikhao, na chalane do
+VENDOR_ACTIONS = tuple(a for a in ACTIONS if a not in SYSTEM_ACTIONS)
 
 
 # ============================================================
@@ -584,8 +586,8 @@ def apply_vendor_action(order, action, *, user, prep_minutes=None, reason_code='
     Vendor ka action lagao. order select_for_update ke andar (transaction.atomic) hona chahiye.
     Nakaam hone par OrderActionError.
     """
-    if action not in ACTIONS:
-        raise OrderActionError('Invalid action.')
+    if action not in ACTIONS or (action in SYSTEM_ACTIONS and user is not None):
+        raise OrderActionError('Invalid action.')     # 'expire' sirf system (user=None) chala sakta hai
     allowed_from, new_status = ACTIONS[action]
     # Customer ne bari gari ka kiraya radd kiya: accept ho chuka order bhi cancel ho sakta hai
     if action == 'reject' and getattr(order, 'big_vehicle_state', '') == 'declined':

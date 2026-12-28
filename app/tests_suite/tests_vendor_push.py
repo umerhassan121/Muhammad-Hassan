@@ -258,7 +258,7 @@ class NewOrderPushTests(VendorPushBase):
         self.assertEqual(self.push.call_count, 1)
         tokens, title, body, kw = self.sent()
         self.assertEqual(tokens, [TOK1])                     # Bilal ko nahi
-        self.assertIn('Naya order', title)
+        self.assertIn('New order', title)
         self.assertIn(order.order_no, title)
         self.assertIn('Zara', body)
         self.assertEqual(kw['channel_id'], vendor_push.NEW_ORDERS_CHANNEL)
@@ -271,7 +271,10 @@ class NewOrderPushTests(VendorPushBase):
         with self.captureOnCommitCallbacks(execute=False) as cbs:
             store_orders.notify_vendor_new_order(order)
         self.assertEqual(self.push.call_count, 0)            # abhi commit nahi hua
-        self.assertEqual(len(cbs), 1)
+        self.assertEqual(len(cbs), 2)                        # vendor push + customer WhatsApp
+        for cb in cbs:
+            cb()
+        self.assertEqual(self.push.call_count, 1)
 
     def test_shop_own_order_no_push(self):
         order = self._order(self.a)
@@ -411,7 +414,7 @@ class StockPushTests(VendorPushBase):
         self.assertEqual(self.push.call_count, 1)
         tokens, title, body, kw = self.sent()
         self.assertEqual(tokens, [TOK1])
-        self.assertIn('kam', title)
+        self.assertIn('low on stock', title)
         self.assertIn('Biryani', title)
         self.assertEqual(kw['data']['type'], 'low_stock')
         self.assertEqual(kw['data']['product_id'], inv.product_id)

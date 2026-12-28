@@ -18,3 +18,7 @@ Folder ko hath se ZIP na karein, warna secret files saath chali jayengi.
 `license_private.key` project folder se bahar, apni mehfooz jagah rakhein. License banate waqt:
 
     python make_license.py issue --key "D:\secure\license_private.key" --customer "Naam" --machine ID --days 365
+
+## Scheduled alerts
+Cron mein har minute: `* * * * * cd /path/to/project && python manage.py marketplace_alerts`
+(late order, pickup yaad-dihani, document expiry, shift aur cash alerts).

@@ -1,6 +1,6 @@
 """Frontend views: reports."""
 from ...security.permissions import perm_required
-from app.utils.bulk_totals import bill_sums
+from app.utils.bulk_totals import bill_sums, customer_balances, vendor_balances
 from django.utils.timezone import localdate
 from django.db.models.functions import Coalesce
 from django.db.models import ExpressionWrapper
@@ -159,22 +159,11 @@ def reports_dashboard(request):
     if last_month_sales > 0:
         sales_growth = float(((current_month_sales - last_month_sales) / last_month_sales) * 100)
     
-    # ✅ FIX: Customer outstanding in ONE query
-    customer_agg = Sale.objects.aggregate(
-        total_amt=Coalesce(Sum('saleitem__total_amt', output_field=DecimalField(max_digits=20, decimal_places=2)), Value(Decimal('0.0'))),
-    )
-    customer_agg['total_paid'] = bill_sums(Sale.objects.all(), 'paid')['paid']
-    total_customer_outstanding = customer_agg['total_amt'] - customer_agg['total_paid']
+    # ✅ Customer outstanding
+    total_customer_outstanding = sum(customer_balances().values(), Decimal('0.0'))   # khate wala hi hisaab
     
-    # ✅ FIX: Vendor outstanding in ONE query
-    vendor_agg = Purchase.objects.aggregate(
-        total_amt=Coalesce(Sum('purchaseitem__total_amt', output_field=DecimalField(max_digits=20, decimal_places=2)), Value(Decimal('0.0'))),
-    )
-    vendor_agg['total_paid'] = bill_sums(Purchase.objects.all(), 'paid')['paid']
-    opening_balance_total = Vendor.objects.aggregate(
-        total=Coalesce(Sum('opening_balance', output_field=DecimalField(max_digits=20, decimal_places=2)), Value(Decimal('0.0')))
-    )['total']
-    total_vendor_outstanding = (vendor_agg['total_amt'] - vendor_agg['total_paid']) + opening_balance_total
+    # ✅ Vendor outstanding
+    total_vendor_outstanding = sum(vendor_balances().values(), Decimal('0.0'))
     
     # Low Stock Count
     low_stock_count = Inventory.objects.filter(
@@ -235,16 +224,8 @@ def business_health(request):
     
     profit_margin = float((net_profit / total_sales * 100)) if total_sales > 0 else 0
     
-    # ✅ Customer outstanding in ONE query
-    customer_agg = Sale.objects.aggregate(
-        total_amt=Coalesce(
-            Sum('saleitem__total_amt', output_field=DecimalField(max_digits=20, decimal_places=2)),
-            Value(Decimal('0.00')),
-            output_field=DecimalField(max_digits=20, decimal_places=2)
-        ),
-    )
-    customer_agg['total_paid'] = bill_sums(Sale.objects.all(), 'paid')['paid']
-    total_customer_outstanding = customer_agg['total_amt'] - customer_agg['total_paid']
+    # ✅ Customer outstanding (returns aur discount samet)
+    total_customer_outstanding = sum(customer_balances().values(), Decimal('0.0'))   # khate wala hi hisaab
     outstanding_percentage = float((total_customer_outstanding / total_sales * 100)) if total_sales > 0 else 0
     
     # ✅ Inventory value with ExpressionWrapper
@@ -521,7 +502,7 @@ def sales_summary_report(request):
     total_paid = bill_sums(sales, 'paid')['paid']
     total_count = totals['total_count']
     total_items = totals['total_items']
-    total_outstanding = total_amount - total_paid
+    total_outstanding = total_amount - bill_sums(sales, 'discount_value')['discount_value'] - total_paid
     
     daily_data = []
     current = from_date_obj
@@ -1737,7 +1718,7 @@ def sales_report(request):
         sales = sales.filter(paid__lt=F('annotated_total'))
     
     # ✅ Single aggregate query
-    totals = sales.aggregate(
+    totals = Sale.objects.filter(pk__in=sales.values('pk')).aggregate(
         total_amount=Coalesce(Sum('saleitem__total_amt'), Value(Decimal('0.00'))),
         total_profit=Coalesce(Sum('saleitem__profit'), Value(Decimal('0.00'))),
         total_subtotal=Coalesce(
@@ -1757,7 +1738,7 @@ def sales_report(request):
     total_paid = bills['paid']
     total_subtotal = totals['total_subtotal']
     total_discount = bills['discount_value']
-    total_outstanding = total_amount - total_paid
+    total_outstanding = total_amount - total_discount - total_paid
     total_items = totals['total_items']
     count = totals['count']
     

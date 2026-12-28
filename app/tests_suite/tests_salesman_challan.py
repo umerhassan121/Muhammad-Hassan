@@ -119,7 +119,7 @@ class SalesmanChallanTests(TestCase):
         r = self.client.get(reverse('sm_challan_print', args=[c.pk]) + '?copies=2')
         self.assertEqual(r.status_code, 200)
         html = r.content.decode()
-        for text in ('Khan Store', 'Ali Raza', 'Saddar Route', 'LHR 1234', 'Meri Deliveries'):
+        for text in ('Khan Store', 'Ali Raza', 'Saddar Route', 'LHR 1234', 'My Deliveries'):
             self.assertIn(text, html)
 
     def test_other_salesmans_challan_404(self):

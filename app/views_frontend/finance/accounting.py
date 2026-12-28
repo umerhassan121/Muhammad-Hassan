@@ -358,6 +358,9 @@ def journal_entry_post(request, pk):
     return redirect('journal_entry_detail', pk=pk)
 
 
+LEDGER_ROWS_PER_ACCOUNT = 100
+
+
 @login_required
 @perm_required('view_accounting')
 def general_ledger(request):
@@ -379,6 +382,8 @@ def general_ledger(request):
     # Get all accounts with balances
     accounts = Account.objects.filter(is_active=True)
     
+    # page halka rahe: har account ki aakhri 100 entries (totals poori muddat ke); ?all=1 se sab (print ke liye)
+    show_all = request.GET.get('all') == '1'
     account_summary = []
     for account in accounts:
         if account_id and str(account.id) != account_id:
@@ -392,9 +397,12 @@ def general_ledger(request):
         total_credit = ledger_entries.aggregate(total=Sum('credit'))['total'] or 0
         balance = account.current_balance()
         
+        hidden = 0 if show_all else max(ledger_entries.count() - LEDGER_ROWS_PER_ACCOUNT, 0)
+        rows = ledger_entries.order_by('date', 'id')
         account_summary.append({
             'account': account,
-            'entries': ledger_entries,
+            'entries': rows[hidden:],
+            'hidden': hidden,
             'total_debit': total_debit,
             'total_credit': total_credit,
             'balance': balance,
@@ -427,11 +435,14 @@ def account_ledger(request, account_id):
         date__lte=to_date
     ).order_by('date', 'id')
     
-    # Calculate running balance
-    running_balance = account.opening_balance
+    # Calculate running balance: start from everything before from_date, and use the
+    # same sign rule as Account.current_balance() (liability/equity/income grow on credit).
+    sign = 1 if account.account_type.account_class in ['asset', 'expense'] else -1
+    earlier = LedgerEntry.objects.filter(account=account, date__lt=from_date).aggregate(
+        d=Sum('debit'), c=Sum('credit'))
+    running_balance = account.opening_balance + sign * ((earlier['d'] or 0) - (earlier['c'] or 0))
     for ledger in ledgers:
-        running_balance += ledger.debit - ledger.credit
-        ledger.running_balance = running_balance
+        ledger.running_balance = running_balance = running_balance + sign * (ledger.debit - ledger.credit)
     
     total_debit = ledgers.aggregate(total=Sum('debit'))['total'] or 0
     total_credit = ledgers.aggregate(total=Sum('credit'))['total'] or 0

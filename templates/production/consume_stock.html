@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Raw Materials for {{ order.order_no }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><h5 class="mb-0">Raw Materials for {{ order.order_no }}</h5></div>
+                <div class="card-body">
+<div class="alert alert-warning">Stock consumption is not built into the system yet: nothing is deducted from the warehouse on this page. It only shows what is needed and what is available.</div>
+<p>Source warehouse: <strong>{% if source_warehouse %}{{ source_warehouse.name }}{% else %}Not assigned{% endif %}</strong></p>
+<div class="table-responsive"><table class="table table-sm">
+<thead><tr><th>Raw material</th><th>Required</th><th>Available</th><th>Status</th></tr></thead><tbody>
+{% for item in stock_summary %}<tr><td>{{ item.raw_material }}</td><td>{{ item.required|floatformat:2 }}</td><td>{{ item.available|floatformat:2 }}</td><td>{{ item.status }}</td></tr>
+{% empty %}<tr><td colspan="4">No materials added. <a href="{% url 'production_bom_add' order.pk %}">Add materials</a></td></tr>{% endfor %}
+</tbody></table></div>
+<a href="{% url 'production_order_detail' order.pk %}" class="btn btn-secondary">Back to order</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

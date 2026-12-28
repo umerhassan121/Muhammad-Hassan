@@ -72,7 +72,7 @@ class ShopResetTests(TestCase):
         self.cuser.refresh_from_db()
         self.assertTrue(self.cuser.check_password(NEW_PW))
         self.assertTrue(OTPAuditLog.objects.filter(phone=self.PHONE, action='verify_success').exists())
-        self.assertTrue(any('badal gaya' in m.subject for m in mail.outbox))      # ittela email
+        self.assertTrue(any('password was changed' in m.subject for m in mail.outbox))      # ittela email
 
     def test_wrong_code_does_not_change_password(self):
         self._request('03001111111')
@@ -217,7 +217,7 @@ class AdminResetTests(TestCase):
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.check_password(NEW_PW))
         self.assertTrue(SecurityAlert.objects.filter(alert_type='password_change', user=self.admin).exists())
-        self.assertTrue(any('badal gaya' in m.subject for m in mail.outbox))
+        self.assertTrue(any('password was changed' in m.subject for m in mail.outbox))
 
     def test_wrong_email_code(self):
         self._request()

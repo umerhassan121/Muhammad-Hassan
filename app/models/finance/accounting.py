@@ -560,15 +560,9 @@ class JournalEntry(models.Model):
         self.posted_at = now()
         self.save()
         
-        # Update account balances
-        for item in self.items.all():
-            account = item.account
-            if item.is_debit:
-                account.debit_total = (account.debit_total or 0) + item.amount
-            else:
-                account.credit_total = (account.credit_total or 0) + item.amount
-            account.save()
-        
+        # Account balances are calculated from the journal lines (Account.current_balance),
+        # so there is nothing to store on the account here.
+
         return True
     
     def reverse(self, user, reason=""):

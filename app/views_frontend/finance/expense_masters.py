@@ -337,6 +337,7 @@ def project_edit(request, pk):
         'company_name': CompanyInfo.objects.first().name if CompanyInfo.objects.exists() else 'ERP System',
         'project': project,
         'departments': Department.objects.filter(is_active=True),
+        'status_choices': Project.STATUS_CHOICES,
     }
     return render(request, 'projects/edit.html', context)
 

@@ -147,7 +147,7 @@
                         {% if challan.order.salesman %}
                         <div class="col-md-6">
                             <label class="ch-info-label">Salesman</label>
-                            <div class="fw-bold"><i class="bi bi-person-badge"></i> {{ challan.order.salesman.get_full_name|default:challan.order.salesman.username }}</div>
+                            <div class="fw-bold"><i class="bi bi-person-badge"></i> {% firstof challan.order.salesman.get_full_name challan.order.salesman.username "-" %}</div>
                         </div>
                         <div class="col-md-6">
                             <label class="ch-info-label">Route</label>

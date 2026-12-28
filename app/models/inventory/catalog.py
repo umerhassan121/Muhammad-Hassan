@@ -225,6 +225,19 @@ class Product(models.Model):
         return None
 
     def save(self, *args, **kwargs):
+        # vendor offer sirf memory mein lagta hai (product_offers.overlay): DB mein apna discount hi likho
+        real = getattr(self, '_offer_real_discount', None)
+        offer = self.discount_percentage
+        restore = real is not None and offer == getattr(self, 'offer_percent', None)
+        if restore:
+            self.discount_percentage = real
+        try:
+            self._save_product(*args, **kwargs)
+        finally:
+            if restore:
+                self.discount_percentage = offer
+
+    def _save_product(self, *args, **kwargs):
         # ========================================== #
         # ✅ DISCOUNT PRICE AUTO-CALCULATE            #
         # ========================================== #
@@ -288,7 +301,7 @@ class Product(models.Model):
             except Exception as e:
                 pass
 
-        super().save(*args, **kwargs)
+        super(Product, self).save(*args, **kwargs)
     
     def generate_barcode(self):
         """Generate unique EAN-13 barcode"""

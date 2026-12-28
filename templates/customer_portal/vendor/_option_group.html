@@ -42,7 +42,7 @@
             {% csrf_token %}
             <input type="hidden" name="action" value="add_group">
             <input type="hidden" name="parent_option_id" value="{{ o.id }}">
-            <input type="text" name="name" maxlength="60" placeholder="Jaise: Drink chunein" required>
+            <input type="text" name="name" maxlength="60" placeholder="e.g. Choose a drink" required>
             <select name="kind">
                 <option value="single">Choose one</option>
                 <option value="multiple">Choose many</option>

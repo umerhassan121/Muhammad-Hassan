@@ -66,7 +66,10 @@ def create_collection(salesman, customer, amount, method='cash', note=''):
     note = (note or '').strip()[:255]
 
     with transaction.atomic():
-        customer, route = _locked_shop_and_route(salesman, customer)
+        try:
+            customer, route = _locked_shop_and_route(salesman, customer)
+        except ApprovalError as exc:                      # page sirf CollectionError pakarta hai (warna 500)
+            raise CollectionError(str(exc))
 
         recent = SalesmanCollection.objects.filter(
             salesman=salesman, customer=customer, amount=amount, method=method, status='pending',

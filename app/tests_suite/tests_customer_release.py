@@ -3,6 +3,7 @@ Phase C17 tests: rate limit, security headers, token audit, JSON 404/500 (HTML k
 
 Run:  python manage.py test app.tests_suite.tests_customer_release
 """
+import json
 import re
 from pathlib import Path
 
@@ -101,7 +102,7 @@ class TokenAuditTests(CustomerApiBase):
         urls = _customer_api_urls()
         self.assertGreater(len(urls), 40)            # poori list mili
         for name, url in urls:
-            if name in PUBLIC:
+            if name in PUBLIC or name.startswith('customer_api_guest_'):   # bina login wale order / OTP: token parhte hi nahi
                 continue
             hdr = {'HTTP_AUTHORIZATION': 'Bearer nonsense'}
             codes = {self.client.get(url, **hdr).status_code,
@@ -140,7 +141,9 @@ class JsonErrorTests(CustomerApiBase):
 
     def _call(self, view_fn, decorator):
         req = RequestFactory().get('/x/', **self.bearer(self.a))
-        return decorator(['GET'])(view_fn)(req)
+        r = decorator(['GET'])(view_fn)(req)
+        r.json = lambda: json.loads(r.content)             # view seedha call hota hai, test client nahi
+        return r
 
     def test_http404_becomes_json_404(self):
         def boom(request, profile):
@@ -181,10 +184,10 @@ class LoggingTests(TestCase):
     """Source scan: logger / print mein password, token ya OTP ka variable kabhi na jaye."""
     FILES = ['customer/views_customer_api.py', 'customer/views_customer_account.py',
              'customer/views_customer_notifications.py', 'customer/views_customer_checkout.py',
-             'customer_push.py', 'customer_push_signals.py']
+             'customer/customer_push.py', 'customer/customer_push_signals.py']
 
     def test_no_secret_in_log_calls(self):
-        base = Path(__file__).resolve().parent
+        base = Path(__file__).resolve().parents[1]                 # app/
         pat = re.compile(r'(logger\.\w+|print)\((.*)', re.I)
         for rel in self.FILES:
             for n, line in enumerate((base / rel).read_text(encoding='utf-8').splitlines(), 1):

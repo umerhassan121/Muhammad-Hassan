@@ -146,9 +146,9 @@ class HomeTests(HomeBase):
 
     def test_banner_actions(self):
         vp, _ = make_store('Banner Store')
-        ShopBanner.objects.create(title='B1', image='shop_banners/b1.jpg', store=vp)
-        ShopBanner.objects.create(title='B2', image='shop_banners/b2.jpg', link_url='/shop/stores/?free=1')
-        ShopBanner.objects.create(title='B3', image='shop_banners/b3.jpg', link_url='https://example.com/x')
+        ShopBanner.objects.create(sort_order=1, title='B1', image='shop_banners/b1.jpg', store=vp)
+        ShopBanner.objects.create(sort_order=2, title='B2', image='shop_banners/b2.jpg', link_url='/shop/stores/?free=1')
+        ShopBanner.objects.create(sort_order=3, title='B3', image='shop_banners/b3.jpg', link_url='https://example.com/x')
         ShopBanner.objects.create(title='Off', image='shop_banners/b4.jpg', is_active=False)
         ShopBanner.objects.create(title='Old', image='shop_banners/b5.jpg',
                                   ends_on=timezone.localdate() - timedelta(days=2))
@@ -159,7 +159,7 @@ class HomeTests(HomeBase):
         self.assertEqual(banners[2]['action']['type'], 'url')
 
     def test_store_types_counted(self):
-        t = StoreCategory.objects.create(name='Grocery', icon='🛒')
+        t = StoreCategory.objects.update_or_create(name='Grocery', defaults={'icon': '🛒'})[0]
         vp, _ = make_store('G Shop')
         vp.store_category = t
         vp.save()

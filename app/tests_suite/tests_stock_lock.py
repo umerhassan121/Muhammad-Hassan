@@ -5,11 +5,13 @@ Copy this file to app/tests_stock_lock.py and run:
     python manage.py test app.tests_suite.tests_stock_lock
 """
 import json
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from app.customer import store_orders
 from app.models import (Category, Customer, CustomerProfile, Inventory, Product, SaleOrder,
@@ -88,6 +90,8 @@ class StockLockTests(Base):
         order = SaleOrder.objects.create(order_no='WEB-3', customer=self.customer,
                                          warehouse=self.wh, status='pending')
         SaleOrderItem.objects.create(order=order, product=self.item1, qty=2, price=Decimal('300'))
+        SaleOrder.objects.filter(pk=order.pk).update(       # purana order: 'double tap' wali rok yahan na lage
+            created_at=timezone.now() - timedelta(hours=1))
         self.client.login(username='cust', password='secret12')
         for _ in range(2):
             self.add(self.item1)

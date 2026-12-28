@@ -124,7 +124,7 @@ class StoreListTests(StoresBase):
         self.assertEqual(self.names(new='1'), ['New Shop'])
 
     def test_store_type_and_category_filters(self):
-        t = StoreCategory.objects.create(name='Grocery', icon='x')
+        t = StoreCategory.objects.update_or_create(name='Grocery', defaults={'icon': 'x'})[0]
         g, _ = make_store('Grocer')
         VendorProfile.objects.filter(pk=g.pk).update(store_category=t)
         r, _ = make_store('Restaurant')

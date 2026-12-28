@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Service Feedback{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><h5 class="mb-0">Service Feedback</h5></div>
+                <div class="card-body">
+<p><strong>{{ service_request.request_no }}</strong> &middot; {{ service_request.service }} &middot; {{ service_request.customer }}</p>
+<form method="POST">
+{% csrf_token %}
+<div class="mb-3"><label class="form-label">Overall (1-5)</label><input type="number" name="rating" class="form-control" min="1" max="5" value="5" required></div>
+<div class="mb-3"><label class="form-label">Technician (1-5)</label><input type="number" name="technician_rating" class="form-control" min="1" max="5" value="5" required></div>
+<div class="mb-3"><label class="form-label">Timeliness (1-5)</label><input type="number" name="timeliness_rating" class="form-control" min="1" max="5" value="5" required></div>
+<div class="mb-3"><label class="form-label">Quality (1-5)</label><input type="number" name="quality_rating" class="form-control" min="1" max="5" value="5" required></div>
+<div class="mb-3"><label class="form-label">Comment</label><textarea name="comment" class="form-control" rows="3" required></textarea></div>
+<div class="mb-3 form-check"><input type="checkbox" class="form-check-input" name="would_recommend" id="id_would_recommend" checked><label class="form-check-label" for="id_would_recommend">Would recommend</label></div>
+<button type="submit" class="btn btn-primary">Submit</button>
+<a href="{% url 'service_request_detail' service_request.pk %}" class="btn btn-secondary">Cancel</a>
+</form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

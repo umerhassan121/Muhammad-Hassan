@@ -179,6 +179,8 @@ def expense_list(request):
     total_tax = expenses.aggregate(total=Sum('tax_amount'))['total'] or 0
     total_with_tax = expenses.aggregate(total=Sum('total_amount'))['total'] or 0
     
+    if not expenses.ordered:                        # tarteeb na ho to ek entry do pages par aa sakti hai
+        expenses = expenses.order_by('-pk')
     paginator = Paginator(expenses, 25)
     page = request.GET.get('page', 1)
     page_obj = paginator.get_page(page)

@@ -21,7 +21,7 @@ class VendorDeliveredGuardTests(OrdersBase):
         r = self.act(o, 'delivered')
         self.assertEqual(r.status_code, 200, r.content)
         o.refresh_from_db()
-        self.assertEqual(o.status, 'delivered')
+        self.assertEqual(o.status, 'invoiced')          # deliver hote hi invoice khud banta hai
 
     def test_pickup_order_without_rider_vendor_can_deliver(self):
         o = self.order(status='ready')
@@ -61,7 +61,7 @@ class VendorDeliveredGuardTests(OrdersBase):
         order = SaleOrder.objects.get(pk=o.pk)
         store_orders.apply_vendor_action(order, 'delivered', user=None)
         order.refresh_from_db()
-        self.assertEqual(order.status, 'delivered')
+        self.assertEqual(order.status, 'invoiced')         # deliver hote hi invoice khud banta hai
 
     def test_unassigned_rider_gives_button_back(self):
         o = self.order(status='ready')

@@ -14,7 +14,7 @@ from app.customer import guest_abuse
 from app.models import BlockedIdentity, Customer, SaleOrder
 from app.tests_suite.tests_guest_order import GuestBase
 
-PHONE = '03451234567'
+PHONE = '+923451234567'
 REPORT = 'guest_abuse_report'
 BLOCK = 'guest_abuse_block'
 
@@ -104,7 +104,7 @@ class ReportPageTests(AbuseBase):
         self.client.force_login(self.admin)
         r = self.client.get(reverse(REPORT) + '?show=suspect')
         self.assertContains(r, PHONE)
-        self.assertNotContains(r, '03007654321')
+        self.assertNotContains(r, '+923007654321')
 
     def test_user_without_permission_denied(self):
         u = User.objects.create_user('plain', 'p@example.com', 'pass12345')
@@ -142,4 +142,4 @@ class StrictOtpTests(AbuseBase):
         self.assertFalse(guest_abuse.strict_otp_for(PHONE))                    # setting band
         with override_settings(GUEST_OTP_SUSPECT_ALWAYS=True):
             self.assertTrue(guest_abuse.strict_otp_for(PHONE))
-            self.assertFalse(guest_abuse.strict_otp_for('03007654321'))        # saaf phone par nahi
+            self.assertFalse(guest_abuse.strict_otp_for('+923007654321'))        # saaf phone par nahi

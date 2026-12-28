@@ -45,3 +45,13 @@ Ab bhi 1 second se upar: accounts/ledger (7 MB), admin dashboard, ceo, kuch admi
 ## FIX MAJOR 2 (1,000 entries, test machine, RAN)
 Balances: bulk aur model method 1,003 customer / 1,004 vendor par barabar. customers 0.9s, vendors 0.2s,
 vendor-wise 0.4s, business ratios 0.5s, BI 2.1s, pricing export 1.0s.
+
+## 27 Dec 2026 (1,000 entries, test machine, RAN)
+Reports dashboard 0.53s, sales report 0.22s, sale list 0.06s, admin rider page 200. Target nahi diya gaya.
+
+## FIX PICKUP (27 Dec 2026, test machine, RAN)
+`check_pickup_noshow` 1,000 tayyar pickup orders: pehli dafa 4.0s (1,000 reminders), dobara 2.1s.
+
+## FIX MINOR (28 Dec 2026) - RAN
+1,000 wali test copy par tamam GET pages (admin, vendor, bina login): koi 500 nahi; bina tarteeb wali list 0.
+General ledger (3,000 entries): 682 KB; "Show all" 9,373 KB.

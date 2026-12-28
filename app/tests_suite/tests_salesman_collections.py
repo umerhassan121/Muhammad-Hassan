@@ -23,7 +23,7 @@ class SalesmanCollectionTests(TestCase):
         self.boss = User.objects.create_superuser('boss', 'b@x.com', 'x')
         self.sm = User.objects.create_user('ali', password='x')
         self.sm.groups.add(Group.objects.get_or_create(name='Salesman')[0])
-        self.route = Route.objects.create(name='R', salesman=self.sm, days='mon')
+        self.route = Route.objects.create(name='R', salesman=self.sm, days='mon,tue,wed,thu,fri,sat,sun')
         self.shop = Customer.objects.create(name='Shop', customer_code='W-1', customer_type='wholesale')
         self.other = Customer.objects.create(name='Far', customer_code='W-2', customer_type='wholesale')
         RouteStop(route=self.route, customer=self.shop, sequence=1).save()

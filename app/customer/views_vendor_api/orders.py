@@ -20,7 +20,7 @@ ORDER_ITEMS_PREVIEW = 3
 
 PREP_OPTIONS = [10, 20, 30, 45]          # app ke chips (server 1-600 minute tak maanta hai)
 
-ORDER_ACTIONS = tuple(store_orders.ACTIONS.keys())      # accept | reject | ready | delivered
+ORDER_ACTIONS = store_orders.VENDOR_ACTIONS      # accept | reject | ready | delivered
 
 
 def _tab_of_status(status):
@@ -55,7 +55,7 @@ def _order_delivery(o):
 
 def _order_allowed_actions(order):
     """Is waqt kaun se actions ho sakte hain (web ke buttons jaisa: status `ACTIONS` ke `allowed_from` mein ho)."""
-    acts = [a for a, (allowed_from, _new) in store_orders.ACTIONS.items() if order.status in allowed_from]
+    acts = [a for a, (allowed_from, _new) in store_orders.ACTIONS.items() if order.status in allowed_from and a in ORDER_ACTIONS]
     if 'delivered' in acts and store_orders.vendor_delivered_blocked(order):
         acts.remove('delivered')        # rider assign hai: delivered rider karega (vendor app ka button chhup jata hai)
     return acts
@@ -179,7 +179,7 @@ def api_order_action(request, profile, pk, action):
     `transaction.atomic` + `select_for_update`: ek hi order par do phone se action aaye to ek hi chalta hai,
     doosre ko 409 + saaf message (aur order ki taza haalat). Doosre vendor ka order -> 404.
     """
-    if action not in store_orders.ACTIONS:
+    if action not in ORDER_ACTIONS:
         return _err('Invalid action.', 400, code='bad_action')
     d = _data(request)
     try:

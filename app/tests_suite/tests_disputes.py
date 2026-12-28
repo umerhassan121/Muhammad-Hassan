@@ -69,7 +69,7 @@ class OpenDisputeTests(DisputeBase):
         order = SaleOrder.objects.get(pk=self.order.pk)
         ok, why = logic.can_open_dispute(order)
         self.assertFalse(ok)
-        self.assertIn('ghante', why)
+        self.assertIn('48 hours', why)
 
     def test_other_reason_needs_description_and_bad_reason_rejected(self):
         with self.assertRaises(logic.DisputeError):

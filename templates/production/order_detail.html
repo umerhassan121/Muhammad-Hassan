@@ -438,7 +438,7 @@
                         </div>
                         <div class="info-item">
                             <div class="label">Target Warehouse</div>
-                            <div class="value">{{ order.target_warehouse.name|default:order.source_warehouse.name|default:'Not assigned' }}</div>
+                            <div class="value">{% firstof order.target_warehouse.name order.source_warehouse.name 'Not assigned' %}</div>
                         </div>
                         <div class="info-item">
                             <div class="label">Created By</div>

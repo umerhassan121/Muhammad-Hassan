@@ -14,7 +14,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
-from app.models import Customer, SaleOrder
+from app.models import Customer, SaleOrder, Warehouse
 from app.models.trade.routes import Route, RouteStop, RouteVisit, day_code
 
 
@@ -29,13 +29,14 @@ class RouteModelTests(TestCase):
         self.retail = Customer.objects.create(name='Retail', customer_code='R1')
 
     def test_old_customer_and_order_save_without_route(self):
-        o = SaleOrder.objects.create(customer=self.retail)
+        o = SaleOrder.objects.create(customer=self.retail, warehouse=Warehouse.objects.get_or_create(name='Main')[0])
         self.assertIsNone(o.route_id)
         self.assertIsNone(o.salesman_id)
         self.assertEqual(o.order_source, 'staff')
 
     def test_salesman_order_source_not_reset(self):
-        o = SaleOrder.objects.create(customer=self.w1, order_source='salesman', salesman=self.sm,
+        o = SaleOrder.objects.create(customer=self.w1, warehouse=Warehouse.objects.get_or_create(name='Main')[0],
+                                     order_source='salesman', salesman=self.sm,
                                      notes='SALESMAN ORDER')
         o.refresh_from_db()
         self.assertEqual(o.order_source, 'salesman')

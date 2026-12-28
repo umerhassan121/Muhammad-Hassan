@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}Audit Report {{ report.report_no }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><h5 class="mb-0">Audit Report {{ report.report_no }}</h5></div>
+                <div class="card-body">
+<table class="table table-sm">
+<tr><th style="width:35%">Title</th><td>{{ report.title }}</td></tr>
+<tr><th style="width:35%">Audit plan</th><td><a href="{% url 'audit_plan_detail' report.audit_plan.pk %}">{{ report.audit_plan.name }}</a></td></tr>
+<tr><th style="width:35%">Executive summary</th><td>{{ report.executive_summary|default_if_none:''|linebreaksbr }}</td></tr>
+<tr><th style="width:35%">Findings</th><td>{{ report.findings_summary|default_if_none:''|linebreaksbr }}</td></tr>
+<tr><th style="width:35%">Recommendations</th><td>{{ report.recommendations|default_if_none:''|linebreaksbr }}</td></tr>
+<tr><th style="width:35%">Conclusion</th><td>{{ report.conclusion|default_if_none:''|linebreaksbr }}</td></tr>
+<tr><th style="width:35%">Approved</th><td>{% if report.is_approved %}Yes{% else %}No{% endif %}</td></tr>
+</table>
+<a href="{% url 'audit_plan_detail' report.audit_plan.pk %}" class="btn btn-secondary">Back</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

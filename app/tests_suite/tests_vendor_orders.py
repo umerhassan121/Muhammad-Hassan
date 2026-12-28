@@ -12,6 +12,7 @@ from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from app.customer import store_orders
 from app.customer.views_vendor_portal import ORDER_TABS
 from app.models import Customer, DeliveryInfo, SaleOrder
 from app.tests_suite.tests_vendor_api import PHONE_A, PHONE_B
@@ -226,6 +227,14 @@ class OrdersListTests(OrdersBase):
                 got[r['status']] = r['actions']
         self.assertEqual(got, expect)
 
+    def test_vendor_cannot_run_system_expire(self):
+        o = self.order(amount=100)
+        self.assertEqual(self.act(o, 'expire').status_code, 400)
+        with self.assertRaises(store_orders.OrderActionError):
+            store_orders.apply_vendor_action(o, 'expire', user=self.a.user)
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'pending')
+
     def test_reject_reasons_and_prep_options_for_app(self):
         j = self.lj()
         codes = [r['code'] for r in j['reject_reasons']]
@@ -236,6 +245,7 @@ class OrdersListTests(OrdersBase):
     def test_query_count_does_not_grow_with_orders(self):
         for _ in range(2):
             self.order(amount=100)
+        self.lj()                       # pehli request ek dafa ki settings rows banati hai
         with CaptureQueriesContext(connection) as small:
             self.lj()
         for _ in range(10):
@@ -293,7 +303,7 @@ class OrderActionTests(OrdersBase):
         o = self.order()
         r = self.act(o, 'reject', {})
         self.assertEqual(r.status_code, 409)
-        self.assertIn('wajah', r.json()['message'].lower())
+        self.assertIn('reason for rejecting', r.json()['message'].lower())
         o.refresh_from_db()
         self.assertEqual(o.status, 'pending')
 
@@ -443,6 +453,7 @@ class OrdersPollTests(OrdersBase):
     def test_poll_is_light(self):
         """Poll ke queries orders badhne se nahi badhte (sirf ginti + aakhri id)."""
         self.order(amount=10)
+        self.poll()                     # pehli request ek dafa ki settings rows banati hai
         with CaptureQueriesContext(connection) as small:
             self.poll()
         for _ in range(8):

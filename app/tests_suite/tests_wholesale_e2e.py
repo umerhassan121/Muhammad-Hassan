@@ -158,6 +158,7 @@ class WholesaleSecurity(WholesaleBase):
         self.client.post(reverse('sale_order_approve', args=[order.pk]))
         self.client.post(reverse('sale_order_create_challan', args=[order.pk]),
                          {'vehicle': self.van_a.pk, f'qty_{self.p.pk}': 60, 'dispatch_now': '1'})
+        self.client = Client()                        # staff ke session messages saaf
         self.client.force_login(self.other_user)
         self.assertEqual(self.client.get(reverse('wh_order_detail', args=[order.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse('wh_order_sent', args=[order.pk])).status_code, 404)

@@ -36,3 +36,9 @@ Versions is test machine ke hain (READ-ONLY metadata). Is fix mein koi naya pack
 | pywebpush>=2.0 | 2.5.0 | MPL-2.0 | browser notification |
 | firebase-admin>=6.5 | 7.8.0 | Apache 2.0 | app notification |
 | google-auth>=2.29 | 2.63.7 | Apache 2.0 | firebase login |
+
+## FIX MINOR
+Koi naya package nahi. Test wali versions constraints.txt mein hain (upar ki table purani ho to constraints.txt sahi hai).
+Install: pip install -r requirements.txt -c constraints.txt   (is tarah nayi install NOT RUN)
+pywebpush, firebase-admin, google-auth test machine par install nahi, is liye pin nahi.
+Pillow 13.0.0: CVE-2026-137940 (ImageMath); naya version abhi nahi. App ImageMath use nahi karta (READ-ONLY).

@@ -4,6 +4,7 @@
 2. Order late (tayyari / raste mein) aur "rider chahiye" -> admin (rider chahiye par vendor ko bhi).
 3. Vendor / rider document expiry: 30 din, 7 din, expiry wale din, aur expire ho jane par.
 4. Rider shift reminder (shift se 30 min pehle) aur rider cash limit.
+5. Pickup order tayyar, customer lene nahi aaya: 60 min customer, 120 min vendor, 240 min admin.
 
 Har alert ek hi baar jata hai (group_key + Notification table se pata chalta hai), isliye command har minute
 chalane se spam nahi hota. Faisle ke rules Django-free: app/utils/marketplace_alert_rules.py.
@@ -99,6 +100,9 @@ def check_live_orders(now=None):
                     out['admin'] += 1
                 continue
 
+            if stage == ops.STAGE_READY and _is_pickup(o, d):
+                continue                 # pickup order ko rider nahi chahiye (check_pickup_noshow dekhta hai)
+
             has_rider = bool(d and d.rider_id)
             since_ready = ops.minutes_between(o.updated_at, now) if stage == ops.STAGE_READY else None
             since_pickup = ops.minutes_between(d.picked_up_at, now) if (d and d.picked_up_at) else None
@@ -118,6 +122,72 @@ def check_live_orders(now=None):
                 out['late'] += 1
         except Exception:
             logger.exception('live order alert failed (order %s)', getattr(o, 'pk', '?'))
+    return out
+
+
+# ---------------------------------------------------------------- pickup: customer lene nahi aaya
+PICKUP_CLOSED = ('delivered', 'invoiced', 'cancelled')
+PICKUP_REMINDER_TITLE = 'Pickup reminder sent'      # OrderTracking mein isi se pata chalta hai ke yaad dihani ja chuki
+
+
+def _is_pickup(order, di):
+    """Admin ne 'Customer Pickup' chuna ho, ya checkout par customer ne pickup."""
+    from .views_customer_orders import _delivery_type
+    return _delivery_type(order, di) == 'pickup'
+
+
+def check_pickup_noshow(now=None):
+    """Tayyar pickup order jo utha nahi gaya: 60 min customer, 120 min vendor, 240 min admin. Har ek ek hi dafa."""
+    from django.db.models import Q
+    from ..models import OrderTracking, SaleOrder
+    from ..utils.admin_alerts import notify_admins
+    from ..utils.notification_rules import render_event
+    from . import customer_push, pickup_code
+    now = now or timezone.now()
+    cutoff = now - timedelta(minutes=ar.PICKUP_MAX_AGE_MIN)
+    out = {'customer': 0, 'vendor': 0, 'admin': 0}
+    qs = (SaleOrder.objects.filter(Q(ready_at__gte=cutoff) | Q(delivery_info__pickup_ready_at__gte=cutoff))
+          .exclude(status__in=PICKUP_CLOSED)
+          .exclude(tracking_history__status__in=('picked_up', 'delivered'))
+          .select_related('delivery_info').order_by('pk'))
+    for o in qs:
+        try:
+            d = getattr(o, 'delivery_info', None)
+            if d and (d.rider_id or d.status in ('picked_up', 'in_transit', 'delivered', 'returned', 'cancelled')):
+                continue
+            if not _is_pickup(o, d):
+                continue
+            since = (d.pickup_ready_at if d else None) or (o.ready_at if o.status == 'ready' else None)
+            minutes = ops.minutes_between(since, now)
+            stage = ar.pickup_noshow_stage(minutes)
+            if stage is None:
+                continue
+            store = store_orders.store_name(o.vendor_id) if o.vendor_id else 'Our store'
+            ctx = {'order_no': o.order_no, 'store': store, 'store_id': o.vendor_id,
+                   'minutes': int(minutes), 'code': pickup_code.customer_code_for(o)}
+
+            if o.customer_id and not OrderTracking.objects.filter(sale_order=o, title=PICKUP_REMINDER_TITLE).exists():
+                OrderTracking.objects.create(sale_order=o, status='ready_for_pickup', title=PICKUP_REMINDER_TITLE,
+                                             description='Your order is ready. Please collect it from the store.')
+                msg = render_event('pickup_reminder_customer', ctx)
+                customer_push.notify_customer(
+                    o.customer_id, msg['title'], msg['message'],
+                    data={'type': 'pickup_reminder', 'order_id': o.pk, 'order_no': o.order_no},
+                    tag=f'order-{o.pk}')
+                out['customer'] += 1
+
+            prof = store_orders.get_store_profile(o.vendor_id) if o.vendor_id else None
+            ev = 'pickup_not_collected_vendor'
+            if stage in ('vendor', 'admin') and prof and not _sent(ev, _gk(ev, ctx)):
+                for u in _vendor_targets(prof):
+                    store_orders._notify_event(u, ev, ctx, '/shop/vendor/orders/?tab=active', push_kind='vendor')
+                out['vendor'] += 1
+            ev = 'pickup_not_collected_admin'
+            if stage == 'admin' and not _sent(ev, _gk(ev, ctx)):
+                notify_admins(ev, ctx, link=f'/orders/sale/{o.pk}/')
+                out['admin'] += 1
+        except Exception:
+            logger.exception('pickup no-show alert failed (order %s)', getattr(o, 'pk', '?'))
     return out
 
 
@@ -246,7 +316,7 @@ def run_all():
     res = {}
     for name, fn in (('orders', check_live_orders), ('vendor_docs', check_vendor_documents),
                      ('rider_docs', check_rider_documents), ('shifts', check_shift_reminders),
-                     ('cash', check_rider_cash)):
+                     ('cash', check_rider_cash), ('pickup', check_pickup_noshow)):
         try:
             res[name] = fn()
         except Exception:

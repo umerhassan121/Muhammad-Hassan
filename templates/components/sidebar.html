@@ -1153,11 +1153,11 @@
         <!-- ========== SYSTEM SECTION (Administrator always; others only while System Tools is ON) ========== -->
 {% if SHOW_SYSTEM_TOOLS_MODULE %}
 <li class="has-submenu">
-    <a href="#systemSubmenu" data-bs-toggle="collapse" aria-controls="systemSubmenu" role="button" aria-expanded="{% if 'settings' in request.path or 'backup' in request.path or 'users' in request.path or 'terms' in request.path or 'permission-matrix' in request.path or 'voice' in request.path or 'admin-chat' in request.path or 'otp-management' in request.path or 'notifications' in request.path or 'admin/support' in request.path %}true{% else %}false{% endif %}">
+    <a href="#systemSubmenu" data-bs-toggle="collapse" aria-controls="systemSubmenu" role="button" aria-expanded="{% if 'settings' in request.path or 'backup' in request.path or 'users' in request.path or 'terms' in request.path or 'permission-matrix' in request.path or 'voice' in request.path or 'admin-chat' in request.path or 'otp-management' in request.path or 'notifications' in request.path or 'support-desk' in request.path %}true{% else %}false{% endif %}">
         <span class="menu-icon">⚙️</span> System
         <i class="bi bi-chevron-down ms-auto arrow-icon"></i>
     </a>
-    <ul class="collapse list-unstyled {% if 'settings' in request.path or 'backup' in request.path or 'users' in request.path or 'terms' in request.path or 'permission-matrix' in request.path or 'voice' in request.path or 'admin-chat' in request.path or 'otp-management' in request.path or 'notifications' in request.path or 'admin/support' in request.path %}show{% endif %}" id="systemSubmenu">
+    <ul class="collapse list-unstyled {% if 'settings' in request.path or 'backup' in request.path or 'users' in request.path or 'terms' in request.path or 'permission-matrix' in request.path or 'voice' in request.path or 'admin-chat' in request.path or 'otp-management' in request.path or 'notifications' in request.path or 'support-desk' in request.path %}show{% endif %}" id="systemSubmenu">
         
         <li class="menu-section-label" role="presentation">👥 USERS & PERMISSIONS</li>
         <li><a href="{% url 'user_list' %}" class="sub-link"><span>👥</span> User Management</a></li>
@@ -1181,7 +1181,7 @@
         <li><a href="{% url 'notification_list' %}" class="sub-link {% if '/notifications/' in request.path %}active{% endif %}"><span>🔔</span> Notifications</a></li>
         {% if request.user.is_superuser or request.user.is_staff %}
         {% if SHOW_SYSTEM_TOOLS_MODULE %}
-        <li><a href="{% url 'admin_support_tickets' %}" class="sub-link {% if 'admin/support' in request.path %}active{% endif %}"><span>🎫</span> Support Tickets</a></li>
+        <li><a href="{% url 'admin_support_tickets' %}" class="sub-link {% if 'support-desk' in request.path %}active{% endif %}"><span>🎫</span> Support Tickets</a></li>
         {% endif %}
         {% endif %}
         {% if request.user.is_superuser %}

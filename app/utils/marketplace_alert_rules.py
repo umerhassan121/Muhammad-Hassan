@@ -10,6 +10,10 @@ ADMIN_AFTER_MIN = 10       # itni der -> admin ko
 DOC_MILESTONES = (30, 7, 0)  # document expiry se itne din pehle yaad dihani
 SHIFT_LEAD_MIN = 30        # shift shuru hone se itne minute pehle reminder
 CASH_REPEAT_HOURS = 6      # rider cash alert dobara itni der baad
+PICKUP_REMIND_MIN = 60     # pickup order tayyar, customer nahi aaya: itni der -> customer ko yaad dihani
+PICKUP_VENDOR_MIN = 120    # itni der -> vendor ko
+PICKUP_ADMIN_MIN = 240     # itni der -> admin ko
+PICKUP_MAX_AGE_MIN = 48 * 60   # is se purane order par kuch nahi (pehli dafa chalane par purane orders ki boochar na ho)
 
 
 def escalation_levels(expire_min=0, manager_min=MANAGER_AFTER_MIN, admin_min=ADMIN_AFTER_MIN):
@@ -55,6 +59,19 @@ def expiry_when(milestone):
     if milestone == 0:
         return 'today'
     return f'in {milestone} days'
+
+
+def pickup_noshow_stage(ready_min):
+    """Pickup order ko tayyar hue itne minute: None | 'customer' | 'vendor' | 'admin'."""
+    if ready_min is None:
+        return None
+    if ready_min >= PICKUP_ADMIN_MIN:
+        return 'admin'
+    if ready_min >= PICKUP_VENDOR_MIN:
+        return 'vendor'
+    if ready_min >= PICKUP_REMIND_MIN:
+        return 'customer'
+    return None
 
 
 def date_key(d):

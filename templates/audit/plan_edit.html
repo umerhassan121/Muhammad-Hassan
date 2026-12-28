@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Audit Plan{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><h5 class="mb-0">Edit Audit Plan</h5></div>
+                <div class="card-body">
+<form method="POST">
+{% csrf_token %}
+<div class="mb-3"><label class="form-label">Name</label><input type="text" name="name" class="form-control" value="{{ plan.name }}" required></div>
+<div class="mb-3"><label class="form-label">Type</label><select name="audit_type" class="form-select" required>{% for v, l in audit_types %}<option value="{{ v }}" {% if v == plan.audit_type %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+<div class="mb-3"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="3" >{{ plan.description|default_if_none:'' }}</textarea></div>
+<div class="mb-3"><label class="form-label">Start date</label><input type="date" name="start_date" class="form-control" value="{{ plan.start_date|date:'Y-m-d' }}" required></div>
+<div class="mb-3"><label class="form-label">End date</label><input type="date" name="end_date" class="form-control" value="{{ plan.end_date|date:'Y-m-d' }}" required></div>
+<div class="mb-3"><label class="form-label">Scope</label><textarea name="scope" class="form-control" rows="3" >{{ plan.scope|default_if_none:'' }}</textarea></div>
+<div class="mb-3"><label class="form-label">Criteria</label><textarea name="criteria" class="form-control" rows="3" >{{ plan.criteria|default_if_none:'' }}</textarea></div>
+<div class="mb-3"><label class="form-label">Lead auditor</label><select name="lead_auditor" class="form-select"><option value="">---</option>{% for e in employees %}<option value="{{ e.pk }}" {% if e.pk == plan.lead_auditor_id %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></div>
+<div class="mb-3"><label class="form-label">Department</label><select name="department" class="form-select"><option value="">---</option>{% for d in departments %}<option value="{{ d.pk }}" {% if d.pk == plan.department_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+<div class="mb-3"><label class="form-label">Team members</label><select name="team_members[]" class="form-select" multiple>{% for e in employees %}<option value="{{ e.pk }}" {% if e in plan.audit_team.all %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></div>
+<div class="mb-3"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="3" >{{ plan.notes|default_if_none:'' }}</textarea></div>
+<button type="submit" class="btn btn-primary">Save</button>
+<a href="{% url 'audit_plan_detail' plan.pk %}" class="btn btn-secondary">Cancel</a>
+</form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

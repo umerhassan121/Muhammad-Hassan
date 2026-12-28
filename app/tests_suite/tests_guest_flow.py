@@ -34,7 +34,7 @@ class GuestPeopleScreensTests(GuestFlowBase):
         self.assertEqual(j['customer']['address'], ADDR)
         self.assertAlmostEqual(j['customer']['lat'], 31.5204, places=3)
         self.assertAlmostEqual(j['customer']['lng'], 74.3587, places=3)
-        self.assertEqual(j['customer']['phone'], '03451234567')
+        self.assertEqual(j['customer']['phone'], '+923451234567')
 
     def test_rider_json_without_pin_does_not_crash(self):
         order = self.make_order()

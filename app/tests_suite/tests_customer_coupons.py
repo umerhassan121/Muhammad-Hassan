@@ -80,7 +80,7 @@ class AvailableTests(CouponBase):
         self.assertEqual(it['scope'], 'shop')
         joined = ' | '.join(it['terms'])
         self.assertIn('300', joined)
-        self.assertIn('pehle order', joined)
+        self.assertIn('First order only', joined)
         self.assertNotIn('usable', it)              # for_cart nahi bheja
 
     def test_unknown_tab_falls_back_to_available(self):
@@ -210,7 +210,7 @@ class UsedTests(CouponBase):
         self.use(c, self.a.customer, status='cancelled')
         it = self.list('used').json()['items'][0]
         self.assertTrue(it['cancelled'])
-        self.assertIn('wapis', it['note'])
+        self.assertIn('coupon returned', it['note'])
 
     def test_newest_first(self):
         c = self.mk('SAVE10', per_customer_limit=0)

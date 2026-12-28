@@ -11,7 +11,7 @@ from decimal import Decimal
 from django.urls import reverse
 from django.utils import timezone
 
-from app.customer import offers as engine
+from app.customer import product_offers as engine
 from app.customer.views_customer_portal import get_product_final_price
 from app.models import Product, ProductOffer
 from app.tests_suite.tests_vendor_api import make_vendor

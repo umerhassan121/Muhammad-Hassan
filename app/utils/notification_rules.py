@@ -252,6 +252,24 @@ TEMPLATES = {
         'body': '{detail}',
         'type': 'warning', 'category': 'payments', 'priority': 'normal',
     },
+    'pickup_reminder_customer': {
+        'title': '🛍️ Order #{order_no} is waiting for you',
+        'body': '{store}: your order has been ready for {minutes} minutes. Please collect it. Your code: {code}.',
+        'type': 'info', 'category': 'orders', 'priority': 'normal',
+        'group': 'pickupc:{order_no}',
+    },
+    'pickup_not_collected_vendor': {
+        'title': '🛍️ Order #{order_no} not collected',
+        'body': 'Ready for {minutes} minutes and the customer has not come. Please call them. Customer code: {code}.',
+        'type': 'warning', 'category': 'orders', 'priority': 'high',
+        'group': 'pickupv:{order_no}',
+    },
+    'pickup_not_collected_admin': {
+        'title': '🛍️ Pickup order #{order_no} still not collected',
+        'body': '{store}: ready for {minutes} minutes. Customer code: {code}.',
+        'type': 'warning', 'category': 'orders', 'priority': 'high',
+        'group': 'pickupa:{order_no}',
+    },
     'promo': {
         'title': '🎁 {title}',
         'body': '{body}',

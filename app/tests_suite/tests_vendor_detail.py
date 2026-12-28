@@ -127,6 +127,10 @@ class DetailTests(DetailBase):
         CustomerProfile.objects.create(customer=self.customer, latitude=30.30, longitude=71.93)
         o = self.order(status='ready', amount=100)
         c = self.detail(o).json()['order']['customer']
+        self.assertEqual((c['lat'], c['lng']), (None, None))       # profile ki location nahi, sirf is order ka pin
+        o.delivery_lat, o.delivery_lng = Decimal('30.30'), Decimal('71.93')
+        o.save(update_fields=['delivery_lat', 'delivery_lng'])
+        c = self.detail(o).json()['order']['customer']
         self.assertEqual((c['lat'], c['lng']), (30.30, 71.93))
         # doosre vendor ko is order ka koi hissa nahi milta
         self.assertEqual(self.detail(o, self.b).status_code, 404)
@@ -168,7 +172,7 @@ class TrackTests(DetailBase):
         j = self.track(o).json()
         self.assertFalse(j['active'])
         self.assertEqual(j['reason'], 'no_rider')
-        self.assertIn('assign nahi', j['message'])
+        self.assertIn('No rider has been assigned', j['message'])
 
     def test_rider_position_returned(self):
         r = self.rider()

@@ -17,14 +17,14 @@
     <p><a href="{% url 'vendor_dashboard' %}">&larr; Dashboard</a></p>
     <h3>Meri Purchase</h3>
     <div class="vp-card">
-        <p>Yahan purchase likhne se stock khud barh jata hai. Wahi maal Quick Update mein dobara na jorein.</p>
+        <p>Adding a purchase here increases stock automatically. Do not add the same stock again in Quick Update.</p>
         <form method="post">
             {% csrf_token %}
             <input type="hidden" name="request_key" value="{{ request_key }}">
             <div class="vp-grid">
                 <label>Product
                     <select name="product" required>
-                        <option value="">-- chunein --</option>
+                        <option value="">-- select --</option>
                         {% for p in products %}<option value="{{ p.pk }}" {% if form.product == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
                     </select></label>
                 <label>Supplier ka naam
@@ -39,7 +39,7 @@
                     <input name="note" maxlength="200" value="{{ form.note }}"></label>
             </div>
             <datalist id="vp-suppliers">{% for s in suppliers %}<option value="{{ s }}">{% endfor %}</datalist>
-            <p><button type="submit" class="btn btn-primary">Purchase likhein</button></p>
+            <p><button type="submit" class="btn btn-primary">Add purchase</button></p>
         </form>
     </div>
     <div class="vp-card vp-scroll">
@@ -50,10 +50,10 @@
                 <td>{{ r.purchase_date|date:"d M Y" }}</td><td>{{ r.product_name }}</td><td>{{ r.supplier }}</td>
                 <td>{{ r.qty.normalize }}{% if r.returned_qty %}<br>Wapas: {{ r.returned_qty.normalize }}{% endif %}</td><td>{{ r.unit_cost }}</td><td>{{ r.net_total }}</td>
                 <td>{% if r.cancelled_at %}Cancel{% elif r.returned_qty %}-{% else %}
-                    <form method="post" action="{% url 'vendor_purchase_cancel' r.pk %}" onsubmit="return confirm('Ye purchase cancel karein? Stock kam ho jayega.');">
+                    <form method="post" action="{% url 'vendor_purchase_cancel' r.pk %}" onsubmit="return confirm('Cancel this purchase? Stock will go down.');">
                         {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button></form>{% endif %}</td>
             </tr>
-            {% empty %}<tr><td colspan="7">Abhi koi purchase nahi likhi.</td></tr>{% endfor %}
+            {% empty %}<tr><td colspan="7">No purchases recorded yet.</td></tr>{% endfor %}
         </table>
         {% if page.has_other_pages %}<p>
             {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">&larr; Naye</a>{% endif %}
