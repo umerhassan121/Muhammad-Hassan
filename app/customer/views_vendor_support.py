@@ -52,7 +52,7 @@ def vendor_support(request):
         except SupportError as exc:
             messages.error(request, f'❌ {exc}')
         except Exception:
-            logger.exception('vendor support create failed (profile=%s)', profile.pk)
+            logger.exception('shopkeeper support create failed (profile=%s)', profile.pk)
             messages.error(request, '❌ Something went wrong. Please try again.')
         return redirect('vendor_support')
 
@@ -91,7 +91,7 @@ def vendor_support_detail(request, pk):
         except SupportError as exc:
             messages.error(request, f'❌ {exc}')
         except Exception:
-            logger.exception('vendor support POST failed (ticket=%s)', ticket.pk)
+            logger.exception('shopkeeper support POST failed (ticket=%s)', ticket.pk)
             messages.error(request, '❌ Something went wrong. Please try again.')
         return redirect('vendor_support_detail', pk=ticket.pk)
 

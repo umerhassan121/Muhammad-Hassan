@@ -204,7 +204,7 @@ def on_vendor_approved(profile, first_time):
         with transaction.atomic():      # savepoint: ghalti ho to sirf promo wapas, caller ki transaction salamat
             return grant_launch_promo(profile)
     except Exception:
-        logger.exception('Launch promo grant failed (vendor profile=%s)', getattr(profile, 'pk', None))
+        logger.exception('Launch promo grant failed (shopkeeper profile=%s)', getattr(profile, 'pk', None))
         return False
 
 

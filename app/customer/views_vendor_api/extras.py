@@ -116,7 +116,7 @@ def api_item_schedule(request, profile):
     except ValueError as exc:
         return _err(str(exc), 400, code='bad_schedule')
     except Exception:
-        logger.exception('vendor api item schedule save failed (product=%s)', product.pk)
+        logger.exception('shopkeeper api item schedule save failed (product=%s)', product.pk)
         return _err('Something went wrong. Please try again.', 500)
     product = (Product.objects.filter(pk=product.pk).select_related('category', 'schedule').first())
     return JsonResponse({'ok': True, 'message': msg, 'item': _schedule_row(product, timezone.localtime())})
@@ -247,7 +247,7 @@ def api_product_options(request, profile, pk):
             else:
                 return _opt_err('Invalid action.', 'bad_action')
     except Exception:
-        logger.exception('vendor api product options error')
+        logger.exception('shopkeeper api product options error')
         return _err('Something went wrong. Please try again.', 500)
     out = _options_payload(product)
     out['message'] = msg
@@ -463,7 +463,7 @@ def api_big_vehicle(request, profile, pk):
     except store_orders.OrderActionError as exc:
         return _err(str(exc), 409, code='conflict')
     except Exception:
-        logger.exception('vendor api big vehicle error')
+        logger.exception('shopkeeper api big vehicle error')
         return _err('Could not save the fare. Please try again.', 500)
     fresh = _fresh_order(pk, profile.vendor)
     out = _bv_payload(profile, fresh)
@@ -510,7 +510,7 @@ def api_pause(request, profile):
                                    f'New orders resume at {profile.paused_until_text}.'},
                         link='/shop/vendor/orders/')
         except Exception:
-            logger.warning('vendor api pause notify failed', exc_info=True)
+            logger.warning('shopkeeper api pause notify failed', exc_info=True)
     else:
         return _err('Invalid time.', 400, code='bad_minutes')
     return JsonResponse(dict(_pause_json(profile), ok=True, message=msg))

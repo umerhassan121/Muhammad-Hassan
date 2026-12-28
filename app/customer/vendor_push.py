@@ -45,7 +45,7 @@ def is_configured():
     ok = rider_push._service_account() is not None
     if not ok and not _warned['cfg']:
         _warned['cfg'] = True
-        logger.info('Vendor push is off: FCM_SERVICE_ACCOUNT_JSON is not set.')
+        logger.info('Shopkeeper push is off: FCM_SERVICE_ACCOUNT_JSON is not set.')
     return ok
 
 
@@ -77,7 +77,7 @@ def tokens_for(vendor, staff_ok=False):
 def _deliver(tokens, title, body, data=None, tag=None, channel_id=None, ttl=None):
     """Blocking: bhejo aur FCM ne jo tokens 'dead' bataye (app uninstall / token badla) DB se hata do."""
     res = rider_push.send_to_tokens(tokens, title, body, data=data, tag=tag, channel_id=channel_id, ttl=ttl)
-    logger.info('Vendor push: sent=%s failed=%s dead=%s', res['sent'], res['failed'], len(res['dead']))
+    logger.info('Shopkeeper push: sent=%s failed=%s dead=%s', res['sent'], res['failed'], len(res['dead']))
     if res['dead']:
         from app.models import VendorPushToken
         VendorPushToken.objects.filter(token__in=res['dead']).delete()
@@ -94,7 +94,7 @@ def push_async(tokens, title, body, data=None, tag=None, channel_id=None, ttl=No
         try:
             _deliver(tokens, title, body, data, tag, channel_id, ttl)
         except Exception:
-            logger.exception('Vendor push thread failed')
+            logger.exception('Shopkeeper push thread failed')
         finally:
             from django.db import connection
             connection.close()
@@ -162,7 +162,7 @@ def notify_new_order(order_id):
                 data={'type': 'new_order', 'order_id': order.pk, 'order_no': order.order_no},
                 channel=NEW_ORDERS_CHANNEL, tag=f'order-{order.pk}')
         except Exception:
-            logger.exception('Vendor push (new order) failed for order %s', order_id)
+            logger.exception('Shopkeeper push (new order) failed for order %s', order_id)
 
     _on_commit(_go)
 
@@ -184,7 +184,7 @@ def notify_order_cancelled(order_id):
                 data={'type': 'order_cancelled', 'order_id': order.pk, 'order_no': order.order_no},
                 channel=UPDATES_CHANNEL, tag=f'order-{order.pk}')
         except Exception:
-            logger.exception('Vendor push (cancel) failed for order %s', order_id)
+            logger.exception('Shopkeeper push (cancel) failed for order %s', order_id)
 
     _on_commit(_go)
 
@@ -202,7 +202,7 @@ def notify_rider_cash(vendor_id, rider_name, amount, handover_id):
                 data={'type': 'rider_cash', 'handover_id': handover_id},
                 channel=UPDATES_CHANNEL, tag=f'cash-{handover_id}')
         except Exception:
-            logger.exception('Vendor push (rider cash) failed for handover %s', handover_id)
+            logger.exception('Shopkeeper push (rider cash) failed for handover %s', handover_id)
 
     _on_commit(_go)
 
@@ -226,7 +226,7 @@ def notify_new_review(order_id):
                 data={'type': 'review', 'order_id': order_id, 'rating': stars},
                 channel=UPDATES_CHANNEL, tag=f'review-{order_id}')
         except Exception:
-            logger.exception('Vendor push (review) failed for order %s', order_id)
+            logger.exception('Shopkeeper push (review) failed for order %s', order_id)
 
     _on_commit(_go)
 
@@ -272,7 +272,7 @@ def check_stock_alert(product_id):
                           data={'type': kind, 'product_id': product_id},
                           channel=UPDATES_CHANNEL, tag=f'stock-{product_id}')
         except Exception:
-            logger.exception('Vendor push (stock) failed for product %s', product_id)
+            logger.exception('Shopkeeper push (stock) failed for product %s', product_id)
 
     _on_commit(_go)
 
@@ -302,5 +302,5 @@ def notify_stock_summary(vendor_id, low, out, names=None):
                                   data={'type': 'stock_summary', 'low': low, 'out': out},
                                   channel=UPDATES_CHANNEL, tag='stock-summary'))
     except Exception:
-        logger.exception('Vendor push (stock summary) failed for vendor %s', vendor_id)
+        logger.exception('Shopkeeper push (stock summary) failed for shopkeeper %s', vendor_id)
         return False

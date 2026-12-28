@@ -108,7 +108,7 @@ def vendor_branches(request):
             if err:
                 messages.error(request, err)
         except Exception:
-            logger.exception('Vendor branch create error')
+            logger.exception('Shopkeeper branch create error')
             messages.error(request, '❌ Something went wrong. Please try again')
         return redirect('vendor_branches')
 
@@ -188,7 +188,7 @@ def vendor_branch_action(request, pk, action):
         try:
             err = _delete_branch(request, owner, branch)
         except Exception:
-            logger.exception('Vendor branch delete error')
+            logger.exception('Shopkeeper branch delete error')
             err = '❌ Something went wrong. Please try again'
         if err:
             messages.error(request, err)

@@ -35,7 +35,7 @@ def _register():
                 return                          # stock theek hai
             vendor_push.check_stock_alert(instance.product_id)
         except Exception:
-            logger.exception('Vendor stock push signal failed')
+            logger.exception('Shopkeeper stock push signal failed')
 
 
 _register()

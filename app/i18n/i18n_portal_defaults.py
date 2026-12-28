@@ -87,7 +87,7 @@ PORTAL_DEFAULTS_3 = [
     ('These items appear at the top of your store page under "Popular"', 'یہ آئٹمز اسٹور کے صفحے پر سب سے اوپر "مقبول" میں نظر آتے ہیں'),
     ('Down', 'نیچے'),
     ('Up', 'اوپر'),
-    ('Your vendor account is waiting for admin approval. You can list products once it is approved', 'آپ کا وینڈر اکاؤنٹ ایڈمن کی منظوری کا منتظر ہے۔ منظور ہوتے ہی آپ پروڈکٹس لسٹ کر سکیں گے'),
+    ('Your shopkeeper account is waiting for admin approval. You can list products once it is approved', 'آپ کا دکاندار اکاؤنٹ ایڈمن کی منظوری کا منتظر ہے۔ منظور ہوتے ہی آپ پروڈکٹس لسٹ کر سکیں گے'),
     ('Too busy? Pause new orders for a while. The store reopens by itself when the time is up', 'مصروف ہیں؟ نئے آرڈرز کچھ دیر کے لیے روکیں۔ وقت پورا ہونے پر اسٹور خود کھل جاتا ہے'),
     ('Log in to manage your products', 'اپنی پروڈکٹس سنبھالنے کے لیے لاگ اِن کریں'),
     ('e.g. Pizza, Burger, Biryani. Customers filter stores by cuisine', 'جیسے پیزا، برگر، بریانی۔ کسٹمر اسٹورز کو کھانے کی قسم سے فلٹر کرتا ہے'),

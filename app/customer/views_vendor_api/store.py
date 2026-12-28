@@ -299,7 +299,7 @@ def api_store(request, profile):
             return _store_form_error(errors)
         if fields:
             locked.save(update_fields=sorted(set(fields)))
-            logger.info('Vendor %s store settings (%s) saved (app)', locked.pk, section)
+            logger.info('Shopkeeper %s store settings (%s) saved (app)', locked.pk, section)
     return _store_response(locked, _STORE_DONE[section])
 
 
@@ -328,7 +328,7 @@ def api_store_location(request, profile):
         locked.location_verified_at = now()
         locked.save(update_fields=['latitude', 'longitude', 'location_accuracy_m', 'location_consent_at',
                                    'location_verified', 'location_verified_at'])
-        logger.info('Vendor %s store location verified (app)', locked.pk)
+        logger.info('Shopkeeper %s store location verified (app)', locked.pk)
     return _store_response(locked, 'Your store location is verified. A blue tick will now appear next to the store name.')
 
 

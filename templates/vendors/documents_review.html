@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
-{% block title %}Vendor Documents{% endblock %}
+{% block title %}Shopkeeper Documents{% endblock %}
 {% block page_title %}📄 Documents — {{ store.business_name }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-3" style="max-width:900px">
-  <div class="mb-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'vendor_approvals' %}?tab=accounts&status=all">&larr; Vendor approvals</a></div>
+  <div class="mb-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'vendor_approvals' %}?tab=accounts&status=all">&larr; Shopkeeper approvals</a></div>
 
   <div class="card shadow-sm mb-3"><div class="card-body">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -20,8 +20,8 @@
     {% if not store.is_approved %}
     <form method="post" action="{% url 'vendor_account_action' store.pk 'approve' %}" class="mt-2">
       {% csrf_token %}<input type="hidden" name="next" value="/vendors/approvals/?tab=accounts&status=all">
-      <button class="btn btn-sm btn-success" {% if not ev.complete %}title="Documents are not complete yet"{% endif %}>✅ Approve vendor</button>
-      {% if not ev.complete %}<span class="small text-muted ms-2">Approval is blocked until all required documents are approved, if “Vendors must upload documents” is ON in Settings.</span>{% endif %}
+      <button class="btn btn-sm btn-success" {% if not ev.complete %}title="Documents are not complete yet"{% endif %}>✅ Approve shopkeeper</button>
+      {% if not ev.complete %}<span class="small text-muted ms-2">Approval is blocked until all required documents are approved, if “Shopkeepers must upload documents” is ON in Settings.</span>{% endif %}
     </form>
     {% endif %}
   </div></div>

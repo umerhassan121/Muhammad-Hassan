@@ -85,7 +85,7 @@ def _wa_url(order):
                 else f'Hello, this is regarding your order #{order.order_no}.')
         return store_orders.whatsapp_link(phone, text) or ''
     except Exception:           # link banane ki ghalti se detail kabhi na ruke
-        logger.exception('vendor api whatsapp link')
+        logger.exception('shopkeeper api whatsapp link')
         return ''
 
 
@@ -207,13 +207,13 @@ def api_order_track(request, profile, pk):
                         eta = better['minutes']
                         out['distance_km'] = round(better['dist_m'] / 1000.0, 1)
                 except Exception:
-                    logger.warning('vendor track ETA failed for order %s', order.pk, exc_info=True)
+                    logger.warning('shopkeeper track ETA failed for order %s', order.pk, exc_info=True)
                 if eta is None:
                     kmh = (loc.speed_mps or 0) * 3.6
                     eta = max(1, int(round(km / max(kmh if kmh >= 5 else 20.0, 5.0) * 60)))
                 out['eta_min'] = eta
             except Exception:
-                logger.warning('vendor track distance failed for order %s', order.pk, exc_info=True)
+                logger.warning('shopkeeper track distance failed for order %s', order.pk, exc_info=True)
     else:
         out['message'] = 'Rider location is not available yet.'
     return JsonResponse(out)

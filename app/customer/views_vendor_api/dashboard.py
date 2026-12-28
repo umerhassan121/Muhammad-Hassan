@@ -199,7 +199,7 @@ def api_store_open(request, profile):
     if status != profile.store_status:
         VendorProfile.objects.filter(pk=profile.pk).update(store_status=status)
         profile.store_status = status
-        logger.info('Vendor %s store_status -> %s (app)', profile.pk, status)
+        logger.info('Shopkeeper %s store_status -> %s (app)', profile.pk, status)
     msg = 'Store is open - customers can now place orders.' if status != 'closed' \
         else 'Store is closed - you will not receive new orders.'
     if status != 'closed' and not profile.is_within_hours:

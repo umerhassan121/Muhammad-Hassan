@@ -501,7 +501,7 @@ def _product_create(request, profile):
         except ValidationError as exc:
             return _validation_err([_err_text(exc)])
         except Exception:
-            logger.exception('Vendor API product add error')
+            logger.exception('Shopkeeper API product add error')
             product = None
             if not no_photo:
                 # Phase V9-B: photo ki storage/upload fail ho to product na toote - bina photo ke save karo,
@@ -513,7 +513,7 @@ def _product_create(request, profile):
                     no_photo = True
                     photo_failed = True
                 except Exception:
-                    logger.exception('Vendor API product add retry (without photo) error')
+                    logger.exception('Shopkeeper API product add retry (without photo) error')
             if product is None:
                 return _err('Could not save the product, please try again.', 500, code='server')
         if pr_given and pr_value is not None:
@@ -597,7 +597,7 @@ def api_product_edit(request, profile, pk):
         except ValidationError as exc:
             return _validation_err([_err_text(exc)])
         except Exception:
-            logger.exception('Vendor API product edit error')
+            logger.exception('Shopkeeper API product edit error')
             if new_photo:
                 return _err('Could not upload the photo, please try again. The rest of the data is unchanged.', 500,
                             code='server')

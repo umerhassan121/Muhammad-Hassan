@@ -113,7 +113,7 @@ def _rate_hit(key, limit, window):
             n = 1
         return n > limit
     except Exception:
-        logger.warning('vendor api rate limit cache error', exc_info=True)
+        logger.warning('shopkeeper api rate limit cache error', exc_info=True)
         return False
 
 

@@ -164,7 +164,7 @@ def api_coupons(request, profile):
         except IntegrityError:
             return _validation_err(['This code already exists, please choose another code'])
         except Exception:
-            logger.exception('Vendor API coupon create error')
+            logger.exception('Shopkeeper API coupon create error')
             return _err('Could not create the coupon, please try again.', 500, code='server')
         if done_key:
             cache.set(done_key, c.pk, 600)

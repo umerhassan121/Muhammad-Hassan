@@ -1,4 +1,4 @@
-name: Build Vendor exe
+name: Build Shopkeeper exe
 
 on:
   workflow_dispatch:

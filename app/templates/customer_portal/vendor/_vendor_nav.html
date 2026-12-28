@@ -41,7 +41,7 @@
   @media (min-width: 992px) { [dir="rtl"] body.has-vnav .main-content-wrapper, [dir="rtl"] body.has-vnav .shop-footer { margin-left: 0; margin-right: 220px; } }
 </style>
 
-<aside class="vnav-side" aria-label="Vendor menu">
+<aside class="vnav-side" aria-label="Shopkeeper menu">
   <a href="{% url nav.home.url_name %}" class="{% if nav.home.active %}is-active{% endif %}"><i class="bi {{ nav.home.icon }}"></i> {{ nav.home.label }}</a>
   {% for g in nav.groups %}
     <h6>{{ g.label }}</h6>
@@ -53,7 +53,7 @@
   <a href="{% url nav.logout %}"><i class="bi bi-box-arrow-right"></i> Logout</a>
 </aside>
 
-<nav class="vnav-bar" aria-label="Vendor tabs">
+<nav class="vnav-bar" aria-label="Shopkeeper tabs">
   {% for t in nav.tabs %}
     {% if t.key == 'more' %}
       <button type="button" id="vnavMoreBtn" class="{% if t.active %}is-active{% endif %}" aria-haspopup="true" aria-expanded="false"><i class="bi {{ t.icon }}"></i>{{ t.label }}{% if t.badge %}<span class="vnav-badge">{{ t.badge }}</span>{% endif %}</button>

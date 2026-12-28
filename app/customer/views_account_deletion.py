@@ -244,7 +244,7 @@ def wipe_vendor_account(user):
             store_status='closed', is_approved=False,
         )
         Vendor.objects.filter(pk=vendor.pk).update(
-            name='Deleted Vendor', contact_number=None, address=None,
+            name='Deleted Shopkeeper', contact_number=None, address=None,
         )
         VendorPushToken.objects.filter(profile=profile).delete()
         _close_login(user, 'vendor')
@@ -271,13 +271,13 @@ def delete_account_vendor(request):
     try:
         wipe_vendor_account(user)
     except Exception:
-        logger.exception("Vendor account deletion failed")
+        logger.exception("Shopkeeper account deletion failed")
         messages.error(request, '❌ Something went wrong. Your account was not deleted. Please contact support.')
         return redirect('vendor_dashboard')
 
     request.session.flush()
     logout(request)
-    messages.success(request, '✅ Your vendor account and store data have been deleted.')
+    messages.success(request, '✅ Your shopkeeper account and store data have been deleted.')
     return redirect('shop_home')
 
 

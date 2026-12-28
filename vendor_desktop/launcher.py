@@ -1,4 +1,4 @@
-"""Vendor desktop app: server ka vendor portal apni window mein kholta hai."""
+"""Shopkeeper desktop app: server ka shopkeeper portal apni window mein kholta hai."""
 import json
 import os
 import subprocess
@@ -48,7 +48,7 @@ def find_browser():
 
 def main():
     cfg = load_config()
-    title = cfg.get("app_name") or "Vendor Portal"
+    title = cfg.get("app_name") or "Shopkeeper Portal"
     url = portal_url(cfg.get("server_url"))
     if not url:
         message("Server address set nahi hai (vendor_desktop/config.json).", title)

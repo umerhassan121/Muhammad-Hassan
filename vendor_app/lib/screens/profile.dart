@@ -248,7 +248,7 @@ class _ProfileScreenState extends State<ProfileScreen> with _ProfileUi {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
-                      Text(joined.isEmpty ? 'Vendor' : 'Vendor  •  since $joined',
+                      Text(joined.isEmpty ? 'Shopkeeper' : 'Shopkeeper  •  since $joined',
                           style: const TextStyle(color: Colors.black54, fontSize: 13)),
                     ],
                   ),
@@ -525,7 +525,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> with _Profile
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Final confirmation'),
-        content: const Text('Your vendor account and store data will be permanently removed. This cannot be undone. Are you sure you want to delete it?'),
+        content: const Text('Your shopkeeper account and store data will be permanently removed. This cannot be undone. Are you sure you want to delete it?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
           FilledButton(

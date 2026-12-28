@@ -51,7 +51,7 @@ def _support_json(request, profile):
         company = CompanyInfo.objects.first()
     except Exception:
         company = None
-    text = (f"Hello! I am a vendor at {profile.business_name} "
+    text = (f"Hello! I am a shopkeeper at {profile.business_name} "
             f"(phone {profile.vendor.contact_number or ''}). I need help.")
     try:
         wa = build_whatsapp_link(company, text) if company else ''
@@ -241,7 +241,7 @@ def api_account_delete(request, profile):
                             'delete the account.', 409, code='open_orders')
             wipe_vendor_account(locked.user)
     except Exception:
-        logger.exception('Vendor app account delete failed')
+        logger.exception('Shopkeeper app account delete failed')
         return _err('Something went wrong. The account was not deleted - please contact support.', 500, code='error')
-    logger.info('Vendor %s account deleted (app)', profile.pk)
-    return JsonResponse({'ok': True, 'message': 'Your vendor account and store data have been removed.'})
+    logger.info('Shopkeeper %s account deleted (app)', profile.pk)
+    return JsonResponse({'ok': True, 'message': 'Your shopkeeper account and store data have been removed.'})

@@ -72,7 +72,7 @@ def vendor_statement_pdf(request):
         st = vs.build_statement(profile, start, end)
         pdf = vs.render_pdf(st)
     except Exception:
-        logger.exception('vendor statement pdf failed (vendor=%s)', profile.pk)
+        logger.exception('shopkeeper statement pdf failed (vendor=%s)', profile.pk)
         messages.error(request, '❌ The statement could not be created. Please try again.')
         return redirect('vendor_statements')
     resp = HttpResponse(pdf, content_type='application/pdf')

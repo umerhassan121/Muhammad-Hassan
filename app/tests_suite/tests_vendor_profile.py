@@ -292,7 +292,7 @@ class AccountDeleteTests(ProfileBase):
         self.assertFalse(profile.is_approved)
         self.assertEqual(profile.store_status, 'closed')
         profile.vendor.refresh_from_db()
-        self.assertEqual(profile.vendor.name, 'Deleted Vendor')
+        self.assertEqual(profile.vendor.name, 'Deleted Shopkeeper')
         self.assertIsNone(profile.vendor.contact_number)
         p1.refresh_from_db()
         self.assertFalse(p1.is_active)

@@ -93,7 +93,7 @@ def _notify_vendor(ticket, title, message):
             Notification.send(user=u, title=title, message=message, notification_type='info',
                               link=f'/shop/vendor/support/{ticket.pk}/')
     except Exception:
-        logger.exception('support: vendor notification failed (ticket=%s)', ticket.pk)
+        logger.exception('support: shopkeeper notification failed (ticket=%s)', ticket.pk)
 
 
 def open_count(profile):
@@ -140,7 +140,7 @@ def vendor_reply(ticket, user, body):
     ticket.status = 'open'
     ticket.vendor_unread = False
     ticket.save(update_fields=['status', 'vendor_unread', 'updated_at'])
-    _notify_staff(ticket, f'Vendor replied on {ticket.number}',
+    _notify_staff(ticket, f'Shopkeeper replied on {ticket.number}',
                   f'{ticket.profile.business_name}: {ticket.subject}')
 
 

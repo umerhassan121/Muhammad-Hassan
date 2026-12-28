@@ -96,11 +96,11 @@
             
             {% if user.is_authenticated %}
                 {% if user.vendor_profile %}
-                <a href="{% url 'vendor_dashboard' %}" class="nav-user nav-user--vendor" title="{{ user.vendor_profile.business_name }} (Vendor)">
+                <a href="{% url 'vendor_dashboard' %}" class="nav-user nav-user--vendor" title="{{ user.vendor_profile.business_name }} (Shopkeeper)">
                     <span class="nav-user-avatar">{{ user.vendor_profile.business_name|slice:":1"|upper }}</span>
                     <span class="nav-user-info">
                         <span class="nav-user-name">{{ user.vendor_profile.business_name }}</span>
-                        <span class="nav-user-role"><i class="bi bi-patch-check-fill"></i> Vendor</span>
+                        <span class="nav-user-role"><i class="bi bi-patch-check-fill"></i> Shopkeeper</span>
                     </span>
                 </a>
                 {% elif user.vendor_staff %}
@@ -326,7 +326,7 @@
                 </div>
                 <div class="menu-text">
                     Stores
-                    <span class="menu-subtitle">Order from local vendors</span>
+                    <span class="menu-subtitle">Order from local shopkeepers</span>
                 </div>
             </a>
             {% endif %}

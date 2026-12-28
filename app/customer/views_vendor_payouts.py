@@ -57,7 +57,7 @@ def vendor_payouts(request):
         except PayoutError as exc:
             messages.error(request, f'❌ {exc}')
         except Exception:
-            logger.exception('vendor payout POST failed (vendor=%s)', vendor.pk)
+            logger.exception('shopkeeper payout POST failed (vendor=%s)', vendor.pk)
             messages.error(request, '❌ Something went wrong. Please try again.')
         return redirect('vendor_payouts')
 

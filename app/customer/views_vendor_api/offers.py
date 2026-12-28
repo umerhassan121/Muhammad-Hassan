@@ -238,7 +238,7 @@ def api_offers(request, profile):
                 o = ProductOffer.objects.create(product=product, profile=profile, discount_percent=pct,
                                                 starts_at=starts_at, ends_at=ends_at, request_key=rk)
         except Exception:
-            logger.exception('Vendor API offer create error')
+            logger.exception('Shopkeeper API offer create error')
             return _err('Could not create the offer, please try again.', 500, code='server')
         if done_key:
             cache.set(done_key, o.pk, 600)

@@ -40,7 +40,7 @@ def vendor_menu(request):
         try:
             _handle(request, profile)
         except Exception:
-            logger.exception('Vendor menu error')
+            logger.exception('Shopkeeper menu error')
             messages.error(request, '❌ Something went wrong. Please try again')
         return redirect('vendor_menu')
 

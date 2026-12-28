@@ -179,7 +179,7 @@ def render_pdf(st):
                             title=f"Statement {st['number']}")
     el = []
     head = Table([[P(company_name, h1), P(f"Statement No: {st['number']}", normal)],
-                  [P('Vendor Financial Statement', normal),
+                  [P('Shopkeeper Financial Statement', normal),
                    P(f"Period: {st['start']:%d %b %Y} to {st['end']:%d %b %Y}", normal)],
                   [P(f"Generated: {timezone.localtime():%d %b %Y, %I:%M %p}", small), '']],
                  colWidths=[100 * mm, 76 * mm])

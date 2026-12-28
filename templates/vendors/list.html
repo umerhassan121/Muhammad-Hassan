@@ -555,6 +555,7 @@
                         </td>
                         <td>
                             <span class="vendor-name">{{ vendor.name }}</span>
+                            {% if vendor.portal_profile %}<span class="badge bg-success">Shopkeeper</span>{% else %}<span class="badge bg-secondary">Supplier</span>{% endif %}
                         </td>
                         <td>{{ vendor.group.name|default:'—' }}</td>
                         <td>{{ vendor.contact_number|default:'—' }}</td>

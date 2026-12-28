@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// App ke andar dikhne wala naam (phone ke icon ka naam workflow ke APP_NAME se aata hai).
 /// Naam sirf workflow ke `APP_NAME` se aata hai (--dart-define=APP_NAME=...); na mile to yeh placeholder.
-const String kAppName = String.fromEnvironment('APP_NAME', defaultValue: 'Vendor App');
+const String kAppName = String.fromEnvironment('APP_NAME', defaultValue: 'Shopkeeper App');
 
 /// App ka version (pubspec.yaml ke version se milana).
 const String kAppVersion = '1.0.0 (19)';

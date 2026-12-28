@@ -92,7 +92,7 @@ def _delayed_test_push(user_id, delay):
             push_service.send_push(user, '\U0001F195 Test order', 'This is a ring test. Your phone is set up correctly.',
                                    '/shop/vendor/orders/', 'vendor', None)
     except Exception:
-        logger.exception('vendor test push failed')
+        logger.exception('shopkeeper test push failed')
     finally:
         try:
             connection.close()
@@ -119,7 +119,7 @@ def vendor_test_push(request):
         return redirect('vendor_store_settings')
     n = FcmDevice.objects.filter(user=request.user, app='vendor').count()
     if n == 0:
-        messages.error(request, '❌ This phone is not registered for push. Install the Vendor APK, open it, log in and tap Allow on the notification question.')
+        messages.error(request, '❌ This phone is not registered for push. Install the Shopkeeper APK, open it, log in and tap Allow on the notification question.')
         return redirect('vendor_store_settings')
     threading.Thread(target=_delayed_test_push, args=(request.user.pk, delay), daemon=True).start()
     messages.success(request, '✅ Test sent in %d seconds to %d phone(s). CLOSE the app now and wait.' % (delay, n))
@@ -291,7 +291,7 @@ def vendor_offers(request):
         try:
             _offers_post(request, vendor, pct)
         except Exception:
-            logger.exception('Vendor offers error')
+            logger.exception('Shopkeeper offers error')
             messages.error(request, '❌ Something went wrong. Please try again')
         return redirect('vendor_offers')
 
@@ -436,7 +436,7 @@ def vendor_promote(request):
                     messages.success(request, '✅ Request sent. Please send the payment to the shop; your store goes '
                                               'to the top as soon as it is confirmed.')
         except Exception:
-            logger.exception('Vendor promote error')
+            logger.exception('Shopkeeper promote error')
             messages.error(request, '❌ Something went wrong. Please try again')
         return redirect('vendor_promote')
 
@@ -702,7 +702,7 @@ def quick_update_product(product, price_raw, discount_raw, add_raw, pct, vendor,
         except Exception:
             return 'error', [f'{name}: update nahi ho saka']
     except Exception:
-        logger.exception('Vendor quick update error (product %s)', product.pk)
+        logger.exception('Shopkeeper quick update error (product %s)', product.pk)
         return 'error', [f'{name}: update nahi ho saka']
 
 

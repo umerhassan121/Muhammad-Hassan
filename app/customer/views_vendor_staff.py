@@ -104,7 +104,7 @@ def vendor_staff(request):
             if err:
                 messages.error(request, err)
         except Exception:
-            logger.exception('Vendor staff create error')
+            logger.exception('Shopkeeper staff create error')
             messages.error(request, '❌ Something went wrong. Please try again')
         return redirect('vendor_staff')
 

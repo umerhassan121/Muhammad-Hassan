@@ -69,7 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: kTeal)),
                 const SizedBox(height: 4),
-                const Text('Vendor Login',
+                const Text('Shopkeeper Login',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16, color: Colors.black54, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 26),

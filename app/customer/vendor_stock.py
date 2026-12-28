@@ -124,7 +124,7 @@ def adjust_stock(profile, product_id, mode, qty_raw, reason='other', note='', re
             msg = 'Stock update nahi ho saka.'
         return 'error', {'error': msg or 'Stock update nahi ho saka.', 'code': 'invalid'}
     except Exception:
-        logger.exception('Vendor stock adjust failed (product %s)', product_id)
+        logger.exception('Shopkeeper stock adjust failed (product %s)', product_id)
         return 'error', {'error': 'Stock update nahi ho saka. Dobara koshish karein.', 'code': 'server'}
 
 
@@ -149,4 +149,4 @@ def log_quick_update_add(profile, product, qty, before, after, request_key=''):
                                       before=float(before), after=float(after), reason='purchase',
                                       source='quick_update', request_key=(request_key or '')[:64])
     except Exception:
-        logger.exception('Vendor stock log (quick update) failed')
+        logger.exception('Shopkeeper stock log (quick update) failed')

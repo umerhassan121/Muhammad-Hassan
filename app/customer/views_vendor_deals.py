@@ -49,7 +49,7 @@ def vendor_deals(request):
         try:
             _create(request, profile, vendor)
         except Exception:
-            logger.exception('Vendor deal error')
+            logger.exception('Shopkeeper deal error')
             messages.error(request, '❌ Something went wrong. Please try again')
         return redirect('vendor_deals')
 

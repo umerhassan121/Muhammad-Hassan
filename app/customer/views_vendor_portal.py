@@ -80,7 +80,7 @@ def _doc_warnings(profile):
     try:
         return doc_warnings(profile)
     except Exception:           # documents ki wajah se dashboard na tootay
-        logger.exception('vendor doc warnings failed')
+        logger.exception('shopkeeper doc warnings failed')
         return []
 
 
@@ -452,7 +452,7 @@ def vendor_register(request):
                 safe_login(request, user)
                 request.session.save()
         except Exception:
-            logger.exception("Vendor register error")
+            logger.exception("Shopkeeper register error")
             return fail('❌ There was a problem with registration. Please try again')
 
         # Admin ko alert (kabhi register nahi rokta)
@@ -463,7 +463,7 @@ def vendor_register(request):
                            'status': 'auto-approved' if approved else 'waiting for approval'},
                           link=reverse('vendor_approvals') + '?tab=accounts&status=pending')
         except Exception:
-            logger.exception('vendor register admin alert failed')
+            logger.exception('shopkeeper register admin alert failed')
 
         if approved:
             messages.success(request, '🎉 Account created! You can now list products.')
@@ -571,7 +571,7 @@ def vendor_dashboard(request):
         if profile.commission_promo_until and expire_promos(profile):
             profile.refresh_from_db()
     except Exception:
-        logger.exception('expire_promos failed (vendor profile=%s)', profile.pk)
+        logger.exception('expire_promos failed (shopkeeper profile=%s)', profile.pk)
 
     products = list(
         Product.objects.filter(vendor=vendor)
@@ -604,7 +604,7 @@ def vendor_dashboard(request):
         'switch_stores': accessible_profiles(request.user),
         'kpis': kpis,
         'alert_list': alert_list,
-        'page_title': 'Vendor Dashboard',
+        'page_title': 'Shopkeeper Dashboard',
         'doc_warnings': _doc_warnings(profile) if vendor_role(request.user) == 'owner' else [],
         'profile': profile,
         'products': products,
@@ -729,7 +729,7 @@ def _alert_admins_pending_products(profile, count=1, product_name=''):
             notify_admins('vendor_product_pending',
                           dict(ctx, what='1 product' if count == 1 else f'{count} products'), link=link)
     except Exception:
-        logger.exception('vendor product admin alert failed')
+        logger.exception('shopkeeper product admin alert failed')
 
 
 @vendor_login_required
@@ -770,7 +770,7 @@ def vendor_product_add(request):
                 except ValidationError as exc:
                     errors = [_err_text(exc)]
                 except Exception:
-                    logger.exception("Vendor product add error")
+                    logger.exception("Shopkeeper product add error")
                     errors = ['Could not save the product. Please try again']
             failed.append({'id': rid, 'v': _row_values(request.POST, prefix), 'errors': errors})
 
@@ -872,7 +872,7 @@ def vendor_product_edit(request, pk):
             return render(request, 'customer_portal/vendor/product_form.html',
                           _form_context(request, product=product, data=request.POST))
         except Exception:
-            logger.exception("Vendor product edit error")
+            logger.exception("Shopkeeper product edit error")
             messages.error(request, '❌ Could not update. Please try again')
             return redirect('vendor_product_edit', pk=pk)
 
@@ -1417,7 +1417,7 @@ def vendor_location_verify(request):
             'latitude', 'longitude', 'location_accuracy_m', 'location_consent_at',
             'location_verified', 'location_verified_at',
         ])
-        logger.info('Vendor %s store location verified', profile.pk)
+        logger.info('Shopkeeper %s store location verified', profile.pk)
 
         if wants_json:
             return JsonResponse({'success': True, 'redirect': reverse('vendor_dashboard')})

@@ -92,16 +92,16 @@ def api_customer_create(request, profile):
                     customer=customer, address_type='home', full_name=name, phone=phone,
                     address_line_1=address, city=city, is_default=True)
     except IntegrityError:
-        logger.warning('vendor %s: customer create integrity error', profile.pk, exc_info=True)
+        logger.warning('shopkeeper %s: customer create integrity error', profile.pk, exc_info=True)
         return _err('This phone number is already registered.', 409, code='phone_exists')
 
-    logger.info('vendor %s created customer account %s', profile.pk, customer.pk)     # never log the password
+    logger.info('shopkeeper %s created customer account %s', profile.pk, customer.pk)     # never log the password
     shop = profile.business_name or 'our shop'
     app_url = str(getattr(settings, 'CUSTOMER_APP_DOWNLOAD_URL', '') or '').strip()
     try:
         login_link = build_login_link(user, request)
     except Exception:           # the message still works with phone + password
-        logger.warning('vendor %s: could not build login link', profile.pk, exc_info=True)
+        logger.warning('shopkeeper %s: could not build login link', profile.pk, exc_info=True)
         login_link = ''
     text = (f'Hello {parts[0]}! {shop} has created your customer account.\n'
             + (f'Tap to log in with one tap (works once, valid 3 days): {login_link}\n' if login_link else '')
@@ -165,7 +165,7 @@ def api_customer_resend_link(request, profile):
     link = build_login_link(user, request)
     if not link:
         return _err('Could not create the link. Please try again.', 500, code='error')
-    logger.info('vendor %s re-sent a login link to customer %s', profile.pk, customer.pk)
+    logger.info('shopkeeper %s re-sent a login link to customer %s', profile.pk, customer.pk)
     shop = profile.business_name or 'our shop'
     first = (customer.name or '').split()[0] if customer.name else 'there'
     text = (f'Hello {first}! Here is your new login link for {shop}.\n'
@@ -234,9 +234,9 @@ def api_customer_reset_password(request, profile):
     try:
         login_link = build_login_link(user, request)        # built AFTER the new password (old links stop working)
     except Exception:
-        logger.warning('vendor %s: could not build login link', profile.pk, exc_info=True)
+        logger.warning('shopkeeper %s: could not build login link', profile.pk, exc_info=True)
         login_link = ''
-    logger.info('vendor %s reset the password of customer %s', profile.pk, customer.pk)   # never log the password
+    logger.info('shopkeeper %s reset the password of customer %s', profile.pk, customer.pk)   # never log the password
 
     shop = profile.business_name or 'our shop'
     first = (customer.name or '').split()[0] if customer.name else 'there'

@@ -30,7 +30,7 @@
       </div>
       {% endfor %}
       {% for h in pending_vendor_handovers %}
-      <div class="small text-muted">Rs. {{ h.amount|floatformat:"-2" }} → {{ h.vendor.name|default:"vendor" }} (the vendor confirms this)</div>
+      <div class="small text-muted">Rs. {{ h.amount|floatformat:"-2" }} → {{ h.vendor.name|default:"vendor" }} (the shopkeeper confirms this)</div>
       {% endfor %}
     </div>
   </div>

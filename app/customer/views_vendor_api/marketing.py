@@ -181,7 +181,7 @@ def api_deals(request, profile):
     except ValueError as exc:
         return _err(str(exc), 400, code='bad_deal')
     except Exception:
-        logger.exception('vendor api deal create failed')
+        logger.exception('shopkeeper api deal create failed')
         return _err('Something went wrong. Please try again.', 500)
     out = _deals_payload(profile)
     out['message'] = 'Deal is live. Customers will see it on the store page and in the cart.'
@@ -286,7 +286,7 @@ def api_promote(request, profile):
                             f'Rs. {cfg["price"]:,.0f} for {cfg["days"]} days. Collect payment, then Activate in '
                             'Admin > Store Sponsorships.', '/admin/app/storesponsorship/', 'info')
         except Exception:
-            logger.exception('vendor api promote error')
+            logger.exception('shopkeeper api promote error')
             return _err('Something went wrong. Please try again.', 500)
         msg = 'Request sent. Send the payment to the shop; your store will move up as soon as it is confirmed.'
     else:
@@ -393,7 +393,7 @@ def api_payouts(request, profile):
     except PayoutError as exc:
         return _err(str(exc), 400, code='payout')
     except Exception:
-        logger.exception('vendor api payout failed (vendor=%s)', profile.vendor_id)
+        logger.exception('shopkeeper api payout failed (vendor=%s)', profile.vendor_id)
         return _err('Something went wrong. Please try again.', 500)
     out = _payouts_payload(profile)
     out['message'] = msg
@@ -470,7 +470,7 @@ def api_statement_pdf(request, profile):
         st = vs.build_statement(profile, *rng)
         pdf = vs.render_pdf(st)
     except Exception:
-        logger.exception('vendor api statement pdf failed (vendor=%s)', profile.pk)
+        logger.exception('shopkeeper api statement pdf failed (vendor=%s)', profile.pk)
         return _err('Could not generate the statement. Please try again.', 500)
     resp = HttpResponse(pdf, content_type='application/pdf')
     resp['Content-Disposition'] = f'attachment; filename="{st["number"]}.pdf"'

@@ -327,7 +327,7 @@ def api_sales_export(request, profile):
         try:
             body = _sales_pdf(profile, r, pct, rows)
         except Exception:
-            logger.exception('Vendor sales pdf error')
+            logger.exception('Shopkeeper sales pdf error')
             return _err('Could not generate the PDF, try CSV.', 500, code='server')
         resp = HttpResponse(body, content_type='application/pdf')
         resp['Content-Disposition'] = f'attachment; filename="{name}.pdf"'
