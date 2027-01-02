@@ -6,6 +6,9 @@ class AppConfig(AppConfig):
     name = 'app'
 
     def ready(self):
+        from django.db.models.signals import post_migrate
+        from app.ledger.auto_setup import after_migrate
+        post_migrate.connect(after_migrate, sender=self, dispatch_uid='ledger_auto_setup')
         import app.signals
         import app.security.signals_security  
         import app.ledger.signals_gl

@@ -30,7 +30,7 @@ for bad in (('custom', None, None), ('custom', '2026-12-05', '2026-12-01'), ('cu
 assert '2026-12-03' in ia.system_prompt(T, False) and 'SPOKEN' in ia.system_prompt(T, True)
 assert 'TYPED' in ia.system_prompt(T, False)
 names = [f['name'] for f in ia.tool_declarations()[0]['functionDeclarations']]
-assert names == ['sources_summary', 'daily_profit', 'pending_entries']
+assert names == ['sources_summary', 'daily_profit', 'pending_entries', 'sales_summary', 'customer_dues', 'low_stock']
 
 # ---- trim_history
 h = [{'role': 'assistant', 'text': 'x'}, {'role': 'user', 'text': 'a'}, {'role': 'assistant', 'text': 'b'},

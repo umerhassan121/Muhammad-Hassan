@@ -261,6 +261,9 @@ def api_accept(request, rider, pk):
             order = SaleOrder.objects.select_for_update().filter(pk=pk, status='ready').first()
             if not order:
                 raise store_orders.OrderActionError('Ye order ab available nahi.')
+            from . import dispatch
+            if dispatch.is_pickup(order):
+                raise store_orders.OrderActionError('Ye order ab available nahi.')
             di, _ = DeliveryInfo.objects.select_for_update().get_or_create(sale_order=order)
             if di.rider_id and di.status != 'cancelled':
                 raise store_orders.OrderActionError('Ye order kisi aur rider ne le liya.')

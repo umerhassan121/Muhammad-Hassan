@@ -302,7 +302,10 @@ def _offers_qs():
     taken = DeliveryInfo.objects.filter(rider__isnull=False, sale_order__isnull=False).values('sale_order_id')
     return (SaleOrder.objects.filter(status='ready', vendor__isnull=False)
             .exclude(big_vehicle_state__in=['proposed', 'approved'])   # bari gari: store khud deliver karta hai
-            .exclude(pk__in=taken).select_related('customer', 'vendor')
+            .exclude(pk__in=taken)
+            .exclude(delivery_info__delivery_type='customer_pickup')      # customer khud lene aayega
+            .exclude(notes__iregex=r'(^|\n)Delivery:[ \t]*pickup')
+            .select_related('customer', 'vendor')
             .prefetch_related('items__product').order_by('vendor_responded_at')[:20])
 
 

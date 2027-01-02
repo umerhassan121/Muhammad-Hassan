@@ -132,7 +132,7 @@ def _delivery_type(order, di):
     """standard / express / pickup / '' (pehchan nahi hui)."""
     if di is not None and di.delivery_type == 'customer_pickup':
         return 'pickup'
-    word = _note_value(order, 'Delivery:').lower()
+    word = (_note_value(order, 'Delivery:').lower().split() or [''])[0]     # web checkout: 'pickup Rs. 0'
     return word if word in ('standard', 'express', 'pickup') else ''
 
 

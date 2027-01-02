@@ -70,7 +70,7 @@ def system_prompt(today, voice):
     how = ('This message was SPOKEN by the user (voice).' if voice
            else 'This message was TYPED by the user.')
     return (
-        "You are the assistant of the Income Sources system of a small business in Pakistan. "
+        "You are the assistant of a small business in Pakistan (income sources, sales, customer dues, stock). "
         "Today is %s. %s\n"
         "Rules:\n"
         "1. Answer ONLY from numbers returned by your tools. Never guess or invent a number. If the tools cannot "
@@ -112,6 +112,15 @@ def tool_declarations():
          'description': 'Active manual sources that have NO entry on a given day, with the date of their last entry.',
          'parameters': {'type': 'object',
                         'properties': {'day': {'type': 'string', 'description': 'YYYY-MM-DD; default today'}}}},
+        {'name': 'sales_summary',
+         'description': 'Total shop sales (number of bills and amount after discount) for a period. Default today.',
+         'parameters': {'type': 'object', 'properties': {'period': period, **dates}}},
+        {'name': 'customer_dues',
+         'description': 'Money customers still owe (udhaar): total and the largest ones, or one customer by name.',
+         'parameters': {'type': 'object', 'properties': {'customer_name': {'type': 'string'}}}},
+        {'name': 'low_stock',
+         'description': 'Products whose stock is below their minimum level.',
+         'parameters': {'type': 'object', 'properties': {}}},
     ]}]
 
 

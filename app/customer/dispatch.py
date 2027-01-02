@@ -128,8 +128,17 @@ def get_attempt(order, max_active, active_statuses):
     return att
 
 
+def is_pickup(order):
+    """Customer khud lene aayega: is order ke liye rider nahi chahiye."""
+    from ..models import DeliveryInfo
+    from .views_customer_orders import _delivery_type
+    return _delivery_type(order, DeliveryInfo.objects.filter(sale_order_id=order.pk).first()) == 'pickup'
+
+
 def can_take(order, rider, max_active, active_statuses):
     from django.utils import timezone
+    if is_pickup(order):
+        return False
     if getattr(rider, 'rider_kind', 'bike') == 'big_vehicle':
         return False          # bari gari wale driver ko bike orders ke offers nahi dikhte
     att = get_attempt(order, max_active, active_statuses)

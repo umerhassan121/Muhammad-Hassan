@@ -107,19 +107,37 @@ def _write_lines(entry, lines, reference, description):
             journal_entry=entry, account=ln.account, is_debit=(ln.side == 'D'),
             amount=ln.amount, description=(ln.memo or '')[:255], **party_fields(ln.party),
         )
-        acc = Account.objects.select_for_update().select_related('account_type').get(pk=ln.account.pk)
-        last = LedgerEntry.objects.filter(account=acc).order_by('-date', '-id').first()
-        previous = last.balance if last else q2(acc.opening_balance)
-        debit = ln.amount if ln.side == 'D' else Decimal('0.00')
-        credit = ln.amount if ln.side == 'C' else Decimal('0.00')
-        LedgerEntry.objects.create(
-            journal_entry=entry, account=acc, date=entry.entry_date, reference=(reference or '')[:100],
-            description=ln.memo or description, debit=debit, credit=credit,
-            balance=next_balance(previous, debit, credit, acc.account_type.account_class),
-            **party_fields(ln.party),
-        )
-        if last and last.date > entry.entry_date:
-            _rebuild_running_balance(acc)
+        _write_ledger_row(entry, ln, reference, description)
+
+
+def _write_ledger_row(entry, ln, reference, description):
+    acc = Account.objects.select_for_update().select_related('account_type').get(pk=ln.account.pk)
+    last = LedgerEntry.objects.filter(account=acc).order_by('-date', '-id').first()
+    previous = last.balance if last else q2(acc.opening_balance)
+    debit = ln.amount if ln.side == 'D' else Decimal('0.00')
+    credit = ln.amount if ln.side == 'C' else Decimal('0.00')
+    LedgerEntry.objects.create(
+        journal_entry=entry, account=acc, date=entry.entry_date, reference=(reference or '')[:100],
+        description=ln.memo or description, debit=debit, credit=credit,
+        balance=next_balance(previous, debit, credit, acc.account_type.account_class),
+        **party_fields(ln.party),
+    )
+    if last and last.date > entry.entry_date:
+        _rebuild_running_balance(acc)
+
+
+@transaction.atomic
+def write_ledger_for_entry(entry):
+    """Ledger rows for an entry posted through JournalEntry.post(). Does nothing if the rows already exist."""
+    if LedgerEntry.objects.filter(journal_entry=entry).exists():
+        return 0
+    entry.refresh_from_db(fields=['entry_date'])     # the form saves the date as text
+    items = list(entry.items.select_related('account'))
+    for item in items:
+        side = 'D' if item.is_debit else 'C'
+        _write_ledger_row(entry, Line(item.account, side, item.amount, item.description or '', item_party(item)),
+                          entry.reference, entry.description)
+    return len(items)
 
 
 def _acc_id(ln):

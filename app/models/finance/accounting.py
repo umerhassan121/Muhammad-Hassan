@@ -558,7 +558,10 @@ class JournalEntry(models.Model):
         self.status = 'posted'
         self.posted_by = user
         self.posted_at = now()
-        self.save()
+        from app.ledger.posting import write_ledger_for_entry
+        with transaction.atomic():
+            self.save()
+            write_ledger_for_entry(self)
         
         # Account balances are calculated from the journal lines (Account.current_balance),
         # so there is nothing to store on the account here.
@@ -570,6 +573,10 @@ class JournalEntry(models.Model):
         if self.status != 'posted':
             raise ValidationError("Only posted entries can be reversed!")
         
+        # an older entry may have no ledger rows yet: write them first, so the reversal cancels them
+        from app.ledger.posting import write_ledger_for_entry
+        write_ledger_for_entry(self)
+
         # Create reversal entry
         reversal = JournalEntry.objects.create(
             entry_no=f"REV-{self.entry_no}",

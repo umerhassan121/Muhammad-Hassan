@@ -63,6 +63,9 @@ def notify_order_ready(order_id):
             if di and di.rider_id and di.status != 'cancelled':
                 logger.info('Rider push skipped (order %s): rider pehle se chuna hua hai.', order_id)
                 return                      # vendor ne rider pehle hi chun liya: sab ko alert nahi
+            from app.customer import dispatch
+            if dispatch.is_pickup(order):
+                return                      # customer khud lene aayega: rider ko alert nahi
             tokens = _ready_tokens()
             if not tokens:
                 logger.warning('Rider push skipped (order %s): koi ONLINE rider (push token ke saath, jagah ke saath) nahi mila.',

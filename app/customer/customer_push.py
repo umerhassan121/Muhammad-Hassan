@@ -268,7 +268,8 @@ def notify_order_event(order_id, event, *, dedupe_extra=''):
                 store = store_name(order.vendor_id) or ''
             extra = {}
             di = DeliveryInfo.objects.select_related('rider').filter(sale_order_id=order_id).first()
-            if event == 'order_ready' and di and di.delivery_type == 'customer_pickup':
+            from app.customer.views_customer_orders import _delivery_type
+            if event == 'order_ready' and _delivery_type(order, di) == 'pickup':
                 extra['pickup'] = True
             if event == 'rider_assigned' and di and di.rider_id:
                 extra['rider_name'] = (getattr(di.rider, 'name', '') or '').strip()

@@ -1929,7 +1929,10 @@ def _assistant_tool_pending_entries(args, today):
     return {'day': day.isoformat(), 'pending': pending}
 
 
-def _assistant_run_tool(name, args, today):
+def _assistant_run_tool(name, args, today, user=None):
+    from ...utils import business_tools
+    if name in business_tools.TOOLS:
+        return business_tools.run(name, args, today, user)
     tools = {'sources_summary': _assistant_tool_sources_summary,
              'daily_profit': _assistant_tool_daily_profit,
              'pending_entries': _assistant_tool_pending_entries}
@@ -1960,7 +1963,7 @@ def income_assistant_ask(request):
     try:
         answer = ia.run_chat(
             data.get('question'), data.get('history'), bool(data.get('voice')), today,
-            run_tool=lambda name, args: _assistant_run_tool(name, args, today),
+            run_tool=lambda name, args: _assistant_run_tool(name, args, today, request.user),
             call=lambda system, contents, tools: ia.ask_gemini(key, model, system, contents, tools))
     except ia.AssistantError as exc:
         return JsonResponse({'error': str(exc)})
